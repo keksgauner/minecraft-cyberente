@@ -23,7 +23,7 @@ permissions:
     default: op
   cyberente.vehicle:
     description: Erlaubt /vehicle (/av) - spawnt ein Auto.
-    default: op
+    default: true
   cyberente.worlds:
     description: Erlaubt /worlds (/w) - Welten verwalten und teleportieren.
     default: op
