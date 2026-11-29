@@ -89,7 +89,7 @@ VehicleCommand(VehicleListener)                  AFKCommand(AFKDetector)
 ## Chat & Nachrichten
 
 - `utils/Message.text(template, args…)` setzt Werte als MiniMessage-Placeholder ein (`Placeholder.unparsed`, Components per `Placeholder.component`) → keine Injection über Namen/Eingaben.
-- `ChatListener` nutzt `AsyncChatEvent.renderer(…)` statt Cancel + Rebroadcast. Spieler dürfen den vollen Standard-MiniMessage-Tag-Satz nutzen (`USER_MINI_MESSAGE` = `StandardTags.defaults()`, siehe ADR-011). Ping-Sound über `runOn(player, …)`.
+- `ChatListener` nutzt `AsyncChatEvent.renderer(…)` statt Cancel + Rebroadcast. Spieler-MiniMessage: Style-Tags für alle (`STYLE_MINI_MESSAGE`), voller Tag-Satz mit `cyberente.chat.advanced` (= OPs, `ADVANCED_MINI_MESSAGE`), siehe ADR-011. Ping-Sound über `runOn(player, …)`.
 
 ## Lifecycle (`CyberEnte`)
 

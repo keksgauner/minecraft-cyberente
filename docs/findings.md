@@ -106,7 +106,7 @@ Details siehe [decisions.md](decisions.md).
 | `/ci` ohne Rate-Limit | Permission (`default: op`) begrenzt den Kreis, aber kein Cooldown. |
 | Alte Home-Namen | Bestehende Homes mit Zeichen außerhalb `[\p{L}\p{N}_-]` sind per `/home` nicht mehr erreichbar. |
 | Sitz-/Auto-Entities nicht persistent | `setPersistent(false)` – werden beim Chunk-Unload nicht gespeichert (akzeptiert, ADR-013). |
-| Voller MiniMessage im Chat | Spieler können Click/Hover-Tags (z. B. `run_command`) einbetten – bewusst akzeptiert (ADR-011, `ebe0900`). |
+| Click/Hover im Chat für OPs | OPs (`cyberente.chat.advanced`) können Click-Events wie `run_command` einbetten – bewusst so gewollt (ADR-011). |
 | Alte Home-Namen | Homes mit Zeichen außerhalb `[\p{L}\p{N}_-]` sind nicht mehr per `/home` erreichbar (akzeptiert, ADR-014). |
 | Home-Tab-Cache | Ist die DB beim Join down, bleibt der Cache bis zum nächsten Join oder set/delete leer. |
 | Deprecation-Warnung | Compiler meldet eine deprecated API in `DeathListener` (nicht untersucht). |

@@ -60,14 +60,16 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Kontext:** Das Abbrechen und Neu-Senden brach Chat-Signing, Logging und andere Plugins.
 - **Entscheidung:** `AsyncChatEvent.renderer(…)`; nur Nachrichten mit „.“-Präfix werden weiter abgebrochen. Umgesetzt in `4c3f4ce`.
 
-## ADR-011: Voller MiniMessage-Tag-Satz im Spieler-Chat
+## ADR-011: MiniMessage im Spieler-Chat – Style-Tags für alle, voller Satz für OPs
 
-- **Kontext:** Volle MiniMessage im Chat erlaubt `<click:run_command>`, `<hover>`, Selector/NBT-Tags. Zwischenzeitlich (`4c3f4ce`) auf Style-Tags beschränkt.
-- **Entscheidung (User):** Voller Standard-Tag-Satz (`StandardTags.defaults()`) in `ChatListener.USER_MINI_MESSAGE` (`ebe0900`). Die Nachricht wird separat geparst und vom Chat-Renderer als Component eingesetzt; Server-Templates setzen Spielerwerte weiterhin per Placeholder ein (`Message.text`).
-- **Konsequenzen:** „Farbiger Chat“ inkl. Click/Hover. Risiko: Spieler können Click-Events (z. B. `run_command`) in ihre Nachrichten einbetten – bewusst akzeptiert.
+- **Kontext:** Volle MiniMessage im Chat erlaubt `<click:run_command>`, `<hover>`, Selector/NBT-Tags. Auf dem Server gibt es kein Permission-Plugin (z. B. LuckPerms), nur Vanilla-OP.
+- **Entscheidung (User):** Normale Spieler: nur Style-Tags (`STYLE_MINI_MESSAGE`: color, decorations, gradient, rainbow, transition, pride, shadow, reset). Mit Permission `cyberente.chat.advanced` (`default: op`, also ohne Permission-Plugin = alle OPs): voller Standard-Tag-Satz (`ADVANCED_MINI_MESSAGE`). Server-Templates setzen Spielerwerte weiterhin per Placeholder ein (`Message.text`).
+- **Konsequenzen:** Farbiger Chat für alle; Click/Hover nur für OPs. Ein späteres Permission-Plugin kann die Permission gezielt vergeben.
 - **Status:** akzeptiert
 
 ## ADR-012: Permission-Defaults
+
+- **Kontext:** Kein Permission-Plugin auf dem Server – `default: op` heißt daher „alle OPs“, `default: true` „alle Spieler“.
 
 - **Entscheidung:** `cyberente.chatimage`, `cyberente.clearchat`, `cyberente.worlds` → `default: op`; `cyberente.ping`, `cyberente.trash`, `cyberente.home`, `cyberente.afk`, `cyberente.vehicle` → `default: true`. `/worlds` prüft die Permission statt `isOp()`. Umgesetzt in `72a6173`, `/vehicle` für alle in `a461615`.
 - **Konsequenzen:** `/clearchat`, `/ci`, `/worlds` nur noch für OPs bzw. mit Permission.
