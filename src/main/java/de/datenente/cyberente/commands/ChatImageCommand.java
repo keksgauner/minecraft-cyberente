@@ -29,6 +29,11 @@ import de.datenente.cyberente.utils.Message;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
@@ -46,6 +51,9 @@ import org.jetbrains.annotations.NotNull;
 public class ChatImageCommand extends Command {
 
     public static final String PERMISSION = "cyberente.chatimage";
+    public static final String BYPASS_COOLDOWN_PERMISSION = "cyberente.chatimage.bypasscooldown";
+    static final long COOLDOWN_SECONDS = 30;
+    static final long COOLDOWN_NANOS = TimeUnit.SECONDS.toNanos(COOLDOWN_SECONDS);
     static final int MAX_WIDTH = 60;
     static final int MAX_HEIGHT = 40;
     static final int DEFAULT_PLAYER_WIDTH = 30;
@@ -56,6 +64,12 @@ public class ChatImageCommand extends Command {
 
     final Logger logger;
     final TaskScheduler scheduler;
+
+    // Commands of different players can run on different region threads (Folia)
+    /** Last accepted /ci per player, {@link System#nanoTime()}. Expired entries are pruned on access. */
+    final Map<UUID, Long> lastUse = new ConcurrentHashMap<>();
+    /** Players with an image download in flight, at most one each. */
+    final Set<UUID> inFlight = ConcurrentHashMap.newKeySet();
 
     public ChatImageCommand(Logger logger, TaskScheduler scheduler) {
         super("chatimage", "Sende im Chat ein Bild.", "/ci <url> [breite höhe]", List.of("ci"));
@@ -102,6 +116,9 @@ public class ChatImageCommand extends Command {
             }
         }
 
+        UUID playerId = sender instanceof Player player ? player.getUniqueId() : null;
+        if (playerId != null && !this.acquire(sender, playerId)) return true;
+
         String url = args[0];
         boolean toConsole = sender instanceof ConsoleCommandSender;
         int finalPlayerWidth = playerWidth, finalPlayerHeight = playerHeight;
@@ -122,6 +139,8 @@ public class ChatImageCommand extends Command {
                 this.logger.log(Level.WARNING, "Image cannot be loaded: " + url, ex);
                 this.reply(sender, () -> Message.send(sender, LOAD_ERROR));
                 return;
+            } finally {
+                if (playerId != null) this.inFlight.remove(playerId);
             }
 
             this.scheduler.runGlobal(() -> {
@@ -131,6 +150,31 @@ public class ChatImageCommand extends Command {
                 }
             });
         });
+        return true;
+    }
+
+    /**
+     * Checks the in-flight guard (all players) and the cooldown (unless bypassed) and, if both pass,
+     * marks the player as downloading and starts the cooldown. Sends the reason and returns false otherwise.
+     */
+    boolean acquire(CommandSender sender, UUID playerId) {
+        long now = System.nanoTime();
+        this.lastUse.values().removeIf(time -> now - time >= COOLDOWN_NANOS);
+
+        boolean bypass = sender.hasPermission(BYPASS_COOLDOWN_PERMISSION);
+        Long last = this.lastUse.get(playerId);
+        if (!bypass && last != null) {
+            long remaining = COOLDOWN_NANOS - (now - last);
+            long seconds = Math.max(1, (remaining + 999_999_999L) / 1_000_000_000L); // round up
+            Message.send(sender, "<red>Bitte warte noch {0} Sekunden.</red>", seconds);
+            return false;
+        }
+
+        if (!this.inFlight.add(playerId)) { // the guard applies to bypassing players too
+            Message.send(sender, "<red>Dein letztes Bild wird noch geladen!</red>");
+            return false;
+        }
+        if (!bypass) this.lastUse.put(playerId, now);
         return true;
     }
 
