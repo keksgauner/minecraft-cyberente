@@ -63,12 +63,14 @@ public class CustomWorldCreator {
 
     /**
      * Teleports all players out of the world (non-blocking) and unloads it on the global region
-     * once every teleport has finished.
+     * once every teleport has finished, using the platform's {@link WorldUnloader} (Paper: Bukkit,
+     * Canvas: {@code unloadWorldAsync}).
      *
      * @return completes with {@code true} if the world was unloaded, {@code false} if it is not
      *     loaded, is the default world or could not be unloaded
      */
-    public static CompletableFuture<Boolean> unloadWorld(String worldName, boolean save, TaskScheduler scheduler) {
+    public static CompletableFuture<Boolean> unloadWorld(
+            String worldName, boolean save, TaskScheduler scheduler, WorldUnloader unloader) {
         World world = Bukkit.getWorld(worldName);
         if (world == null) return CompletableFuture.completedFuture(false);
 
@@ -85,13 +87,11 @@ public class CustomWorldCreator {
 
         CompletableFuture<Boolean> result = new CompletableFuture<>();
         CompletableFuture.allOf(teleports.toArray(CompletableFuture[]::new))
-                .whenComplete((ignored, error) -> scheduler.runGlobal(() -> {
-                    try {
-                        result.complete(Bukkit.unloadWorld(world, save));
-                    } catch (RuntimeException ex) {
-                        result.completeExceptionally(ex);
-                    }
-                }));
+                .whenComplete((ignored, error) ->
+                        scheduler.runGlobal(() -> unloader.unload(world, save).whenComplete((unloaded, unloadError) -> {
+                            if (unloadError != null) result.completeExceptionally(unloadError);
+                            else result.complete(unloaded);
+                        })));
         return result;
     }
 
@@ -100,14 +100,15 @@ public class CustomWorldCreator {
      *
      * @return completes with {@code true} if the folder was deleted
      */
-    public static CompletableFuture<Boolean> deleteWorld(String worldName, TaskScheduler scheduler) {
+    public static CompletableFuture<Boolean> deleteWorld(
+            String worldName, TaskScheduler scheduler, WorldUnloader unloader) {
         if (!isValidWorldName(worldName)) return CompletableFuture.completedFuture(false);
 
         File container = Bukkit.getWorldContainer();
         File worldFolder = new File(container, worldName);
         boolean loaded = Bukkit.getWorld(worldName) != null;
         CompletableFuture<Boolean> unloaded =
-                loaded ? unloadWorld(worldName, false, scheduler) : CompletableFuture.completedFuture(true);
+                loaded ? unloadWorld(worldName, false, scheduler, unloader) : CompletableFuture.completedFuture(true);
 
         return unloaded.thenCompose(ok -> {
             if (!ok) return CompletableFuture.completedFuture(false);

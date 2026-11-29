@@ -29,6 +29,7 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
+import de.datenente.cyberente.utils.worlds.WorldUnloader;
 import java.util.Arrays;
 import java.util.List;
 import org.bukkit.Bukkit;
@@ -65,6 +66,11 @@ public class WorldsCommand extends Command {
         if (CustomWorldCreator.isValidWorldName(world)) return false;
         Message.send(sender, "<red>Invalid world name! Allowed: a-z, 0-9, _ and -</red>");
         return true;
+    }
+
+    /** Only call after {@link #denyWorldManagement(CommandSender)} returned {@code false}. */
+    WorldUnloader worldUnloader() {
+        return this.platform.getWorldUnloader().orElseThrow();
     }
 
     boolean denyWorldManagement(CommandSender sender) {
@@ -131,7 +137,7 @@ public class WorldsCommand extends Command {
                 case "remove" -> {
                     if (denyWorldManagement(sender)) return true;
                     Message.send(sender, "Remove {0} World...", world);
-                    CustomWorldCreator.unloadWorld(world, true, this.scheduler)
+                    CustomWorldCreator.unloadWorld(world, true, this.scheduler, this.worldUnloader())
                             .whenComplete((unloaded, error) -> this.scheduler.runGlobal(() -> {
                                 if (error != null || !unloaded) {
                                     this.reply(
@@ -149,7 +155,7 @@ public class WorldsCommand extends Command {
                     if (denyWorldManagement(sender)) return true;
                     if (denyInvalidWorldName(sender, world)) return true;
                     Message.send(sender, "Delete {0} World...", world);
-                    CustomWorldCreator.deleteWorld(world, this.scheduler)
+                    CustomWorldCreator.deleteWorld(world, this.scheduler, this.worldUnloader())
                             .whenComplete((deleted, error) -> this.scheduler.runGlobal(() -> {
                                 if (error != null || !deleted) {
                                     this.reply(
@@ -227,9 +233,18 @@ public class WorldsCommand extends Command {
                 if (denyWorldManagement(sender)) return true;
                 if (denyInvalidWorldName(sender, world)) return true;
                 Message.send(sender, "Generating {0} World...", world);
-                CustomWorldCreator.createWorld(world, realEnvironment, realGenerator);
-                this.storageConfig.setWorld(world, realEnvironment, realGenerator);
-                Message.send(sender, "{0} World generated!", world);
+                // World creation must run on the global region (Canvas: global tick thread).
+                this.scheduler.runGlobal(() -> {
+                    try {
+                        CustomWorldCreator.createWorld(world, realEnvironment, realGenerator);
+                        this.storageConfig.setWorld(world, realEnvironment, realGenerator);
+                        this.reply(sender, () -> Message.send(sender, "{0} World generated!", world));
+                    } catch (RuntimeException ex) {
+                        this.reply(
+                                sender,
+                                () -> Message.send(sender, "<red>{0} World could not be generated!</red>", world));
+                    }
+                });
                 return true;
             }
             if (type.equals("group")) {

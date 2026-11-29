@@ -91,7 +91,7 @@ public final class CyberEnte extends JavaPlugin {
         Path dataDirectory = getDataFolder().toPath();
 
         // Platform & scheduling
-        this.platform = new ServerPlatform();
+        this.platform = new ServerPlatform(logger);
         logger.info("Server-Type: " + this.platform.getName());
         this.taskScheduler = new PaperFoliaTaskScheduler(this);
 
