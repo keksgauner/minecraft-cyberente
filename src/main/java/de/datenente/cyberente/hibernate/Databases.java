@@ -23,12 +23,12 @@
  */
 package de.datenente.cyberente.hibernate;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.mappings.MySQLObject;
 import de.datenente.cyberente.hibernate.database.HomeDatabase;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.scheduler.TaskHandle;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
 import java.time.Duration;
 import java.util.logging.Level;
@@ -38,17 +38,6 @@ import lombok.Getter;
 @Getter
 public class Databases {
 
-    static Databases instance;
-
-    public static Databases getInstance() {
-        if (instance == null) {
-            CyberEnte cyberEnte = CyberEnte.getInstance();
-            Logger logger = cyberEnte.getLogger();
-            instance = new Databases(logger);
-        }
-        return instance;
-    }
-
     final HibernateConnection hibernateConnection;
     TaskHandle databaseConnectTask;
 
@@ -56,12 +45,19 @@ public class Databases {
     PlayerDatabase playerDatabase;
     HomeDatabase homeDatabase;
 
-    public Databases(Logger logger) {
+    final Logger logger;
+    final MySQLConfig mySQLConfig;
+    final TaskScheduler scheduler;
+
+    public Databases(Logger logger, MySQLConfig mySQLConfig, TaskScheduler scheduler) {
+        this.logger = logger;
+        this.mySQLConfig = mySQLConfig;
+        this.scheduler = scheduler;
         this.hibernateConnection = new HibernateConnection(logger);
     }
 
     public void openDatabaseConnection() {
-        final MySQLObject mysqlObject = MySQLConfig.getInstance().getStorage();
+        final MySQLObject mysqlObject = this.mySQLConfig.getStorage();
 
         this.getHibernateConnection()
                 .addConnectionSettings(
@@ -95,32 +91,23 @@ public class Databases {
             this.databaseConnectTask.cancel();
         }
 
-        this.databaseConnectTask = CyberEnte.getInstance()
-                .getTaskScheduler()
-                .runAsyncTimer(
-                        handle -> {
-                            try {
-                                if (getHibernateConnection() == null) {
-                                    openDatabaseConnection();
-                                    return;
-                                }
+        this.databaseConnectTask = this.scheduler.runAsyncTimer(
+                handle -> {
+                    try {
+                        if (getHibernateConnection() == null) {
+                            openDatabaseConnection();
+                            return;
+                        }
 
-                                if (!getHibernateConnection().test()) {
-                                    CyberEnte.getInstance()
-                                            .getLogger()
-                                            .warning("Database connection lost! Attempting to reconnect...");
-                                    getHibernateConnection().reconnect();
-                                }
-                            } catch (Throwable t) {
-                                CyberEnte.getInstance()
-                                        .getLogger()
-                                        .log(
-                                                Level.WARNING,
-                                                "Error in database connection check task: " + t.getMessage(),
-                                                t);
-                            }
-                        },
-                        Duration.ofSeconds(10),
-                        Duration.ofSeconds(30));
+                        if (!getHibernateConnection().test()) {
+                            this.logger.warning("Database connection lost! Attempting to reconnect...");
+                            getHibernateConnection().reconnect();
+                        }
+                    } catch (Throwable t) {
+                        this.logger.log(Level.WARNING, "Error in database connection check task: " + t.getMessage(), t);
+                    }
+                },
+                Duration.ofSeconds(10),
+                Duration.ofSeconds(30));
     }
 }

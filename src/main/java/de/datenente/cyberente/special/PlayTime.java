@@ -23,44 +23,51 @@
  */
 package de.datenente.cyberente.special;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 public class PlayTime {
-    public static void startPlayTimeTask() {
-        CyberEnte.getInstance()
-                .getTaskScheduler()
-                .runAsyncTimer(
-                        handle -> {
-                            try {
-                                PlayerDatabase playerDatabase =
-                                        Databases.getInstance().getPlayerDatabase();
-                                // Snapshot first, the database work below runs off the game threads
-                                List<UUID> uuids = Bukkit.getOnlinePlayers().stream()
-                                        .map(Player::getUniqueId)
-                                        .toList();
-                                for (UUID uuid : uuids) {
-                                    SQLPlayer sqlPlayer = playerDatabase.getPlayer(uuid);
-                                    if (sqlPlayer != null) {
-                                        sqlPlayer.setPlaytime(sqlPlayer.getPlaytime() + 1);
-                                        playerDatabase.savePlayer(sqlPlayer);
-                                    }
-                                }
-                            } catch (Throwable t) {
-                                CyberEnte.getInstance()
-                                        .getLogger()
-                                        .log(Level.WARNING, "Error in PlayTime task: " + t.getMessage(), t);
+
+    final Logger logger;
+    final TaskScheduler scheduler;
+    final Databases databases;
+
+    public PlayTime(Logger logger, TaskScheduler scheduler, Databases databases) {
+        this.logger = logger;
+        this.scheduler = scheduler;
+        this.databases = databases;
+    }
+
+    public void startPlayTimeTask() {
+        this.scheduler.runAsyncTimer(
+                handle -> {
+                    try {
+                        PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
+                        // Snapshot first, the database work below runs off the game threads
+                        List<UUID> uuids = Bukkit.getOnlinePlayers().stream()
+                                .map(Player::getUniqueId)
+                                .toList();
+                        for (UUID uuid : uuids) {
+                            SQLPlayer sqlPlayer = playerDatabase.getPlayer(uuid);
+                            if (sqlPlayer != null) {
+                                sqlPlayer.setPlaytime(sqlPlayer.getPlaytime() + 1);
+                                playerDatabase.savePlayer(sqlPlayer);
                             }
-                        },
-                        Duration.ZERO,
-                        Duration.ofMinutes(1));
+                        }
+                    } catch (Throwable t) {
+                        this.logger.log(Level.WARNING, "Error in PlayTime task: " + t.getMessage(), t);
+                    }
+                },
+                Duration.ZERO,
+                Duration.ofMinutes(1));
     }
 }

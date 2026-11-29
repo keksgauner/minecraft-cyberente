@@ -27,17 +27,18 @@ import de.datenente.cyberente.utils.CustomItem;
 import de.datenente.cyberente.utils.CustomShapedRecipe;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 
 public class BreadRecipe {
 
-    public static void register() {
+    public static void register(Plugin plugin) {
         ItemStack halfBread = createItem("half bread", "cyberente:half_bread", 1);
         CustomShapedRecipe.of()
                 .key("half_bread")
                 .shape("   ", " B ", "   ")
                 .ingredient('B', Material.BREAD)
                 .result(halfBread)
-                .register();
+                .register(plugin);
 
         ItemStack quarterBread = createItem("quarter bread", "cyberente:quarter_bread", 2);
         CustomShapedRecipe.of()
@@ -45,14 +46,14 @@ public class BreadRecipe {
                 .shape("   ", " H ", "   ")
                 .ingredient('H', halfBread)
                 .result(quarterBread)
-                .register();
+                .register(plugin);
 
         CustomShapedRecipe.of()
                 .key("rett_bread")
                 .shape("   ", " Q ", "   ")
                 .ingredient('Q', quarterBread)
                 .result(createItem("rett bread", "cyberente:rett_bread", 3))
-                .register();
+                .register(plugin);
 
         ItemStack drillBread = createItem("drill", "cyberente:drill_bread", 4);
         CustomShapedRecipe.of()
@@ -61,7 +62,7 @@ public class BreadRecipe {
                 .ingredient('S', Material.SUGAR)
                 .ingredient('B', Material.BREAD)
                 .result(drillBread)
-                .register();
+                .register(plugin);
 
         ItemStack bireBread = createItem("bire bread", "cyberente:bire_bread", 5);
         CustomShapedRecipe.of()
@@ -70,7 +71,7 @@ public class BreadRecipe {
                 .ingredient('A', Material.APPLE)
                 .ingredient('B', Material.BREAD)
                 .result(bireBread)
-                .register();
+                .register(plugin);
     }
 
     static ItemStack createItem(String name, String itemModel, int customModelData) {

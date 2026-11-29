@@ -41,6 +41,16 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 public class JoinLeaveListener implements Listener {
 
+    final Databases databases;
+    final AFKDetector afkDetector;
+    final DayNight dayNight;
+
+    public JoinLeaveListener(Databases databases, AFKDetector afkDetector, DayNight dayNight) {
+        this.databases = databases;
+        this.afkDetector = afkDetector;
+        this.dayNight = dayNight;
+    }
+
     @EventHandler
     public void onPlayerJoinMessage(PlayerJoinEvent joinEvent) {
         Player player = joinEvent.getPlayer();
@@ -57,7 +67,7 @@ public class JoinLeaveListener implements Listener {
     public void onPlayerJoinDatabase(PlayerJoinEvent joinEvent) {
         Player player = joinEvent.getPlayer();
 
-        PlayerDatabase playerDatabase = Databases.getInstance().getPlayerDatabase();
+        PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
         SQLPlayer sqlPlayer = playerDatabase.createOrUpdate(player.getUniqueId(), player.getName());
         sqlPlayer.setLastJoin(Instant.now());
         playerDatabase.savePlayer(sqlPlayer);
@@ -67,11 +77,8 @@ public class JoinLeaveListener implements Listener {
     public void onPlayerJoinSpecial(PlayerJoinEvent joinEvent) {
         Player player = joinEvent.getPlayer();
 
-        AFKDetector afkDetector = AFKDetector.getInstance();
-        afkDetector.updateTeam();
-
-        DayNight dayNight = DayNight.getInstance();
-        dayNight.addPlayer(player);
+        this.afkDetector.updateTeam();
+        this.dayNight.addPlayer(player);
     }
 
     @EventHandler
@@ -90,7 +97,7 @@ public class JoinLeaveListener implements Listener {
     public void onPlayerQuitDatabase(PlayerQuitEvent quitEvent) {
         Player player = quitEvent.getPlayer();
 
-        PlayerDatabase playerDatabase = Databases.getInstance().getPlayerDatabase();
+        PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
         SQLPlayer sqlPlayer = playerDatabase.getPlayer(player.getUniqueId());
         sqlPlayer.setLastLeave(Instant.now());
         playerDatabase.savePlayer(sqlPlayer);
@@ -100,9 +107,7 @@ public class JoinLeaveListener implements Listener {
     public void onPlayerQuitCleanUp(PlayerQuitEvent quitEvent) {
         Player player = quitEvent.getPlayer();
 
-        AFKDetector.getInstance().cleanUp(player);
-
-        DayNight dayNight = DayNight.getInstance();
-        dayNight.removePlayer(player);
+        this.afkDetector.cleanUp(player);
+        this.dayNight.removePlayer(player);
     }
 }

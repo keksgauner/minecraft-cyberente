@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.configuration;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.configuration.mappings.StorageObject;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
@@ -37,18 +36,6 @@ import org.bukkit.World;
 
 @Getter
 public class StorageConfig extends JsonDocument<StorageObject> {
-
-    static StorageConfig instance;
-
-    public static StorageConfig getInstance() {
-        if (instance == null) {
-            CyberEnte cyberEnte = CyberEnte.getInstance();
-            Logger logger = cyberEnte.getLogger();
-            Path dataDirectory = cyberEnte.getDataFolder().toPath();
-            instance = new StorageConfig(logger, dataDirectory);
-        }
-        return instance;
-    }
 
     public StorageConfig(Logger pluginLogger, Path dataDirectory) {
         super(pluginLogger, dataDirectory, StorageObject.class, "storage.json");

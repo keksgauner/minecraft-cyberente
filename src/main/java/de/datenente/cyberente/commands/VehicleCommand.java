@@ -33,8 +33,11 @@ import org.jetbrains.annotations.NotNull;
 
 public class VehicleCommand extends Command {
 
-    public VehicleCommand() {
+    final VehicleListener vehicleListener;
+
+    public VehicleCommand(VehicleListener vehicleListener) {
         super("vehicle", "Fahre mit dem Auto", "/vehicle", List.of("av"));
+        this.vehicleListener = vehicleListener;
     }
 
     @Override
@@ -47,7 +50,7 @@ public class VehicleCommand extends Command {
         }
 
         if (args.length == 0) {
-            VehicleListener.spawnCar(player);
+            this.vehicleListener.spawnCar(player);
             return true;
         }
 

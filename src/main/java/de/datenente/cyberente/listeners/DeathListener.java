@@ -52,8 +52,17 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 
 public class DeathListener implements Listener {
+
+    final Plugin plugin;
+    final Databases databases;
+
+    public DeathListener(Plugin plugin, Databases databases) {
+        this.plugin = plugin;
+        this.databases = databases;
+    }
 
     private final HashMap<UUID, Block> openedDeathInventories = new HashMap<>();
 
@@ -74,7 +83,7 @@ public class DeathListener implements Listener {
     public void onDeathDatabase(PlayerDeathEvent deathEvent) {
         Player player = deathEvent.getEntity();
 
-        PlayerDatabase playerDatabase = Databases.getInstance().getPlayerDatabase();
+        PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
         SQLPlayer sqlPlayer = playerDatabase.getPlayer(player.getUniqueId());
         sqlPlayer.setDeaths(sqlPlayer.getDeaths() + 1);
         playerDatabase.savePlayer(sqlPlayer);
@@ -107,7 +116,7 @@ public class DeathListener implements Listener {
         skull.setOwningPlayer(player);
         skull.update();
 
-        FileConfig.setDeathSkull(deathLocation, base64, level, exp);
+        FileConfig.setDeathSkull(this.plugin, deathLocation, base64, level, exp);
     }
 
     @EventHandler
@@ -120,7 +129,7 @@ public class DeathListener implements Listener {
 
         BlockState state = clickedBlock.getState();
         if (!(state instanceof Skull skull)) return;
-        if (!FileConfig.hasDeathSkull(skull.getLocation())) return;
+        if (!FileConfig.hasDeathSkull(this.plugin, skull.getLocation())) return;
 
         Player player = interactEvent.getPlayer();
         if (openedDeathInventories.containsValue(clickedBlock)) {
@@ -129,7 +138,7 @@ public class DeathListener implements Listener {
 
         interactEvent.setCancelled(true);
 
-        PlayerInventoryObject deathSkull = FileConfig.getDeathSkull(clickedBlock.getLocation());
+        PlayerInventoryObject deathSkull = FileConfig.getDeathSkull(this.plugin, clickedBlock.getLocation());
         if (deathSkull == null) {
             Message.send(player, "<red>Es ist kein Inventar vorhanden!</red>");
             return;
@@ -145,7 +154,7 @@ public class DeathListener implements Listener {
         int level = deathSkull.getLevel();
         float xp = deathSkull.getXp();
 
-        FileConfig.deleteDeathSkull(clickedBlock.getLocation());
+        FileConfig.deleteDeathSkull(this.plugin, clickedBlock.getLocation());
 
         Inventory deathInventory = Bukkit.createInventory(null, 9 * 6, Component.text("Letzte Items"));
         for (ItemStack item : contents) {
@@ -190,7 +199,7 @@ public class DeathListener implements Listener {
         Block block = blockBreakEvent.getBlock();
         BlockState state = block.getState();
         if (!(state instanceof Skull skull)) return;
-        if (!FileConfig.hasDeathSkull(skull.getLocation())) return;
+        if (!FileConfig.hasDeathSkull(this.plugin, skull.getLocation())) return;
 
         blockBreakEvent.setCancelled(true);
     }
@@ -202,7 +211,7 @@ public class DeathListener implements Listener {
             if (block.getType() != Material.PLAYER_HEAD) continue;
             BlockState state = block.getState();
             if (!(state instanceof Skull skull)) continue;
-            if (!FileConfig.hasDeathSkull(skull.getLocation())) return;
+            if (!FileConfig.hasDeathSkull(this.plugin, skull.getLocation())) return;
 
             blockList.remove(block);
         }

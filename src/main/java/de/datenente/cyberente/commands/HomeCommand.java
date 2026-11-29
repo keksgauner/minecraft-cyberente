@@ -40,8 +40,11 @@ import org.jetbrains.annotations.NotNull;
 public class HomeCommand extends Command {
     static final int MAX_HOMES = 3;
 
-    public HomeCommand() {
+    final Databases databases;
+
+    public HomeCommand(Databases databases) {
         super("home", "Teleportiert dich zu deinen Homes", "/home <name|set|delete|list>", List.of());
+        this.databases = databases;
     }
 
     @Override
@@ -52,7 +55,7 @@ public class HomeCommand extends Command {
             return true;
         }
 
-        HomeDatabase homeDatabase = Databases.getInstance().getHomeDatabase();
+        HomeDatabase homeDatabase = this.databases.getHomeDatabase();
 
         if (args.length == 1) {
             String type = args[0].toLowerCase();
@@ -152,7 +155,7 @@ public class HomeCommand extends Command {
             return List.of();
         }
 
-        HomeDatabase homeDatabase = Databases.getInstance().getHomeDatabase();
+        HomeDatabase homeDatabase = this.databases.getHomeDatabase();
         List<String> homeNames = homeDatabase.getHomes(player.getUniqueId()).stream()
                 .map(SQLHome::getHomeName)
                 .toList();

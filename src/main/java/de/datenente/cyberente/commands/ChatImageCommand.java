@@ -23,13 +23,13 @@
  */
 package de.datenente.cyberente.commands;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.utils.ChatImage;
 import de.datenente.cyberente.utils.Message;
 import java.awt.*;
 import java.io.IOException;
 import java.util.List;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
@@ -38,8 +38,11 @@ import org.jetbrains.annotations.NotNull;
 
 public class ChatImageCommand extends Command {
 
-    public ChatImageCommand() {
+    final Logger logger;
+
+    public ChatImageCommand(Logger logger) {
         super("chatimage", "Sende im Chat ein Bild.", "/", List.of("ci"));
+        this.logger = logger;
     }
 
     public boolean execute(
@@ -64,7 +67,7 @@ public class ChatImageCommand extends Command {
                 }
             } catch (IOException ex) {
                 Message.send(sender, "<red>Das Bild konnte nicht geladen werden!</red>");
-                CyberEnte.getInstance().getLogger().log(Level.SEVERE, "Image cannot be loaded.", ex);
+                this.logger.log(Level.SEVERE, "Image cannot be loaded.", ex);
             }
 
             return true;
@@ -91,7 +94,7 @@ public class ChatImageCommand extends Command {
                 Message.send(sender, "<red>Die Breite und Höhe müssen Zahlen sein!</red>");
             } catch (IOException ex) {
                 Message.send(sender, "<red>Das Bild konnte nicht geladen werden!</red>");
-                CyberEnte.getInstance().getLogger().log(Level.SEVERE, "Image cannot be loaded.", ex);
+                this.logger.log(Level.SEVERE, "Image cannot be loaded.", ex);
             }
 
             return true;

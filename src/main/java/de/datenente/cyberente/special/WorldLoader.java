@@ -23,23 +23,31 @@
  */
 package de.datenente.cyberente.special;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
+import java.util.logging.Logger;
 
 public class WorldLoader {
-    public static void load() {
-        CyberEnte cyberEnte = CyberEnte.getInstance();
-        if (!cyberEnte.getPlatform().supportsWorldManagement()) {
-            cyberEnte
-                    .getLogger()
-                    .warning("Skipping custom world loading: "
-                            + cyberEnte.getPlatform().getName() + " does not support creating worlds at runtime.");
+
+    final Logger logger;
+    final ServerPlatform platform;
+    final StorageConfig storageConfig;
+
+    public WorldLoader(Logger logger, ServerPlatform platform, StorageConfig storageConfig) {
+        this.logger = logger;
+        this.platform = platform;
+        this.storageConfig = storageConfig;
+    }
+
+    public void load() {
+        if (!this.platform.supportsWorldManagement()) {
+            this.logger.warning("Skipping custom world loading: " + this.platform.getName()
+                    + " does not support creating worlds at runtime.");
             return;
         }
-        StorageConfig storageConfig = StorageConfig.getInstance();
-        storageConfig.getWorlds().forEach((worldName, worldData) -> {
-            CyberEnte.getInstance().getLogger().info("Loading world " + worldName + "!");
+        this.storageConfig.getWorlds().forEach((worldName, worldData) -> {
+            this.logger.info("Loading world " + worldName + "!");
             CustomWorldCreator.createWorld(worldName, worldData.getEnvironment(), worldData.getGenerator());
         });
     }

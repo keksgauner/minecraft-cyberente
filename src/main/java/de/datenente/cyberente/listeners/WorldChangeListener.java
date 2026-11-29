@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.listeners;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.configuration.FileConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.configuration.mappings.PlayerInventoryObject;
@@ -40,10 +39,19 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 public class WorldChangeListener implements Listener {
+
+    final Plugin plugin;
+    final StorageConfig storageConfig;
+
+    public WorldChangeListener(Plugin plugin, StorageConfig storageConfig) {
+        this.plugin = plugin;
+        this.storageConfig = storageConfig;
+    }
 
     @EventHandler
     public void onPerWorldInventory(PlayerChangedWorldEvent changedWorldEvent) {
@@ -52,12 +60,11 @@ public class WorldChangeListener implements Listener {
         World fromWorld = changedWorldEvent.getFrom(); // To Save
         World world = player.getWorld(); // To Load
 
-        StorageConfig storageConfig = StorageConfig.getInstance();
-        String saveKey = storageConfig.getWorldGroupKey(fromWorld.getName());
+        String saveKey = this.storageConfig.getWorldGroupKey(fromWorld.getName());
         if (saveKey == null) {
             saveKey = "default";
         }
-        String loadKey = storageConfig.getWorldGroupKey(world.getName());
+        String loadKey = this.storageConfig.getWorldGroupKey(world.getName());
         if (loadKey == null) {
             loadKey = "default";
         }
@@ -68,7 +75,8 @@ public class WorldChangeListener implements Listener {
 
         // Inventory speichern
         String base64 = NbtInventory.itemStackArrayToBase64(inventory.getContents());
-        FileConfig.setWorldInventory(player.getUniqueId(), saveKey, base64, player.getLevel(), player.getExp());
+        FileConfig.setWorldInventory(
+                this.plugin, player.getUniqueId(), saveKey, base64, player.getLevel(), player.getExp());
 
         // Inventory leeren
         inventory.clear();
@@ -76,11 +84,9 @@ public class WorldChangeListener implements Listener {
         player.setExp(0);
 
         // Inventory laden
-        PlayerInventoryObject inventoryNew = FileConfig.getWorldInventory(player.getUniqueId(), loadKey);
+        PlayerInventoryObject inventoryNew = FileConfig.getWorldInventory(this.plugin, player.getUniqueId(), loadKey);
         if (inventoryNew == null) {
-            CyberEnte.getInstance()
-                    .getLogger()
-                    .warning("No inventory found for player " + player.getName() + " in world " + world);
+            this.plugin.getLogger().warning("No inventory found for player " + player.getName() + " in world " + world);
             return;
         }
 

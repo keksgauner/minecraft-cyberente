@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.special;
 
-import de.datenente.cyberente.CyberEnte;
+import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
@@ -45,15 +45,14 @@ public class AFKDetector {
 
     static final long AFK_TIME_SECONDS = 60 * 5; // 5 minutes
 
-    static AFKDetector instance;
+    final TaskScheduler scheduler;
+    final ServerPlatform platform;
 
     TaskHandle checkTask;
 
-    public static AFKDetector getInstance() {
-        if (instance == null) {
-            instance = new AFKDetector();
-        }
-        return instance;
+    public AFKDetector(TaskScheduler scheduler, ServerPlatform platform) {
+        this.scheduler = scheduler;
+        this.platform = platform;
     }
 
     /**
@@ -65,7 +64,7 @@ public class AFKDetector {
         this.getLastMovement().remove(uuid);
         this.getStatus().remove(uuid);
 
-        if (!CyberEnte.getInstance().getPlatform().supportsScoreboards()) return;
+        if (!this.platform.supportsScoreboards()) return;
         Team team = getTeam(player);
         team.unregister();
     }
@@ -142,7 +141,7 @@ public class AFKDetector {
     }
 
     public void updateTeam(Player player) {
-        if (!CyberEnte.getInstance().getPlatform().supportsScoreboards()) return;
+        if (!this.platform.supportsScoreboards()) return;
         for (Player other : Bukkit.getOnlinePlayers()) {
             Team team = getTeam(other);
             if (status(player.getUniqueId())) {
@@ -170,12 +169,11 @@ public class AFKDetector {
     }
 
     public void startAFKCheckTask() {
-        TaskScheduler scheduler = CyberEnte.getInstance().getTaskScheduler();
-        this.checkTask = scheduler.runGlobalTimer(
+        this.checkTask = this.scheduler.runGlobalTimer(
                 handle -> {
                     for (Player player : Bukkit.getOnlinePlayers()) {
                         // Player state must be read on the player's owning region
-                        scheduler.runOn(player, () -> checkStatus(player), null);
+                        this.scheduler.runOn(player, () -> checkStatus(player), null);
                     }
                 },
                 1L,

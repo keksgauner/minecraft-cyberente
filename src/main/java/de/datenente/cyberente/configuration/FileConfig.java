@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.configuration;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.configuration.mappings.PlayerInventoryObject;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import java.nio.file.Path;
@@ -31,6 +30,7 @@ import java.util.UUID;
 import java.util.logging.Logger;
 import lombok.Getter;
 import org.bukkit.Location;
+import org.bukkit.plugin.Plugin;
 
 @Getter
 public class FileConfig<T> extends JsonDocument<T> {
@@ -53,10 +53,9 @@ public class FileConfig<T> extends JsonDocument<T> {
     /**
      * Death Skull
      */
-    public static FileConfig<PlayerInventoryObject> getDeathSkullFile(Location location) {
-        CyberEnte cyberEnte = CyberEnte.getInstance();
-        Logger logger = cyberEnte.getLogger();
-        Path dataDirectory = cyberEnte.getDataFolder().toPath();
+    public static FileConfig<PlayerInventoryObject> getDeathSkullFile(Plugin plugin, Location location) {
+        Logger logger = plugin.getLogger();
+        Path dataDirectory = plugin.getDataFolder().toPath();
         return new FileConfig<>(
                 logger,
                 dataDirectory,
@@ -64,53 +63,54 @@ public class FileConfig<T> extends JsonDocument<T> {
                 "deathskulls/" + serializeLocation(location) + ".json");
     }
 
-    public static void setDeathSkull(Location location, String base64Inventory, Integer level, Float xp) {
-        FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(location);
+    public static void setDeathSkull(
+            Plugin plugin, Location location, String base64Inventory, Integer level, Float xp) {
+        FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(plugin, location);
         deathSkull.getStorage().setBase64(base64Inventory);
         deathSkull.getStorage().setLevel(level);
         deathSkull.getStorage().setXp(xp);
         deathSkull.save();
     }
 
-    public static boolean hasDeathSkull(Location location) {
-        FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(location);
+    public static boolean hasDeathSkull(Plugin plugin, Location location) {
+        FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(plugin, location);
         return deathSkull.getFile().exists();
     }
 
-    public static PlayerInventoryObject getDeathSkull(Location location) {
-        FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(location);
+    public static PlayerInventoryObject getDeathSkull(Plugin plugin, Location location) {
+        FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(plugin, location);
         if (deathSkull.getFile().exists()) {
             return deathSkull.getStorage();
         }
         return null;
     }
 
-    public static boolean deleteDeathSkull(Location location) {
-        FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(location);
+    public static boolean deleteDeathSkull(Plugin plugin, Location location) {
+        FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(plugin, location);
         return deathSkull.delete();
     }
 
     /**
      * Player Inventory
      * */
-    public static FileConfig<PlayerInventoryObject> getWorldInventoryFile(UUID uuid, String world) {
-        CyberEnte cyberEnte = CyberEnte.getInstance();
-        Logger logger = cyberEnte.getLogger();
-        Path dataDirectory = cyberEnte.getDataFolder().toPath();
+    public static FileConfig<PlayerInventoryObject> getWorldInventoryFile(Plugin plugin, UUID uuid, String world) {
+        Logger logger = plugin.getLogger();
+        Path dataDirectory = plugin.getDataFolder().toPath();
         return new FileConfig<>(
                 logger, dataDirectory, PlayerInventoryObject.class, "inventory/" + world + "_" + uuid + ".json");
     }
 
-    public static void setWorldInventory(UUID uuid, String world, String base64Inventory, Integer level, Float xp) {
-        FileConfig<PlayerInventoryObject> worldInventory = getWorldInventoryFile(uuid, world);
+    public static void setWorldInventory(
+            Plugin plugin, UUID uuid, String world, String base64Inventory, Integer level, Float xp) {
+        FileConfig<PlayerInventoryObject> worldInventory = getWorldInventoryFile(plugin, uuid, world);
         worldInventory.getStorage().setBase64(base64Inventory);
         worldInventory.getStorage().setLevel(level);
         worldInventory.getStorage().setXp(xp);
         worldInventory.save();
     }
 
-    public static PlayerInventoryObject getWorldInventory(UUID uuid, String world) {
-        FileConfig<PlayerInventoryObject> worldInventory = getWorldInventoryFile(uuid, world);
+    public static PlayerInventoryObject getWorldInventory(Plugin plugin, UUID uuid, String world) {
+        FileConfig<PlayerInventoryObject> worldInventory = getWorldInventoryFile(plugin, uuid, world);
         if (worldInventory.getFile().exists()) {
             return worldInventory.getStorage();
         }

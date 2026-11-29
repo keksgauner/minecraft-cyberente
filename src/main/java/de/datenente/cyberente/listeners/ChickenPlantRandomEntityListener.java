@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.listeners;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.List;
@@ -44,6 +43,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 public class ChickenPlantRandomEntityListener implements Listener {
+
+    final TaskScheduler scheduler;
+
+    public ChickenPlantRandomEntityListener(TaskScheduler scheduler) {
+        this.scheduler = scheduler;
+    }
 
     private final Random random = new Random();
 
@@ -82,8 +87,7 @@ public class ChickenPlantRandomEntityListener implements Listener {
 
         // Wachstumsanimation
         // Runs on the chicken's region; the task retires automatically if the chicken is removed
-        TaskScheduler scheduler = CyberEnte.getInstance().getTaskScheduler();
-        scheduler.runOnTimer(
+        this.scheduler.runOnTimer(
                 chicken,
                 new Consumer<TaskHandle>() {
                     int tick = 0;
@@ -93,7 +97,8 @@ public class ChickenPlantRandomEntityListener implements Listener {
                     public void accept(TaskHandle handle) {
                         if (tick >= 13) {
                             handle.cancel();
-                            scheduler.runOnLater(chicken, () -> growUp(chicken, clickedBlock, world), null, 2L);
+                            ChickenPlantRandomEntityListener.this.scheduler.runOnLater(
+                                    chicken, () -> growUp(chicken, clickedBlock, world), null, 2L);
                             return;
                         }
 
@@ -120,7 +125,7 @@ public class ChickenPlantRandomEntityListener implements Listener {
             world.playSound(chicken.getLocation(), Sound.ENTITY_CHICKEN_AMBIENT, 1f, 1f);
 
             // Jetzt: Struktur mit Loot generieren! Block changes run on the owning region of the target
-            CyberEnte.getInstance().getTaskScheduler().runAt(target, () -> spawnRandomEntityOrEffect(world, target));
+            this.scheduler.runAt(target, () -> spawnRandomEntityOrEffect(world, target));
         });
     }
 

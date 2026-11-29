@@ -32,8 +32,11 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 public class AFKCommand extends Command {
-    public AFKCommand() {
+    final AFKDetector afkDetector;
+
+    public AFKCommand(AFKDetector afkDetector) {
         super("afk");
+        this.afkDetector = afkDetector;
     }
 
     @Override
@@ -44,8 +47,7 @@ public class AFKCommand extends Command {
             return true;
         }
 
-        AFKDetector afkDetector = AFKDetector.getInstance();
-        afkDetector.status(player, !afkDetector.status(player.getUniqueId()));
+        this.afkDetector.status(player, !this.afkDetector.status(player.getUniqueId()));
 
         return true;
     }

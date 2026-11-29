@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.listeners;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
@@ -39,6 +38,12 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 
 public class ChickenPlantListener implements Listener {
+
+    final TaskScheduler scheduler;
+
+    public ChickenPlantListener(TaskScheduler scheduler) {
+        this.scheduler = scheduler;
+    }
 
     @EventHandler
     public void onChickenPlant(PlayerInteractEvent interactEvent) {
@@ -76,8 +81,7 @@ public class ChickenPlantListener implements Listener {
 
         // Wachsen simulieren
         // Runs on the chicken's region; the task retires automatically if the chicken is removed
-        TaskScheduler scheduler = CyberEnte.getInstance().getTaskScheduler();
-        scheduler.runOnTimer(
+        this.scheduler.runOnTimer(
                 chicken,
                 new Consumer<TaskHandle>() {
                     int tick = 0;
@@ -87,7 +91,8 @@ public class ChickenPlantListener implements Listener {
                     public void accept(TaskHandle handle) {
                         if (tick >= 13) {
                             handle.cancel();
-                            scheduler.runOnLater(chicken, () -> growUp(chicken, clickedBlock, world), null, 2L);
+                            ChickenPlantListener.this.scheduler.runOnLater(
+                                    chicken, () -> growUp(chicken, clickedBlock, world), null, 2L);
                             return;
                         }
 

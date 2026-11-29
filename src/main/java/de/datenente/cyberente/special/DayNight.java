@@ -23,8 +23,8 @@
  */
 package de.datenente.cyberente.special;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.scheduler.TaskHandle;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.boss.BarColor;
@@ -37,13 +37,10 @@ public class DayNight {
     volatile BossBar bossBar;
     TaskHandle cycleTask;
 
-    static DayNight instance;
+    final TaskScheduler scheduler;
 
-    public static DayNight getInstance() {
-        if (instance == null) {
-            instance = new DayNight();
-        }
-        return instance;
+    public DayNight(TaskScheduler scheduler) {
+        this.scheduler = scheduler;
     }
 
     public void startDayNightCycleTask() {
@@ -53,40 +50,38 @@ public class DayNight {
         bossBar.setVisible(true);
         Bukkit.getOnlinePlayers().forEach(bossBar::addPlayer);
 
-        this.cycleTask = CyberEnte.getInstance()
-                .getTaskScheduler()
-                .runGlobalTimer(
-                        handle -> {
-                            BossBar bossBar = this.bossBar;
-                            if (bossBar == null) {
-                                handle.cancel();
-                                return;
-                            }
-                            World world = Bukkit.getWorlds().getFirst(); // Hauptwelt
-                            long time = world.getTime(); // 0 - 23999
-                            double progress = time / 24000.0;
-                            bossBar.setProgress(progress);
+        this.cycleTask = this.scheduler.runGlobalTimer(
+                handle -> {
+                    BossBar bossBar = this.bossBar;
+                    if (bossBar == null) {
+                        handle.cancel();
+                        return;
+                    }
+                    World world = Bukkit.getWorlds().getFirst(); // Hauptwelt
+                    long time = world.getTime(); // 0 - 23999
+                    double progress = time / 24000.0;
+                    bossBar.setProgress(progress);
 
-                            if (time < 12000) {
-                                long remainingTicks = 12000 - time;
-                                long totalSeconds = remainingTicks / 20;
-                                long minutes = totalSeconds / 60;
-                                long seconds = totalSeconds % 60;
+                    if (time < 12000) {
+                        long remainingTicks = 12000 - time;
+                        long totalSeconds = remainingTicks / 20;
+                        long minutes = totalSeconds / 60;
+                        long seconds = totalSeconds % 60;
 
-                                bossBar.setTitle("Tag: noch " + minutes + " Minuten " + seconds + " Sekunden");
-                                bossBar.setColor(BarColor.YELLOW);
-                            } else {
-                                long remainingTicks = 24000 - time;
-                                long totalSeconds = remainingTicks / 20;
-                                long minutes = totalSeconds / 60;
-                                long seconds = totalSeconds % 60;
+                        bossBar.setTitle("Tag: noch " + minutes + " Minuten " + seconds + " Sekunden");
+                        bossBar.setColor(BarColor.YELLOW);
+                    } else {
+                        long remainingTicks = 24000 - time;
+                        long totalSeconds = remainingTicks / 20;
+                        long minutes = totalSeconds / 60;
+                        long seconds = totalSeconds % 60;
 
-                                bossBar.setTitle("Nacht: noch " + minutes + " Minuten " + seconds + " Sekunden");
-                                bossBar.setColor(BarColor.PURPLE);
-                            }
-                        },
-                        1L,
-                        20L);
+                        bossBar.setTitle("Nacht: noch " + minutes + " Minuten " + seconds + " Sekunden");
+                        bossBar.setColor(BarColor.PURPLE);
+                    }
+                },
+                1L,
+                20L);
     }
 
     public void removeAll() {

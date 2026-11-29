@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.listeners;
 
-import de.datenente.cyberente.CyberEnte;
+import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.utils.Message;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -36,18 +36,26 @@ import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.metadata.FixedMetadataValue;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
 public class VehicleListener implements Listener {
 
-    static final FixedMetadataValue CAR_VALUE = new FixedMetadataValue(CyberEnte.getInstance(), Boolean.TRUE);
+    final Plugin plugin;
+    final ServerPlatform platform;
+    final FixedMetadataValue carValue;
 
-    public static void clean() {
-        CyberEnte cyberEnte = CyberEnte.getInstance();
-        if (!cyberEnte.getPlatform().supportsWorldEntityIteration()) {
+    public VehicleListener(Plugin plugin, ServerPlatform platform) {
+        this.plugin = plugin;
+        this.platform = platform;
+        this.carValue = new FixedMetadataValue(plugin, Boolean.TRUE);
+    }
+
+    public void clean() {
+        if (!this.platform.supportsWorldEntityIteration()) {
             // Folia: world-wide entity access is not possible from one thread. The cars are
             // non-persistent, so they are discarded on chunk unload/shutdown instead of being saved.
-            cyberEnte.getLogger().info("Skipping car cleanup on Folia (entities are non-persistent).");
+            this.plugin.getLogger().info("Skipping car cleanup on Folia (entities are non-persistent).");
             return;
         }
         for (World world : Bukkit.getWorlds()) {
@@ -59,14 +67,14 @@ public class VehicleListener implements Listener {
         }
     }
 
-    public static void spawnCar(Player player) {
+    public void spawnCar(Player player) {
         Location location = player.getLocation();
         Entity entity = location.getWorld().spawnEntity(location, EntityType.OAK_BOAT);
         if (!(entity instanceof Boat boat)) return;
 
         boat.setPersistent(false);
         boat.customName(Message.text("<red>Auto"));
-        boat.setMetadata("car", CAR_VALUE);
+        boat.setMetadata("car", this.carValue);
         boat.addPassenger(player);
     }
 

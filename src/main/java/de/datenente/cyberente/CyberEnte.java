@@ -24,6 +24,8 @@
 package de.datenente.cyberente;
 
 import de.datenente.cyberente.commands.*;
+import de.datenente.cyberente.configuration.MySQLConfig;
+import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.listeners.*;
 import de.datenente.cyberente.platform.ServerPlatform;
@@ -36,7 +38,9 @@ import de.datenente.cyberente.special.DayNight;
 import de.datenente.cyberente.special.PlayTime;
 import de.datenente.cyberente.special.WorldLoader;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
+import java.nio.file.Path;
 import java.time.Instant;
+import java.util.logging.Logger;
 import lombok.Getter;
 import org.bukkit.command.CommandMap;
 import org.bukkit.generator.ChunkGenerator;
@@ -45,22 +49,33 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
+/**
+ * Composition root: creates all services in {@link #onEnable()} and hands them to listeners,
+ * commands and features via their constructors. There is no static plugin accessor.
+ */
 @Getter
 public final class CyberEnte extends JavaPlugin {
 
-    @Getter
-    static CyberEnte instance;
-
     Instant startTime;
+
     ServerPlatform platform;
     TaskScheduler taskScheduler;
+
+    MySQLConfig mySQLConfig;
+    StorageConfig storageConfig;
+    Databases databases;
+
+    AFKDetector afkDetector;
+    DayNight dayNight;
+    PlayTime playTime;
+    WorldLoader worldLoader;
+
+    StairSittingListener stairSittingListener;
+    VehicleListener vehicleListener;
 
     @Override
     public void onLoad() {
         getLogger().info("Plugin CyberEnte wird geladen!");
-        synchronized (this) {
-            instance = this;
-        }
     }
 
     @Override
@@ -68,48 +83,64 @@ public final class CyberEnte extends JavaPlugin {
         getLogger().info("Plugin CyberEnte wird aktiviert!");
         this.startTime = Instant.now();
 
+        Logger logger = getLogger();
+        Path dataDirectory = getDataFolder().toPath();
+
+        // Platform & scheduling
         this.platform = new ServerPlatform();
-        getLogger().info("Server-Type: " + this.platform.getName());
+        logger.info("Server-Type: " + this.platform.getName());
         this.taskScheduler = new PaperFoliaTaskScheduler(this);
 
+        // Configuration
+        this.mySQLConfig = new MySQLConfig(logger, dataDirectory);
+        this.storageConfig = new StorageConfig(logger, dataDirectory);
+
         // Hibernate
-        Databases.getInstance().openDatabaseConnection();
-        Databases.getInstance().startDatabaseConnectTask();
+        this.databases = new Databases(logger, this.mySQLConfig, this.taskScheduler);
+        this.databases.openDatabaseConnection();
+        this.databases.startDatabaseConnectTask();
+
+        // Features
+        this.afkDetector = new AFKDetector(this.taskScheduler, this.platform);
+        this.dayNight = new DayNight(this.taskScheduler);
+        this.playTime = new PlayTime(logger, this.taskScheduler, this.databases);
+        this.worldLoader = new WorldLoader(logger, this.platform, this.storageConfig);
 
         registerListeners();
         registerCommands();
 
         // Special Features
-        BreadRecipe.register();
-        PotionRecipe.register();
-        PlayTime.startPlayTimeTask();
-        AFKDetector.getInstance().startAFKCheckTask();
-        DayNight.getInstance().startDayNightCycleTask();
+        BreadRecipe.register(this);
+        PotionRecipe.register(this);
+        this.playTime.startPlayTimeTask();
+        this.afkDetector.startAFKCheckTask();
+        this.dayNight.startDayNightCycleTask();
 
-        this.taskScheduler.runGlobalLater(WorldLoader::load, 2L);
+        this.taskScheduler.runGlobalLater(this.worldLoader::load, 2L);
     }
 
     @Override
     public void onDisable() {
         getLogger().info("Plugin CyberEnte wird deaktiviert!");
 
-        if (Databases.getInstance().getDatabaseConnectTask() != null) {
-            Databases.getInstance().getDatabaseConnectTask().cancel();
+        if (this.databases != null) {
+            if (this.databases.getDatabaseConnectTask() != null) {
+                this.databases.getDatabaseConnectTask().cancel();
+            }
+            this.databases.getHibernateConnection().close();
         }
-
-        Databases.getInstance().getHibernateConnection().close();
 
         getServer().resetRecipes();
 
-        StairSittingListener.clean();
-        VehicleListener.clean();
+        if (this.stairSittingListener != null) this.stairSittingListener.clean();
+        if (this.vehicleListener != null) this.vehicleListener.clean();
 
         if (this.taskScheduler != null) {
             this.taskScheduler.shutdown();
         }
 
-        AFKDetector.getInstance().removeAll();
-        DayNight.getInstance().removeAll();
+        if (this.afkDetector != null) this.afkDetector.removeAll();
+        if (this.dayNight != null) this.dayNight.removeAll();
     }
 
     @Override
@@ -122,18 +153,21 @@ public final class CyberEnte extends JavaPlugin {
     void registerListeners() {
         PluginManager pluginManager = getServer().getPluginManager();
 
+        this.stairSittingListener = new StairSittingListener(this, this.platform);
+        this.vehicleListener = new VehicleListener(this, this.platform);
+
         pluginManager.registerEvents(new ChatListener(), this);
-        pluginManager.registerEvents(new ChickenPlantListener(), this);
-        pluginManager.registerEvents(new DeathListener(), this);
+        pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler), this);
+        pluginManager.registerEvents(new DeathListener(this, this.databases), this);
         pluginManager.registerEvents(new DropChestListener(), this);
         // pluginManager.registerEvents(new CheatBlockListener(), this);
-        pluginManager.registerEvents(new JoinLeaveListener(), this);
-        pluginManager.registerEvents(new MoveListener(), this);
+        pluginManager.registerEvents(new JoinLeaveListener(this.databases, this.afkDetector, this.dayNight), this);
+        pluginManager.registerEvents(new MoveListener(this.afkDetector), this);
         pluginManager.registerEvents(new ReplantListener(), this);
-        pluginManager.registerEvents(new StairSittingListener(), this);
-        pluginManager.registerEvents(new VehicleListener(), this);
-        pluginManager.registerEvents(new WorldChangeListener(), this);
-        pluginManager.registerEvents(new ChickenPlantRandomEntityListener(), this);
+        pluginManager.registerEvents(this.stairSittingListener, this);
+        pluginManager.registerEvents(this.vehicleListener, this);
+        pluginManager.registerEvents(new WorldChangeListener(this, this.storageConfig), this);
+        pluginManager.registerEvents(new ChickenPlantRandomEntityListener(this.taskScheduler), this);
     }
 
     void registerCommands() {
@@ -141,11 +175,11 @@ public final class CyberEnte extends JavaPlugin {
 
         commandMap.register("cyberente", new PingCommand());
         commandMap.register("cyberente", new ClearChatCommand());
-        commandMap.register("cyberente", new ChatImageCommand());
-        commandMap.register("cyberente", new VehicleCommand());
-        commandMap.register("cyberente", new WorldsCommand());
+        commandMap.register("cyberente", new ChatImageCommand(getLogger()));
+        commandMap.register("cyberente", new VehicleCommand(this.vehicleListener));
+        commandMap.register("cyberente", new WorldsCommand(this.storageConfig, this.platform));
         commandMap.register("cyberente", new TrashCommand());
-        commandMap.register("cyberente", new AFKCommand());
-        commandMap.register("cyberente", new HomeCommand());
+        commandMap.register("cyberente", new AFKCommand(this.afkDetector));
+        commandMap.register("cyberente", new HomeCommand(this.databases));
     }
 }
