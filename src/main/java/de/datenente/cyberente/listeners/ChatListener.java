@@ -37,7 +37,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -54,20 +53,12 @@ public class ChatListener implements Listener {
     static final TextColor PING_COLOR = TextColor.color(0xFB4EE9);
 
     /**
-     * Players may format their messages, but only with styling tags. No click/hover/insertion/
-     * selector/nbt tags, so a chat message cannot run commands or break out of the chat format.
+     * Players may use the full standard MiniMessage tag set (decision: "Farbiger Chat" incl.
+     * click/hover). The message is parsed on its own and inserted as a component by the chat
+     * renderer, so it cannot break out of the surrounding chat format.
      */
-    static final MiniMessage USER_MINI_MESSAGE = MiniMessage.builder()
-            .tags(TagResolver.resolver(
-                    StandardTags.color(),
-                    StandardTags.decorations(),
-                    StandardTags.gradient(),
-                    StandardTags.rainbow(),
-                    StandardTags.transition(),
-                    StandardTags.pride(),
-                    StandardTags.shadowColor(),
-                    StandardTags.reset()))
-            .build();
+    static final MiniMessage USER_MINI_MESSAGE =
+            MiniMessage.builder().tags(StandardTags.defaults()).build();
 
     final TaskScheduler scheduler;
 
