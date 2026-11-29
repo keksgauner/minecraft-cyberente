@@ -1,0 +1,87 @@
+# Architektur-Entscheidungen (ADR)
+
+Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
+
+## ADR-001: Ein Scheduler-Interface für Paper und Folia
+
+- **Kontext:** `ScheduledExecutorService` wurde entfernt; die Executor-Threads besitzen keine Region und fassten trotzdem Entities/Welten an. `Bukkit.getScheduler()` wirft auf Folia.
+- **Entscheidung:** `TaskScheduler`-Interface (Strategy) mit einer Implementierung `PaperFoliaTaskScheduler`, die die Region-Scheduler-API nutzt – vorhanden auf Paper und Folia.
+- **Konsequenzen:** Ein Codepfad, keine `if (folia)`-Verzweigungen bei Tasks. Jeder Task muss bewusst einem Kontext zugeordnet werden (global/region/entity/async). Delays werden auf ≥ 1 Tick geklemmt.
+
+## ADR-002: Capability-Checks statt Folia-Flag
+
+- **Kontext:** Folia unterstützt World-Erstellung/-Unload und Scoreboard-Teams nicht.
+- **Entscheidung:** `ServerPlatform` mit `supportsWorldManagement()` / `supportsScoreboards()`. Betroffene Features werden auf Folia **deaktiviert** (Log bzw. Spielermeldung), auf Paper bleiben sie voll erhalten.
+- **Konsequenzen:** `/worlds` (create/unload/generate), `WorldLoader` und das AFK-Prefix sind auf Folia nicht verfügbar.
+
+## ADR-003: Constructor Injection statt Service-Locator
+
+- **Kontext:** `CyberEnte.getInstance()` in ~20 Dateien, mehrere unsynchronisierte Lazy-Singletons.
+- **Entscheidung:** `CyberEnte` als Composition Root; Abhängigkeiten werden per Konstruktor übergeben.
+- **Konsequenzen:** Explizite Abhängigkeiten, testbarer, keine versteckte Initialisierungsreihenfolge. Konstruktor-Signaturen ändern sich.
+
+## ADR-004: Datenbank nur asynchron
+
+- **Kontext:** DB-Aufrufe und Hibernate-Reconnect blockierten den Main-Thread; Read-Modify-Merge führte zu Lost Updates.
+- **Entscheidung:** Repositories liefern `CompletableFuture` und laufen auf einem DB-Executor (siehe ADR-008); Transaktionen mit Rollback über `HibernateConnection.fromTransaction`/`inTransaction`; kein Reconnect nach `close()`.
+- **Konsequenzen:** Aufrufer arbeiten mit Callbacks und springen für Welt-/Spieler-Aktionen per `runOn(player)` zurück. Umgesetzt in `580539c`, `4ab4a77`.
+
+## ADR-005: Ein Chicken-Listener, Belohnung konfigurierbar
+
+- **Kontext:** Zwei fast identische Listener liefen gleichzeitig (2 Hühner pro Klick).
+- **Entscheidung:** Zusammenführen; gemeinsames Wachstum, Belohnung (Hase/Blitz/Partikel/Loot-Struktur) über Config ein-/ausschaltbar (Template Method / Strategy).
+- **Konsequenzen:** Neuer Config-Schlüssel `chickenRewardEnabled` (Default `true`) in `storage.json`; Strategy `ChickenReward` (`NONE` / `RandomChickenReward`); Änderung erfordert Neustart. Umgesetzt in `c6c64c4`.
+
+## ADR-006: `/ci` absichern statt entfernen
+
+- **Kontext:** `/ci` lädt beliebige URLs blockierend im Main-Thread, ohne Größenlimit, für jeden Spieler (DoS/SSRF).
+- **Entscheidung:** Async laden mit Timeout, nur http(s), maximale Bildgröße, Permission `cyberente.chatimage`; Rendering-Bugs (verlorene Zeilen, x/y vertauscht) beheben.
+- **Konsequenzen:** Spieler ohne Permission (`default: op`) können `/ci` nicht mehr nutzen. Limits: 5 MB Download, max. 4096×4096 Quelle, Ausgabe 1–60 × 1–40; Timeouts 5 s Connect / 10 s Request; private/Loopback/Link-Local/CGNAT-Adressen und Redirects dorthin werden abgelehnt. Umgesetzt in `b89d83b`.
+
+## ADR-007: Shutdown-Reihenfolge
+
+- **Kontext:** Die DB wurde vor dem Stopp der Tasks geschlossen; laufende Tasks lösten einen Reconnect aus (Leak).
+- **Entscheidung:** `scheduler.shutdown()` zuerst, dann Entity-Cleanup, AFK/DayNight, `databases.close()` (leert den DB-Executor), Rezepte zurücksetzen. Jeder Schritt einzeln abgesichert. Umgesetzt in `2f1de46`.
+
+## ADR-008: Eigener DB-Executor statt TaskScheduler
+
+- **Kontext:** Der Scheduler wird beim Disable als Erstes gestoppt; über ihn laufende DB-Writes (lastLeave, Playtime) würden abgebrochen.
+- **Entscheidung:** `Databases` besitzt einen festen Pool mit 2 Daemon-Threads (`CyberEnte-DB-n`). `close()` wartet bis zu 5 s auf offene Arbeit.
+- **Konsequenzen:** Letzte Writes beim Shutdown gehen nicht verloren; parallele DB-Last ist begrenzt. Arbeit nach `close()` schlägt sofort mit `DatabaseUnavailableException` fehl.
+
+## ADR-009: Atomare HQL-Updates
+
+- **Kontext:** Read-Modify-`merge` in getrennten Sessions überschrieb parallele Änderungen (Lost Updates).
+- **Entscheidung:** `update SQLPlayer set deaths = deaths + 1 …`, Playtime für alle Online-Spieler in einem `UPDATE … WHERE uuid IN (…)`; `updated` wird explizit gesetzt (HQL-Bulk-Updates umgehen `@PreUpdate`).
+- **Konsequenzen:** Kein `savePlayer` mehr; Entities werden nur noch gelesen. Umgesetzt in `2f0540b`.
+
+## ADR-010: Chat-Renderer statt Cancel + Rebroadcast
+
+- **Kontext:** Das Abbrechen und Neu-Senden brach Chat-Signing, Logging und andere Plugins.
+- **Entscheidung:** `AsyncChatEvent.renderer(…)`; nur Nachrichten mit „.“-Präfix werden weiter abgebrochen. Umgesetzt in `4c3f4ce`.
+
+## ADR-011: Voller MiniMessage-Tag-Satz im Spieler-Chat
+
+- **Kontext:** Volle MiniMessage im Chat erlaubt `<click:run_command>`, `<hover>`, Selector/NBT-Tags. Zwischenzeitlich (`4c3f4ce`) auf Style-Tags beschränkt.
+- **Entscheidung (User):** Voller Standard-Tag-Satz (`StandardTags.defaults()`) in `ChatListener.USER_MINI_MESSAGE` (`ebe0900`). Die Nachricht wird separat geparst und vom Chat-Renderer als Component eingesetzt; Server-Templates setzen Spielerwerte weiterhin per Placeholder ein (`Message.text`).
+- **Konsequenzen:** „Farbiger Chat“ inkl. Click/Hover. Risiko: Spieler können Click-Events (z. B. `run_command`) in ihre Nachrichten einbetten – bewusst akzeptiert.
+- **Status:** akzeptiert
+
+## ADR-012: Permission-Defaults
+
+- **Entscheidung:** `cyberente.chatimage`, `cyberente.clearchat`, `cyberente.worlds` → `default: op`; `cyberente.ping`, `cyberente.trash`, `cyberente.home`, `cyberente.afk`, `cyberente.vehicle` → `default: true`. `/worlds` prüft die Permission statt `isOp()`. Umgesetzt in `72a6173`, `/vehicle` für alle in `a461615`.
+- **Konsequenzen:** `/clearchat`, `/ci`, `/worlds` nur noch für OPs bzw. mit Permission.
+- **Status:** akzeptiert
+
+## ADR-013: Sitz-Schweine und Auto-Boote nicht persistent
+
+- **Kontext:** Auf Folia ist die weltweite Entity-Iteration im `onDisable` nicht erlaubt.
+- **Entscheidung:** Seats und Cars werden mit `setPersistent(false)` gespawnt; der Cleanup läuft nur noch auf Paper (`supportsWorldEntityIteration()`).
+- **Konsequenzen:** Die Entities werden beim Chunk-Unload nicht gespeichert und verschwinden.
+- **Status:** akzeptiert
+
+## ADR-014: Namensregeln für Homes und Welten
+
+- **Entscheidung:** Homes `[\p{L}\p{N}_-]{1,32}`, reservierte Namen `set`/`delete`/`list` abgelehnt (`91388e0`); Welten `[a-z0-9_-]{1,64}`, Ordner muss im World-Container liegen (`95c84d4`).
+- **Konsequenzen:** Bestehende Homes mit anderen Zeichen sind per `/home` nicht mehr erreichbar und müssen bei Bedarf direkt in der DB umbenannt/gelöscht werden.
+- **Status:** akzeptiert (Regel gilt überall)

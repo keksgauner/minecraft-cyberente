@@ -1,0 +1,11 @@
+# CyberEnte – Entwickler-Dokumentation
+
+| Dokument | Inhalt |
+|---|---|
+| [architecture.md](architecture.md) | Architektur: Scheduler, Plattform-Erkennung, Dependency Injection, Datenbank, Lifecycle |
+| [folia.md](folia.md) | Regeln für Paper **und** Folia, Scheduler-Zuordnung aller Plugin-Tasks |
+| [findings.md](findings.md) | Alle gefundenen Fehler und Anti-Patterns mit Status |
+| [decisions.md](decisions.md) | Getroffene Architektur-Entscheidungen (ADR-Stil) |
+
+Pfadangaben sind, wenn nicht anders angegeben, relativ zu
+`src/main/java/de/datenente/cyberente/`.

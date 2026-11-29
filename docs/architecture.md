@@ -1,0 +1,110 @@
+# Architektur
+
+Stand: `fix/task-rebuild` @ `91388e0`. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
+
+## Überblick
+
+```
+CyberEnte (Composition Root, erzeugt alles in onEnable)
+ ├─ platform/ServerPlatform           Paper/Folia-Erkennung, Capability-Checks
+ ├─ scheduler/TaskScheduler           Strategy-Interface für alle Tasks
+ │    └─ PaperFoliaTaskScheduler      eine Implementierung für beide Plattformen
+ ├─ MySQLConfig, StorageConfig        JSON-Configs (mysql.json, storage.json)
+ ├─ hibernate/Databases               HibernateConnection + eigener DB-Executor + Watchdog
+ │    ├─ PlayerDatabase               async Repository (SQLPlayer)
+ │    └─ HomeDatabase                 async Repository (SQLHome) + Home-Namen-Cache
+ ├─ special/  AFKDetector, DayNight, PlayTime, WorldLoader
+ └─ listeners/*, commands/*           bekommen ihre Abhängigkeiten per Konstruktor
+```
+
+## Scheduler (`scheduler/`)
+
+**`TaskScheduler`** (Strategy) – vier Ausführungskontexte:
+
+| Methode | Kontext | Wofür |
+|---|---|---|
+| `runGlobal(Runnable)`, `runGlobalLater(r, ticks)`, `runGlobalTimer(Consumer<TaskHandle>, delay, period)` | GlobalRegionScheduler | Weltzeit, BossBar, Iteration über Spieler zum Dispatchen |
+| `runAt(Location, r)`, `runAtLater(loc, r, ticks)` | RegionScheduler | Blöcke, Strukturen, Spawns an einer Position |
+| `runOn(Entity, r, retired)`, `runOnLater(…, ticks)`, `runOnTimer(Entity, Consumer<TaskHandle>, retired, delay, period)` | EntityScheduler | alles an einer Entity / einem Spieler; liefert `null`, wenn die Entity schon weg ist |
+| `runAsync(r)`, `runAsyncLater(r, Duration)`, `runAsyncTimer(Consumer<TaskHandle>, Duration, Duration)` | AsyncScheduler | Netzwerk, Datei-IO – **keine** Welt-API |
+| `shutdown()` | – | blockiert neue Tasks, bricht alle ab |
+
+- **`PaperFoliaTaskScheduler(Plugin)`** nutzt die Region-Scheduler-API, die es auf Paper (dort Main-Thread) und Folia gibt → ein Codepfad. Tick-Delays werden auf `>= 1` geklemmt, Handles werden gesammelt (erledigte entfernt). `shutdown()` bricht die gesammelten Tasks ab und ruft zusätzlich `cancelTasks(plugin)` auf Global- und Async-Scheduler.
+- **`TaskHandle`** wrappt `ScheduledTask` (`cancel()`, `isCancelled()`, `TaskHandle.NONE`). Timer bekommen ihr Handle übergeben und beenden sich selbst – ersetzt die alten `AtomicReference<ScheduledFuture>`-Konstrukte.
+- `utils/Task.java` und der `ScheduledExecutorService` sind entfernt.
+
+## Plattform (`platform/ServerPlatform`)
+
+Erkennt Folia einmalig über `io.papermc.paper.threadedregions.RegionizedServer`.
+
+| Methode | Paper | Folia | Genutzt von |
+|---|---|---|---|
+| `isFolia()`, `getName()` | false / "Paper" | true / "Folia" | Log beim Start |
+| `supportsWorldManagement()` | ✔ | ✘ | `WorldLoader`, `WorldsCommand` (generate/remove/delete) |
+| `supportsScoreboards()` | ✔ | ✘ | `AFKDetector` (AFK-Team/Prefix) |
+| `supportsWorldEntityIteration()` | ✔ | ✘ | `StairSittingListener.clean()`, `VehicleListener.clean()` |
+
+## Dependency Injection
+
+- `CyberEnte` ist die einzige Stelle, die Objekte erzeugt, und reicht sie per Konstruktor weiter. `CyberEnte.getInstance()` und die Lazy-Singletons (`Task`, `AFKDetector`, `DayNight`, `Databases`, `MySQLConfig`, `StorageConfig`) gibt es nicht mehr.
+- Einziger verbliebener Verweis: `utils/serialization/Base64Inventory.java:126/140` – **nur in auskommentiertem Code** (`/* TODO: Not working … */`), kompiliert nicht mit.
+- Statische Helfer, die das Plugin brauchen, bekommen es als Parameter (`FileConfig.getDeathSkull(plugin, …)`, `BreadRecipe.register(plugin)` …). `FixedMetadataValue`s in `StairSittingListener`/`VehicleListener` sind Instanzfelder.
+
+Wichtige Konstruktoren:
+
+```
+Databases(Logger, MySQLConfig, TaskScheduler)
+AFKDetector(TaskScheduler, ServerPlatform)      DayNight(TaskScheduler)
+PlayTime(Logger, TaskScheduler, Databases)       WorldLoader(Logger, ServerPlatform, StorageConfig)
+ChatListener(TaskScheduler)                      ChickenPlantListener(TaskScheduler, ChickenReward)
+DeathListener(Plugin, Databases)                 JoinLeaveListener(Databases, AFKDetector, DayNight)
+StairSittingListener(Plugin, ServerPlatform)     VehicleListener(Plugin, ServerPlatform)
+WorldChangeListener(Plugin, StorageConfig)       MoveListener(AFKDetector)
+HomeCommand(Databases, TaskScheduler)            ChatImageCommand(Logger, TaskScheduler)
+WorldsCommand(StorageConfig, ServerPlatform, TaskScheduler)
+VehicleCommand(VehicleListener)                  AFKCommand(AFKDetector)
+```
+
+## Datenbank
+
+- **`HibernateConnection`** (`utils/hibernate/`)
+  - Entities werden per `addAnnotatedClass` registriert, **bevor** verbunden wird; `reconnect()` baut die `MetadataSources` immer daraus neu.
+  - `sessionFactory` ist `volatile`; `reconnect()`/`close()`/Konfiguration sind `synchronized`. `closed`-Flag: nach `close()` nie wieder Reconnect.
+  - `openSession()` liefert nie `null`, sondern wirft `DatabaseUnavailableException` (unchecked); reconnectet nicht selbst.
+  - Execute-Around: `<T> T fromTransaction(Function<Session,T>)` und `void inTransaction(Consumer<Session>)` – Commit oder Rollback zentral.
+  - `isConnected()`, `isClosed()`, `test()`.
+- **`HibernateDatabase`** (Repository-Interface): `getExecutor()` + Default-Methode `supplyAsync(action, Function<Session,T>)` – führt die Arbeit in einer Transaktion auf dem DB-Executor aus und loggt Fehler zentral.
+- **`Databases`**: besitzt einen **eigenen Executor** (2 Daemon-Threads `CyberEnte-DB-n`) und den Watchdog (Async-Timer 10 s / 30 s, `test()` → `reconnect()`). `close()`: Watchdog abbrechen, Executor leeren (max. 5 s warten), dann Verbindung schließen.
+- **`PlayerDatabase`** (alle Methoden `CompletableFuture`): `createOrUpdate(uuid, name)` (ein UPDATE, Insert nur beim ersten Join), `updateLastLeave`, `incrementDeaths`, `addPlaytime(Collection<UUID>, minutes)` – atomare HQL-`UPDATE`s statt Read-Modify-Merge; `getPlayer(UUID|String)` → `Optional`.
+- **`HomeDatabase`**: `getHomes`, `getHome`, `createOrUpdate(…, maxHomes)` → `SetHomeResult {CREATED, UPDATED, LIMIT_REACHED}` (Lookup, Limit und Schreiben in einer Transaktion), `deleteHome` (ein HQL-Delete). **Home-Namen-Cache** (`ConcurrentHashMap`) für Tab-Complete: `getCachedHomeNames` (nie DB), `refreshHomeNames` bei Join und nach set/delete, `evictHomeNames` bei Quit.
+- Aufrufer: Join/Quit/Death/PlayTime schreiben fire-and-forget; `HomeCommand` springt für Nachrichten/Teleport per `runOn(player, …)` zurück. DB weg → Spieler bekommt „Die Datenbank ist gerade nicht erreichbar…“.
+
+## Hühnchen anbauen
+
+- **Ein** `ChickenPlantListener` (`@EventHandler(ignoreCancelled = true)`); `ChickenPlantRandomEntityListener` ist gelöscht.
+- Ablauf: Baby-Huhn spawnen → `runOnTimer(chicken, …, 1, 20)` mit `GROWTH_STEPS = 13` → `runOnLater(chicken, growUp, 2)` → Belohnung über `runAt(target, () -> reward.grant(target))`.
+- Strategy `listeners/chicken/ChickenReward` mit `ChickenReward.NONE` und `RandomChickenReward` (Hase, Blitz, Partikel, Loot-Struktur; Texte als Adventure-Components).
+- Config: **`chickenRewardEnabled`** (Default `true`) in `storage.json` (`StorageObject`). Wird beim Start gelesen → Änderung braucht Neustart.
+
+## Chat & Nachrichten
+
+- `utils/Message.text(template, args…)` setzt Werte als MiniMessage-Placeholder ein (`Placeholder.unparsed`, Components per `Placeholder.component`) → keine Injection über Namen/Eingaben.
+- `ChatListener` nutzt `AsyncChatEvent.renderer(…)` statt Cancel + Rebroadcast. Spieler dürfen den vollen Standard-MiniMessage-Tag-Satz nutzen (`USER_MINI_MESSAGE` = `StandardTags.defaults()`, siehe ADR-011). Ping-Sound über `runOn(player, …)`.
+
+## Lifecycle (`CyberEnte`)
+
+**`onEnable`**
+1. `ServerPlatform`, `PaperFoliaTaskScheduler`
+2. `MySQLConfig`, `StorageConfig`
+3. `Databases` → `openDatabaseConnection()` → `startDatabaseConnectTask()`
+4. `AFKDetector`, `DayNight`, `PlayTime`, `WorldLoader` erzeugen
+5. `registerListeners()`, `registerCommands()`
+6. Rezepte (`BreadRecipe`, `PotionRecipe`)
+7. Timer starten: PlayTime, AFK-Check, DayNight
+8. `runGlobalLater(worldLoader::load, 2)` (auf Folia übersprungen)
+
+**`onDisable`** – jeder Schritt einzeln in try/catch und null-geprüft (falls `onEnable` abbrach):
+1. `taskScheduler.shutdown()` – **zuerst**
+2. Sitz-/Auto-Cleanup (Folia: übersprungen), `afkDetector.removeAll()`, `dayNight.removeAll()`
+3. `databases.close()` – laufende DB-Arbeit wird noch abgeschlossen
+4. `resetRecipes()`
