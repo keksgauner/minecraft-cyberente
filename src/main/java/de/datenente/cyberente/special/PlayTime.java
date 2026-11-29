@@ -24,8 +24,6 @@
 package de.datenente.cyberente.special;
 
 import de.datenente.cyberente.hibernate.Databases;
-import de.datenente.cyberente.hibernate.database.PlayerDatabase;
-import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.time.Duration;
 import java.util.List;
@@ -51,18 +49,12 @@ public class PlayTime {
         this.scheduler.runAsyncTimer(
                 handle -> {
                     try {
-                        PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
                         // Snapshot first, the database work below runs off the game threads
                         List<UUID> uuids = Bukkit.getOnlinePlayers().stream()
                                 .map(Player::getUniqueId)
                                 .toList();
-                        for (UUID uuid : uuids) {
-                            SQLPlayer sqlPlayer = playerDatabase.getPlayer(uuid);
-                            if (sqlPlayer != null) {
-                                sqlPlayer.setPlaytime(sqlPlayer.getPlaytime() + 1);
-                                playerDatabase.savePlayer(sqlPlayer);
-                            }
-                        }
+                        // One atomic UPDATE for all online players (no read-modify-write)
+                        this.databases.getPlayerDatabase().addPlaytime(uuids, 1);
                     } catch (Throwable t) {
                         this.logger.log(Level.WARNING, "Error in PlayTime task: " + t.getMessage(), t);
                     }

@@ -24,12 +24,9 @@
 package de.datenente.cyberente.listeners;
 
 import de.datenente.cyberente.hibernate.Databases;
-import de.datenente.cyberente.hibernate.database.PlayerDatabase;
-import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
 import de.datenente.cyberente.special.AFKDetector;
 import de.datenente.cyberente.special.DayNight;
 import de.datenente.cyberente.utils.Message;
-import java.time.Instant;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import net.kyori.adventure.text.Component;
@@ -67,10 +64,7 @@ public class JoinLeaveListener implements Listener {
     public void onPlayerJoinDatabase(PlayerJoinEvent joinEvent) {
         Player player = joinEvent.getPlayer();
 
-        PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
-        SQLPlayer sqlPlayer = playerDatabase.createOrUpdate(player.getUniqueId(), player.getName());
-        sqlPlayer.setLastJoin(Instant.now());
-        playerDatabase.savePlayer(sqlPlayer);
+        this.databases.getPlayerDatabase().createOrUpdate(player.getUniqueId(), player.getName());
     }
 
     @EventHandler
@@ -97,10 +91,7 @@ public class JoinLeaveListener implements Listener {
     public void onPlayerQuitDatabase(PlayerQuitEvent quitEvent) {
         Player player = quitEvent.getPlayer();
 
-        PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
-        SQLPlayer sqlPlayer = playerDatabase.getPlayer(player.getUniqueId());
-        sqlPlayer.setLastLeave(Instant.now());
-        playerDatabase.savePlayer(sqlPlayer);
+        this.databases.getPlayerDatabase().updateLastLeave(player.getUniqueId());
     }
 
     @EventHandler

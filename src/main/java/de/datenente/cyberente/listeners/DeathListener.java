@@ -26,8 +26,6 @@ package de.datenente.cyberente.listeners;
 import de.datenente.cyberente.configuration.FileConfig;
 import de.datenente.cyberente.configuration.mappings.PlayerInventoryObject;
 import de.datenente.cyberente.hibernate.Databases;
-import de.datenente.cyberente.hibernate.database.PlayerDatabase;
-import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
 import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import java.io.IOException;
@@ -83,10 +81,7 @@ public class DeathListener implements Listener {
     public void onDeathDatabase(PlayerDeathEvent deathEvent) {
         Player player = deathEvent.getEntity();
 
-        PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
-        SQLPlayer sqlPlayer = playerDatabase.getPlayer(player.getUniqueId());
-        sqlPlayer.setDeaths(sqlPlayer.getDeaths() + 1);
-        playerDatabase.savePlayer(sqlPlayer);
+        this.databases.getPlayerDatabase().incrementDeaths(player.getUniqueId());
     }
 
     @EventHandler

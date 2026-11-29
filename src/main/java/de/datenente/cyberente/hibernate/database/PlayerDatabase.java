@@ -26,6 +26,9 @@ package de.datenente.cyberente.hibernate.database;
 import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
 import de.datenente.cyberente.utils.hibernate.HibernateDatabase;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.Getter;
@@ -40,21 +43,71 @@ public class PlayerDatabase implements HibernateDatabase {
         this.getHibernateConnection().addAnnotatedClass(SQLPlayer.class);
     }
 
-    public SQLPlayer createOrUpdate(final UUID uuid, final String name) {
-        return this.fromTransaction(
+    /**
+     * Join: updates name and lastJoin with a single UPDATE; only if no row was touched (first join)
+     * the player is inserted. No read-modify-write, no second save.
+     */
+    public void createOrUpdate(final UUID uuid, final String name) {
+        final Instant now = Instant.now();
+        this.fromTransaction(
                 "create or update player",
                 session -> {
-                    final SQLPlayer existing = findByUuid(session, uuid);
-                    if (existing == null) {
+                    final int updated = session.createMutationQuery(
+                                    "update SQLPlayer p set p.name = :name, p.lastJoin = :now, p.updated = :updated"
+                                            + " where p.uuid = :uuid")
+                            .setParameter("name", name)
+                            .setParameter("now", now)
+                            .setParameter("updated", LocalDateTime.now())
+                            .setParameter("uuid", uuid.toString())
+                            .executeUpdate();
+                    if (updated == 0) {
                         final SQLPlayer sqlPlayer = new SQLPlayer(uuid.toString(), name);
+                        sqlPlayer.setLastJoin(now);
                         session.persist(sqlPlayer);
-                        return sqlPlayer;
                     }
-                    // managed entity, flushed on commit
-                    existing.setName(name);
-                    return existing;
+                    return null;
                 },
                 null);
+    }
+
+    public void updateLastLeave(final UUID uuid) {
+        this.fromTransaction(
+                "update last leave",
+                session -> session.createMutationQuery(
+                                "update SQLPlayer p set p.lastLeave = :now, p.updated = :updated where p.uuid = :uuid")
+                        .setParameter("now", Instant.now())
+                        .setParameter("updated", LocalDateTime.now())
+                        .setParameter("uuid", uuid.toString())
+                        .executeUpdate(),
+                0);
+    }
+
+    public void incrementDeaths(final UUID uuid) {
+        this.fromTransaction(
+                "increment deaths",
+                session -> session.createMutationQuery(
+                                "update SQLPlayer p set p.deaths = p.deaths + 1, p.updated = :updated"
+                                        + " where p.uuid = :uuid")
+                        .setParameter("updated", LocalDateTime.now())
+                        .setParameter("uuid", uuid.toString())
+                        .executeUpdate(),
+                0);
+    }
+
+    /** Adds {@code minutes} to the playtime of all given players with one UPDATE. */
+    public void addPlaytime(final Collection<UUID> uuids, final long minutes) {
+        if (uuids.isEmpty()) return;
+        final List<String> uuidStrings = uuids.stream().map(UUID::toString).toList();
+        this.fromTransaction(
+                "add playtime",
+                session -> session.createMutationQuery(
+                                "update SQLPlayer p set p.playtime = p.playtime + :minutes, p.updated = :updated"
+                                        + " where p.uuid in (:uuids)")
+                        .setParameter("minutes", minutes)
+                        .setParameter("updated", LocalDateTime.now())
+                        .setParameterList("uuids", uuidStrings)
+                        .executeUpdate(),
+                0);
     }
 
     public boolean existPlayer(final String playerName) {
@@ -92,10 +145,6 @@ public class PlayerDatabase implements HibernateDatabase {
                         .uniqueResultOptional()
                         .orElse(null),
                 null);
-    }
-
-    public void savePlayer(final SQLPlayer player) {
-        this.fromTransaction("save player", session -> session.merge(player), null);
     }
 
     static SQLPlayer findByUuid(final Session session, final UUID uuid) {
