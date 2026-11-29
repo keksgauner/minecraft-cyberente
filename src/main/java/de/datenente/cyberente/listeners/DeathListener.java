@@ -28,6 +28,7 @@ import de.datenente.cyberente.configuration.mappings.PlayerInventoryObject;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -107,7 +108,7 @@ public class DeathListener implements Listener {
             deathBlock.setType(Material.AIR);
             return;
         }
-        skull.setOwningPlayer(player);
+        skull.setProfile(ResolvableProfile.resolvableProfile(player.getPlayerProfile()));
         skull.update();
 
         List<ItemStack> drops = deathEvent.getDrops();
