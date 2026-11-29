@@ -40,6 +40,7 @@ import de.datenente.cyberente.special.WorldLoader;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
 import org.bukkit.command.CommandMap;
@@ -123,24 +124,33 @@ public final class CyberEnte extends JavaPlugin {
     public void onDisable() {
         getLogger().info("Plugin CyberEnte wird deaktiviert!");
 
+        // 1. Stop all tasks first, so nothing touches state that is torn down below
+        //    (includes the DB watchdog, the AFK check and the DayNight cycle)
+        if (this.taskScheduler != null) safely("scheduler shutdown", this.taskScheduler::shutdown);
+
+        // 2. Entity / player state cleanup
+        if (this.stairSittingListener != null) safely("seat cleanup", this.stairSittingListener::clean);
+        if (this.vehicleListener != null) safely("car cleanup", this.vehicleListener::clean);
+        if (this.afkDetector != null) safely("AFK cleanup", this.afkDetector::removeAll);
+        if (this.dayNight != null) safely("DayNight cleanup", this.dayNight::removeAll);
+
+        // 3. Database
         if (this.databases != null) {
-            if (this.databases.getDatabaseConnectTask() != null) {
-                this.databases.getDatabaseConnectTask().cancel();
-            }
-            this.databases.getHibernateConnection().close();
+            safely(
+                    "database close",
+                    () -> this.databases.getHibernateConnection().close());
         }
 
-        getServer().resetRecipes();
+        // 4. Recipes
+        safely("recipe reset", getServer()::resetRecipes);
+    }
 
-        if (this.stairSittingListener != null) this.stairSittingListener.clean();
-        if (this.vehicleListener != null) this.vehicleListener.clean();
-
-        if (this.taskScheduler != null) {
-            this.taskScheduler.shutdown();
+    void safely(String step, Runnable runnable) {
+        try {
+            runnable.run();
+        } catch (RuntimeException ex) {
+            getLogger().log(Level.WARNING, "Error during " + step + " on disable", ex);
         }
-
-        if (this.afkDetector != null) this.afkDetector.removeAll();
-        if (this.dayNight != null) this.dayNight.removeAll();
     }
 
     @Override
