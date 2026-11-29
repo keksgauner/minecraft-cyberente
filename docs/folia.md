@@ -34,10 +34,19 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 
 | API | Guard | Stelle | Verhalten auf Folia |
 |---|---|---|---|
-| `WorldCreator.createWorld` | `supportsWorldManagement()` | `special/WorldLoader.java:44` | Welten aus `storage.json` werden nicht geladen (Warnung im Log) |
-| `createWorld` / `Bukkit.unloadWorld` / Löschen | `supportsWorldManagement()` | `commands/WorldsCommand.java:71` | `generate`, `remove`, `delete` melden „auf Folia nicht verfügbar“; `tp` funktioniert |
+| `WorldCreator.createWorld` | `supportsWorldManagement()` | `special/WorldLoader.java:44` | Auf Folia: Welten aus `storage.json` werden nicht geladen (Warnung im Log). Auf Canvas: werden geladen. |
+| `createWorld` / `Bukkit.unloadWorld` / Löschen | `supportsWorldManagement()` | `commands/WorldsCommand.java:71` | Auf Folia: `generate`, `remove`, `delete` melden „nicht verfügbar“; auf Canvas funktionieren sie (Unload via `unloadWorldAsync`); `tp` geht überall |
 | Scoreboard-Teams | `supportsScoreboards()` | `special/AFKDetector.java:72, 167, 218` | kein AFK-Prefix, AFK-Status/Broadcast funktioniert |
 | `world.getEntities()` + `remove()` beim Disable | `supportsWorldEntityIteration()` | `listeners/StairSittingListener.java:59`, `listeners/VehicleListener.java:55` | Cleanup übersprungen; Sitz-Schweine/Auto-Boote sind `setPersistent(false)` und verschwinden beim Chunk-Unload/Neustart von selbst |
+
+## Canvas (Folia-Fork)
+
+[Canvas](https://docs.canvasmc.io/canvas/developers/api/world-loading/) stellt Welten-Erstellen und -Entladen wieder her:
+
+- **Erstellen:** normales `WorldCreator#createWorld`, aber auf dem **Global Tick Thread** (`scheduler.runGlobal`, außer beim Startup). `/worlds generate` läuft deshalb jetzt immer über `runGlobal`.
+- **Entladen:** eigene API `Server#unloadWorldAsync(World, boolean save, callback)`, Rückgabe `void`, Callback bekommt `WorldUnloadResult` (`SUCCESS` = ok). Ebenfalls auf dem Global Tick Thread. Die Welt darf keine Spieler mehr enthalten (wir teleportieren vorher alle in die Overworld) und nicht die Overworld sein.
+- **Erkennung:** keine dokumentierte Klasse – das Plugin prüft per Reflection, ob `unloadWorldAsync` existiert (`CanvasWorldUnloader.detect`). So braucht der Build keine Canvas-Dependency (primär läuft Paper).
+- **Ungetestet:** Callback-Typ und Enum-Werte stammen aus der Doku, nicht aus einem echten Canvas-Server.
 
 ## AsyncChatEvent
 

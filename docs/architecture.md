@@ -41,6 +41,8 @@ Erkennt Folia einmalig über `io.papermc.paper.threadedregions.RegionizedServer`
 |---|---|---|---|
 | `isFolia()`, `getName()` | false / "Paper" | true / "Folia" | Log beim Start |
 | `supportsWorldManagement()` | ✔ | ✘ | `WorldLoader`, `WorldsCommand` (generate/remove/delete) |
+
+> Canvas (Folia-Fork) wird zur Laufzeit erkannt: `ServerPlatform` sucht per Reflection `Server#unloadWorldAsync(World, boolean, callback)`. Ist die Methode da, liefert `supportsWorldManagement()` auch auf Folia `true`, `getName()` = „Canvas“. Entladen läuft über die Strategy `WorldUnloader` (`BukkitWorldUnloader` für Paper, `CanvasWorldUnloader` für Canvas); `ServerPlatform#getWorldUnloader()` liefert die passende. Keine Canvas-Dependency im Build.
 | `supportsScoreboards()` | ✔ | ✘ | `AFKDetector` (AFK-Team/Prefix) |
 | `supportsWorldEntityIteration()` | ✔ | ✘ | `StairSittingListener.clean()`, `VehicleListener.clean()` |
 

@@ -87,3 +87,10 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Entscheidung:** Homes `[\p{L}\p{N}_-]{1,32}`, reservierte Namen `set`/`delete`/`list` abgelehnt (`91388e0`); Welten `[a-z0-9_-]{1,64}`, Ordner muss im World-Container liegen (`95c84d4`).
 - **Konsequenzen:** Bestehende Homes mit anderen Zeichen sind per `/home` nicht mehr erreichbar und müssen bei Bedarf direkt in der DB umbenannt/gelöscht werden.
 - **Status:** akzeptiert (Regel gilt überall)
+
+## ADR-015: Canvas-Unterstützung für Welten-Management ohne Build-Dependency
+
+- **Kontext:** Stock-Folia kann keine Welten zur Laufzeit erstellen/entladen. Der Folia-Fork Canvas kann es (Erstellen via Bukkit-API auf dem Global Tick Thread, Entladen via neuer `Server#unloadWorldAsync`). Primär läuft der Server auf **Paper**.
+- **Entscheidung:** Strategy `WorldUnloader` (`BukkitWorldUnloader` / `CanvasWorldUnloader`). Canvas wird per Reflection an `unloadWorldAsync` erkannt; kein `canvas-api` im Build, damit Paper-Builds unverändert bleiben. `/worlds generate` läuft immer über `runGlobal`.
+- **Konsequenzen:** Paper unverändert; Canvas bekommt `/worlds generate|remove|delete` und WorldLoader; Stock-Folia bleibt deaktiviert. Auf echtem Canvas noch ungetestet.
+- **Status:** akzeptiert
