@@ -39,7 +39,7 @@ public class HomeDatabase implements HibernateDatabase {
 
     public HomeDatabase(final HibernateConnection hibernateConnection) {
         this.hibernateConnection = hibernateConnection;
-        this.getHibernateConnection().getMetadataSources().addAnnotatedClass(SQLHome.class);
+        this.getHibernateConnection().addAnnotatedClass(SQLHome.class);
     }
 
     public List<SQLHome> getHomes(final UUID playerUuid) {

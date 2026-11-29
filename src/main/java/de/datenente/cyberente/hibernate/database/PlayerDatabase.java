@@ -39,7 +39,7 @@ public class PlayerDatabase implements HibernateDatabase {
 
     public PlayerDatabase(final HibernateConnection hibernateConnection) {
         this.hibernateConnection = hibernateConnection;
-        this.getHibernateConnection().getMetadataSources().addAnnotatedClass(SQLPlayer.class);
+        this.getHibernateConnection().addAnnotatedClass(SQLPlayer.class);
     }
 
     public SQLPlayer createOrUpdate(final UUID uuid, final String name) {
