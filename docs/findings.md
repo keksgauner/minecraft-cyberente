@@ -86,7 +86,7 @@ Details siehe [decisions.md](decisions.md).
 | N5 | Magic Numbers | bewusst offen |
 | N6 | Legacy-APIs (`§`, `setDisplayName`, `setLore`, `setCustomName`, `Base64Inventory`) | teilweise (c6c64c4: Chicken-Loot auf Adventure) – Rest offen |
 | N7 | Gemischte Sprache in Messages | bewusst offen |
-| N8 | README veraltet (Config-Dateien, NBTAPI, Homes, Permissions) | offen |
+| N8 | README veraltet (Config-Dateien, NBTAPI, Homes, Permissions) | behoben (README/TODO aktualisiert) |
 
 ## Neu gefunden & behoben (während der Umsetzung)
 
@@ -103,12 +103,12 @@ Details siehe [decisions.md](decisions.md).
 |---|---|
 | Nicht live getestet | Nur `./gradlew build` grün. Kein Test auf Paper-/Folia-Server oder gegen echte MariaDB. |
 | `/ci` DNS-Rebinding | Host wird vor dem Verbinden geprüft, `HttpClient` löst erneut auf – theoretisch umgehbar. |
-| `/ci` ohne Rate-Limit | Permission (`default: op`) begrenzt den Kreis, aber kein Cooldown. |
+| `/ci` ohne Rate-Limit | behoben – Rate-Limit /ci: 30 s Cooldown, Bypass `cyberente.chatimage.bypasscooldown`. |
 | Alte Home-Namen | Bestehende Homes mit Zeichen außerhalb `[\p{L}\p{N}_-]` sind per `/home` nicht mehr erreichbar. |
 | Sitz-/Auto-Entities nicht persistent | `setPersistent(false)` – werden beim Chunk-Unload nicht gespeichert (akzeptiert, ADR-013). |
 | Click/Hover im Chat für OPs | OPs (`cyberente.chat.advanced`) können Click-Events wie `run_command` einbetten – bewusst so gewollt (ADR-011). |
 | Alte Home-Namen | Homes mit Zeichen außerhalb `[\p{L}\p{N}_-]` sind nicht mehr per `/home` erreichbar (akzeptiert, ADR-014). |
 | Home-Tab-Cache | Ist die DB beim Join down, bleibt der Cache bis zum nächsten Join oder set/delete leer. |
-| Deprecation-Warnung | Compiler meldet eine deprecated API in `DeathListener` (nicht untersucht). |
+| Deprecated APIs | `DeathListener`: `Skull#setOwningPlayer` → `setProfile` behoben (`53a278e`). Offen: `FixedMetadataValue` (`VehicleListener`, `StairSittingListener`), `customModelData(int)` (`BreadRecipe`, `PotionRecipe`). |
 | Death-Skull schließen | Items werden direkt im Close-Handler gedroppt (nicht über den Scheduler). Okay, solange der Spieler beim Skull steht. |
 | `Base64Inventory` | Enthält `CyberEnte.getInstance()` nur in auskommentiertem Code; Klasse ist deprecated. |
