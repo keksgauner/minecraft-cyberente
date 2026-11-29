@@ -24,6 +24,9 @@ permissions:
   cyberente.vehicle:
     description: Erlaubt /vehicle (/av) - spawnt ein Auto.
     default: true
+  cyberente.chat.advanced:
+    description: Voller MiniMessage-Tag-Satz im Chat (click, hover, insertion ...). Ohne Permission-Plugin = OPs.
+    default: op
   cyberente.worlds:
     description: Erlaubt /worlds (/w) - Welten verwalten und teleportieren.
     default: op
