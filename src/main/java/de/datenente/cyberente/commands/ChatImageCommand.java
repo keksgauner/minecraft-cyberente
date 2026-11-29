@@ -23,94 +23,133 @@
  */
 package de.datenente.cyberente.commands;
 
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.ChatImage;
 import de.datenente.cyberente.utils.Message;
-import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
+/**
+ * Downloads an image asynchronously (see {@link ChatImage#imageFromURL(String)} for the SSRF and
+ * size limits) and shows it in the chat of every online player.
+ */
 public class ChatImageCommand extends Command {
 
-    final Logger logger;
+    public static final String PERMISSION = "cyberente.chatimage";
+    static final int MAX_WIDTH = 60;
+    static final int MAX_HEIGHT = 40;
+    static final int DEFAULT_PLAYER_WIDTH = 30;
+    static final int DEFAULT_PLAYER_HEIGHT = 20;
+    static final int DEFAULT_CONSOLE_WIDTH = 50;
+    static final int DEFAULT_CONSOLE_HEIGHT = 30;
+    static final String LOAD_ERROR = "<red>Das Bild konnte nicht geladen werden!</red>";
 
-    public ChatImageCommand(Logger logger) {
-        super("chatimage", "Sende im Chat ein Bild.", "/", List.of("ci"));
+    final Logger logger;
+    final TaskScheduler scheduler;
+
+    public ChatImageCommand(Logger logger, TaskScheduler scheduler) {
+        super("chatimage", "Sende im Chat ein Bild.", "/ci <url> [breite höhe]", List.of("ci"));
+        this.setPermission(PERMISSION);
         this.logger = logger;
+        this.scheduler = scheduler;
     }
 
+    @Override
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
 
-        if (args.length == 1) {
-            // InputStream stream = this.getClass().getClassLoader().getResourceAsStream("images/cyberente.png");
-            // BufferedImage image = ImageIO.read(stream);
-
-            try {
-                Image image = ChatImage.imageFromURL(args[0]);
-                if (image == null) {
-                    Message.send(sender, "<red>Das Bild konnte nicht geladen werden!</red>");
-                    return true;
-                }
-
-                if (sender instanceof ConsoleCommandSender consoleCommandSender)
-                    ChatImage.sendImage(consoleCommandSender, image, 50, 30);
-
-                for (Player onlinePlayer : sender.getServer().getOnlinePlayers()) {
-                    ChatImage.sendImage(onlinePlayer, image, 30, 20);
-                }
-            } catch (IOException ex) {
-                Message.send(sender, "<red>Das Bild konnte nicht geladen werden!</red>");
-                this.logger.log(Level.SEVERE, "Image cannot be loaded.", ex);
-            }
-
+        if (!sender.hasPermission(PERMISSION)) {
+            Message.send(sender, "<red>Dazu hast du keine Berechtigung!</red>");
             return true;
         }
 
+        if (args.length != 1 && args.length != 3) {
+            Message.send(
+                    sender,
+                    "<red>Bitte gib eine URL an!</red> <green>Beispiel: /ci https://example.com/image.png breite höhe</green>");
+            return true;
+        }
+
+        int playerWidth = DEFAULT_PLAYER_WIDTH;
+        int playerHeight = DEFAULT_PLAYER_HEIGHT;
+        int consoleWidth = DEFAULT_CONSOLE_WIDTH;
+        int consoleHeight = DEFAULT_CONSOLE_HEIGHT;
         if (args.length == 3) {
             try {
-                int width = Integer.parseInt(args[1]);
-                int height = Integer.parseInt(args[2]);
-
-                Image image = ChatImage.imageFromURL(args[0]);
-                if (image == null) {
-                    Message.send(sender, "<red>Das Bild konnte nicht geladen werden!</red>");
-                    return true;
-                }
-
-                if (sender instanceof ConsoleCommandSender consoleCommandSender)
-                    ChatImage.sendImage(consoleCommandSender, image, width, height);
-
-                for (Player onlinePlayer : sender.getServer().getOnlinePlayers()) {
-                    ChatImage.sendImage(onlinePlayer, image, width, height);
-                }
+                playerWidth = consoleWidth = Integer.parseInt(args[1]);
+                playerHeight = consoleHeight = Integer.parseInt(args[2]);
             } catch (NumberFormatException ex) {
                 Message.send(sender, "<red>Die Breite und Höhe müssen Zahlen sein!</red>");
-            } catch (IOException ex) {
-                Message.send(sender, "<red>Das Bild konnte nicht geladen werden!</red>");
-                this.logger.log(Level.SEVERE, "Image cannot be loaded.", ex);
+                return true;
             }
-
-            return true;
+            if (playerWidth < 1 || playerWidth > MAX_WIDTH || playerHeight < 1 || playerHeight > MAX_HEIGHT) {
+                Message.send(
+                        sender,
+                        "<red>Die Breite muss zwischen 1 und {0}, die Höhe zwischen 1 und {1} liegen!</red>",
+                        MAX_WIDTH,
+                        MAX_HEIGHT);
+                return true;
+            }
         }
 
-        Message.send(
-                sender,
-                "<red>Bitte gib eine URL an!</red> <green>Beispiel: /ci https://example.com/image.png breite höhe</green>");
+        String url = args[0];
+        boolean toConsole = sender instanceof ConsoleCommandSender;
+        int finalPlayerWidth = playerWidth, finalPlayerHeight = playerHeight;
+        int finalConsoleWidth = consoleWidth, finalConsoleHeight = consoleHeight;
 
+        this.scheduler.runAsync(() -> {
+            List<Component> playerLines;
+            List<Component> consoleLines;
+            try {
+                BufferedImage image = ChatImage.imageFromURL(url);
+                playerLines = ChatImage.componentList(image, finalPlayerWidth, finalPlayerHeight);
+                consoleLines =
+                        toConsole ? ChatImage.componentList(image, finalConsoleWidth, finalConsoleHeight) : List.of();
+            } catch (ChatImage.ImageRejectedException ex) {
+                this.reply(sender, () -> Message.send(sender, "<red>{0}</red>", ex.getMessage()));
+                return;
+            } catch (IOException | RuntimeException ex) {
+                this.logger.log(Level.WARNING, "Image cannot be loaded: " + url, ex);
+                this.reply(sender, () -> Message.send(sender, LOAD_ERROR));
+                return;
+            }
+
+            this.scheduler.runGlobal(() -> {
+                if (toConsole) ChatImage.sendComponents(sender, consoleLines);
+                for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                    this.scheduler.runOn(onlinePlayer, () -> ChatImage.sendComponents(onlinePlayer, playerLines), null);
+                }
+            });
+        });
         return true;
+    }
+
+    /** Runs {@code task} on the sender's thread: the player's entity scheduler or the global region. */
+    void reply(CommandSender sender, Runnable task) {
+        if (sender instanceof Player player) {
+            this.scheduler.runOn(player, task, null);
+        } else {
+            this.scheduler.runGlobal(task);
+        }
     }
 
     @Override
     public @NotNull List<String> tabComplete(
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
             throws IllegalArgumentException {
+        if (!sender.hasPermission(PERMISSION)) {
+            return List.of();
+        }
 
         if (args.length == 1) {
             return List.of("https://example.com/image.png");

@@ -13,3 +13,8 @@ softdepend: [NBTAPI]
 website: https://cyberduckspace.de
 description: Ein maßgeschneidertes Minecraft Paper-Plugin für den privaten CyberEnte-Server.
 authors: [CyberEnte, KeksGauner]
+
+permissions:
+  cyberente.chatimage:
+    description: Erlaubt /chatimage (/ci) - Bilder aus dem Internet im Chat anzeigen.
+    default: op

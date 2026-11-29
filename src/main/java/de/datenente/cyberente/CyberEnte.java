@@ -193,7 +193,7 @@ public final class CyberEnte extends JavaPlugin {
 
         commandMap.register("cyberente", new PingCommand());
         commandMap.register("cyberente", new ClearChatCommand());
-        commandMap.register("cyberente", new ChatImageCommand(getLogger()));
+        commandMap.register("cyberente", new ChatImageCommand(getLogger(), this.taskScheduler));
         commandMap.register("cyberente", new VehicleCommand(this.vehicleListener));
         commandMap.register("cyberente", new WorldsCommand(this.storageConfig, this.platform, this.taskScheduler));
         commandMap.register("cyberente", new TrashCommand());
