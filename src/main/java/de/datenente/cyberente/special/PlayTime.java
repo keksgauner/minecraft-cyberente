@@ -25,7 +25,6 @@ package de.datenente.cyberente.special;
 
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -45,21 +44,24 @@ public class PlayTime {
         this.databases = databases;
     }
 
+    static final long MINUTE_TICKS = 20L * 60L;
+
     public void startPlayTimeTask() {
-        this.scheduler.runAsyncTimer(
+        // The online player snapshot is taken on the global region (not on an async thread);
+        // the database update itself runs on the DB executor (addPlaytime is async).
+        this.scheduler.runGlobalTimer(
                 handle -> {
                     try {
-                        // Snapshot first, the database work below runs off the game threads
                         List<UUID> uuids = Bukkit.getOnlinePlayers().stream()
                                 .map(Player::getUniqueId)
                                 .toList();
-                        // One atomic UPDATE for all online players, runs on the DB executor (async)
+                        // One atomic UPDATE for all online players
                         this.databases.getPlayerDatabase().addPlaytime(uuids, 1);
                     } catch (Throwable t) {
                         this.logger.log(Level.WARNING, "Error in PlayTime task: " + t.getMessage(), t);
                     }
                 },
-                Duration.ZERO,
-                Duration.ofMinutes(1));
+                1L,
+                MINUTE_TICKS);
     }
 }
