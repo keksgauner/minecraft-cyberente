@@ -30,7 +30,9 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -47,6 +49,13 @@ public class HomeCommand extends Command {
     static final int MAX_HOMES = 3;
     static final String DATABASE_ERROR =
             "<red>Die Datenbank ist gerade nicht erreichbar. Bitte versuche es später erneut.</red>";
+    /** Subcommand names; a home with one of these names could never be teleported to. */
+    static final Set<String> RESERVED_NAMES = Set.of("set", "delete", "list");
+    /** Letters, digits, '_' and '-' only: no MiniMessage tags in names that are echoed back. */
+    static final Pattern HOME_NAME = Pattern.compile("[\\p{L}\\p{N}_-]{1,32}");
+
+    static final String INVALID_NAME =
+            "<red>Home-Namen dürfen nur Buchstaben, Zahlen, _ und - enthalten (max. 32 Zeichen).</red>";
 
     final Databases databases;
     final TaskScheduler scheduler;
@@ -100,6 +109,11 @@ public class HomeCommand extends Command {
                 return true;
             }
 
+            if (!isValidHomeName(type)) {
+                Message.send(player, INVALID_NAME);
+                return true;
+            }
+
             homeDatabase
                     .getHome(uuid, type)
                     .whenComplete((optionalHome, error) -> this.onPlayerThread(player, () -> {
@@ -146,8 +160,19 @@ public class HomeCommand extends Command {
                 Message.send(player, "<red>Bitte gib einen gültigen Home-Namen an.</red>");
                 return true;
             }
+            if (!isValidHomeName(homeName)) {
+                Message.send(player, INVALID_NAME);
+                return true;
+            }
 
             if (type.equals("set")) {
+                if (RESERVED_NAMES.contains(homeName)) {
+                    Message.send(
+                            player,
+                            "<red>Der Name <yellow>{0}</yellow> ist reserviert, bitte wähle einen anderen.</red>",
+                            homeName);
+                    return true;
+                }
                 // Read the location here, on the player's thread
                 Location location = player.getLocation();
                 homeDatabase
@@ -202,6 +227,10 @@ public class HomeCommand extends Command {
         Message.send(player, "<red>Nutzung:</red> <green>/home delete <name></green>");
         Message.send(player, "<red>Nutzung:</red> <green>/home list</green>");
         return true;
+    }
+
+    static boolean isValidHomeName(String homeName) {
+        return HOME_NAME.matcher(homeName).matches();
     }
 
     /** Runs {@code task} on the player's entity scheduler; dropped if the player is gone. */
