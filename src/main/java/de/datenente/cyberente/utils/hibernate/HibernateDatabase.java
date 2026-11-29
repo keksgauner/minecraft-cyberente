@@ -23,25 +23,56 @@
  */
 package de.datenente.cyberente.utils.hibernate;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Function;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.hibernate.Session;
 
+/**
+ * A repository. All public methods are asynchronous: they run on the database executor and
+ * return a {@link CompletableFuture}. Never touch the Bukkit API in their callbacks without
+ * hopping back to the right thread (e.g. {@code TaskScheduler#runOn(player, ...)}).
+ */
 public interface HibernateDatabase {
     HibernateConnection getHibernateConnection();
 
+    Executor getExecutor();
+
     /**
-     * Runs {@code work} in a transaction and returns its result, or logs the failure and returns
-     * {@code fallback}.
+     * Runs {@code work} in a transaction on the database executor. Failures are logged here (so
+     * fire-and-forget callers need no extra handling) and complete the future exceptionally,
+     * usually with a {@link DatabaseUnavailableException} when the database is down.
      */
-    default <T> T fromTransaction(final String action, final Function<Session, T> work, final T fallback) {
+    default <T> CompletableFuture<T> supplyAsync(final String action, final Function<Session, T> work) {
+        final Logger logger = this.getHibernateConnection().getLogger();
+        final CompletableFuture<T> future;
         try {
-            return this.getHibernateConnection().fromTransaction(work);
-        } catch (DatabaseUnavailableException ex) {
-            this.getHibernateConnection().getLogger().warning("Could not " + action + ": " + ex.getMessage());
-        } catch (RuntimeException ex) {
-            this.getHibernateConnection().getLogger().log(Level.SEVERE, "Could not " + action + "!", ex);
+            future = CompletableFuture.supplyAsync(
+                    () -> this.getHibernateConnection().fromTransaction(work), this.getExecutor());
+        } catch (RejectedExecutionException ex) {
+            logger.warning("Could not " + action + ": database executor is shut down.");
+            return CompletableFuture.failedFuture(new DatabaseUnavailableException("Database is closed.", ex));
         }
-        return fallback;
+        return future.whenComplete((result, throwable) -> {
+            if (throwable == null) return;
+            final Throwable cause = unwrap(throwable);
+            if (cause instanceof DatabaseUnavailableException) {
+                logger.warning("Could not " + action + ": " + cause.getMessage());
+            } else {
+                logger.log(Level.SEVERE, "Could not " + action + "!", cause);
+            }
+        });
+    }
+
+    static Throwable unwrap(final Throwable throwable) {
+        Throwable current = throwable;
+        while (current instanceof CompletionException && current.getCause() != null) {
+            current = current.getCause();
+        }
+        return current;
     }
 }

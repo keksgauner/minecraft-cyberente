@@ -30,16 +30,21 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import lombok.Getter;
 import org.hibernate.Session;
 
 @Getter
 public class PlayerDatabase implements HibernateDatabase {
     final HibernateConnection hibernateConnection;
+    final Executor executor;
 
-    public PlayerDatabase(final HibernateConnection hibernateConnection) {
+    public PlayerDatabase(final HibernateConnection hibernateConnection, final Executor executor) {
         this.hibernateConnection = hibernateConnection;
+        this.executor = executor;
         this.getHibernateConnection().addAnnotatedClass(SQLPlayer.class);
     }
 
@@ -47,111 +52,93 @@ public class PlayerDatabase implements HibernateDatabase {
      * Join: updates name and lastJoin with a single UPDATE; only if no row was touched (first join)
      * the player is inserted. No read-modify-write, no second save.
      */
-    public void createOrUpdate(final UUID uuid, final String name) {
+    public CompletableFuture<Void> createOrUpdate(final UUID uuid, final String name) {
         final Instant now = Instant.now();
-        this.fromTransaction(
-                "create or update player",
-                session -> {
-                    final int updated = session.createMutationQuery(
-                                    "update SQLPlayer p set p.name = :name, p.lastJoin = :now, p.updated = :updated"
-                                            + " where p.uuid = :uuid")
-                            .setParameter("name", name)
-                            .setParameter("now", now)
-                            .setParameter("updated", LocalDateTime.now())
-                            .setParameter("uuid", uuid.toString())
-                            .executeUpdate();
-                    if (updated == 0) {
-                        final SQLPlayer sqlPlayer = new SQLPlayer(uuid.toString(), name);
-                        sqlPlayer.setLastJoin(now);
-                        session.persist(sqlPlayer);
-                    }
-                    return null;
-                },
-                null);
+        return this.supplyAsync("create or update player", session -> {
+            final int updated = session.createMutationQuery(
+                            "update SQLPlayer p set p.name = :name, p.lastJoin = :now, p.updated = :updated"
+                                    + " where p.uuid = :uuid")
+                    .setParameter("name", name)
+                    .setParameter("now", now)
+                    .setParameter("updated", LocalDateTime.now())
+                    .setParameter("uuid", uuid.toString())
+                    .executeUpdate();
+            if (updated == 0) {
+                final SQLPlayer sqlPlayer = new SQLPlayer(uuid.toString(), name);
+                sqlPlayer.setLastJoin(now);
+                session.persist(sqlPlayer);
+            }
+            return null;
+        });
     }
 
-    public void updateLastLeave(final UUID uuid) {
-        this.fromTransaction(
-                "update last leave",
-                session -> session.createMutationQuery(
-                                "update SQLPlayer p set p.lastLeave = :now, p.updated = :updated where p.uuid = :uuid")
-                        .setParameter("now", Instant.now())
-                        .setParameter("updated", LocalDateTime.now())
-                        .setParameter("uuid", uuid.toString())
-                        .executeUpdate(),
-                0);
+    public CompletableFuture<Integer> updateLastLeave(final UUID uuid) {
+        final Instant now = Instant.now();
+        return this.supplyAsync("update last leave", session -> session.createMutationQuery(
+                        "update SQLPlayer p set p.lastLeave = :now, p.updated = :updated where p.uuid = :uuid")
+                .setParameter("now", now)
+                .setParameter("updated", LocalDateTime.now())
+                .setParameter("uuid", uuid.toString())
+                .executeUpdate());
     }
 
-    public void incrementDeaths(final UUID uuid) {
-        this.fromTransaction(
-                "increment deaths",
-                session -> session.createMutationQuery(
-                                "update SQLPlayer p set p.deaths = p.deaths + 1, p.updated = :updated"
-                                        + " where p.uuid = :uuid")
-                        .setParameter("updated", LocalDateTime.now())
-                        .setParameter("uuid", uuid.toString())
-                        .executeUpdate(),
-                0);
+    public CompletableFuture<Integer> incrementDeaths(final UUID uuid) {
+        return this.supplyAsync("increment deaths", session -> session.createMutationQuery(
+                        "update SQLPlayer p set p.deaths = p.deaths + 1, p.updated = :updated"
+                                + " where p.uuid = :uuid")
+                .setParameter("updated", LocalDateTime.now())
+                .setParameter("uuid", uuid.toString())
+                .executeUpdate());
     }
 
     /** Adds {@code minutes} to the playtime of all given players with one UPDATE. */
-    public void addPlaytime(final Collection<UUID> uuids, final long minutes) {
-        if (uuids.isEmpty()) return;
+    public CompletableFuture<Integer> addPlaytime(final Collection<UUID> uuids, final long minutes) {
+        if (uuids.isEmpty()) return CompletableFuture.completedFuture(0);
         final List<String> uuidStrings = uuids.stream().map(UUID::toString).toList();
-        this.fromTransaction(
-                "add playtime",
-                session -> session.createMutationQuery(
-                                "update SQLPlayer p set p.playtime = p.playtime + :minutes, p.updated = :updated"
-                                        + " where p.uuid in (:uuids)")
-                        .setParameter("minutes", minutes)
-                        .setParameter("updated", LocalDateTime.now())
-                        .setParameterList("uuids", uuidStrings)
-                        .executeUpdate(),
-                0);
+        return this.supplyAsync("add playtime", session -> session.createMutationQuery(
+                        "update SQLPlayer p set p.playtime = p.playtime + :minutes, p.updated = :updated"
+                                + " where p.uuid in (:uuids)")
+                .setParameter("minutes", minutes)
+                .setParameter("updated", LocalDateTime.now())
+                .setParameterList("uuids", uuidStrings)
+                .executeUpdate());
     }
 
-    public boolean existPlayer(final String playerName) {
-        return this.fromTransaction(
-                "check if player exists",
-                session -> !session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_NAME, SQLPlayer.class)
-                        .setParameter("name", playerName)
-                        .setMaxResults(1)
-                        .getResultList()
-                        .isEmpty(),
-                false);
+    public CompletableFuture<Boolean> existPlayer(final String playerName) {
+        return this.supplyAsync("check if player exists", session -> !session.createNamedQuery(
+                        SQLPlayer.HQL_GET_SEARCH_BY_NAME, SQLPlayer.class)
+                .setParameter("name", playerName)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty());
     }
 
-    public List<SQLPlayer> searchPlayer(final String playerName, final int firstResult, final int limit) {
-        return this.fromTransaction(
-                "search player",
-                session -> session.createNamedQuery(SQLPlayer.HQL_GET_LIST_SEARCH_BY_NAME, SQLPlayer.class)
-                        .setParameter("name", playerName + "%")
-                        .setFirstResult(firstResult)
-                        .setMaxResults(limit)
-                        .getResultList(),
-                List.of());
+    public CompletableFuture<List<SQLPlayer>> searchPlayer(
+            final String playerName, final int firstResult, final int limit) {
+        return this.supplyAsync("search player", session -> session.createNamedQuery(
+                        SQLPlayer.HQL_GET_LIST_SEARCH_BY_NAME, SQLPlayer.class)
+                .setParameter("name", playerName + "%")
+                .setFirstResult(firstResult)
+                .setMaxResults(limit)
+                .getResultList());
     }
 
-    public SQLPlayer getPlayer(final UUID uuid) {
-        return this.fromTransaction("get player by uuid", session -> findByUuid(session, uuid), null);
+    public CompletableFuture<Optional<SQLPlayer>> getPlayer(final UUID uuid) {
+        return this.supplyAsync("get player by uuid", session -> findByUuid(session, uuid));
     }
 
-    public SQLPlayer getPlayer(final String name) {
-        return this.fromTransaction(
-                "get player by name",
-                session -> session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_NAME, SQLPlayer.class)
-                        .setParameter("name", name)
-                        .setMaxResults(1)
-                        .uniqueResultOptional()
-                        .orElse(null),
-                null);
+    public CompletableFuture<Optional<SQLPlayer>> getPlayer(final String name) {
+        return this.supplyAsync("get player by name", session -> session.createNamedQuery(
+                        SQLPlayer.HQL_GET_SEARCH_BY_NAME, SQLPlayer.class)
+                .setParameter("name", name)
+                .setMaxResults(1)
+                .uniqueResultOptional());
     }
 
-    static SQLPlayer findByUuid(final Session session, final UUID uuid) {
+    static Optional<SQLPlayer> findByUuid(final Session session, final UUID uuid) {
         return session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_UUID, SQLPlayer.class)
                 .setParameter("uuid", uuid.toString())
                 .setMaxResults(1)
-                .uniqueResultOptional()
-                .orElse(null);
+                .uniqueResultOptional();
     }
 }

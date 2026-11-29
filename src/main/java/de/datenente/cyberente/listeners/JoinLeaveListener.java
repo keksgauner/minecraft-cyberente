@@ -64,7 +64,9 @@ public class JoinLeaveListener implements Listener {
     public void onPlayerJoinDatabase(PlayerJoinEvent joinEvent) {
         Player player = joinEvent.getPlayer();
 
+        // Async, failures are logged by the repository; nothing to tell the player
         this.databases.getPlayerDatabase().createOrUpdate(player.getUniqueId(), player.getName());
+        this.databases.getHomeDatabase().refreshHomeNames(player.getUniqueId());
     }
 
     @EventHandler
@@ -91,7 +93,9 @@ public class JoinLeaveListener implements Listener {
     public void onPlayerQuitDatabase(PlayerQuitEvent quitEvent) {
         Player player = quitEvent.getPlayer();
 
+        // Async, failures are logged by the repository
         this.databases.getPlayerDatabase().updateLastLeave(player.getUniqueId());
+        this.databases.getHomeDatabase().evictHomeNames(player.getUniqueId());
     }
 
     @EventHandler

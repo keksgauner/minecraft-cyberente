@@ -186,6 +186,6 @@ public final class CyberEnte extends JavaPlugin {
         commandMap.register("cyberente", new WorldsCommand(this.storageConfig, this.platform));
         commandMap.register("cyberente", new TrashCommand());
         commandMap.register("cyberente", new AFKCommand(this.afkDetector));
-        commandMap.register("cyberente", new HomeCommand(this.databases));
+        commandMap.register("cyberente", new HomeCommand(this.databases, this.taskScheduler));
     }
 }

@@ -53,7 +53,7 @@ public class PlayTime {
                         List<UUID> uuids = Bukkit.getOnlinePlayers().stream()
                                 .map(Player::getUniqueId)
                                 .toList();
-                        // One atomic UPDATE for all online players (no read-modify-write)
+                        // One atomic UPDATE for all online players, runs on the DB executor (async)
                         this.databases.getPlayerDatabase().addPlaytime(uuids, 1);
                     } catch (Throwable t) {
                         this.logger.log(Level.WARNING, "Error in PlayTime task: " + t.getMessage(), t);

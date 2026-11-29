@@ -81,6 +81,7 @@ public class DeathListener implements Listener {
     public void onDeathDatabase(PlayerDeathEvent deathEvent) {
         Player player = deathEvent.getEntity();
 
+        // Async, failures are logged by the repository
         this.databases.getPlayerDatabase().incrementDeaths(player.getUniqueId());
     }
 
