@@ -35,11 +35,13 @@ public class PingCommand extends Command {
 
     public PingCommand() {
         super("ping", "Zeigt den Ping von Spielern.", "/", List.of());
+        this.setPermission("cyberente.ping");
     }
 
     @Override
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
+        if (!this.testPermission(sender)) return true;
         if (sender instanceof Player player && args.length == 0) {
             Message.send(player, "Dein Ping ist: <green>{0}</green>", player.getPing());
             return true;

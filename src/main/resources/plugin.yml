@@ -18,3 +18,24 @@ permissions:
   cyberente.chatimage:
     description: Erlaubt /chatimage (/ci) - Bilder aus dem Internet im Chat anzeigen.
     default: op
+  cyberente.clearchat:
+    description: Erlaubt /clearchat (/cc) - leert den Chat für alle Spieler.
+    default: op
+  cyberente.vehicle:
+    description: Erlaubt /vehicle (/av) - spawnt ein Auto.
+    default: op
+  cyberente.worlds:
+    description: Erlaubt /worlds (/w) - Welten verwalten und teleportieren.
+    default: op
+  cyberente.ping:
+    description: Erlaubt /ping.
+    default: true
+  cyberente.trash:
+    description: Erlaubt /trash.
+    default: true
+  cyberente.home:
+    description: Erlaubt /home.
+    default: true
+  cyberente.afk:
+    description: Erlaubt /afk.
+    default: true

@@ -38,11 +38,13 @@ public class TrashCommand extends Command {
 
     public TrashCommand() {
         super("trash", "Öffnet ein Mülleimer", "/", List.of());
+        this.setPermission("cyberente.trash");
     }
 
     @Override
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
+        if (!this.testPermission(sender)) return true;
         if (sender instanceof Player player) {
             Inventory inventory = Bukkit.createInventory(null, 9 * 6, Message.text("<dark_gray>Mülleimer</dark_gray>"));
             player.openInventory(inventory);

@@ -37,12 +37,14 @@ public class VehicleCommand extends Command {
 
     public VehicleCommand(VehicleListener vehicleListener) {
         super("vehicle", "Fahre mit dem Auto", "/vehicle", List.of("av"));
+        this.setPermission("cyberente.vehicle");
         this.vehicleListener = vehicleListener;
     }
 
     @Override
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
+        if (!this.testPermission(sender)) return true;
 
         if (!(sender instanceof Player player)) {
             Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.");
@@ -54,8 +56,8 @@ public class VehicleCommand extends Command {
             return true;
         }
 
-        Message.send(sender, "<red>Benutze /vehicle");
-        return false;
+        Message.send(sender, "<red>Benutze /vehicle</red>");
+        return true;
     }
 
     @Override

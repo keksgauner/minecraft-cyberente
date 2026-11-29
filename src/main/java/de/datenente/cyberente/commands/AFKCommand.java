@@ -36,12 +36,14 @@ public class AFKCommand extends Command {
 
     public AFKCommand(AFKDetector afkDetector) {
         super("afk");
+        this.setPermission("cyberente.afk");
         this.afkDetector = afkDetector;
     }
 
     @Override
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
+        if (!this.testPermission(sender)) return true;
         if (!(sender instanceof Player player)) {
             Message.send(sender, "This command can only be used by players.");
             return true;

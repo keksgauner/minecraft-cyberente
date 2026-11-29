@@ -46,6 +46,7 @@ public class WorldsCommand extends Command {
 
     public WorldsCommand(StorageConfig storageConfig, ServerPlatform platform, TaskScheduler scheduler) {
         super("worlds", "Manage worlds", "/worlds", List.of("w"));
+        this.setPermission("cyberente.worlds");
         this.storageConfig = storageConfig;
         this.platform = platform;
         this.scheduler = scheduler;
@@ -75,11 +76,7 @@ public class WorldsCommand extends Command {
     @Override
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
-
-        if (!sender.isOp()) {
-            Message.send(sender, "You do not have permission to use this command!");
-            return true;
-        }
+        if (!this.testPermission(sender)) return true;
 
         if (args.length == 1) {
             String type = args[0].toLowerCase();
@@ -273,7 +270,7 @@ public class WorldsCommand extends Command {
     public @NotNull List<String> tabComplete(
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
             throws IllegalArgumentException {
-        if (!sender.isOp()) {
+        if (!this.testPermissionSilent(sender)) {
             return List.of();
         }
 

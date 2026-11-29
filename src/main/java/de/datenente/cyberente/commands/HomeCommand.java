@@ -53,6 +53,7 @@ public class HomeCommand extends Command {
 
     public HomeCommand(Databases databases, TaskScheduler scheduler) {
         super("home", "Teleportiert dich zu deinen Homes", "/home <name|set|delete|list>", List.of());
+        this.setPermission("cyberente.home");
         this.databases = databases;
         this.scheduler = scheduler;
     }
@@ -60,6 +61,7 @@ public class HomeCommand extends Command {
     @Override
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
+        if (!this.testPermission(sender)) return true;
         if (!(sender instanceof Player player)) {
             Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
             return true;
