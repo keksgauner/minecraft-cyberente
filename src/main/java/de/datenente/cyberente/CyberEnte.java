@@ -164,7 +164,7 @@ public final class CyberEnte extends JavaPlugin {
         this.stairSittingListener = new StairSittingListener(this, this.platform);
         this.vehicleListener = new VehicleListener(this, this.platform);
 
-        pluginManager.registerEvents(new ChatListener(), this);
+        pluginManager.registerEvents(new ChatListener(this.taskScheduler), this);
         ChickenReward chickenReward =
                 this.storageConfig.isChickenRewardEnabled() ? new RandomChickenReward() : ChickenReward.NONE;
         pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward), this);

@@ -25,11 +25,17 @@ package de.datenente.cyberente.utils;
 
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentLike;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 
 public class Message {
+
+    static final String PLACEHOLDER_PREFIX = "cyberente_arg_";
+
     /**
      * Get a message from the MiniMessage
      * @param message the message
@@ -42,15 +48,25 @@ public class Message {
     /**
      * Get a message from the MiniMessage with replacements
      * {0} = {0}, {1} = {1}, ...
+     * <p>
+     * The replacements are inserted as placeholders, never parsed as MiniMessage: a String (or any
+     * other object) becomes literal text, a {@link ComponentLike} is inserted as is. Placeholders
+     * work in text and in parsed tag arguments such as {@code <hover:show_text:'...'>}, but not in
+     * raw string arguments like {@code <click:open_url:'...'>} or {@code <color:...>}.
      * @param message the message
      * @param replacements the replacements
      * @return the message
      */
     public static Component text(String message, Object... replacements) {
+        TagResolver[] resolvers = new TagResolver[replacements.length];
         for (int i = 0; i < replacements.length; i++) {
-            message = message.replace("{" + i + "}", String.valueOf(replacements[i]));
+            String key = PLACEHOLDER_PREFIX + i;
+            message = message.replace("{" + i + "}", "<" + key + ">");
+            resolvers[i] = replacements[i] instanceof ComponentLike component
+                    ? Placeholder.component(key, component)
+                    : Placeholder.unparsed(key, String.valueOf(replacements[i]));
         }
-        return text(message);
+        return MiniMessage.miniMessage().deserialize(message, resolvers);
     }
 
     /**
