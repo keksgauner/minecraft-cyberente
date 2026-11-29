@@ -25,12 +25,16 @@ package de.datenente.cyberente.configuration;
 
 import de.datenente.cyberente.configuration.mappings.PlayerInventoryObject;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.plugin.Plugin;
+import org.jspecify.annotations.Nullable;
 
 @Getter
 public class FileConfig<T> extends JsonDocument<T> {
@@ -53,14 +57,18 @@ public class FileConfig<T> extends JsonDocument<T> {
     /**
      * Death Skull
      */
+    static String deathSkullName(Location location) {
+        return "deathskulls/" + serializeLocation(location) + ".json";
+    }
+
+    /**
+     * Opens (and creates, if missing) the death skull file. Use {@link #hasDeathSkull} or
+     * {@link #getDeathSkull} for read-only checks, they never create files.
+     */
     public static FileConfig<PlayerInventoryObject> getDeathSkullFile(Plugin plugin, Location location) {
         Logger logger = plugin.getLogger();
         Path dataDirectory = plugin.getDataFolder().toPath();
-        return new FileConfig<>(
-                logger,
-                dataDirectory,
-                PlayerInventoryObject.class,
-                "deathskulls/" + serializeLocation(location) + ".json");
+        return new FileConfig<>(logger, dataDirectory, PlayerInventoryObject.class, deathSkullName(location));
     }
 
     public static void setDeathSkull(
@@ -73,31 +81,29 @@ public class FileConfig<T> extends JsonDocument<T> {
     }
 
     public static boolean hasDeathSkull(Plugin plugin, Location location) {
-        FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(plugin, location);
-        return deathSkull.getFile().exists();
+        return Files.isRegularFile(resolve(plugin, deathSkullName(location)));
     }
 
-    public static PlayerInventoryObject getDeathSkull(Plugin plugin, Location location) {
-        FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(plugin, location);
-        if (deathSkull.getFile().exists()) {
-            return deathSkull.getStorage();
-        }
-        return null;
+    public static @Nullable PlayerInventoryObject getDeathSkull(Plugin plugin, Location location) {
+        if (!hasDeathSkull(plugin, location)) return null;
+        return getDeathSkullFile(plugin, location).getStorage();
     }
 
     public static boolean deleteDeathSkull(Plugin plugin, Location location) {
-        FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(plugin, location);
-        return deathSkull.delete();
+        return deleteIfExists(plugin, deathSkullName(location));
     }
 
     /**
      * Player Inventory
      * */
+    static String worldInventoryName(UUID uuid, String world) {
+        return "inventory/" + world + "_" + uuid + ".json";
+    }
+
     public static FileConfig<PlayerInventoryObject> getWorldInventoryFile(Plugin plugin, UUID uuid, String world) {
         Logger logger = plugin.getLogger();
         Path dataDirectory = plugin.getDataFolder().toPath();
-        return new FileConfig<>(
-                logger, dataDirectory, PlayerInventoryObject.class, "inventory/" + world + "_" + uuid + ".json");
+        return new FileConfig<>(logger, dataDirectory, PlayerInventoryObject.class, worldInventoryName(uuid, world));
     }
 
     public static void setWorldInventory(
@@ -109,11 +115,25 @@ public class FileConfig<T> extends JsonDocument<T> {
         worldInventory.save();
     }
 
-    public static PlayerInventoryObject getWorldInventory(Plugin plugin, UUID uuid, String world) {
-        FileConfig<PlayerInventoryObject> worldInventory = getWorldInventoryFile(plugin, uuid, world);
-        if (worldInventory.getFile().exists()) {
-            return worldInventory.getStorage();
+    /** Returns the stored inventory or null if there is none. Never creates a file. */
+    public static @Nullable PlayerInventoryObject getWorldInventory(Plugin plugin, UUID uuid, String world) {
+        if (!Files.isRegularFile(resolve(plugin, worldInventoryName(uuid, world)))) return null;
+        return getWorldInventoryFile(plugin, uuid, world).getStorage();
+    }
+
+    /**
+     * Helpers (no file creation)
+     */
+    static Path resolve(Plugin plugin, String name) {
+        return plugin.getDataFolder().toPath().resolve(name);
+    }
+
+    static boolean deleteIfExists(Plugin plugin, String name) {
+        try {
+            return Files.deleteIfExists(resolve(plugin, name));
+        } catch (IOException ex) {
+            plugin.getLogger().log(Level.WARNING, "Could not delete " + name, ex);
+            return false;
         }
-        return null;
     }
 }
