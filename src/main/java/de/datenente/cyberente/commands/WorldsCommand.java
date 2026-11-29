@@ -25,12 +25,12 @@ package de.datenente.cyberente.commands;
 
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.platform.ServerPlatform;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.Command;
@@ -42,11 +42,28 @@ public class WorldsCommand extends Command {
 
     final StorageConfig storageConfig;
     final ServerPlatform platform;
+    final TaskScheduler scheduler;
 
-    public WorldsCommand(StorageConfig storageConfig, ServerPlatform platform) {
+    public WorldsCommand(StorageConfig storageConfig, ServerPlatform platform, TaskScheduler scheduler) {
         super("worlds", "Manage worlds", "/worlds", List.of("w"));
         this.storageConfig = storageConfig;
         this.platform = platform;
+        this.scheduler = scheduler;
+    }
+
+    /** Runs {@code task} on the sender's thread: the player's entity scheduler or the global region. */
+    void reply(CommandSender sender, Runnable task) {
+        if (sender instanceof Player player) {
+            this.scheduler.runOn(player, task, null);
+        } else {
+            this.scheduler.runGlobal(task);
+        }
+    }
+
+    boolean denyInvalidWorldName(CommandSender sender, String world) {
+        if (CustomWorldCreator.isValidWorldName(world)) return false;
+        Message.send(sender, "<red>Invalid world name! Allowed: a-z, 0-9, _ and -</red>");
+        return true;
     }
 
     boolean denyWorldManagement(CommandSender sender) {
@@ -106,27 +123,47 @@ public class WorldsCommand extends Command {
                         return true;
                     }
 
-                    try {
-                        player.teleportAsync(realWorld.getSpawnLocation()).get();
-                    } catch (final InterruptedException | ExecutionException ex) {
-                        Message.send(sender, "<red>An error occurred while trying to teleport!</red>");
-                    }
+                    player.teleportAsync(realWorld.getSpawnLocation()).whenComplete((success, error) -> {
+                        if (error == null && Boolean.TRUE.equals(success)) return;
+                        this.reply(
+                                player,
+                                () -> Message.send(player, "<red>An error occurred while trying to teleport!</red>"));
+                    });
                     return true;
                 }
                 case "remove" -> {
                     if (denyWorldManagement(sender)) return true;
                     Message.send(sender, "Remove {0} World...", world);
-                    CustomWorldCreator.unloadWorld(world, true);
-                    this.storageConfig.removeWorld(world);
-                    Message.send(sender, "{0} World removed!", world);
+                    CustomWorldCreator.unloadWorld(world, true, this.scheduler)
+                            .whenComplete((unloaded, error) -> this.scheduler.runGlobal(() -> {
+                                if (error != null || !unloaded) {
+                                    this.reply(
+                                            sender,
+                                            () -> Message.send(
+                                                    sender, "<red>{0} World could not be unloaded!</red>", world));
+                                    return;
+                                }
+                                this.storageConfig.removeWorld(world);
+                                this.reply(sender, () -> Message.send(sender, "{0} World removed!", world));
+                            }));
                     return true;
                 }
                 case "delete" -> {
                     if (denyWorldManagement(sender)) return true;
+                    if (denyInvalidWorldName(sender, world)) return true;
                     Message.send(sender, "Delete {0} World...", world);
-                    CustomWorldCreator.deleteWorld(world);
-                    this.storageConfig.removeWorld(world);
-                    Message.send(sender, "{0} World deleted!", world);
+                    CustomWorldCreator.deleteWorld(world, this.scheduler)
+                            .whenComplete((deleted, error) -> this.scheduler.runGlobal(() -> {
+                                if (error != null || !deleted) {
+                                    this.reply(
+                                            sender,
+                                            () -> Message.send(
+                                                    sender, "<red>{0} World could not be deleted!</red>", world));
+                                    return;
+                                }
+                                this.storageConfig.removeWorld(world);
+                                this.reply(sender, () -> Message.send(sender, "{0} World deleted!", world));
+                            }));
                     return true;
                 }
             }
@@ -191,6 +228,7 @@ public class WorldsCommand extends Command {
                  */
 
                 if (denyWorldManagement(sender)) return true;
+                if (denyInvalidWorldName(sender, world)) return true;
                 Message.send(sender, "Generating {0} World...", world);
                 CustomWorldCreator.createWorld(world, realEnvironment, realGenerator);
                 this.storageConfig.setWorld(world, realEnvironment, realGenerator);
