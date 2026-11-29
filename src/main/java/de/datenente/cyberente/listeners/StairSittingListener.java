@@ -107,9 +107,12 @@ public class StairSittingListener implements Listener {
         if (!isSign) return;
 
         Player player = playerInteractEvent.getPlayer();
+        // Already sitting (or riding something else): no second seat
+        if (player.isInsideVehicle()) return;
+        if (!(clickedBlock.getBlockData() instanceof Stairs stairs)) return;
+
         Location sitLocation = clickedBlock.getLocation().add(0.5D, -0.4D, 0.5D);
 
-        Stairs stairs = (Stairs) clickedBlock.getBlockData();
         BlockFace[] blockFaces = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
 
         for (BlockFace blockFace : blockFaces) {

@@ -129,7 +129,7 @@ public class WorldChangeListener implements Listener {
             player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, PotionEffect.INFINITE_DURATION, 1));
             player.setGameMode(GameMode.CREATIVE);
 
-            Message.send(player, "Erfolgreich in <rainbow> moon </rainbow> teleportiert!");
+            Message.send(player, "Erfolgreich in <rainbow> mars </rainbow> teleportiert!");
             return;
         }
     }

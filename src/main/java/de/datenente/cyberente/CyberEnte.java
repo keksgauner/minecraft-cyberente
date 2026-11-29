@@ -42,6 +42,7 @@ import de.datenente.cyberente.special.WorldLoader;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
@@ -154,7 +155,13 @@ public final class CyberEnte extends JavaPlugin {
     @Override
     public @Nullable ChunkGenerator getDefaultWorldGenerator(@NotNull String worldName, @Nullable String id) {
         if (id == null) return null;
-        CustomGenerator generator = CustomGenerator.valueOf(id.toUpperCase());
+        CustomGenerator generator;
+        try {
+            generator = CustomGenerator.valueOf(id.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            getLogger().warning("Unknown generator id '" + id + "' for world " + worldName + ", using default.");
+            return null;
+        }
         return generator.getChunkGenerator();
     }
 
@@ -170,6 +177,8 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward), this);
         pluginManager.registerEvents(new DeathListener(this, this.databases), this);
         pluginManager.registerEvents(new DropChestListener(), this);
+        // Disabled on purpose: it cancels every non-survival game mode change, which breaks the
+        // creative mode set by WorldChangeListener in moon/mars worlds, and it blocks all game rules.
         // pluginManager.registerEvents(new CheatBlockListener(), this);
         pluginManager.registerEvents(new JoinLeaveListener(this.databases, this.afkDetector, this.dayNight), this);
         pluginManager.registerEvents(new MoveListener(this.afkDetector), this);
