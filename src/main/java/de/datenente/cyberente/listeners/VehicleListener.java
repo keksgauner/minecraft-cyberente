@@ -43,6 +43,13 @@ public class VehicleListener implements Listener {
     static final FixedMetadataValue CAR_VALUE = new FixedMetadataValue(CyberEnte.getInstance(), Boolean.TRUE);
 
     public static void clean() {
+        CyberEnte cyberEnte = CyberEnte.getInstance();
+        if (!cyberEnte.getPlatform().supportsWorldEntityIteration()) {
+            // Folia: world-wide entity access is not possible from one thread. The cars are
+            // non-persistent, so they are discarded on chunk unload/shutdown instead of being saved.
+            cyberEnte.getLogger().info("Skipping car cleanup on Folia (entities are non-persistent).");
+            return;
+        }
         for (World world : Bukkit.getWorlds()) {
             for (Entity entity : world.getEntities()) {
                 if (entity instanceof OakBoat boat && boat.hasMetadata("car")) {
@@ -57,6 +64,7 @@ public class VehicleListener implements Listener {
         Entity entity = location.getWorld().spawnEntity(location, EntityType.OAK_BOAT);
         if (!(entity instanceof Boat boat)) return;
 
+        boat.setPersistent(false);
         boat.customName(Message.text("<red>Auto"));
         boat.setMetadata("car", CAR_VALUE);
         boat.addPassenger(player);

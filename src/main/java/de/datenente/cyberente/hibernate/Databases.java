@@ -28,9 +28,9 @@ import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.mappings.MySQLObject;
 import de.datenente.cyberente.hibernate.database.HomeDatabase;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
+import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
@@ -50,7 +50,7 @@ public class Databases {
     }
 
     final HibernateConnection hibernateConnection;
-    ScheduledFuture<?> databaseConnectTask;
+    TaskHandle databaseConnectTask;
 
     // All databases
     PlayerDatabase playerDatabase;
@@ -92,13 +92,13 @@ public class Databases {
 
     public void startDatabaseConnectTask() {
         if (this.databaseConnectTask != null && !this.databaseConnectTask.isCancelled()) {
-            this.databaseConnectTask.cancel(false);
+            this.databaseConnectTask.cancel();
         }
 
         this.databaseConnectTask = CyberEnte.getInstance()
-                .getScheduledExecutorService()
-                .scheduleWithFixedDelay(
-                        () -> {
+                .getTaskScheduler()
+                .runAsyncTimer(
+                        handle -> {
                             try {
                                 if (getHibernateConnection() == null) {
                                     openDatabaseConnection();
@@ -120,8 +120,7 @@ public class Databases {
                                                 t);
                             }
                         },
-                        10,
-                        30,
-                        TimeUnit.SECONDS);
+                        Duration.ofSeconds(10),
+                        Duration.ofSeconds(30));
     }
 }

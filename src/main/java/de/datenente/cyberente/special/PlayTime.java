@@ -27,7 +27,9 @@ import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -35,14 +37,18 @@ import org.bukkit.entity.Player;
 public class PlayTime {
     public static void startPlayTimeTask() {
         CyberEnte.getInstance()
-                .getScheduledExecutorService()
-                .scheduleAtFixedRate(
-                        () -> {
+                .getTaskScheduler()
+                .runAsyncTimer(
+                        handle -> {
                             try {
                                 PlayerDatabase playerDatabase =
                                         Databases.getInstance().getPlayerDatabase();
-                                for (Player player : Bukkit.getOnlinePlayers()) {
-                                    SQLPlayer sqlPlayer = playerDatabase.getPlayer(player.getUniqueId());
+                                // Snapshot first, the database work below runs off the game threads
+                                List<UUID> uuids = Bukkit.getOnlinePlayers().stream()
+                                        .map(Player::getUniqueId)
+                                        .toList();
+                                for (UUID uuid : uuids) {
+                                    SQLPlayer sqlPlayer = playerDatabase.getPlayer(uuid);
                                     if (sqlPlayer != null) {
                                         sqlPlayer.setPlaytime(sqlPlayer.getPlaytime() + 1);
                                         playerDatabase.savePlayer(sqlPlayer);
@@ -54,8 +60,7 @@ public class PlayTime {
                                         .log(Level.WARNING, "Error in PlayTime task: " + t.getMessage(), t);
                             }
                         },
-                        0L,
-                        1L,
-                        TimeUnit.MINUTES);
+                        Duration.ZERO,
+                        Duration.ofMinutes(1));
     }
 }

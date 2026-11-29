@@ -24,7 +24,7 @@
 package de.datenente.cyberente.special;
 
 import de.datenente.cyberente.CyberEnte;
-import java.util.concurrent.TimeUnit;
+import de.datenente.cyberente.scheduler.TaskHandle;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.boss.BarColor;
@@ -34,7 +34,8 @@ import org.bukkit.entity.Player;
 
 public class DayNight {
 
-    BossBar bossBar;
+    volatile BossBar bossBar;
+    TaskHandle cycleTask;
 
     static DayNight instance;
 
@@ -52,10 +53,15 @@ public class DayNight {
         bossBar.setVisible(true);
         Bukkit.getOnlinePlayers().forEach(bossBar::addPlayer);
 
-        CyberEnte.getInstance()
-                .getScheduledExecutorService()
-                .scheduleAtFixedRate(
-                        () -> Bukkit.getScheduler().runTask(CyberEnte.getInstance(), () -> {
+        this.cycleTask = CyberEnte.getInstance()
+                .getTaskScheduler()
+                .runGlobalTimer(
+                        handle -> {
+                            BossBar bossBar = this.bossBar;
+                            if (bossBar == null) {
+                                handle.cancel();
+                                return;
+                            }
                             World world = Bukkit.getWorlds().getFirst(); // Hauptwelt
                             long time = world.getTime(); // 0 - 23999
                             double progress = time / 24000.0;
@@ -78,13 +84,16 @@ public class DayNight {
                                 bossBar.setTitle("Nacht: noch " + minutes + " Minuten " + seconds + " Sekunden");
                                 bossBar.setColor(BarColor.PURPLE);
                             }
-                        }),
-                        0L,
+                        },
                         1L,
-                        TimeUnit.SECONDS);
+                        20L);
     }
 
     public void removeAll() {
+        if (cycleTask != null) {
+            cycleTask.cancel();
+            cycleTask = null;
+        }
         if (bossBar != null) {
             bossBar.removeAll();
             bossBar = null;

@@ -29,6 +29,14 @@ import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
 
 public class WorldLoader {
     public static void load() {
+        CyberEnte cyberEnte = CyberEnte.getInstance();
+        if (!cyberEnte.getPlatform().supportsWorldManagement()) {
+            cyberEnte
+                    .getLogger()
+                    .warning("Skipping custom world loading: "
+                            + cyberEnte.getPlatform().getName() + " does not support creating worlds at runtime.");
+            return;
+        }
         StorageConfig storageConfig = StorageConfig.getInstance();
         storageConfig.getWorlds().forEach((worldName, worldData) -> {
             CyberEnte.getInstance().getLogger().info("Loading world " + worldName + "!");

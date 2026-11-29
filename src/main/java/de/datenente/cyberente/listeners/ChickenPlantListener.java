@@ -24,11 +24,10 @@
 package de.datenente.cyberente.listeners;
 
 import de.datenente.cyberente.CyberEnte;
+import de.datenente.cyberente.scheduler.TaskHandle;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Chicken;
@@ -76,65 +75,48 @@ public class ChickenPlantListener implements Listener {
         });
 
         // Wachsen simulieren
-        AtomicReference<ScheduledFuture<?>> futureRef = new AtomicReference<>();
+        // Runs on the chicken's region; the task retires automatically if the chicken is removed
+        TaskScheduler scheduler = CyberEnte.getInstance().getTaskScheduler();
+        scheduler.runOnTimer(
+                chicken,
+                new Consumer<TaskHandle>() {
+                    int tick = 0;
+                    double offset = -0.3;
 
-        ScheduledFuture<?> futureTask = CyberEnte.getInstance()
-                .getScheduledExecutorService()
-                .scheduleWithFixedDelay(
-                        new Runnable() {
-                            int tick = 0;
-                            double offset = -0.3;
+                    @Override
+                    public void accept(TaskHandle handle) {
+                        if (tick >= 13) {
+                            handle.cancel();
+                            scheduler.runOnLater(chicken, () -> growUp(chicken, clickedBlock, world), null, 2L);
+                            return;
+                        }
 
-                            @Override
-                            public void run() {
-                                if (!chicken.isValid()) {
-                                    futureRef.get().cancel(true);
-                                    return;
-                                }
-                                if (tick >= 13) {
-                                    // Task synchron laufen lassen
-                                    Bukkit.getScheduler()
-                                            .runTaskLater(
-                                                    CyberEnte.getInstance(),
-                                                    () -> {
-                                                        if (!chicken.isValid()) return;
-                                                        chicken.teleportAsync(clickedBlock
-                                                                        .getLocation()
-                                                                        .add(0, 1, 0))
-                                                                .thenAccept(success -> {
-                                                                    if (!chicken.isValid()) return;
-                                                                    chicken.setAdult();
-                                                                    chicken.setAgeLock(false);
-                                                                    chicken.setAI(true);
-                                                                    chicken.setSilent(false);
-                                                                    chicken.setInvulnerable(false);
-                                                                    chicken.setGravity(true);
-                                                                    world.playSound(
-                                                                            chicken.getLocation(),
-                                                                            Sound.ENTITY_CHICKEN_AMBIENT,
-                                                                            1f,
-                                                                            1f);
-                                                                });
-                                                    },
-                                                    2L);
-                                    futureRef.get().cancel(true);
-                                    return;
-                                }
+                        offset += 0.01;
+                        chicken.teleportAsync(location.clone().add(0, offset, 0))
+                                .whenComplete((success, ex) -> {
+                                    if (ex != null) {
+                                        Message.send(player, "<red>An error occurred while trying to teleport!</red>");
+                                    }
+                                });
+                        tick++;
+                    }
+                },
+                null,
+                1L,
+                20L);
+    }
 
-                                offset += 0.01;
-                                try {
-                                    chicken.teleportAsync(location.clone().add(0, offset, 0))
-                                            .get();
-                                } catch (final InterruptedException | ExecutionException ex) {
-                                    Message.send(player, "<red>An error occurred while trying to teleport!</red>");
-                                }
-                                tick++;
-                            }
-                        },
-                        0L,
-                        1L,
-                        TimeUnit.SECONDS);
-
-        futureRef.set(futureTask);
+    void growUp(Chicken chicken, Block clickedBlock, World world) {
+        Location target = clickedBlock.getLocation().add(0, 1, 0);
+        chicken.teleportAsync(target).thenAccept(success -> {
+            if (!chicken.isValid()) return;
+            chicken.setAdult();
+            chicken.setAgeLock(false);
+            chicken.setAI(true);
+            chicken.setSilent(false);
+            chicken.setInvulnerable(false);
+            chicken.setGravity(true);
+            world.playSound(chicken.getLocation(), Sound.ENTITY_CHICKEN_AMBIENT, 1f, 1f);
+        });
     }
 }

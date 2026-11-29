@@ -26,19 +26,18 @@ package de.datenente.cyberente;
 import de.datenente.cyberente.commands.*;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.listeners.*;
+import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.recipes.BreadRecipe;
 import de.datenente.cyberente.recipes.PotionRecipe;
+import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.special.AFKDetector;
 import de.datenente.cyberente.special.DayNight;
 import de.datenente.cyberente.special.PlayTime;
 import de.datenente.cyberente.special.WorldLoader;
-import de.datenente.cyberente.utils.Task;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import java.time.Instant;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
 import lombok.Getter;
-import org.bukkit.Bukkit;
 import org.bukkit.command.CommandMap;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.plugin.PluginManager;
@@ -53,6 +52,8 @@ public final class CyberEnte extends JavaPlugin {
     static CyberEnte instance;
 
     Instant startTime;
+    ServerPlatform platform;
+    TaskScheduler taskScheduler;
 
     @Override
     public void onLoad() {
@@ -66,6 +67,10 @@ public final class CyberEnte extends JavaPlugin {
     public void onEnable() {
         getLogger().info("Plugin CyberEnte wird aktiviert!");
         this.startTime = Instant.now();
+
+        this.platform = new ServerPlatform();
+        getLogger().info("Server-Type: " + this.platform.getName());
+        this.taskScheduler = new PaperFoliaTaskScheduler(this);
 
         // Hibernate
         Databases.getInstance().openDatabaseConnection();
@@ -81,7 +86,7 @@ public final class CyberEnte extends JavaPlugin {
         AFKDetector.getInstance().startAFKCheckTask();
         DayNight.getInstance().startDayNightCycleTask();
 
-        CyberEnte.getInstance().getScheduledExecutorService().schedule(WorldLoader::load, 100, TimeUnit.MILLISECONDS);
+        this.taskScheduler.runGlobalLater(WorldLoader::load, 2L);
     }
 
     @Override
@@ -89,7 +94,7 @@ public final class CyberEnte extends JavaPlugin {
         getLogger().info("Plugin CyberEnte wird deaktiviert!");
 
         if (Databases.getInstance().getDatabaseConnectTask() != null) {
-            Databases.getInstance().getDatabaseConnectTask().cancel(true);
+            Databases.getInstance().getDatabaseConnectTask().cancel();
         }
 
         Databases.getInstance().getHibernateConnection().close();
@@ -99,7 +104,9 @@ public final class CyberEnte extends JavaPlugin {
         StairSittingListener.clean();
         VehicleListener.clean();
 
-        Task.getInstance().cancel();
+        if (this.taskScheduler != null) {
+            this.taskScheduler.shutdown();
+        }
 
         AFKDetector.getInstance().removeAll();
         DayNight.getInstance().removeAll();

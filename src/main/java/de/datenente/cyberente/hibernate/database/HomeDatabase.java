@@ -108,7 +108,7 @@ public class HomeDatabase implements HibernateDatabase {
     }
 
     public boolean deleteHome(final UUID playerUuid, final String homeName) {
-       final SQLHome sqlHome = getHome(playerUuid, homeName);
+        final SQLHome sqlHome = getHome(playerUuid, homeName);
         if (sqlHome == null) {
             return false;
         }

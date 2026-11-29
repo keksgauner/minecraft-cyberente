@@ -24,10 +24,12 @@
 package de.datenente.cyberente.special;
 
 import de.datenente.cyberente.CyberEnte;
+import de.datenente.cyberente.scheduler.TaskHandle;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
-import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.Getter;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -37,12 +39,15 @@ import org.bukkit.scoreboard.Team;
 
 @Getter
 public class AFKDetector {
-    final HashMap<UUID, Long> lastMovement = new HashMap<>();
-    final HashMap<UUID, Boolean> status = new HashMap<>();
+    // Accessed from the global region (check task) and from player regions (events) on Folia
+    final Map<UUID, Long> lastMovement = new ConcurrentHashMap<>();
+    final Map<UUID, Boolean> status = new ConcurrentHashMap<>();
 
     static final long AFK_TIME_SECONDS = 60 * 5; // 5 minutes
 
     static AFKDetector instance;
+
+    TaskHandle checkTask;
 
     public static AFKDetector getInstance() {
         if (instance == null) {
@@ -60,6 +65,7 @@ public class AFKDetector {
         this.getLastMovement().remove(uuid);
         this.getStatus().remove(uuid);
 
+        if (!CyberEnte.getInstance().getPlatform().supportsScoreboards()) return;
         Team team = getTeam(player);
         team.unregister();
     }
@@ -106,12 +112,12 @@ public class AFKDetector {
      */
     public void status(Player player, boolean status) {
         UUID uuid = player.getUniqueId();
-        boolean oldStatus = this.getStatus().getOrDefault(uuid, false);
+        // Atomic swap, the status can be changed from several region threads
+        boolean oldStatus = Boolean.TRUE.equals(this.getStatus().put(uuid, status));
         if (oldStatus == status) {
             return;
         }
 
-        this.getStatus().put(uuid, status);
         // AFK Message & Info
         if (status) {
             Message.broadcast("<gray>{0} ist jetzt AFK.", player.getName());
@@ -136,6 +142,7 @@ public class AFKDetector {
     }
 
     public void updateTeam(Player player) {
+        if (!CyberEnte.getInstance().getPlatform().supportsScoreboards()) return;
         for (Player other : Bukkit.getOnlinePlayers()) {
             Team team = getTeam(other);
             if (status(player.getUniqueId())) {
@@ -163,17 +170,23 @@ public class AFKDetector {
     }
 
     public void startAFKCheckTask() {
-        CyberEnte.getInstance()
-                .getScheduledExecutorService()
-                .scheduleAtFixedRate(
-                        () -> Bukkit.getScheduler().runTask(CyberEnte.getInstance(), () -> Bukkit.getOnlinePlayers()
-                                .forEach(this::checkStatus)),
-                        0L,
-                        1L,
-                        TimeUnit.SECONDS);
+        TaskScheduler scheduler = CyberEnte.getInstance().getTaskScheduler();
+        this.checkTask = scheduler.runGlobalTimer(
+                handle -> {
+                    for (Player player : Bukkit.getOnlinePlayers()) {
+                        // Player state must be read on the player's owning region
+                        scheduler.runOn(player, () -> checkStatus(player), null);
+                    }
+                },
+                1L,
+                20L);
     }
 
     public void removeAll() {
+        if (this.checkTask != null) {
+            this.checkTask.cancel();
+            this.checkTask = null;
+        }
         for (Player player : Bukkit.getOnlinePlayers()) {
             cleanUp(player);
         }
