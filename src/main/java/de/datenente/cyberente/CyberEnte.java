@@ -28,6 +28,8 @@ import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.listeners.*;
+import de.datenente.cyberente.listeners.chicken.ChickenReward;
+import de.datenente.cyberente.listeners.chicken.RandomChickenReward;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.recipes.BreadRecipe;
 import de.datenente.cyberente.recipes.PotionRecipe;
@@ -163,7 +165,9 @@ public final class CyberEnte extends JavaPlugin {
         this.vehicleListener = new VehicleListener(this, this.platform);
 
         pluginManager.registerEvents(new ChatListener(), this);
-        pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler), this);
+        ChickenReward chickenReward =
+                this.storageConfig.isChickenRewardEnabled() ? new RandomChickenReward() : ChickenReward.NONE;
+        pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward), this);
         pluginManager.registerEvents(new DeathListener(this, this.databases), this);
         pluginManager.registerEvents(new DropChestListener(), this);
         // pluginManager.registerEvents(new CheatBlockListener(), this);
@@ -173,7 +177,6 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(this.stairSittingListener, this);
         pluginManager.registerEvents(this.vehicleListener, this);
         pluginManager.registerEvents(new WorldChangeListener(this, this.storageConfig), this);
-        pluginManager.registerEvents(new ChickenPlantRandomEntityListener(this.taskScheduler), this);
     }
 
     void registerCommands() {

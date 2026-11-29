@@ -38,6 +38,9 @@ import org.bukkit.World;
 public class StorageObject {
     HashMap<String, Worlds> worlds = new HashMap<>(); // World Name
     HashMap<String, List<String>> worldGroups = new HashMap<>();
+    // Random reward (rabbit, lightning, particles, loot structure) after a planted chicken has grown.
+    // Missing in older storage.json files -> Gson keeps this default.
+    boolean chickenRewardEnabled = true;
 
     @Getter
     @Setter

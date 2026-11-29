@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.listeners;
 
+import de.datenente.cyberente.listeners.chicken.ChickenReward;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
@@ -37,21 +38,28 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 
+/**
+ * Plant a (cooked) chicken on farmland and watch it grow. What happens after it has grown up is
+ * decided by the {@link ChickenReward} strategy.
+ */
 public class ChickenPlantListener implements Listener {
 
-    final TaskScheduler scheduler;
+    static final int GROWTH_STEPS = 13;
 
-    public ChickenPlantListener(TaskScheduler scheduler) {
+    final TaskScheduler scheduler;
+    final ChickenReward reward;
+
+    public ChickenPlantListener(TaskScheduler scheduler, ChickenReward reward) {
         this.scheduler = scheduler;
+        this.reward = reward;
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onChickenPlant(PlayerInteractEvent interactEvent) {
         if (interactEvent.getAction() != Action.RIGHT_CLICK_BLOCK) return;
 
         Block clickedBlock = interactEvent.getClickedBlock();
-        if (clickedBlock == null) return;
-        if (clickedBlock.getType() != Material.FARMLAND) return;
+        if (clickedBlock == null || clickedBlock.getType() != Material.FARMLAND) return;
 
         ItemStack item = interactEvent.getItem();
         if (item == null) return;
@@ -89,7 +97,7 @@ public class ChickenPlantListener implements Listener {
 
                     @Override
                     public void accept(TaskHandle handle) {
-                        if (tick >= 13) {
+                        if (tick >= GROWTH_STEPS) {
                             handle.cancel();
                             ChickenPlantListener.this.scheduler.runOnLater(
                                     chicken, () -> growUp(chicken, clickedBlock, world), null, 2L);
@@ -122,6 +130,9 @@ public class ChickenPlantListener implements Listener {
             chicken.setInvulnerable(false);
             chicken.setGravity(true);
             world.playSound(chicken.getLocation(), Sound.ENTITY_CHICKEN_AMBIENT, 1f, 1f);
+
+            // Block changes / spawns run on the region owning the target
+            this.scheduler.runAt(target, () -> this.reward.grant(target));
         });
     }
 }

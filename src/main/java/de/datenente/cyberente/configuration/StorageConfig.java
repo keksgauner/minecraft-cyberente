@@ -43,7 +43,16 @@ public class StorageConfig extends JsonDocument<StorageObject> {
 
     @Override
     public void loadContent() {
-        // Nothing to do here, the default values are already set in the StorageObject class
+        // Default values are set in the StorageObject class. Save once so keys added in newer
+        // versions (e.g. chickenRewardEnabled) are written into existing files.
+        if (this.getStorage() != null) this.save();
+    }
+
+    /**
+     * Chicken plant reward
+     */
+    public boolean isChickenRewardEnabled() {
+        return this.getStorage().isChickenRewardEnabled();
     }
 
     /**
