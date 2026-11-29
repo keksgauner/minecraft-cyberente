@@ -23,6 +23,25 @@
  */
 package de.datenente.cyberente.utils.hibernate;
 
+import java.util.function.Function;
+import java.util.logging.Level;
+import org.hibernate.Session;
+
 public interface HibernateDatabase {
     HibernateConnection getHibernateConnection();
+
+    /**
+     * Runs {@code work} in a transaction and returns its result, or logs the failure and returns
+     * {@code fallback}.
+     */
+    default <T> T fromTransaction(final String action, final Function<Session, T> work, final T fallback) {
+        try {
+            return this.getHibernateConnection().fromTransaction(work);
+        } catch (DatabaseUnavailableException ex) {
+            this.getHibernateConnection().getLogger().warning("Could not " + action + ": " + ex.getMessage());
+        } catch (RuntimeException ex) {
+            this.getHibernateConnection().getLogger().log(Level.SEVERE, "Could not " + action + "!", ex);
+        }
+        return fallback;
+    }
 }

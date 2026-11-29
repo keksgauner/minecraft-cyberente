@@ -28,10 +28,8 @@ import de.datenente.cyberente.utils.hibernate.HibernateConnection;
 import de.datenente.cyberente.utils.hibernate.HibernateDatabase;
 import java.util.List;
 import java.util.UUID;
-import java.util.logging.Level;
 import lombok.Getter;
 import org.hibernate.Session;
-import org.hibernate.query.Query;
 
 @Getter
 public class HomeDatabase implements HibernateDatabase {
@@ -43,34 +41,19 @@ public class HomeDatabase implements HibernateDatabase {
     }
 
     public List<SQLHome> getHomes(final UUID playerUuid) {
-        try (final Session session = this.getHibernateConnection().openSession()) {
-            final Query<SQLHome> homeQuery =
-                    session.createNamedQuery(SQLHome.HQL_GET_LIST_BY_PLAYER_UUID, SQLHome.class);
-            homeQuery.setParameter("playerUuid", playerUuid.toString());
-            return homeQuery.getResultList();
-        } catch (Exception ex) {
-            this.getHibernateConnection().getLogger().log(Level.SEVERE, "Could not get homes from database!", ex);
-            return List.of();
-        }
+        return this.fromTransaction(
+                "get homes",
+                session -> session.createNamedQuery(SQLHome.HQL_GET_LIST_BY_PLAYER_UUID, SQLHome.class)
+                        .setParameter("playerUuid", playerUuid.toString())
+                        .getResultList(),
+                List.of());
     }
 
     public SQLHome getHome(final UUID playerUuid, final String homeName) {
-        try (final Session session = this.getHibernateConnection().openSession()) {
-            final Query<SQLHome> homeQuery =
-                    session.createNamedQuery(SQLHome.HQL_GET_SEARCH_BY_PLAYER_AND_NAME, SQLHome.class);
-            homeQuery.setParameter("playerUuid", playerUuid.toString());
-            homeQuery.setParameter("homeName", normalizeHomeName(homeName));
-            List<SQLHome> homes = homeQuery.getResultList();
-            if (homes.isEmpty()) {
-                return null;
-            }
-            return homes.getFirst();
-        } catch (Exception ex) {
-            this.getHibernateConnection().getLogger().log(Level.SEVERE, "Could not get home from database!", ex);
-            return null;
-        }
+        return this.fromTransaction("get home", session -> findHome(session, playerUuid, homeName), null);
     }
 
+    /** Lookup and write happen in the same transaction (no check-then-act across sessions). */
     public SQLHome createOrUpdate(
             final UUID playerUuid,
             final String homeName,
@@ -80,48 +63,48 @@ public class HomeDatabase implements HibernateDatabase {
             final double z,
             final float yaw,
             final float pitch) {
-        SQLHome sqlHome = getHome(playerUuid, homeName);
-        String normalizedHomeName = normalizeHomeName(homeName);
-
-        if (sqlHome == null) {
-            sqlHome = new SQLHome(playerUuid.toString(), normalizedHomeName, worldName, x, y, z, yaw, pitch);
-        } else {
-            sqlHome.setWorldName(worldName);
-            sqlHome.setX(x);
-            sqlHome.setY(y);
-            sqlHome.setZ(z);
-            sqlHome.setYaw(yaw);
-            sqlHome.setPitch(pitch);
-        }
-
-        try (final Session session = this.getHibernateConnection().openSession()) {
-            session.beginTransaction();
-            final SQLHome merged = session.merge(sqlHome);
-            session.getTransaction().commit();
-            return merged;
-        } catch (Exception ex) {
-            this.getHibernateConnection()
-                    .getLogger()
-                    .log(Level.SEVERE, "Could not create or update home in database!", ex);
-            return null;
-        }
+        return this.fromTransaction(
+                "create or update home",
+                session -> {
+                    SQLHome sqlHome = findHome(session, playerUuid, homeName);
+                    if (sqlHome == null) {
+                        sqlHome = new SQLHome(
+                                playerUuid.toString(), normalizeHomeName(homeName), worldName, x, y, z, yaw, pitch);
+                        session.persist(sqlHome);
+                        return sqlHome;
+                    }
+                    // managed entity, flushed on commit
+                    sqlHome.setWorldName(worldName);
+                    sqlHome.setX(x);
+                    sqlHome.setY(y);
+                    sqlHome.setZ(z);
+                    sqlHome.setYaw(yaw);
+                    sqlHome.setPitch(pitch);
+                    return sqlHome;
+                },
+                null);
     }
 
+    /** Single HQL delete. Returns true if a home was deleted. */
     public boolean deleteHome(final UUID playerUuid, final String homeName) {
-        final SQLHome sqlHome = getHome(playerUuid, homeName);
-        if (sqlHome == null) {
-            return false;
-        }
+        return this.fromTransaction(
+                "delete home",
+                session -> session.createMutationQuery(
+                                        "delete from SQLHome h where h.playerUuid = :playerUuid and h.homeName = :homeName")
+                                .setParameter("playerUuid", playerUuid.toString())
+                                .setParameter("homeName", normalizeHomeName(homeName))
+                                .executeUpdate()
+                        > 0,
+                false);
+    }
 
-        try (final Session session = this.getHibernateConnection().openSession()) {
-            session.beginTransaction();
-            session.remove(session.merge(sqlHome));
-            session.getTransaction().commit();
-            return true;
-        } catch (Exception ex) {
-            this.getHibernateConnection().getLogger().log(Level.SEVERE, "Could not delete home from database!", ex);
-            return false;
-        }
+    static SQLHome findHome(final Session session, final UUID playerUuid, final String homeName) {
+        return session.createNamedQuery(SQLHome.HQL_GET_SEARCH_BY_PLAYER_AND_NAME, SQLHome.class)
+                .setParameter("playerUuid", playerUuid.toString())
+                .setParameter("homeName", normalizeHomeName(homeName))
+                .setMaxResults(1)
+                .uniqueResultOptional()
+                .orElse(null);
     }
 
     public static String normalizeHomeName(final String homeName) {

@@ -41,9 +41,9 @@ public class Databases {
     final HibernateConnection hibernateConnection;
     TaskHandle databaseConnectTask;
 
-    // All databases
-    PlayerDatabase playerDatabase;
-    HomeDatabase homeDatabase;
+    // All databases. Created up front so their entities are registered before the first connect.
+    final PlayerDatabase playerDatabase;
+    final HomeDatabase homeDatabase;
 
     final Logger logger;
     final MySQLConfig mySQLConfig;
@@ -54,35 +54,26 @@ public class Databases {
         this.mySQLConfig = mySQLConfig;
         this.scheduler = scheduler;
         this.hibernateConnection = new HibernateConnection(logger);
+        this.playerDatabase = new PlayerDatabase(this.hibernateConnection);
+        this.homeDatabase = new HomeDatabase(this.hibernateConnection);
     }
 
     public void openDatabaseConnection() {
         final MySQLObject mysqlObject = this.mySQLConfig.getStorage();
 
-        this.getHibernateConnection()
-                .addConnectionSettings(
-                        mysqlObject.getHost(),
-                        mysqlObject.getPort(),
-                        mysqlObject.getDatabase(),
-                        mysqlObject.getUsername(),
-                        mysqlObject.getPassword(),
-                        mysqlObject.isShowSql());
+        this.hibernateConnection.addConnectionSettings(
+                mysqlObject.getHost(),
+                mysqlObject.getPort(),
+                mysqlObject.getDatabase(),
+                mysqlObject.getUsername(),
+                mysqlObject.getPassword(),
+                mysqlObject.isShowSql());
 
-        // Register all databases
-        if (playerDatabase == null) {
-            playerDatabase = new PlayerDatabase(this.getHibernateConnection());
-        }
-        if (homeDatabase == null) {
-            homeDatabase = new HomeDatabase(this.getHibernateConnection());
-        }
-
-        boolean connected = this.getHibernateConnection().reconnect();
+        boolean connected = this.hibernateConnection.reconnect();
         if (connected) {
-            this.getHibernateConnection().getLogger().info("Database connection established.");
+            this.logger.info("Database connection established.");
         } else {
-            this.getHibernateConnection()
-                    .getLogger()
-                    .warning("Initial database connection failed. Background task will retry.");
+            this.logger.warning("Initial database connection failed. Background task will retry.");
         }
     }
 
@@ -94,14 +85,13 @@ public class Databases {
         this.databaseConnectTask = this.scheduler.runAsyncTimer(
                 handle -> {
                     try {
-                        if (getHibernateConnection() == null) {
-                            openDatabaseConnection();
+                        if (this.hibernateConnection.isClosed()) {
+                            handle.cancel();
                             return;
                         }
-
-                        if (!getHibernateConnection().test()) {
+                        if (!this.hibernateConnection.test()) {
                             this.logger.warning("Database connection lost! Attempting to reconnect...");
-                            getHibernateConnection().reconnect();
+                            this.hibernateConnection.reconnect();
                         }
                     } catch (Throwable t) {
                         this.logger.log(Level.WARNING, "Error in database connection check task: " + t.getMessage(), t);
@@ -109,5 +99,13 @@ public class Databases {
                 },
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(30));
+    }
+
+    /** Stops the watchdog and closes the connection for good (no reconnect afterwards). */
+    public void close() {
+        if (this.databaseConnectTask != null) {
+            this.databaseConnectTask.cancel();
+        }
+        this.hibernateConnection.close();
     }
 }

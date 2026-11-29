@@ -28,10 +28,8 @@ import de.datenente.cyberente.utils.hibernate.HibernateConnection;
 import de.datenente.cyberente.utils.hibernate.HibernateDatabase;
 import java.util.List;
 import java.util.UUID;
-import java.util.logging.Level;
 import lombok.Getter;
 import org.hibernate.Session;
-import org.hibernate.query.Query;
 
 @Getter
 public class PlayerDatabase implements HibernateDatabase {
@@ -43,100 +41,68 @@ public class PlayerDatabase implements HibernateDatabase {
     }
 
     public SQLPlayer createOrUpdate(final UUID uuid, final String name) {
-        try (final Session session = this.getHibernateConnection().openSession()) {
-            final Query<SQLPlayer> playerQuery =
-                    session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_UUID, SQLPlayer.class);
-            playerQuery.setParameter("uuid", uuid.toString());
-
-            if (playerQuery.getResultList().isEmpty()) {
-                final SQLPlayer sqlPlayer = new SQLPlayer(uuid.toString(), name);
-                session.beginTransaction();
-                session.persist(sqlPlayer);
-                session.getTransaction().commit();
-                return sqlPlayer;
-            }
-            final SQLPlayer sqlPlayer = playerQuery.getSingleResult();
-            sqlPlayer.setName(name);
-
-            session.beginTransaction();
-            session.merge(sqlPlayer);
-            session.getTransaction().commit();
-            return sqlPlayer;
-        } catch (Exception ex) {
-            this.getHibernateConnection()
-                    .getLogger()
-                    .log(Level.SEVERE, "Could not create or update player in database!", ex);
-            return null;
-        }
+        return this.fromTransaction(
+                "create or update player",
+                session -> {
+                    final SQLPlayer existing = findByUuid(session, uuid);
+                    if (existing == null) {
+                        final SQLPlayer sqlPlayer = new SQLPlayer(uuid.toString(), name);
+                        session.persist(sqlPlayer);
+                        return sqlPlayer;
+                    }
+                    // managed entity, flushed on commit
+                    existing.setName(name);
+                    return existing;
+                },
+                null);
     }
 
     public boolean existPlayer(final String playerName) {
-        try (final Session session = this.getHibernateConnection().openSession()) {
-            final Query<SQLPlayer> playerQuery =
-                    session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_NAME, SQLPlayer.class);
-            playerQuery.setParameter("name", playerName);
-            return !playerQuery.getResultList().isEmpty();
-        } catch (Exception ex) {
-            this.getHibernateConnection()
-                    .getLogger()
-                    .log(Level.SEVERE, "Could not check if player exists in database!", ex);
-            return false;
-        }
+        return this.fromTransaction(
+                "check if player exists",
+                session -> !session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_NAME, SQLPlayer.class)
+                        .setParameter("name", playerName)
+                        .setMaxResults(1)
+                        .getResultList()
+                        .isEmpty(),
+                false);
     }
 
     public List<SQLPlayer> searchPlayer(final String playerName, final int firstResult, final int limit) {
-        try (final Session session = this.getHibernateConnection().openSession()) {
-            final Query<SQLPlayer> playerQuery =
-                    session.createNamedQuery(SQLPlayer.HQL_GET_LIST_SEARCH_BY_NAME, SQLPlayer.class);
-            playerQuery.setParameter("name", playerName + "%");
-
-            playerQuery.setFirstResult(firstResult);
-            playerQuery.setMaxResults(limit);
-
-            return playerQuery.getResultList();
-        } catch (Exception ex) {
-            this.getHibernateConnection().getLogger().log(Level.SEVERE, "Could not search player in database!", ex);
-            return List.of();
-        }
+        return this.fromTransaction(
+                "search player",
+                session -> session.createNamedQuery(SQLPlayer.HQL_GET_LIST_SEARCH_BY_NAME, SQLPlayer.class)
+                        .setParameter("name", playerName + "%")
+                        .setFirstResult(firstResult)
+                        .setMaxResults(limit)
+                        .getResultList(),
+                List.of());
     }
 
     public SQLPlayer getPlayer(final UUID uuid) {
-        try (final Session session = this.getHibernateConnection().openSession()) {
-            final Query<SQLPlayer> playerQuery =
-                    session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_UUID, SQLPlayer.class);
-            playerQuery.setParameter("uuid", uuid.toString());
-            List<SQLPlayer> resultList = playerQuery.getResultList();
-            return resultList.isEmpty() ? null : resultList.getFirst();
-        } catch (Exception ex) {
-            this.getHibernateConnection()
-                    .getLogger()
-                    .log(Level.SEVERE, "Could not get player by uuid from database!", ex);
-            return null;
-        }
+        return this.fromTransaction("get player by uuid", session -> findByUuid(session, uuid), null);
     }
 
     public SQLPlayer getPlayer(final String name) {
-        try (final Session session = this.getHibernateConnection().openSession()) {
-            final Query<SQLPlayer> playerQuery =
-                    session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_NAME, SQLPlayer.class);
-            playerQuery.setParameter("name", name);
-            List<SQLPlayer> resultList = playerQuery.getResultList();
-            return resultList.isEmpty() ? null : resultList.getFirst();
-        } catch (Exception ex) {
-            this.getHibernateConnection()
-                    .getLogger()
-                    .log(Level.SEVERE, "Could not get player by name from database!", ex);
-            return null;
-        }
+        return this.fromTransaction(
+                "get player by name",
+                session -> session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_NAME, SQLPlayer.class)
+                        .setParameter("name", name)
+                        .setMaxResults(1)
+                        .uniqueResultOptional()
+                        .orElse(null),
+                null);
     }
 
     public void savePlayer(final SQLPlayer player) {
-        try (final Session session = this.getHibernateConnection().openSession()) {
-            session.beginTransaction();
-            session.merge(player);
-            session.getTransaction().commit();
-        } catch (Exception ex) {
-            this.getHibernateConnection().getLogger().log(Level.SEVERE, "Could not save player to database!", ex);
-        }
+        this.fromTransaction("save player", session -> session.merge(player), null);
+    }
+
+    static SQLPlayer findByUuid(final Session session, final UUID uuid) {
+        return session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_UUID, SQLPlayer.class)
+                .setParameter("uuid", uuid.toString())
+                .setMaxResults(1)
+                .uniqueResultOptional()
+                .orElse(null);
     }
 }

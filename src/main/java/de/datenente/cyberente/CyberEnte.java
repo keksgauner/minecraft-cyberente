@@ -135,11 +135,7 @@ public final class CyberEnte extends JavaPlugin {
         if (this.dayNight != null) safely("DayNight cleanup", this.dayNight::removeAll);
 
         // 3. Database
-        if (this.databases != null) {
-            safely(
-                    "database close",
-                    () -> this.databases.getHibernateConnection().close());
-        }
+        if (this.databases != null) safely("database close", this.databases::close);
 
         // 4. Recipes
         safely("recipe reset", getServer()::resetRecipes);
