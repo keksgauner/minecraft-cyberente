@@ -32,20 +32,24 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 public class AFKCommand extends Command {
-    public AFKCommand() {
+    final AFKDetector afkDetector;
+
+    public AFKCommand(AFKDetector afkDetector) {
         super("afk");
+        this.setPermission("cyberente.afk");
+        this.afkDetector = afkDetector;
     }
 
     @Override
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
+        if (!this.testPermission(sender)) return true;
         if (!(sender instanceof Player player)) {
             Message.send(sender, "This command can only be used by players.");
             return true;
         }
 
-        AFKDetector afkDetector = AFKDetector.getInstance();
-        afkDetector.status(player, !afkDetector.status(player.getUniqueId()));
+        this.afkDetector.status(player, !this.afkDetector.status(player.getUniqueId()));
 
         return true;
     }

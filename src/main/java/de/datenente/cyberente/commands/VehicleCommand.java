@@ -26,6 +26,7 @@ package de.datenente.cyberente.commands;
 import de.datenente.cyberente.listeners.VehicleListener;
 import de.datenente.cyberente.utils.Message;
 import java.util.List;
+import java.util.Locale;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -33,32 +34,47 @@ import org.jetbrains.annotations.NotNull;
 
 public class VehicleCommand extends Command {
 
-    public VehicleCommand() {
-        super("vehicle", "Fahre mit dem Auto", "/vehicle", List.of("av"));
+    final VehicleListener vehicleListener;
+
+    public VehicleCommand(VehicleListener vehicleListener) {
+        super("vehicle", "Fahre mit dem Auto", "/vehicle [farbe]", List.of("av"));
+        this.setPermission("cyberente.vehicle");
+        this.vehicleListener = vehicleListener;
     }
 
     @Override
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
+        if (!this.testPermission(sender)) return true;
 
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.");
+            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
             return true;
         }
 
         if (args.length == 0) {
-            VehicleListener.spawnCar(player);
+            this.vehicleListener.spawnCar(player, VehicleListener.DEFAULT_COLOR);
+            return true;
+        }
+        if (args.length == 1 && VehicleListener.COLORS.containsKey(args[0].toLowerCase(Locale.ROOT))) {
+            this.vehicleListener.spawnCar(player, args[0]);
             return true;
         }
 
-        Message.send(sender, "<red>Benutze /vehicle");
-        return false;
+        Message.send(
+                sender,
+                "<red>Benutze /vehicle [farbe]</red> <gray>Farben: {0}</gray>",
+                String.join(", ", VehicleListener.COLOR_NAMES));
+        return true;
     }
 
     @Override
     public @NotNull List<String> tabComplete(
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
             throws IllegalArgumentException {
+        if (args.length == 1 && this.testPermissionSilent(sender)) {
+            return Message.filter(VehicleListener.COLOR_NAMES, args[0]);
+        }
         return List.of();
     }
 }

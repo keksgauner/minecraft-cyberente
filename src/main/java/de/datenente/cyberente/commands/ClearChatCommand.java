@@ -34,12 +34,13 @@ public class ClearChatCommand extends Command {
 
     public ClearChatCommand() {
         super("clearchat", "Löscht den Chat.", "/", List.of("cc"));
+        this.setPermission("cyberente.clearchat");
     }
 
     @Override
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
-
+        if (!this.testPermission(sender)) return true;
         for (int i = 0; i < 100; i++) {
             Bukkit.broadcast(Component.text(""));
         }

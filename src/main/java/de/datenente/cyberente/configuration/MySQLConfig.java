@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.configuration;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.configuration.mappings.MySQLObject;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import java.nio.file.Path;
@@ -32,18 +31,6 @@ import lombok.Getter;
 
 @Getter
 public class MySQLConfig extends JsonDocument<MySQLObject> {
-
-    static MySQLConfig instance;
-
-    public static MySQLConfig getInstance() {
-        if (instance == null) {
-            CyberEnte cyberEnte = CyberEnte.getInstance();
-            Logger logger = cyberEnte.getLogger();
-            Path dataDirectory = cyberEnte.getDataFolder().toPath();
-            instance = new MySQLConfig(logger, dataDirectory);
-        }
-        return instance;
-    }
 
     public MySQLConfig(Logger pluginLogger, Path dataDirectory) {
         super(pluginLogger, dataDirectory, MySQLObject.class, "mysql.json");

@@ -23,32 +23,45 @@
  */
 package de.datenente.cyberente.special;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.hibernate.Databases;
-import de.datenente.cyberente.hibernate.database.PlayerDatabase;
-import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
-import java.util.concurrent.TimeUnit;
+import de.datenente.cyberente.scheduler.TaskScheduler;
+import java.util.List;
+import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 public class PlayTime {
-    public static void startPlayTimeTask() {
-        CyberEnte.getInstance()
-                .getScheduledExecutorService()
-                .scheduleAtFixedRate(
-                        () -> {
-                            PlayerDatabase playerDatabase =
-                                    Databases.getInstance().getPlayerDatabase();
-                            for (Player player : Bukkit.getOnlinePlayers()) {
-                                SQLPlayer sqlPlayer = playerDatabase.getPlayer(player.getUniqueId());
-                                if (sqlPlayer != null) {
-                                    sqlPlayer.setPlaytime(sqlPlayer.getPlaytime() + 1);
-                                    playerDatabase.savePlayer(sqlPlayer);
-                                }
-                            }
-                        },
-                        0L,
-                        1L,
-                        TimeUnit.MINUTES);
+
+    final Logger logger;
+    final TaskScheduler scheduler;
+    final Databases databases;
+
+    public PlayTime(Logger logger, TaskScheduler scheduler, Databases databases) {
+        this.logger = logger;
+        this.scheduler = scheduler;
+        this.databases = databases;
+    }
+
+    static final long MINUTE_TICKS = 20L * 60L;
+
+    public void startPlayTimeTask() {
+        // The online player snapshot is taken on the global region (not on an async thread);
+        // the database update itself runs on the DB executor (addPlaytime is async).
+        this.scheduler.runGlobalTimer(
+                handle -> {
+                    try {
+                        List<UUID> uuids = Bukkit.getOnlinePlayers().stream()
+                                .map(Player::getUniqueId)
+                                .toList();
+                        // One atomic UPDATE for all online players
+                        this.databases.getPlayerDatabase().addPlaytime(uuids, 1);
+                    } catch (Throwable t) {
+                        this.logger.log(Level.WARNING, "Error in PlayTime task: " + t.getMessage(), t);
+                    }
+                },
+                1L,
+                MINUTE_TICKS);
     }
 }

@@ -24,19 +24,32 @@
 package de.datenente.cyberente;
 
 import de.datenente.cyberente.commands.*;
+import de.datenente.cyberente.configuration.MySQLConfig;
+import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.flags.BedrockFlagFallback;
+import de.datenente.cyberente.flags.FlagDesigns;
+import de.datenente.cyberente.flags.FlagItem;
+import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.listeners.*;
+import de.datenente.cyberente.listeners.chicken.ChickenReward;
+import de.datenente.cyberente.listeners.chicken.RandomChickenReward;
+import de.datenente.cyberente.platform.BedrockPlayers;
+import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.recipes.BreadRecipe;
 import de.datenente.cyberente.recipes.PotionRecipe;
+import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.special.AFKDetector;
 import de.datenente.cyberente.special.DayNight;
 import de.datenente.cyberente.special.PlayTime;
 import de.datenente.cyberente.special.WorldLoader;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
+import java.nio.file.Path;
 import java.time.Instant;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import java.util.Locale;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import lombok.Getter;
 import org.bukkit.command.CommandMap;
 import org.bukkit.generator.ChunkGenerator;
@@ -45,21 +58,39 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
+/**
+ * Composition root: creates all services in {@link #onEnable()} and hands them to listeners,
+ * commands and features via their constructors. There is no static plugin accessor.
+ */
 @Getter
 public final class CyberEnte extends JavaPlugin {
 
-    @Getter
-    static CyberEnte instance;
-
     Instant startTime;
-    ScheduledExecutorService scheduledExecutorService = Executors.newScheduledThreadPool(250);
+
+    ServerPlatform platform;
+    TaskScheduler taskScheduler;
+
+    MySQLConfig mySQLConfig;
+    StorageConfig storageConfig;
+    Databases databases;
+
+    AFKDetector afkDetector;
+    DayNight dayNight;
+    PlayTime playTime;
+    WorldLoader worldLoader;
+
+    BedrockPlayers bedrockPlayers;
+    FlagDesigns flagDesigns;
+    FlagItem flagItem;
+    FlagRegistry flagRegistry;
+
+    StairSittingListener stairSittingListener;
+    VehicleListener vehicleListener;
+    DeathListener deathListener;
 
     @Override
     public void onLoad() {
         getLogger().info("Plugin CyberEnte wird geladen!");
-        synchronized (this) {
-            instance = this;
-        }
     }
 
     @Override
@@ -67,62 +98,129 @@ public final class CyberEnte extends JavaPlugin {
         getLogger().info("Plugin CyberEnte wird aktiviert!");
         this.startTime = Instant.now();
 
+        Logger logger = getLogger();
+        Path dataDirectory = getDataFolder().toPath();
+
+        // Platform & scheduling
+        this.platform = new ServerPlatform(logger);
+        logger.info("Server-Type: " + this.platform.getName());
+        this.taskScheduler = new PaperFoliaTaskScheduler(this);
+
+        // Configuration
+        this.mySQLConfig = new MySQLConfig(logger, dataDirectory);
+        this.storageConfig = new StorageConfig(logger, dataDirectory);
+
         // Hibernate
-        Databases.getInstance().openDatabaseConnection();
-        Databases.getInstance().startDatabaseConnectTask();
+        this.databases = new Databases(logger, this.mySQLConfig, this.taskScheduler);
+        this.databases.openDatabaseConnection();
+        this.databases.startDatabaseConnectTask();
+
+        // Features
+        this.afkDetector = new AFKDetector(this.taskScheduler, this.platform);
+        this.dayNight = new DayNight(this.taskScheduler);
+        this.playTime = new PlayTime(logger, this.taskScheduler, this.databases);
+        this.worldLoader = new WorldLoader(logger, this.platform, this.storageConfig);
+        this.bedrockPlayers = new BedrockPlayers(logger);
+
+        // Flags
+        this.flagDesigns = new FlagDesigns(logger, dataDirectory, this.storageConfig.getFlagMaxDisplays());
+        this.flagDesigns.load();
+        this.flagItem = new FlagItem(this);
+        this.flagRegistry = new FlagRegistry(
+                logger,
+                this.taskScheduler,
+                this.databases.getFlagDatabase(),
+                this.flagDesigns,
+                this.flagItem,
+                new BedrockFlagFallback(this.bedrockPlayers),
+                this.storageConfig.getFlagMaxPerChunk(),
+                this.storageConfig.getFlagUpdatePeriod());
 
         registerListeners();
         registerCommands();
 
         // Special Features
-        BreadRecipe.register();
-        PotionRecipe.register();
-        PlayTime.startPlayTimeTask();
-        AFKDetector.getInstance().startAFKCheckTask();
-        DayNight.getInstance().startDayNightCycleTask();
+        BreadRecipe.register(this);
+        PotionRecipe.register(this);
+        this.playTime.startPlayTimeTask();
+        this.afkDetector.startAFKCheckTask();
+        this.dayNight.startDayNightCycleTask();
 
-        CyberEnte.getInstance().getScheduledExecutorService().schedule(WorldLoader::load, 100, TimeUnit.MILLISECONDS);
+        this.taskScheduler.runGlobalLater(this.worldLoader::load, 2L);
+        this.flagRegistry.load();
     }
 
     @Override
     public void onDisable() {
         getLogger().info("Plugin CyberEnte wird deaktiviert!");
 
-        Databases.getInstance().getHibernateConnection().close();
+        // 1. Stop all tasks first, so nothing touches state that is torn down below
+        //    (includes the DB watchdog, the AFK check and the DayNight cycle)
+        if (this.taskScheduler != null) safely("scheduler shutdown", this.taskScheduler::shutdown);
 
-        getServer().resetRecipes();
+        // 2. Entity / player state cleanup
+        if (this.deathListener != null) safely("death inventory save", this.deathListener::saveOpenInventories);
+        if (this.stairSittingListener != null) safely("seat cleanup", this.stairSittingListener::clean);
+        if (this.vehicleListener != null) safely("car cleanup", this.vehicleListener::clean);
+        if (this.flagRegistry != null && this.platform.supportsWorldEntityIteration()) {
+            // Folia: flags belong to different regions; they are not persistent and vanish with their chunks
+            safely("flag cleanup", this.flagRegistry::despawnAll);
+        }
+        if (this.afkDetector != null) safely("AFK cleanup", this.afkDetector::removeAll);
+        if (this.dayNight != null) safely("DayNight cleanup", this.dayNight::removeAll);
 
-        StairSittingListener.clean();
-        VehicleListener.clean();
+        // 3. Database
+        if (this.databases != null) safely("database close", this.databases::close);
 
-        this.getScheduledExecutorService().shutdown();
+        // 4. Recipes
+        safely("recipe reset", getServer()::resetRecipes);
+    }
 
-        AFKDetector.getInstance().removeAll();
-        DayNight.getInstance().removeAll();
+    void safely(String step, Runnable runnable) {
+        try {
+            runnable.run();
+        } catch (RuntimeException ex) {
+            getLogger().log(Level.WARNING, "Error during " + step + " on disable", ex);
+        }
     }
 
     @Override
     public @Nullable ChunkGenerator getDefaultWorldGenerator(@NotNull String worldName, @Nullable String id) {
         if (id == null) return null;
-        CustomGenerator generator = CustomGenerator.valueOf(id.toUpperCase());
+        CustomGenerator generator;
+        try {
+            generator = CustomGenerator.valueOf(id.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            getLogger().warning("Unknown generator id '" + id + "' for world " + worldName + ", using default.");
+            return null;
+        }
         return generator.getChunkGenerator();
     }
 
     void registerListeners() {
         PluginManager pluginManager = getServer().getPluginManager();
 
-        pluginManager.registerEvents(new ChatListener(), this);
-        pluginManager.registerEvents(new ChickenPlantListener(), this);
-        pluginManager.registerEvents(new DeathListener(), this);
+        this.stairSittingListener = new StairSittingListener(this, this.platform);
+        this.vehicleListener = new VehicleListener(this, this.platform, this.taskScheduler, this.bedrockPlayers);
+        this.deathListener = new DeathListener(this, this.databases);
+
+        pluginManager.registerEvents(new ChatListener(this.taskScheduler), this);
+        ChickenReward chickenReward =
+                this.storageConfig.isChickenRewardEnabled() ? new RandomChickenReward() : ChickenReward.NONE;
+        pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward), this);
+        pluginManager.registerEvents(this.deathListener, this);
         pluginManager.registerEvents(new DropChestListener(), this);
+        // Disabled on purpose: it cancels every non-survival game mode change, which breaks the
+        // creative mode set by WorldChangeListener in moon/mars worlds, and it blocks all game rules.
         // pluginManager.registerEvents(new CheatBlockListener(), this);
-        pluginManager.registerEvents(new JoinLeaveListener(), this);
-        pluginManager.registerEvents(new MoveListener(), this);
+        pluginManager.registerEvents(new JoinLeaveListener(this.databases, this.afkDetector, this.dayNight), this);
+        pluginManager.registerEvents(new MoveListener(this.afkDetector), this);
         pluginManager.registerEvents(new ReplantListener(), this);
-        pluginManager.registerEvents(new StairSittingListener(), this);
-        pluginManager.registerEvents(new VehicleListener(), this);
-        pluginManager.registerEvents(new WorldChangeListener(), this);
-        pluginManager.registerEvents(new ChickenPlantRandomEntityListener(), this);
+        pluginManager.registerEvents(this.stairSittingListener, this);
+        pluginManager.registerEvents(this.vehicleListener, this);
+        pluginManager.registerEvents(new WorldChangeListener(this, this.storageConfig), this);
+        pluginManager.registerEvents(new SignColorListener(this, this.taskScheduler), this);
+        pluginManager.registerEvents(new FlagListener(this.flagRegistry, this.flagDesigns, this.flagItem), this);
     }
 
     void registerCommands() {
@@ -130,11 +228,15 @@ public final class CyberEnte extends JavaPlugin {
 
         commandMap.register("cyberente", new PingCommand());
         commandMap.register("cyberente", new ClearChatCommand());
-        commandMap.register("cyberente", new ChatImageCommand());
-        commandMap.register("cyberente", new VehicleCommand());
-        commandMap.register("cyberente", new WorldsCommand());
+        commandMap.register("cyberente", new ChatImageCommand(getLogger(), this.taskScheduler));
+        commandMap.register("cyberente", new VehicleCommand(this.vehicleListener));
+        commandMap.register(
+                "cyberente",
+                new WorldsCommand(this.storageConfig, this.platform, this.taskScheduler, this.flagRegistry));
         commandMap.register("cyberente", new TrashCommand());
-        commandMap.register("cyberente", new AFKCommand());
-        commandMap.register("cyberente", new HomeCommand());
+        commandMap.register("cyberente", new AFKCommand(this.afkDetector));
+        commandMap.register("cyberente", new HomeCommand(this.databases, this.taskScheduler));
+        commandMap.register(
+                "cyberente", new FlagCommand(this.flagRegistry, this.flagDesigns, this.flagItem, this.taskScheduler));
     }
 }

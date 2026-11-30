@@ -24,12 +24,15 @@
 package de.datenente.cyberente.commands;
 
 import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.flags.FlagRegistry;
+import de.datenente.cyberente.platform.ServerPlatform;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
+import de.datenente.cyberente.utils.worlds.WorldUnloader;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.Command;
@@ -39,18 +42,72 @@ import org.jetbrains.annotations.NotNull;
 
 public class WorldsCommand extends Command {
 
-    public WorldsCommand() {
+    /** Deleting worlds that are not registered in storage.json (imported, vanilla ...). */
+    static final String FORCE_DELETE_PERMISSION = "cyberente.worlds.forcedelete";
+
+    final StorageConfig storageConfig;
+    final ServerPlatform platform;
+    final TaskScheduler scheduler;
+    final FlagRegistry flagRegistry;
+
+    public WorldsCommand(
+            StorageConfig storageConfig, ServerPlatform platform, TaskScheduler scheduler, FlagRegistry flagRegistry) {
         super("worlds", "Manage worlds", "/worlds", List.of("w"));
+        this.setPermission("cyberente.worlds");
+        this.storageConfig = storageConfig;
+        this.platform = platform;
+        this.scheduler = scheduler;
+        this.flagRegistry = flagRegistry;
+    }
+
+    /** Runs {@code task} on the sender's thread: the player's entity scheduler or the global region. */
+    void reply(CommandSender sender, Runnable task) {
+        if (sender instanceof Player player) {
+            this.scheduler.runOn(player, task, null);
+        } else {
+            this.scheduler.runGlobal(task);
+        }
+    }
+
+    void deleteWorld(CommandSender sender, String world) {
+        if (denyWorldManagement(sender)) return;
+        if (denyInvalidWorldName(sender, world)) return;
+        Message.send(sender, "Delete {0} World...", world);
+        CustomWorldCreator.deleteWorld(world, this.scheduler, this.worldUnloader())
+                .whenComplete((deleted, error) -> this.scheduler.runGlobal(() -> {
+                    if (error != null || !deleted) {
+                        this.reply(
+                                sender,
+                                () -> Message.send(sender, "<red>{0} World could not be deleted!</red>", world));
+                        return;
+                    }
+                    this.storageConfig.removeWorld(world);
+                    this.flagRegistry.removeWorld(world);
+                    this.reply(sender, () -> Message.send(sender, "{0} World deleted!", world));
+                }));
+    }
+
+    boolean denyInvalidWorldName(CommandSender sender, String world) {
+        if (CustomWorldCreator.isValidWorldName(world)) return false;
+        Message.send(sender, "<red>Invalid world name! Allowed: a-z, 0-9, _ and -</red>");
+        return true;
+    }
+
+    /** Only call after {@link #denyWorldManagement(CommandSender)} returned {@code false}. */
+    WorldUnloader worldUnloader() {
+        return this.platform.getWorldUnloader().orElseThrow();
+    }
+
+    boolean denyWorldManagement(CommandSender sender) {
+        if (this.platform.supportsWorldManagement()) return false;
+        Message.send(sender, "<red>Creating/unloading worlds is not supported on {0}!</red>", this.platform.getName());
+        return true;
     }
 
     @Override
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
-
-        if (!sender.isOp()) {
-            Message.send(sender, "You do not have permission to use this command!");
-            return true;
-        }
+        if (!this.testPermission(sender)) return true;
 
         if (args.length == 1) {
             String type = args[0].toLowerCase();
@@ -66,7 +123,7 @@ public class WorldsCommand extends Command {
 
             if (type.equals("groups")) {
                 StringBuilder worlds = new StringBuilder();
-                StorageConfig.getInstance().getWorldGroups().forEach((key, values) -> {
+                this.storageConfig.getWorldGroups().forEach((key, values) -> {
                     worlds.append(key)
                             .append(": ")
                             .append(String.join(", ", values))
@@ -94,29 +151,50 @@ public class WorldsCommand extends Command {
                         return true;
                     }
 
-                    try {
-                        player.teleportAsync(realWorld.getSpawnLocation()).get();
-                    } catch (final InterruptedException | ExecutionException ex) {
-                        Message.send(sender, "<red>An error occurred while trying to teleport!</red>");
-                    }
+                    player.teleportAsync(realWorld.getSpawnLocation()).whenComplete((success, error) -> {
+                        if (error == null && Boolean.TRUE.equals(success)) return;
+                        this.reply(
+                                player,
+                                () -> Message.send(player, "<red>An error occurred while trying to teleport!</red>"));
+                    });
                     return true;
                 }
                 case "remove" -> {
+                    if (denyWorldManagement(sender)) return true;
                     Message.send(sender, "Remove {0} World...", world);
-                    CustomWorldCreator.unloadWorld(world, true);
-
-                    StorageConfig storageConfig = StorageConfig.getInstance();
-                    storageConfig.removeWorld(world);
-                    Message.send(sender, "{0} World removed!", world);
+                    CustomWorldCreator.unloadWorld(world, true, this.scheduler, this.worldUnloader())
+                            .whenComplete((unloaded, error) -> this.scheduler.runGlobal(() -> {
+                                if (error != null || !unloaded) {
+                                    this.reply(
+                                            sender,
+                                            () -> Message.send(
+                                                    sender, "<red>{0} World could not be unloaded!</red>", world));
+                                    return;
+                                }
+                                this.storageConfig.removeWorld(world);
+                                this.reply(sender, () -> Message.send(sender, "{0} World removed!", world));
+                            }));
                     return true;
                 }
                 case "delete" -> {
-                    Message.send(sender, "Delete {0} World...", world);
-                    CustomWorldCreator.deleteWorld(world);
-
-                    StorageConfig storageConfig = StorageConfig.getInstance();
-                    storageConfig.removeWorld(world);
-                    Message.send(sender, "{0} World deleted!", world);
+                    // Only worlds registered via /worlds generate (storage.json)
+                    if (this.storageConfig.getWorld(world) == null) {
+                        Message.send(
+                                sender,
+                                "<red>{0} is not a registered world! Use /worlds forcedelete for other worlds.</red>",
+                                world);
+                        return true;
+                    }
+                    deleteWorld(sender, world);
+                    return true;
+                }
+                case "forcedelete" -> {
+                    // Any world folder (e.g. imported or vanilla worlds), separate permission
+                    if (!sender.hasPermission(FORCE_DELETE_PERMISSION)) {
+                        Message.send(sender, "<red>You are not allowed to delete unregistered worlds!</red>");
+                        return true;
+                    }
+                    deleteWorld(sender, world);
                     return true;
                 }
             }
@@ -128,23 +206,22 @@ public class WorldsCommand extends Command {
             if (type.equals("groups")) {
                 String action = args[1].toLowerCase();
                 String group = args[2].toLowerCase();
-                StorageConfig storageConfig = StorageConfig.getInstance();
 
                 if (action.equals("add")) {
-                    if (storageConfig.hasWorldGroup(group)) {
+                    if (this.storageConfig.hasWorldGroup(group)) {
                         Message.send(sender, "Die welten Gruppe {0} existiert bereits!", group);
                         return true;
                     }
-                    storageConfig.addWorldGroup(group);
+                    this.storageConfig.addWorldGroup(group);
                     Message.send(sender, "Die welten Gruppe {0} wurde hinzugefügt!", group);
                     return true;
                 }
                 if (action.equals("remove")) {
-                    if (!storageConfig.hasWorldGroup(group)) {
+                    if (!this.storageConfig.hasWorldGroup(group)) {
                         Message.send(sender, "Die welten Gruppe {0} existiert nicht!", group);
                         return true;
                     }
-                    storageConfig.removeWorldGroup(group);
+                    this.storageConfig.removeWorldGroup(group);
                     Message.send(sender, "Die welten Gruppe {0} wurde gelöscht!", group);
                     return true;
                 }
@@ -181,35 +258,43 @@ public class WorldsCommand extends Command {
                 }
                  */
 
+                if (denyWorldManagement(sender)) return true;
+                if (denyInvalidWorldName(sender, world)) return true;
                 Message.send(sender, "Generating {0} World...", world);
-                CustomWorldCreator.createWorld(world, realEnvironment, realGenerator);
-
-                StorageConfig storageConfig = StorageConfig.getInstance();
-                storageConfig.setWorld(world, realEnvironment, realGenerator);
-                Message.send(sender, "{0} World generated!", world);
+                // World creation must run on the global region (Canvas: global tick thread).
+                this.scheduler.runGlobal(() -> {
+                    try {
+                        CustomWorldCreator.createWorld(world, realEnvironment, realGenerator);
+                        this.storageConfig.setWorld(world, realEnvironment, realGenerator);
+                        this.reply(sender, () -> Message.send(sender, "{0} World generated!", world));
+                    } catch (RuntimeException ex) {
+                        this.reply(
+                                sender,
+                                () -> Message.send(sender, "<red>{0} World could not be generated!</red>", world));
+                    }
+                });
                 return true;
             }
             if (type.equals("group")) {
                 String group = args[1].toLowerCase();
                 String action = args[2].toLowerCase();
                 String world = args[3].toLowerCase();
-                StorageConfig storageConfig = StorageConfig.getInstance();
 
                 if (action.equals("add")) {
-                    if (storageConfig.getWorldGroupKey(world) != null) {
+                    if (this.storageConfig.getWorldGroupKey(world) != null) {
                         Message.send(sender, "Die Welt {0} existiert bereits in einer Gruppe!", world);
                         return true;
                     }
-                    storageConfig.addWorldGroup(group, world);
+                    this.storageConfig.addWorldGroup(group, world);
                     Message.send(sender, "Die Welt {0} wurde der gruppe {1} hinzugefügt!", world, group);
                     return true;
                 }
                 if (action.equals("remove")) {
-                    if (!storageConfig.hasWorldGroup(group)) {
+                    if (!this.storageConfig.hasWorldGroup(group)) {
                         Message.send(sender, "Die welten Gruppe {0} existiert nicht!", group);
                         return true;
                     }
-                    storageConfig.removeWorldGroup(group, world);
+                    this.storageConfig.removeWorldGroup(group, world);
                     Message.send(sender, "Die Welt {0} wurde von der gruppe {1} gelöscht!", world, group);
                     return true;
                 }
@@ -217,7 +302,7 @@ public class WorldsCommand extends Command {
         }
 
         Message.send(sender, "Usage: /world <list/groups>");
-        Message.send(sender, "Usage: /world <tp/remove/delete> <world>");
+        Message.send(sender, "Usage: /world <tp/remove/delete/forcedelete> <world>");
         Message.send(sender, "Usage: /world generate <world> <environment> <generator>");
         Message.send(sender, "Usage: /world groups <add/remove> <group>");
         Message.send(sender, "Usage: /world group <group> <add/remove> <world>");
@@ -228,17 +313,22 @@ public class WorldsCommand extends Command {
     public @NotNull List<String> tabComplete(
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
             throws IllegalArgumentException {
-        if (!sender.isOp()) {
+        if (!this.testPermissionSilent(sender)) {
             return List.of();
         }
 
         if (args.length == 1) {
-            return Message.filter(List.of("tp", "generate", "remove", "delete", "list", "groups", "group"), args[0]);
+            return Message.filter(
+                    List.of("tp", "generate", "remove", "delete", "forcedelete", "list", "groups", "group"), args[0]);
         }
 
         if (args.length == 2) {
             String type = args[0].toLowerCase();
-            if (type.equals("tp") || type.equals("generate") || type.equals("remove") || type.equals("delete")) {
+            if (type.equals("delete")) {
+                return Message.filter(
+                        this.storageConfig.getWorlds().keySet().stream().toList(), args[1]);
+            }
+            if (type.equals("tp") || type.equals("generate") || type.equals("remove") || type.equals("forcedelete")) {
                 return Message.filter(
                         Bukkit.getWorlds().stream().map(World::getName).toList(), args[1]);
             }
@@ -246,9 +336,8 @@ public class WorldsCommand extends Command {
                 return Message.filter(List.of("add", "remove"), args[1]);
             }
             if (type.equals("group")) {
-                StorageConfig storageConfig = StorageConfig.getInstance();
                 return Message.filter(
-                        storageConfig.getWorldGroups().keySet().stream().toList(), args[1]);
+                        this.storageConfig.getWorldGroups().keySet().stream().toList(), args[1]);
             }
         }
 
@@ -263,9 +352,8 @@ public class WorldsCommand extends Command {
                         args[2]);
             }
             if (type.equals("groups") && action.equals("remove")) {
-                StorageConfig storageConfig = StorageConfig.getInstance();
                 return Message.filter(
-                        storageConfig.getWorldGroups().keySet().stream().toList(), args[2]);
+                        this.storageConfig.getWorldGroups().keySet().stream().toList(), args[2]);
             }
             if (type.equals("group")) {
                 return Message.filter(List.of("add", "remove"), args[2]);

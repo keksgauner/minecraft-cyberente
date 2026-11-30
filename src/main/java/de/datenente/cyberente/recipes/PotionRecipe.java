@@ -27,13 +27,14 @@ import de.datenente.cyberente.utils.CustomItem;
 import de.datenente.cyberente.utils.CustomShapedRecipe;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
 
 public class PotionRecipe {
 
-    public static void register() {
+    public static void register(Plugin plugin) {
         ItemStack colaPotion = createItem("cola potion", "cyberente:cola_potion", 1);
         CustomShapedRecipe.of()
                 .key("cola_potion")
@@ -45,7 +46,7 @@ public class PotionRecipe {
                                 .potionType(PotionType.WATER)
                                 .asItemStack())
                 .result(colaPotion)
-                .register();
+                .register(plugin);
     }
 
     static ItemStack createItem(String name, String itemModel, int customModelData) {

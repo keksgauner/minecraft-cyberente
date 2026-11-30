@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.listeners;
 
-import de.datenente.cyberente.CyberEnte;
+import de.datenente.cyberente.platform.ServerPlatform;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -41,12 +41,27 @@ import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.metadata.FixedMetadataValue;
+import org.bukkit.plugin.Plugin;
 
 public class StairSittingListener implements Listener {
 
-    static final FixedMetadataValue STAIRS_VALUE = new FixedMetadataValue(CyberEnte.getInstance(), Boolean.TRUE);
+    final Plugin plugin;
+    final ServerPlatform platform;
+    final FixedMetadataValue stairsValue;
 
-    public static void clean() {
+    public StairSittingListener(Plugin plugin, ServerPlatform platform) {
+        this.plugin = plugin;
+        this.platform = platform;
+        this.stairsValue = new FixedMetadataValue(plugin, Boolean.TRUE);
+    }
+
+    public void clean() {
+        if (!this.platform.supportsWorldEntityIteration()) {
+            // Folia: world-wide entity access is not possible from one thread. The seats are
+            // non-persistent, so they are discarded on chunk unload/shutdown instead of being saved.
+            this.plugin.getLogger().info("Skipping stair seat cleanup on Folia (entities are non-persistent).");
+            return;
+        }
         for (World world : Bukkit.getWorlds()) {
             for (Entity entity : world.getEntities()) {
                 if (entity instanceof Pig pig && pig.hasMetadata("stair")) {
@@ -62,7 +77,8 @@ public class StairSittingListener implements Listener {
         seat.setGravity(false);
         seat.setInvulnerable(true);
         seat.setAI(false);
-        seat.setMetadata("stair", STAIRS_VALUE);
+        seat.setPersistent(false);
+        seat.setMetadata("stair", this.stairsValue);
         seat.addPassenger(player);
     }
 
@@ -91,9 +107,12 @@ public class StairSittingListener implements Listener {
         if (!isSign) return;
 
         Player player = playerInteractEvent.getPlayer();
+        // Already sitting (or riding something else): no second seat
+        if (player.isInsideVehicle()) return;
+        if (!(clickedBlock.getBlockData() instanceof Stairs stairs)) return;
+
         Location sitLocation = clickedBlock.getLocation().add(0.5D, -0.4D, 0.5D);
 
-        Stairs stairs = (Stairs) clickedBlock.getBlockData();
         BlockFace[] blockFaces = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
 
         for (BlockFace blockFace : blockFaces) {

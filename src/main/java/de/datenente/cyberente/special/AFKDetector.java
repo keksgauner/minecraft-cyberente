@@ -23,11 +23,16 @@
  */
 package de.datenente.cyberente.special;
 
-import de.datenente.cyberente.CyberEnte;
+import de.datenente.cyberente.platform.ServerPlatform;
+import de.datenente.cyberente.scheduler.TaskHandle;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.Getter;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -37,22 +42,26 @@ import org.bukkit.scoreboard.Team;
 
 @Getter
 public class AFKDetector {
-    final HashMap<UUID, Long> lastMovement = new HashMap<>();
-    final HashMap<UUID, Boolean> status = new HashMap<>();
+    // Accessed from the global region (check task) and from player regions (events) on Folia
+    final Map<UUID, Long> lastMovement = new ConcurrentHashMap<>();
+    final Map<UUID, Boolean> status = new ConcurrentHashMap<>();
 
+    static final String TEAM_NAME = "afk";
     static final long AFK_TIME_SECONDS = 60 * 5; // 5 minutes
 
-    static AFKDetector instance;
+    final TaskScheduler scheduler;
+    final ServerPlatform platform;
 
-    public static AFKDetector getInstance() {
-        if (instance == null) {
-            instance = new AFKDetector();
-        }
-        return instance;
+    TaskHandle checkTask;
+
+    public AFKDetector(TaskScheduler scheduler, ServerPlatform platform) {
+        this.scheduler = scheduler;
+        this.platform = platform;
     }
 
     /**
-     * Cleans up the AFK status of a player.
+     * Cleans up the AFK status of a player. Only removes the player from the shared "afk" team,
+     * the team itself stays registered for the other players.
      * @param player The player to clean up.
      */
     public void cleanUp(Player player) {
@@ -60,8 +69,11 @@ public class AFKDetector {
         this.getLastMovement().remove(uuid);
         this.getStatus().remove(uuid);
 
-        Team team = getTeam(player);
-        team.unregister();
+        if (!this.platform.supportsScoreboards()) return;
+        for (Scoreboard scoreboard : scoreboards(player)) {
+            Team team = scoreboard.getTeam(TEAM_NAME);
+            if (team != null) team.removePlayer(player);
+        }
     }
 
     /**
@@ -106,12 +118,12 @@ public class AFKDetector {
      */
     public void status(Player player, boolean status) {
         UUID uuid = player.getUniqueId();
-        boolean oldStatus = this.getStatus().getOrDefault(uuid, false);
+        // Atomic swap, the status can be changed from several region threads
+        boolean oldStatus = Boolean.TRUE.equals(this.getStatus().put(uuid, status));
         if (oldStatus == status) {
             return;
         }
 
-        this.getStatus().put(uuid, status);
         // AFK Message & Info
         if (status) {
             Message.broadcast("<gray>{0} ist jetzt AFK.", player.getName());
@@ -125,20 +137,38 @@ public class AFKDetector {
     }
 
     public Team getTeam(Player player) {
-        Scoreboard scoreboard = player.getScoreboard();
-        Team team = scoreboard.getTeam("afk");
+        return getTeam(player.getScoreboard());
+    }
+
+    Team getTeam(Scoreboard scoreboard) {
+        Team team = scoreboard.getTeam(TEAM_NAME);
         if (team == null) {
-            team = scoreboard.registerNewTeam("afk");
+            team = scoreboard.registerNewTeam(TEAM_NAME);
             team.prefix(Message.text("[AFK] "));
             team.color(NamedTextColor.GRAY);
         }
         return team;
     }
 
-    public void updateTeam(Player player) {
+    /**
+     * Distinct scoreboards of all online players (usually just the main scoreboard) plus the one of
+     * the given player, so every team is touched only once.
+     */
+    Set<Scoreboard> scoreboards(Player player) {
+        Set<Scoreboard> scoreboards = Collections.newSetFromMap(new IdentityHashMap<>());
+        scoreboards.add(player.getScoreboard());
         for (Player other : Bukkit.getOnlinePlayers()) {
-            Team team = getTeam(other);
-            if (status(player.getUniqueId())) {
+            scoreboards.add(other.getScoreboard());
+        }
+        return scoreboards;
+    }
+
+    public void updateTeam(Player player) {
+        if (!this.platform.supportsScoreboards()) return;
+        boolean afk = status(player.getUniqueId());
+        for (Scoreboard scoreboard : scoreboards(player)) {
+            Team team = getTeam(scoreboard);
+            if (afk) {
                 team.addPlayer(player);
             } else {
                 team.removePlayer(player);
@@ -163,15 +193,33 @@ public class AFKDetector {
     }
 
     public void startAFKCheckTask() {
-        CyberEnte.getInstance()
-                .getScheduledExecutorService()
-                .scheduleAtFixedRate(
-                        () -> Bukkit.getOnlinePlayers().forEach(this::checkStatus), 0L, 1L, TimeUnit.SECONDS);
+        this.checkTask = this.scheduler.runGlobalTimer(
+                handle -> {
+                    for (Player player : Bukkit.getOnlinePlayers()) {
+                        // Player state must be read on the player's owning region
+                        this.scheduler.runOn(player, () -> checkStatus(player), null);
+                    }
+                },
+                1L,
+                20L);
     }
 
     public void removeAll() {
+        if (this.checkTask != null) {
+            this.checkTask.cancel();
+            this.checkTask = null;
+        }
+        Set<Scoreboard> scoreboards = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Player player : Bukkit.getOnlinePlayers()) {
             cleanUp(player);
+            scoreboards.add(player.getScoreboard());
+        }
+        // Plugin shutdown: the team (persisted with the scoreboard) is not needed anymore
+        if (this.platform.supportsScoreboards()) {
+            for (Scoreboard scoreboard : scoreboards) {
+                Team team = scoreboard.getTeam(TEAM_NAME);
+                if (team != null) team.unregister();
+            }
         }
         this.getLastMovement().clear();
         this.getStatus().clear();

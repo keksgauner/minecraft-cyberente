@@ -23,87 +23,168 @@
  */
 package de.datenente.cyberente.listeners;
 
-import de.datenente.cyberente.CyberEnte;
+import de.datenente.cyberente.platform.BedrockPlayers;
+import de.datenente.cyberente.platform.ServerPlatform;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.World;
-import org.bukkit.entity.*;
-import org.bukkit.entity.boat.OakBoat;
+import de.datenente.cyberente.vehicles.Car;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.bukkit.Material;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
-import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.metadata.FixedMetadataValue;
-import org.bukkit.util.Vector;
+import org.bukkit.event.vehicle.VehicleDamageEvent;
+import org.bukkit.event.vehicle.VehicleDestroyEvent;
+import org.bukkit.event.vehicle.VehicleEnterEvent;
+import org.bukkit.plugin.Plugin;
 
+/**
+ * Spawns and removes cars ({@link Car}). A car exists only while it has a driver: getting out
+ * (shift), quitting, dying or teleporting removes it.
+ */
 public class VehicleListener implements Listener {
 
-    static final FixedMetadataValue CAR_VALUE = new FixedMetadataValue(CyberEnte.getInstance(), Boolean.TRUE);
+    /** Body colors for {@code /vehicle [farbe]}, default {@link #DEFAULT_COLOR}. */
+    public static final Map<String, Material> COLORS = Map.ofEntries(
+            Map.entry("rot", Material.RED_CONCRETE),
+            Map.entry("blau", Material.BLUE_CONCRETE),
+            Map.entry("hellblau", Material.LIGHT_BLUE_CONCRETE),
+            Map.entry("gruen", Material.GREEN_CONCRETE),
+            Map.entry("gelb", Material.YELLOW_CONCRETE),
+            Map.entry("orange", Material.ORANGE_CONCRETE),
+            Map.entry("lila", Material.PURPLE_CONCRETE),
+            Map.entry("pink", Material.PINK_CONCRETE),
+            Map.entry("schwarz", Material.BLACK_CONCRETE),
+            Map.entry("weiss", Material.WHITE_CONCRETE),
+            Map.entry("grau", Material.GRAY_CONCRETE),
+            Map.entry("tuerkis", Material.CYAN_CONCRETE));
 
-    public static void clean() {
-        for (World world : Bukkit.getWorlds()) {
-            for (Entity entity : world.getEntities()) {
-                if (entity instanceof OakBoat boat && boat.hasMetadata("car")) {
-                    boat.remove();
-                }
-            }
+    public static final String DEFAULT_COLOR = "rot";
+    public static final List<String> COLOR_NAMES =
+            COLORS.keySet().stream().sorted().toList();
+
+    final Plugin plugin;
+    final ServerPlatform platform;
+    final TaskScheduler scheduler;
+    final BedrockPlayers bedrockPlayers;
+
+    /**
+     * Cars by the UUID of their seat and of their Bedrock stand-in body. Folia: cars tick on
+     * different region threads.
+     */
+    final Map<UUID, Car> cars = new ConcurrentHashMap<>();
+
+    public VehicleListener(
+            Plugin plugin, ServerPlatform platform, TaskScheduler scheduler, BedrockPlayers bedrockPlayers) {
+        this.plugin = plugin;
+        this.platform = platform;
+        this.scheduler = scheduler;
+        this.bedrockPlayers = bedrockPlayers;
+    }
+
+    /** Removes all cars (plugin disable). */
+    public void clean() {
+        if (!this.platform.supportsWorldEntityIteration()) {
+            // Folia: the cars belong to different regions and cannot be removed from this thread.
+            // All their entities are non-persistent, so they are discarded on chunk unload/shutdown.
+            this.plugin.getLogger().info("Skipping car cleanup on Folia (entities are non-persistent).");
+            return;
+        }
+        for (Car car : Set.copyOf(this.cars.values())) {
+            car.remove();
+        }
+        this.cars.clear();
+    }
+
+    /**
+     * Spawns a car for the player and seats them as driver.
+     *
+     * @param colorName one of {@link #COLORS}
+     */
+    public void spawnCar(Player player, String colorName) {
+        if (player.isInsideVehicle()) {
+            Message.send(player, "<red>Du sitzt schon in einem Fahrzeug!</red>");
+            return;
+        }
+        Material body = COLORS.getOrDefault(colorName.toLowerCase(Locale.ROOT), COLORS.get(DEFAULT_COLOR));
+        Car car = Car.spawn(player, body, this.plugin, this.scheduler, this.bedrockPlayers, removed -> {
+            this.cars.remove(removed.getSeat().getUniqueId());
+            this.cars.remove(removed.getBedrockBody().getUniqueId());
+        });
+        if (car != null) {
+            this.cars.put(car.getSeat().getUniqueId(), car);
+            this.cars.put(car.getBedrockBody().getUniqueId(), car);
         }
     }
 
-    public static void spawnCar(Player player) {
-        Location location = player.getLocation();
-        Entity entity = location.getWorld().spawnEntity(location, EntityType.OAK_BOAT);
-        if (!(entity instanceof Boat boat)) return;
-
-        boat.customName(Message.text("<red>Auto"));
-        boat.setMetadata("car", CAR_VALUE);
-        boat.addPassenger(player);
+    Car carOf(Entity entity) {
+        return this.cars.get(entity.getUniqueId());
     }
 
+    /** The driver got out (shift, teleport, death ...): the car disappears. */
     @EventHandler
-    public void onEntityDismount(EntityDismountEvent entityDismountEvent) {
-        if (!(entityDismountEvent.getDismounted() instanceof OakBoat boat)) return;
-        if (!boat.hasMetadata("car")) return;
-        boat.remove();
+    public void onEntityDismount(EntityDismountEvent dismountEvent) {
+        if (!(dismountEvent.getEntity() instanceof Player)) return;
+        Car car = carOf(dismountEvent.getDismounted());
+        if (car == null) return;
+        // Remove after the dismount has finished
+        this.scheduler.runOn(car.getSeat(), car::remove, null);
     }
 
+    /** Java players joining later must not see the Bedrock stand-in bodies either. */
     @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent event) {
-        Player player = event.getPlayer();
-        Entity vehicle = player.getVehicle();
-
-        if (!(vehicle instanceof OakBoat boat)) return;
-        if (!boat.hasMetadata("car")) return;
-        boat.remove();
-    }
-
-    @EventHandler
-    public void onPlayerMove(PlayerMoveEvent playerMoveEvent) {
-        Player player = playerMoveEvent.getPlayer();
-        Location locationFrom = playerMoveEvent.getFrom();
-        Location locationTo = playerMoveEvent.getTo();
-
-        if (player.getVehicle() == null) return;
-        if (!(player.getVehicle() instanceof OakBoat boat)) return;
-        if (!boat.hasMetadata("car")) return;
-
-        // TODO: I know this is not the best way to do this
-        Vector playerDirection = player.getLocation().getDirection().normalize();
-        Vector moveVector =
-                locationTo.toVector().subtract(locationFrom.toVector()).normalize();
-
-        double dot = playerDirection.dot(moveVector);
-        Vector currentVelocity = boat.getVelocity();
-
-        if (dot > 0.7) {
-            boat.setVelocity(currentVelocity.add(playerDirection.multiply(0.3)));
+    public void onPlayerJoin(PlayerJoinEvent joinEvent) {
+        Player player = joinEvent.getPlayer();
+        if (this.bedrockPlayers.isBedrock(player)) return;
+        for (Car car : Set.copyOf(this.cars.values())) {
+            // On the car's region: hiding touches the tracker of the hidden entity
+            this.scheduler.runOn(car.getSeat(), () -> player.hideEntity(this.plugin, car.getBedrockBody()), null);
         }
+    }
 
-        double maxSpeed = 1.5;
-        if (boat.getVelocity().length() > maxSpeed) {
-            boat.setVelocity(boat.getVelocity().normalize().multiply(maxSpeed));
-        }
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent quitEvent) {
+        Entity vehicle = quitEvent.getPlayer().getVehicle();
+        if (vehicle == null) return;
+        Car car = carOf(vehicle);
+        if (car != null) car.remove();
+    }
+
+    /** The invisible seat must not be hit, leashed or otherwise used. */
+    @EventHandler(ignoreCancelled = true)
+    public void onSeatInteract(PlayerInteractEntityEvent interactEvent) {
+        if (carOf(interactEvent.getRightClicked()) != null) interactEvent.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSeatDamage(EntityDamageEvent damageEvent) {
+        if (carOf(damageEvent.getEntity()) != null) damageEvent.setCancelled(true);
+    }
+
+    /** Nobody may get into, damage or break the Bedrock stand-in minecart (creative ignores invulnerable). */
+    @EventHandler(ignoreCancelled = true)
+    public void onBodyEnter(VehicleEnterEvent enterEvent) {
+        if (carOf(enterEvent.getVehicle()) != null) enterEvent.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBodyDamage(VehicleDamageEvent damageEvent) {
+        if (carOf(damageEvent.getVehicle()) != null) damageEvent.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBodyDestroy(VehicleDestroyEvent destroyEvent) {
+        if (carOf(destroyEvent.getVehicle()) != null) destroyEvent.setCancelled(true);
     }
 }

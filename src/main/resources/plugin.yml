@@ -8,8 +8,52 @@ folia-supported: true
 load: STARTUP
 
 depend: [CyberEnte-Extended]
-softdepend: [NBTAPI]
+softdepend: [NBTAPI, floodgate, Geyser-Spigot]
 
 website: https://cyberduckspace.de
 description: Ein maßgeschneidertes Minecraft Paper-Plugin für den privaten CyberEnte-Server.
 authors: [CyberEnte, KeksGauner]
+
+permissions:
+  cyberente.chatimage:
+    description: Erlaubt /chatimage (/ci) - Bilder aus dem Internet im Chat anzeigen.
+    default: op
+  cyberente.chatimage.bypasscooldown:
+    description: Umgeht die 30-Sekunden-Wartezeit von /chatimage (/ci). Ohne Permission-Plugin = OPs.
+    default: op
+  cyberente.clearchat:
+    description: Erlaubt /clearchat (/cc) - leert den Chat für alle Spieler.
+    default: op
+  cyberente.vehicle:
+    description: Erlaubt /vehicle (/av) - spawnt ein Auto.
+    default: true
+  cyberente.chat.advanced:
+    description: Voller MiniMessage-Tag-Satz im Chat (click, hover, insertion ...). Ohne Permission-Plugin = OPs.
+    default: op
+  cyberente.worlds:
+    description: Erlaubt /worlds (/w) - Welten verwalten und teleportieren.
+    default: op
+  cyberente.worlds.forcedelete:
+    description: Erlaubt /worlds forcedelete - auch nicht registrierte Welten löschen (nicht die Hauptwelt samt Nether/End).
+    default: op
+  cyberente.ping:
+    description: Erlaubt /ping.
+    default: true
+  cyberente.trash:
+    description: Erlaubt /trash.
+    default: true
+  cyberente.home:
+    description: Erlaubt /home.
+    default: true
+  cyberente.afk:
+    description: Erlaubt /afk.
+    default: true
+  cyberente.flag:
+    description: Erlaubt /flag (/flagge) und das Setzen, Entfernen und Abholen von Flaggen-Items (/flag item).
+    default: true
+  cyberente.flag.give:
+    description: Erlaubt /flag give - anderen Spielern Flaggen-Items geben.
+    default: op
+  cyberente.sign.color:
+    description: Farbig auf Schildern schreiben (&-Codes und MiniMessage-Style-Tags).
+    default: true

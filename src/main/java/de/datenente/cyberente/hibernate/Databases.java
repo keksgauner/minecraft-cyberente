@@ -23,78 +23,138 @@
  */
 package de.datenente.cyberente.hibernate;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.mappings.MySQLObject;
+import de.datenente.cyberente.hibernate.database.FlagDatabase;
 import de.datenente.cyberente.hibernate.database.HomeDatabase;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
+import de.datenente.cyberente.scheduler.TaskHandle;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
-import java.util.concurrent.ScheduledFuture;
+import java.time.Duration;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
 
+/**
+ * Owns the database connection, the repositories and the database executor.
+ *
+ * <p>Repository calls run on a dedicated, bounded executor owned by this class instead of
+ * {@code TaskScheduler#runAsync}: the scheduler is shut down first in {@code onDisable}, which
+ * would cancel/reject pending writes (e.g. lastLeave/playtime). Owning the executor lets
+ * {@link #close()} drain queued work before the connection is closed, bounds parallel DB work
+ * to the connection pool size and yields {@link java.util.concurrent.CompletableFuture}s directly.
+ */
 @Getter
 public class Databases {
 
-    static Databases instance;
-
-    public static Databases getInstance() {
-        if (instance == null) {
-            CyberEnte cyberEnte = CyberEnte.getInstance();
-            Logger logger = cyberEnte.getLogger();
-            instance = new Databases(logger);
-        }
-        return instance;
-    }
+    static final int EXECUTOR_THREADS = 2;
+    static final long SHUTDOWN_TIMEOUT_SECONDS = 5;
 
     final HibernateConnection hibernateConnection;
-    ScheduledFuture<?> databaseConnectTask;
+    final ExecutorService executor;
+    TaskHandle databaseConnectTask;
 
-    // All databases
-    PlayerDatabase playerDatabase;
-    HomeDatabase homeDatabase;
+    // All databases. Created up front so their entities are registered before the first connect.
+    final PlayerDatabase playerDatabase;
+    final HomeDatabase homeDatabase;
+    final FlagDatabase flagDatabase;
 
-    public Databases(Logger logger) {
+    final Logger logger;
+    final MySQLConfig mySQLConfig;
+    final TaskScheduler scheduler;
+
+    public Databases(Logger logger, MySQLConfig mySQLConfig, TaskScheduler scheduler) {
+        this.logger = logger;
+        this.mySQLConfig = mySQLConfig;
+        this.scheduler = scheduler;
         this.hibernateConnection = new HibernateConnection(logger);
+        this.executor = Executors.newFixedThreadPool(EXECUTOR_THREADS, new DatabaseThreadFactory());
+        this.playerDatabase = new PlayerDatabase(this.hibernateConnection, this.executor);
+        this.homeDatabase = new HomeDatabase(this.hibernateConnection, this.executor);
+        this.flagDatabase = new FlagDatabase(this.hibernateConnection, this.executor);
     }
 
     public void openDatabaseConnection() {
-        final MySQLObject mysqlObject = MySQLConfig.getInstance().getStorage();
+        final MySQLObject mysqlObject = this.mySQLConfig.getStorage();
 
-        this.getHibernateConnection()
-                .addConnectionSettings(
-                        mysqlObject.getHost(),
-                        mysqlObject.getPort(),
-                        mysqlObject.getDatabase(),
-                        mysqlObject.getUsername(),
-                        mysqlObject.getPassword(),
-                        mysqlObject.isShowSql());
-        this.getHibernateConnection().buildServiceRegistry().buildMetadataSources();
+        this.hibernateConnection.addConnectionSettings(
+                mysqlObject.getHost(),
+                mysqlObject.getPort(),
+                mysqlObject.getDatabase(),
+                mysqlObject.getUsername(),
+                mysqlObject.getPassword(),
+                mysqlObject.isShowSql());
 
-        // Register all databases
-        playerDatabase = new PlayerDatabase(this.getHibernateConnection());
-        homeDatabase = new HomeDatabase(this.getHibernateConnection());
-
-        this.getHibernateConnection().buildSessionFactory().test();
+        boolean connected = this.hibernateConnection.reconnect();
+        if (connected) {
+            this.logger.info("Database connection established.");
+        } else {
+            this.logger.warning("Initial database connection failed. Background task will retry.");
+        }
     }
 
     public void startDatabaseConnectTask() {
-        this.databaseConnectTask = CyberEnte.getInstance()
-                .getScheduledExecutorService()
-                .scheduleAtFixedRate(
-                        () -> {
-                            if (getHibernateConnection() == null) {
-                                openDatabaseConnection();
-                            }
+        if (this.databaseConnectTask != null && !this.databaseConnectTask.isCancelled()) {
+            this.databaseConnectTask.cancel();
+        }
 
-                            if (!getHibernateConnection().test()) {
-                                getHibernateConnection().close();
-                                openDatabaseConnection();
-                            }
-                        },
-                        2,
-                        15,
-                        TimeUnit.MINUTES);
+        this.databaseConnectTask = this.scheduler.runAsyncTimer(
+                handle -> {
+                    try {
+                        if (this.hibernateConnection.isClosed()) {
+                            handle.cancel();
+                            return;
+                        }
+                        if (!this.hibernateConnection.test()) {
+                            this.logger.warning("Database connection lost! Attempting to reconnect...");
+                            this.hibernateConnection.reconnect();
+                        }
+                    } catch (Throwable t) {
+                        this.logger.log(Level.WARNING, "Error in database connection check task: " + t.getMessage(), t);
+                    }
+                },
+                Duration.ofSeconds(10),
+                Duration.ofSeconds(30));
+    }
+
+    /**
+     * Stops the watchdog, lets queued database work finish (bounded by a timeout) and closes the
+     * connection for good. Work submitted afterwards fails with a DatabaseUnavailableException,
+     * and in-flight work can no longer trigger a reconnect.
+     */
+    public void close() {
+        if (this.databaseConnectTask != null) {
+            this.databaseConnectTask.cancel();
+        }
+
+        this.executor.shutdown();
+        try {
+            if (!this.executor.awaitTermination(SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                this.logger.warning("Database tasks did not finish in time, cancelling them.");
+                this.executor.shutdownNow();
+            }
+        } catch (InterruptedException ex) {
+            this.executor.shutdownNow();
+            Thread.currentThread().interrupt();
+        } finally {
+            this.hibernateConnection.close();
+        }
+    }
+
+    static final class DatabaseThreadFactory implements ThreadFactory {
+        final AtomicInteger counter = new AtomicInteger();
+
+        @Override
+        public Thread newThread(Runnable runnable) {
+            Thread thread = new Thread(runnable, "CyberEnte-DB-" + this.counter.incrementAndGet());
+            thread.setDaemon(true);
+            return thread;
+        }
     }
 }

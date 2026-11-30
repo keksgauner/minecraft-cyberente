@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.configuration;
 
-import de.datenente.cyberente.CyberEnte;
 import de.datenente.cyberente.configuration.mappings.StorageObject;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
@@ -38,25 +37,37 @@ import org.bukkit.World;
 @Getter
 public class StorageConfig extends JsonDocument<StorageObject> {
 
-    static StorageConfig instance;
-
-    public static StorageConfig getInstance() {
-        if (instance == null) {
-            CyberEnte cyberEnte = CyberEnte.getInstance();
-            Logger logger = cyberEnte.getLogger();
-            Path dataDirectory = cyberEnte.getDataFolder().toPath();
-            instance = new StorageConfig(logger, dataDirectory);
-        }
-        return instance;
-    }
-
     public StorageConfig(Logger pluginLogger, Path dataDirectory) {
         super(pluginLogger, dataDirectory, StorageObject.class, "storage.json");
     }
 
     @Override
     public void loadContent() {
-        // Nothing to do here, the default values are already set in the StorageObject class
+        // Default values are set in the StorageObject class. Save once so keys added in newer
+        // versions (e.g. chickenRewardEnabled) are written into existing files.
+        if (this.getStorage() != null) this.save();
+    }
+
+    /**
+     * Chicken plant reward
+     */
+    public boolean isChickenRewardEnabled() {
+        return this.getStorage().isChickenRewardEnabled();
+    }
+
+    /**
+     * Flags: technical limits, clamped to sane values
+     */
+    public int getFlagMaxPerChunk() {
+        return Math.max(1, this.getStorage().getFlagMaxPerChunk());
+    }
+
+    public int getFlagMaxDisplays() {
+        return Math.clamp(this.getStorage().getFlagMaxDisplays(), 1, 1024);
+    }
+
+    public int getFlagUpdatePeriod() {
+        return Math.clamp(this.getStorage().getFlagUpdatePeriod(), 1, 20);
     }
 
     /**

@@ -30,13 +30,19 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 
 public class MoveListener implements Listener {
+
+    final AFKDetector afkDetector;
+
+    public MoveListener(AFKDetector afkDetector) {
+        this.afkDetector = afkDetector;
+    }
+
     @EventHandler
     public void onPlayerMove(PlayerMoveEvent playerMoveEvent) {
         Player player = playerMoveEvent.getPlayer();
-        AFKDetector afkDetector = AFKDetector.getInstance();
 
         if (!playerMoveEvent.getFrom().toVector().equals(playerMoveEvent.getTo().toVector())) {
-            afkDetector.detectedMovement(player);
+            this.afkDetector.detectedMovement(player);
         }
     }
 }

@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.utils;
 
-import de.datenente.cyberente.CyberEnte;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -35,6 +34,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.plugin.Plugin;
 
 @Getter
 @NoArgsConstructor
@@ -85,13 +85,13 @@ public class CustomShapedRecipe {
         return this;
     }
 
-    public void register() {
-        NamespacedKey namespacedKey = new NamespacedKey(CyberEnte.getInstance(), this.getKey());
+    public void register(Plugin plugin) {
+        NamespacedKey namespacedKey = new NamespacedKey(plugin, this.getKey());
         ShapedRecipe recipe = new ShapedRecipe(namespacedKey, this.getResult());
 
         recipe.shape(this.getShape().toArray(new String[0]));
         this.getIngredients().forEach(recipe::setIngredient);
 
-        CyberEnte.getInstance().getServer().addRecipe(recipe);
+        plugin.getServer().addRecipe(recipe);
     }
 }

@@ -23,122 +23,228 @@
  */
 package de.datenente.cyberente.utils.hibernate;
 
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
+import org.hibernate.Transaction;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.cfg.JdbcSettings;
 import org.hibernate.cfg.SchemaToolingSettings;
+import org.hibernate.exception.JDBCConnectionException;
 
-@Getter
+/**
+ * Owns the Hibernate {@link SessionFactory} and its lifecycle.
+ *
+ * <p>Thread-safety: configuration, {@link #reconnect()} and {@link #close()} are synchronized on
+ * this instance; the current factory is published through a volatile field so worker threads can
+ * open sessions without locking. Once {@link #close()} was called the connection never reconnects.
+ *
+ * <p>{@link #openSession()} never returns null and never reconnects inline (that would block every
+ * waiting worker for the connect timeout); reconnecting is the job of the watchdog in
+ * {@code Databases}.
+ */
 public class HibernateConnection {
 
+    @Getter
     final Logger logger;
-    SessionFactory sessionFactory;
-    StandardServiceRegistryBuilder serviceRegistryBuilder;
+
+    // guarded by this
+    final Map<String, Object> connectionSettings = new HashMap<>();
+    final Set<Class<?>> annotatedClasses = new LinkedHashSet<>();
     StandardServiceRegistry serviceRegistry;
-    MetadataSources metadataSources;
+
+    volatile SessionFactory sessionFactory;
+
+    @Getter
+    volatile boolean closed;
 
     public HibernateConnection(final Logger logger) {
         this.logger = logger;
-        this.serviceRegistryBuilder = new StandardServiceRegistryBuilder();
     }
 
-    public HibernateConnection addConnectionSettings(
+    public synchronized HibernateConnection addConnectionSettings(
             final String host,
             final int port,
             final String database,
             final String username,
             final String password,
-            final boolean showSql) {
-        final Map<String, Object> settings = Map.of(
-                // JdbcSettings.JAKARTA_JDBC_DRIVER,
-                // "com.mysql.cj.jdbc.Driver",
-                // JdbcSettings.DIALECT,
-                // "org.hibernate.dialect.MySQLDialect",
+            final boolean debug) {
+        this.connectionSettings.put(
                 JdbcSettings.JAKARTA_JDBC_URL,
-                "jdbc:mariadb://" + host + ":" + port + "/" + database,
-                JdbcSettings.JAKARTA_JDBC_USER,
-                username,
-                JdbcSettings.JAKARTA_JDBC_PASSWORD,
-                password,
-                SchemaToolingSettings.JAKARTA_HBM2DDL_DATABASE_ACTION,
-                "UPDATE",
-                JdbcSettings.ISOLATION,
-                "READ_COMMITTED",
-                JdbcSettings.AUTOCOMMIT,
-                true,
-                JdbcSettings.SHOW_SQL,
-                showSql,
-                JdbcSettings.FORMAT_SQL,
-                true);
-
-        settings.forEach(this.getServiceRegistryBuilder()::applySetting);
+                "jdbc:mariadb://" + host + ":" + port + "/" + database
+                        + "?autoReconnect=true&connectTimeout=5000&socketTimeout=30000&tcpKeepAlive=true");
+        this.connectionSettings.put(JdbcSettings.JAKARTA_JDBC_USER, username);
+        this.connectionSettings.put(JdbcSettings.JAKARTA_JDBC_PASSWORD, password);
+        // Intentional: schema "update" keeps the tables in sync with the entities. Good enough for this
+        // small plugin with two tables; a bigger schema would need real migrations (Flyway/Liquibase).
+        this.connectionSettings.put(SchemaToolingSettings.JAKARTA_HBM2DDL_DATABASE_ACTION, "UPDATE");
+        this.connectionSettings.put(JdbcSettings.ISOLATION, "READ_COMMITTED");
+        // No AUTOCOMMIT: every unit of work runs in an explicit transaction (see fromTransaction).
+        // Connection pool: Hibernate's built-in pool is used on purpose. HikariCP/c3p0 would have to be
+        // shipped by the CyberEnte-Extended plugin (all deps are compileOnly), so it is not added here.
+        this.connectionSettings.put(JdbcSettings.POOL_SIZE, 4);
+        this.connectionSettings.put(JdbcSettings.SHOW_SQL, debug);
+        this.connectionSettings.put(JdbcSettings.FORMAT_SQL, debug);
         return this;
     }
 
-    public HibernateConnection buildServiceRegistry() {
-        this.serviceRegistry = this.getServiceRegistryBuilder().build();
-        return this;
-    }
-
-    public HibernateConnection buildMetadataSources() {
-        if (this.getServiceRegistry() == null) {
-            this.getLogger().severe("ServiceRegistry is null");
-            return this;
+    /** Registers an entity. Must be called before the first connect; replayed on every reconnect. */
+    public synchronized HibernateConnection addAnnotatedClass(final Class<?> annotatedClass) {
+        if (annotatedClass != null) {
+            this.annotatedClasses.add(annotatedClass);
         }
-        this.metadataSources = new MetadataSources(this.getServiceRegistry());
         return this;
     }
 
-    public HibernateConnection buildSessionFactory() {
-        if (this.getMetadataSources() == null) {
-            this.getLogger().severe("MetadataSources is null");
-            return this;
+    /**
+     * Tears down the current factory (if any) and builds a fresh one from the registered settings
+     * and entities.
+     *
+     * @return true if the new connection answers a test query; false if connecting failed or the
+     *     connection was already closed
+     */
+    public synchronized boolean reconnect() {
+        if (this.closed) {
+            this.logger.fine("Database connection is closed, not reconnecting.");
+            return false;
         }
-        this.sessionFactory = this.getMetadataSources().buildMetadata().buildSessionFactory();
-        return this;
+
+        this.shutdownFactory();
+        try {
+            final StandardServiceRegistryBuilder registryBuilder = new StandardServiceRegistryBuilder();
+            this.connectionSettings.forEach(registryBuilder::applySetting);
+            this.serviceRegistry = registryBuilder.build();
+
+            final MetadataSources metadataSources = new MetadataSources(this.serviceRegistry);
+            this.annotatedClasses.forEach(metadataSources::addAnnotatedClass);
+
+            this.sessionFactory = metadataSources.buildMetadata().buildSessionFactory();
+            return this.test();
+        } catch (Exception ex) {
+            this.logger.log(Level.WARNING, "Failed to connect to database: " + ex.getMessage(), ex);
+            this.shutdownFactory();
+            return false;
+        }
     }
 
+    public boolean isConnected() {
+        final SessionFactory factory = this.sessionFactory;
+        return !this.closed && factory != null && factory.isOpen();
+    }
+
+    /**
+     * Opens a new session. The caller must close it.
+     *
+     * @throws DatabaseUnavailableException if there is no open connection
+     */
     public Session openSession() {
-        if (this.getSessionFactory() == null) {
-            this.getLogger().severe("SessionFactory is null");
-            return null;
+        if (this.closed) {
+            throw new DatabaseUnavailableException("Database connection is closed.");
         }
-        return this.getSessionFactory().openSession();
+        final SessionFactory factory = this.sessionFactory;
+        if (factory == null || !factory.isOpen()) {
+            throw new DatabaseUnavailableException("Database is not connected.");
+        }
+        try {
+            return factory.openSession();
+        } catch (Exception ex) {
+            throw new DatabaseUnavailableException("Could not open database session.", ex);
+        }
+    }
+
+    /**
+     * Runs {@code work} inside a transaction (execute-around): opens a session, begins a
+     * transaction, commits on success, rolls back and rethrows on failure, always closes the session.
+     *
+     * @throws DatabaseUnavailableException if there is no connection or it broke during the work
+     */
+    public <T> T fromTransaction(final Function<Session, T> work) {
+        try (final Session session = this.openSession()) {
+            final Transaction transaction = session.beginTransaction();
+            try {
+                final T result = work.apply(session);
+                transaction.commit();
+                return result;
+            } catch (Throwable throwable) {
+                this.rollbackQuietly(transaction, throwable);
+                throw throwable;
+            }
+        } catch (JDBCConnectionException ex) {
+            throw new DatabaseUnavailableException("Database connection failed: " + ex.getMessage(), ex);
+        }
+    }
+
+    /** Like {@link #fromTransaction(Function)} without a result. */
+    public void inTransaction(final Consumer<Session> work) {
+        this.fromTransaction(session -> {
+            work.accept(session);
+            return null;
+        });
+    }
+
+    void rollbackQuietly(final Transaction transaction, final Throwable cause) {
+        try {
+            if (transaction.isActive()) {
+                transaction.rollback();
+            }
+        } catch (Exception rollbackEx) {
+            cause.addSuppressed(rollbackEx);
+        }
     }
 
     public boolean test() {
-        if (this.getSessionFactory() == null) {
-            this.getLogger().severe("SessionFactory is null");
-            return false;
-        }
-        if (this.getSessionFactory().isClosed()) {
-            this.getLogger().severe("SessionFactory is closed");
+        final SessionFactory factory = this.sessionFactory;
+        if (this.closed || factory == null || !factory.isOpen()) {
             return false;
         }
 
-        try (final Session session = this.openSession()) {
-            session.beginTransaction();
-            if (session.getTransaction().isActive()) {
-                // this.getLogger().info("MySQL connection working!");
-                return true;
-            }
-            this.getLogger().warning("MySQL connection not working!");
+        try (final Session session = factory.openSession()) {
+            final Object result =
+                    session.createNativeQuery("SELECT 1", Object.class).getSingleResult();
+            return result != null;
         } catch (Exception ex) {
-            this.getLogger().log(Level.SEVERE, "Could not connect to MySQL!", ex);
+            this.logger.log(Level.WARNING, "MySQL connection test failed: " + ex.getMessage());
+            return false;
         }
-        return false;
     }
 
-    public void close() {
-        if (this.getSessionFactory() != null) {
-            this.getSessionFactory().close();
+    /** Closes the connection for good. Afterwards {@link #reconnect()} is a no-op. */
+    public synchronized void close() {
+        this.closed = true;
+        this.shutdownFactory();
+    }
+
+    // guarded by this
+    void shutdownFactory() {
+        final SessionFactory factory = this.sessionFactory;
+        this.sessionFactory = null;
+        if (factory != null) {
+            try {
+                if (factory.isOpen()) {
+                    factory.close();
+                }
+            } catch (Exception ex) {
+                this.logger.log(Level.WARNING, "Error closing SessionFactory", ex);
+            }
+        }
+
+        if (this.serviceRegistry != null) {
+            try {
+                StandardServiceRegistryBuilder.destroy(this.serviceRegistry);
+            } catch (Exception ex) {
+                this.logger.log(Level.WARNING, "Error destroying ServiceRegistry", ex);
+            }
+            this.serviceRegistry = null;
         }
     }
 }

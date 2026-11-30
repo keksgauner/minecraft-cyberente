@@ -38,6 +38,13 @@ import org.bukkit.World;
 public class StorageObject {
     HashMap<String, Worlds> worlds = new HashMap<>(); // World Name
     HashMap<String, List<String>> worldGroups = new HashMap<>();
+    // Random reward (rabbit, lightning, particles, loot structure) after a planted chicken has grown.
+    // Missing in older storage.json files -> Gson keeps this default.
+    boolean chickenRewardEnabled = true;
+    // Flags: technical limits (no limit per player). Changes need a restart.
+    int flagMaxPerChunk = 8;
+    int flagMaxDisplays = 128;
+    int flagUpdatePeriod = 4;
 
     @Getter
     @Setter
