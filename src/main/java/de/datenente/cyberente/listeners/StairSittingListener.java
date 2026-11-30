@@ -24,7 +24,8 @@
 package de.datenente.cyberente.listeners;
 
 import de.datenente.cyberente.platform.ServerPlatform;
-import java.util.Set;
+import de.datenente.cyberente.scheduler.TaskScheduler;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Bukkit;
@@ -44,6 +45,7 @@ import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
+import org.jspecify.annotations.Nullable;
 
 /** Sitting on stairs that have a sign at one of their sides: an invisible pig is the seat. */
 public class StairSittingListener implements Listener {
@@ -51,17 +53,28 @@ public class StairSittingListener implements Listener {
     /** Seat height relative to the stair block, so the player sits on the step. */
     static final double SEAT_HEIGHT = -0.4;
 
+    /**
+     * Getting up: the player stands on top of the stair block. Vanilla puts them at the seat
+     * position, which is inside the stair.
+     */
+    static final double STAND_UP_HEIGHT = 1.0;
+
     static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
 
     final Plugin plugin;
     final ServerPlatform platform;
+    final TaskScheduler scheduler;
 
-    /** UUIDs of the seat pigs. Folia: seats are spawned and removed on different region threads. */
-    final Set<UUID> seats = ConcurrentHashMap.newKeySet();
+    /**
+     * Seat pigs → where the player stands after getting up. Folia: seats are spawned and removed on
+     * different region threads.
+     */
+    final Map<UUID, Location> seats = new ConcurrentHashMap<>();
 
-    public StairSittingListener(Plugin plugin, ServerPlatform platform) {
+    public StairSittingListener(Plugin plugin, ServerPlatform platform, TaskScheduler scheduler) {
         this.plugin = plugin;
         this.platform = platform;
+        this.scheduler = scheduler;
     }
 
     public void clean() {
@@ -80,23 +93,28 @@ public class StairSittingListener implements Listener {
     }
 
     boolean isSeat(Entity entity) {
-        return entity instanceof Pig && this.seats.contains(entity.getUniqueId());
+        return entity instanceof Pig && this.seats.containsKey(entity.getUniqueId());
     }
 
-    void removeSeat(Entity seat) {
-        this.seats.remove(seat.getUniqueId());
+    /** Removes the seat, returns where the player should stand up (or null if unknown). */
+    @Nullable Location removeSeat(Entity seat) {
+        Location standUp = this.seats.remove(seat.getUniqueId());
         seat.remove();
+        return standUp;
     }
 
     public void setPlayerSitting(Player player, Location location) {
         Pig seat = location.getWorld().spawn(location, Pig.class, pig -> {
             pig.setInvisible(true);
+            // No grunting while someone sits on the stair
+            pig.setSilent(true);
             pig.setGravity(false);
             pig.setInvulnerable(true);
             pig.setAI(false);
             pig.setPersistent(false);
         });
-        this.seats.add(seat.getUniqueId());
+        Location standUp = location.clone().add(0, STAND_UP_HEIGHT - SEAT_HEIGHT, 0);
+        this.seats.put(seat.getUniqueId(), standUp);
         seat.addPassenger(player);
     }
 
@@ -141,7 +159,22 @@ public class StairSittingListener implements Listener {
     @EventHandler
     public void onEntityDismount(EntityDismountEvent entityDismountEvent) {
         Entity seat = entityDismountEvent.getDismounted();
-        if (isSeat(seat)) removeSeat(seat);
+        if (!isSeat(seat)) return;
+        Location standUp = removeSeat(seat);
+        if (standUp == null || !(entityDismountEvent.getEntity() instanceof Player player)) return;
+        // After vanilla has placed the player (inside the stair): move them on top of it
+        this.scheduler.runOn(player, () -> standUp(player, standUp), null);
+    }
+
+    /** Puts the player on top of the stair, keeping their view, if there is room for them. */
+    static void standUp(Player player, Location target) {
+        if (!player.isOnline() || player.isInsideVehicle() || player.getWorld() != target.getWorld()) return;
+        Block feet = target.getBlock();
+        if (!feet.isPassable() || !feet.getRelative(BlockFace.UP).isPassable()) return;
+        Location location = target.clone();
+        location.setYaw(player.getYaw());
+        location.setPitch(player.getPitch());
+        player.teleportAsync(location);
     }
 
     @EventHandler

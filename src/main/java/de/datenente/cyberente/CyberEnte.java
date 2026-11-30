@@ -218,7 +218,7 @@ public final class CyberEnte extends JavaPlugin {
     void registerListeners() {
         PluginManager pluginManager = getServer().getPluginManager();
 
-        this.stairSittingListener = new StairSittingListener(this, this.platform);
+        this.stairSittingListener = new StairSittingListener(this, this.platform, this.taskScheduler);
         this.vehicleListener = new VehicleListener(this, this.platform, this.taskScheduler, this.bedrockPlayers);
         this.deathSkullListener = new DeathSkullListener(this);
 
