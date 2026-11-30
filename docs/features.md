@@ -2,6 +2,7 @@
 
 | Funktion | Beschreibung | Befehl / Auslöser | Konfiguration |
 |---|---|---|---|
+| 😵 Todesnachrichten | Beim Tod erscheint unter der normalen Meldung ein frecher Spruch passend zur Ursache (Sturz, Lava, Mob, Spieler, Weltraum …); eigene Sprüche in `death-messages.json`, pro Spieler abschaltbar | Tod, `/deathmessages` | `deathMessagesEnabled`, `death-messages.json` |
 | 🏠 Homes | Eigene Homes setzen, auflisten, löschen und dorthin teleportieren; gespeichert in der Datenbank | `/home` | – |
 | 💀 Death-Skull | Beim Tod erscheint ein Spielerkopf, der Items und XP aufbewahrt; Rechtsklick öffnet ihn, geschützt vor Abbau und Explosionen | Tod eines Spielers | – |
 | 🐔 Chicken anbauen | Rohes oder gebratenes Hähnchen auf Ackerboden pflanzen und ein Huhn beschwören: ein Küken steigt aus dem Boden, dreht sich immer schneller in einer Partikel-Spirale und wird nach 10 Sekunden mit einem Effekt zum Huhn; optional mit Zufalls-Belohnung (Hase, Blitz, Partikel oder kleine Loot-Struktur daneben) | Hähnchen auf Ackerboden setzen | `chickenRewardEnabled` |

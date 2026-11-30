@@ -81,3 +81,6 @@ permissions:
   cyberente.invsee.modify:
     description: /invsee darf fremde Inventare bearbeiten (nur Paper, auf Folia nur ansehen).
     default: op
+  cyberente.deathmessages:
+    description: Erlaubt /deathmessages (/todesnachrichten) - Todesnachrichten für die eigenen Tode an- oder abschalten.
+    default: true

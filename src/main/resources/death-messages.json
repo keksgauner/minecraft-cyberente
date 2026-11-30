@@ -1,0 +1,95 @@
+{
+  "mode": "append",
+  "messages": {
+    "fall": [
+      "{player} hat die Schwerkraft unterschätzt.",
+      "{player} wollte die Abkürzung nehmen.",
+      "{player} dachte, Enten können fliegen.",
+      "Die Landung von {player} braucht noch etwas Übung.",
+      "{player} hat den Boden schneller gefunden als gedacht.",
+      "{player} hat die Treppe ausgelassen."
+    ],
+    "lava": [
+      "{player} wollte nur kurz die Temperatur prüfen.",
+      "{player} hat Lava mit Orangensaft verwechselt.",
+      "{player} ist jetzt sehr gut durch.",
+      "{player} wollte ein heißes Bad nehmen.",
+      "Die Items von {player} sind jetzt Teil der Lava."
+    ],
+    "fire": [
+      "{player} war einfach zu heiß.",
+      "{player} hat das Lagerfeuer zu wörtlich genommen.",
+      "{player} ist knusprig geworden.",
+      "{player} hat das Feuerlöschen auf morgen verschoben.",
+      "{player} wollte sich nur kurz aufwärmen."
+    ],
+    "drown": [
+      "{player} hat vergessen, dass nur Enten gut schwimmen können.",
+      "{player} wollte die Fische besuchen und ist geblieben.",
+      "{player} hat das Luftholen ausgelassen.",
+      "{player} hätte einen Taucherhelm gebraucht.",
+      "Blubb. – {player}"
+    ],
+    "explosion": [
+      "{player} hat den Knall zu nah gehört.",
+      "{player} ist in alle Richtungen gleichzeitig gegangen.",
+      "{player} wollte sich das Feuerwerk von innen ansehen.",
+      "Ssssss… {player} hat es gehört, aber zu spät.",
+      "{player} hat einen neuen Krater gebaut."
+    ],
+    "mob": [
+      "{player} hat gegen {killer} den Kürzeren gezogen.",
+      "{killer} war heute einfach besser als {player}.",
+      "{player} wollte mit {killer} kuscheln.",
+      "{killer} hat {player} gezeigt, wer hier wohnt.",
+      "{player} hat {killer} unterschätzt.",
+      "{player} wurde von {killer} zum Abendessen eingeladen – als Hauptgang."
+    ],
+    "player": [
+      "{killer} hat {player} gezeigt, wo der Hammer hängt.",
+      "{player} hat das Duell gegen {killer} verloren.",
+      "{killer} schuldet {player} jetzt eine Entschuldigung.",
+      "{player} war {killer} wohl im Weg.",
+      "{killer} 1 : 0 {player}"
+    ],
+    "void": [
+      "{player} wollte sehen, was ganz unten ist.",
+      "{player} ist ins Nichts gefallen. Es war wirklich nichts da.",
+      "{player} hat den Boden der Welt nicht gefunden.",
+      "{player} fällt vermutlich immer noch."
+    ],
+    "starve": [
+      "{player} hat das Essen vergessen.",
+      "{player} hätte das Brot nicht teilen sollen.",
+      "{player} war auf Diät. Zu sehr.",
+      "{player} hat zu lange auf die Pizza gewartet."
+    ],
+    "suffocate": [
+      "{player} wollte durch die Wand gehen.",
+      "{player} steckt fest. Für immer.",
+      "{player} hat zu wenig Platz gelassen.",
+      "{player} wollte Teil der Wand werden."
+    ],
+    "freeze": [
+      "{player} ist zum Eiszapfen geworden.",
+      "{player} hätte Lederstiefel anziehen sollen.",
+      "{player} wollte einen Schneemann bauen und wurde einer.",
+      "{player} hat den Winter unterschätzt."
+    ],
+    "space": [
+      "{player} hat den Raumanzug für optional gehalten.",
+      "Houston, {player} hat ein Problem.",
+      "{player} ist jetzt ein Teil der Sterne.",
+      "{player} wollte auf dem Mond spazieren gehen – ohne Luft.",
+      "Ein kleiner Schritt für {player}, ein großer Fall für die Menschheit."
+    ],
+    "generic": [
+      "{player} ist gestorben. Mal wieder.",
+      "{player} hat es diesmal nicht geschafft.",
+      "{player} macht eine kurze Pause vom Leben.",
+      "{player} respawnt gleich. Hoffentlich.",
+      "Niemand weiß genau, was {player} passiert ist.",
+      "{player} hat ein Leben verloren, aber nicht den Humor."
+    ]
+  }
+}

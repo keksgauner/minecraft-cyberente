@@ -32,6 +32,7 @@ import de.datenente.cyberente.commands.stats.SeenCommand;
 import de.datenente.cyberente.commands.worlds.WorldsCommand;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.deathmessages.DeathMessages;
 import de.datenente.cyberente.flags.BedrockFlagFallback;
 import de.datenente.cyberente.flags.FlagDesigns;
 import de.datenente.cyberente.flags.FlagItem;
@@ -93,6 +94,7 @@ public final class CyberEnte extends JavaPlugin {
     FlagDesigns flagDesigns;
     FlagItem flagItem;
     FlagRegistry flagRegistry;
+    DeathMessages deathMessages;
 
     StairSittingListener stairSittingListener;
     VehicleListener vehicleListener;
@@ -146,6 +148,9 @@ public final class CyberEnte extends JavaPlugin {
                 new BedrockFlagFallback(this.bedrockPlayers),
                 this.storageConfig.getFlagMaxPerChunk(),
                 this.storageConfig.getFlagUpdatePeriod());
+
+        this.deathMessages = new DeathMessages(logger, dataDirectory);
+        this.deathMessages.load();
 
         registerListeners();
         registerCommands();
@@ -223,6 +228,7 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward), this);
         pluginManager.registerEvents(new DeathListener(this.databases), this);
         pluginManager.registerEvents(this.deathSkullListener, this);
+        pluginManager.registerEvents(new DeathMessageListener(this, this.deathMessages, this.storageConfig), this);
         pluginManager.registerEvents(new DropChestListener(), this);
         // Disabled on purpose: it cancels every non-survival game mode change, which breaks the
         // creative mode set by WorldChangeListener in moon/mars worlds, and it blocks all game rules.
@@ -266,6 +272,7 @@ public final class CyberEnte extends JavaPlugin {
                         this.platform,
                         this.afkDetector,
                         this.bedrockPlayers));
+        commandMap.register("cyberente", new DeathMessagesCommand(this));
         InvseeCommand invseeCommand = new InvseeCommand(this.taskScheduler, this.platform);
         commandMap.register("cyberente", invseeCommand);
         getServer().getPluginManager().registerEvents(invseeCommand, this);

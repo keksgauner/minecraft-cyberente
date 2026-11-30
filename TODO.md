@@ -43,7 +43,7 @@
 - [X] **Playtime** – Spielzeiten der Spieler erfassen und speichern
 - [X] **Seen** – Zeigt den letzten Online-Zeitpunkt eines Spielers an
 - [X] **Replanter** – Felder nach dem Ernten automatisch wieder bepflanzen
-- [ ] **Todes Nachricht** – Zeigt beim Tod des Spielers eine zufällige Beleidigung an – Konzept: [docs/concepts/death-messages.md](docs/concepts/death-messages.md)
+- [X] **Todes Nachricht** – Zeigt beim Tod des Spielers eine zufällige Beleidigung an – Konzept: [docs/concepts/death-messages.md](docs/concepts/death-messages.md)
 - [X] **Death Zähler** – Zählt die Tode der Spieler
 - [X] **Fahrzeuge** – Fahrzeuge mit dem man rumfahren kann (`/vehicle`, kurz `/av`)
 - [X] **Chicken anbauen** - erzeugt random Entitäten/Strukturen (Hase, Blitz, Partikel, Loot-Struktur), schaltbar über `chickenRewardEnabled` in `storage.json`

@@ -56,6 +56,24 @@ public class StorageConfig extends JsonDocument<StorageObject> {
     }
 
     /**
+     * Death messages
+     */
+    public boolean isDeathMessagesEnabled() {
+        return this.getStorage().isDeathMessagesEnabled();
+    }
+
+    /** A moon or mars world (by its generator or the world group {@code space}). */
+    public boolean isSpaceWorld(String world) {
+        StorageObject.Worlds definition = this.getWorld(world);
+        if (definition != null
+                && (definition.getGenerator() == CustomGenerator.MOON
+                        || definition.getGenerator() == CustomGenerator.MARS)) {
+            return true;
+        }
+        return "space".equals(this.getWorldGroupKey(world));
+    }
+
+    /**
      * Flags: technical limits, clamped to sane values
      */
     public int getFlagMaxPerChunk() {

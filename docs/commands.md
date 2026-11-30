@@ -12,6 +12,7 @@ Auf dem Server gibt es **kein Permission-Plugin** – `default: op` bedeutet dah
 | `/death [spieler\|top]` | `/tode`, `/deaths` | Wie oft ein Spieler gestorben ist; `top` = Bestenliste | `cyberente.death` | alle (eigene Werte) |
 | `/info [spieler]` | – | Ohne Name: Server (Version, Plattform, Spieler, TPS, Uhrzeit); mit Name: Spieler (erster Besuch, zuletzt online, Spielzeit, Tode, Homes, online: Welt, Ping, Java/Bedrock, AFK) | `cyberente.info` | alle (eigene Werte) |
 | `/invsee <spieler> [ender]` | – | Inventar bzw. Endertruhe eines Online-Spielers ansehen; Paper live, Folia als Schnappschuss | `cyberente.invsee` | OP |
+| `/deathmessages [on\|off]` | `/todesnachrichten` | Lustige Todesnachrichten für die eigenen Tode an- oder abschalten (ohne Argument umschalten) | `cyberente.deathmessages` | alle |
 | `/afk` | – | AFK-Modus umschalten | `cyberente.afk` | alle |
 | `/ping [spieler]` | – | Zeigt den eigenen Ping oder den eines Spielers | `cyberente.ping` | alle |
 | `/trash` | – | Öffnet einen Mülleimer | `cyberente.trash` | alle |

@@ -30,6 +30,7 @@ Welten, Welt-Gruppen und Feature-Schalter:
     "space": ["moon", "mars"]
   },
   "chickenRewardEnabled": true,
+  "deathMessagesEnabled": true,
   "flagMaxPerChunk": 8,
   "flagMaxDisplays": 128,
   "flagUpdatePeriod": 4
@@ -39,6 +40,7 @@ Welten, Welt-Gruppen und Feature-Schalter:
 - `worlds` – per `/worlds generate` angelegte Welten, werden beim Start geladen (nicht auf Folia).
 - `worldGroups` – Welten einer Gruppe teilen sich ein Inventar; Welten ohne Gruppe gehören zu `default`.
 - `chickenRewardEnabled` – Zufalls-Belohnung nach dem Wachsen eines gepflanzten Huhns (Standard `true`).
+- `deathMessagesEnabled` – Todesnachrichten unter der Vanilla-Meldung (Standard `true`).
 - `flagMaxPerChunk` – höchstens so viele Flaggen pro Chunk (Standard `8`); ein Limit pro Spieler gibt es nicht.
 - `flagMaxDisplays` – Entwürfe, die mehr Block-Displays brauchen, werden beim Laden übersprungen (Standard `128`).
 - `flagUpdatePeriod` – alle wie viele Ticks die Flaggen-Welle neu berechnet wird (Standard `4`, 1–20); der Client interpoliert dazwischen.
@@ -72,6 +74,25 @@ Eigene Flaggen-Entwürfe. Mitgeliefert sind die 27 EU-Staaten (`be`, `bg`, `cy`,
 - Fehlerhafte Entwürfe werden mit einer Warnung im Log übersprungen. Wird ein Entwurf entfernt, bleiben gesetzte Flaggen in der Datenbank, werden aber nicht mehr angezeigt.
 
 Zusätzlich legt das Plugin Daten-Dateien an (Death-Skulls unter `deathskulls/`, Inventare der Welt-Gruppen unter `inventory/`). Diese müssen nicht bearbeitet werden.
+
+## `death-messages.json`
+
+Eigene Todesnachrichten. Eine Kategorie hier ersetzt die mitgelieferte, `mode` gilt für alle:
+
+```json
+{
+  "mode": "append",
+  "messages": {
+    "fall": ["{player} hat die Schwerkraft unterschätzt."],
+    "mob": ["{player} hat gegen {killer} den Kürzeren gezogen."]
+  }
+}
+```
+
+- `mode`: `append` (Spruch in Grau unter der Vanilla-Meldung, Standard) oder `replace` (nur der Spruch).
+- Kategorien: `fall`, `lava`, `fire`, `drown`, `explosion`, `mob`, `player`, `void`, `starve`, `suffocate`, `freeze`, `space` (Mond/Mars), `generic`.
+- Platzhalter: `{player}`, `{killer}` (Mob oder Spieler), `{world}`. MiniMessage-Farben sind erlaubt.
+- Änderungen brauchen einen Neustart.
 
 ## Eigene Welten in der `bukkit.yml`
 

@@ -1,6 +1,6 @@
 # Konzept: Todesnachrichten
 
-Status: **Entwurf, Entscheidungen eingetragen** – noch nicht umgesetzt. TODO-Eintrag: „Todes Nachricht – zeigt beim Tod
+Status: **umgesetzt**. TODO-Eintrag: „Todes Nachricht – zeigt beim Tod
 des Spielers eine zufällige Beleidigung an“.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
@@ -95,6 +95,19 @@ unverändert.
 - Ton: **harmlos-witzig**, freundliches Necken.
 - Spieler können die Sprüche für ihre eigenen Tode mit `/deathmessages off` abschalten
   (Permission `cyberente.deathmessages`, `default: true`).
+
+## Umsetzung
+
+- `deathmessages/DeathCategory` (reine Logik, Tests): Reihenfolge Spieler → Weltraum →
+  Umgebung (Schadenstyp) → Mob → `generic`. Die Kategorie kommt aus dem Schadenstyp
+  (`DamageSource#getDamageType`), nicht aus der veralteten `DamageCause`.
+- `deathmessages/DeathMessages` lädt `death-messages.json` (Ressource + Plugin-Ordner), zieht
+  nie zweimal hintereinander denselben Spruch.
+- `listeners/DeathMessageListener`, `commands/DeathMessagesCommand` (`/deathmessages [on|off]`,
+  Alias `/todesnachrichten`, ohne Argument umschalten).
+- Weltraum = Welt mit Generator `MOON`/`MARS` oder Welt-Gruppe `space`.
+- Platzhalter `{player}`, `{killer}`, `{world}`; `{deaths}` gibt es nicht (siehe oben).
+- Mob-Namen von Namensschildern als reiner Text, ohne Namensschild der übersetzte Mob-Typ.
 
 ## Testen
 
