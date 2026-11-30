@@ -45,6 +45,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
@@ -76,7 +77,7 @@ public final class FlagRegistry {
     final FlagDatabase database;
     final FlagDesigns designs;
     final FlagItem flagItem;
-    final BedrockFlagFallback bedrock;
+    final BedrockFlagModel bedrock;
     final int maxPerChunk;
     final int period;
 
@@ -96,7 +97,7 @@ public final class FlagRegistry {
             FlagDatabase database,
             FlagDesigns designs,
             FlagItem flagItem,
-            BedrockFlagFallback bedrock,
+            BedrockFlagModel bedrock,
             int maxPerChunk,
             int period) {
         this.logger = logger;
@@ -270,9 +271,8 @@ public final class FlagRegistry {
     }
 
     /**
-     * A chunk was sent to a player: Bedrock players get the fake banners of its flags. Sent twice:
-     * right away and once more later, the Bedrock client builds chunks asynchronously and may drop a
-     * block update for a part it has not built yet.
+     * A chunk was sent to a player: Bedrock players get to see the Bedrock models of its flags.
+     * Models spawned after this (a tick after the chunk load) are shown by {@link #showBedrock}.
      */
     public void onPlayerChunkLoad(Player player, Chunk chunk) {
         if (!this.bedrock.isBedrock(player)) return;
@@ -282,13 +282,9 @@ public final class FlagRegistry {
         for (UUID id : Set.copyOf(ids)) {
             FlagData data = this.flags.get(id);
             if (data == null) continue;
-            design(data).ifPresent(design -> {
-                Location mast = new Location(world, data.x(), data.y(), data.z());
-                Runnable show = () -> {
-                    if (this.flags.containsKey(id)) this.bedrock.show(player, world, data, design);
-                };
-                this.scheduler.runAt(mast, show);
-                this.scheduler.runAtLater(mast, show, BEDROCK_DELAY_TICKS * 2);
+            this.scheduler.runAt(new Location(world, data.x(), data.y(), data.z()), () -> {
+                FlagModel model = this.spawned.get(id);
+                if (model != null && model.bedrockStand != null) this.bedrock.show(player, model.bedrockStand);
             });
         }
     }
@@ -334,7 +330,8 @@ public final class FlagRegistry {
             return;
         }
 
-        FlagModel model = FlagModel.spawn(world, data, design.get(), this.period);
+        BedrockFlagModel bedrockModel = this.designs.inResourcePack(design.get().id()) ? this.bedrock : null;
+        FlagModel model = FlagModel.spawn(world, data, design.get(), this.period, bedrockModel);
         this.spawned.put(id, model);
         model.hitboxes.forEach(hitbox -> this.byHitbox.put(hitbox.getUniqueId(), id));
 
@@ -372,17 +369,17 @@ public final class FlagRegistry {
         FlagModel model = this.spawned.remove(id);
         if (model == null) return;
         model.hitboxes.forEach(hitbox -> this.byHitbox.remove(hitbox.getUniqueId()));
-        if (model.isValid()) {
-            World world = model.anchor().getWorld();
-            for (Player player : model.anchor().getTrackedBy()) this.bedrock.hide(player, world, model.data);
-        }
         model.remove();
     }
 
+    /**
+     * Shows a freshly spawned Bedrock model to the Bedrock players in its world. The stand is hidden
+     * by default, so it is tracked by nobody yet: all players of the world are candidates.
+     */
     void showBedrock(FlagModel model) {
-        if (this.spawned.get(model.data.id()) != model) return;
-        World world = model.anchor().getWorld();
-        for (Player player : model.anchor().getTrackedBy()) this.bedrock.show(player, world, model.data, model.design);
+        ArmorStand stand = model.bedrockStand;
+        if (stand == null || this.spawned.get(model.data.id()) != model) return;
+        for (Player player : Bukkit.getOnlinePlayers()) this.bedrock.show(player, stand);
     }
 
     // ---------------------------------------------------------------- helpers

@@ -1,6 +1,6 @@
 # Konzept: Flaggen
 
-Status: **umgesetzt** (Phase 1 und 2, Bedrock-Fallback ungetestet) – Phase 3 offen. TODO-Eintrag: „Flaggen – Länderflaggen, die im Wind wehen“.
+Status: **umgesetzt** (Phase 1 und 2, Bedrock-Modell aus dem Resource Pack ungetestet) – Phase 3 offen. TODO-Eintrag: „Flaggen – Länderflaggen, die im Wind wehen“.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ziel
@@ -140,9 +140,8 @@ abschlagen – mit leerer Hand oder jedem Item, ohne Werkzeug.
   also in derselben Region. Entfernen trotzdem per `runAt(flaggenOrt, …)`, damit es
   immer im richtigen Thread passiert.
 - **Rechtsklick:** Info im Chat (Land, Größe, wer sie gesetzt hat).
-- **Bedrock:** Ob Geyser `Interaction`-Entities weitergibt, ist ungeklärt. Ausweg testen:
-  Schlägt ein Bedrock-Spieler auf das Fake-Banner, prüfen, ob dabei ein Klick-Event auf
-  den Block ankommt. Sonst bleiben `/flag remove` und der Mast-Abbau.
+- **Bedrock:** Ob Geyser `Interaction`-Entities weitergibt, ist ungeklärt. Sonst bleiben
+  `/flag remove` und der Mast-Abbau.
 
 **Unbekannter Entwurf:** Wurde ein Entwurf aus `flags.json` entfernt, lässt sich das Item
 nicht mehr platzieren (Meldung). Bereits gesetzte Flaggen mit diesem Entwurf werden mit
@@ -174,12 +173,22 @@ Wie bei Sitz-Schweinen und Auto (ADR-013): **Displays sind nicht persistent**
 
 ### Bedrock (Geyser)
 
-Bedrock sieht keine Display-Entities (siehe ADR-016). Fallback: Für Bedrock-Spieler
-(`platform/BedrockPlayers`) wird an der Mast-Spitze ein **Fake-Wandbanner** gesendet –
-`player.sendBlockChange(…)` plus `player.sendBlockUpdate(location, bannerState)` mit den
-Mustern aus dem Entwurf. Das Banner weht auf Bedrock von selbst.
-Neu senden bei `PlayerChunkLoadEvent` (Paper) und nach dem Setzen einer Flagge.
-Muss mit Geyser getestet werden.
+Bedrock sieht keine Display-Entities (siehe ADR-016). Stattdessen steht an der Mast-Spitze
+ein unsichtbarer **Marker-Rüstungsständer** (`flags/BedrockFlagModel`), der das Item
+`cyberente:flag_<id>` (Basis `minecraft:paper`) auf dem Kopf trägt. Geyser bildet es auf ein
+Bedrock-Item mit Attachable aus dem [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack)
+ab (ab v2.1.0, `tools/generate-flags.py`), das die Flagge zeichnet und wehen lässt.
+
+- Der Ständer schaut in Flaggenrichtung (`FlagData.yaw`), die Geometrie hängt vom Ursprung
+  (Mitte der Mast-Oberseite) nach unten und zeigt nach vorne. Das Pack ist für
+  0,2 Blöcke pro Pixel (`mittel`) gebaut, andere Größen skaliert das `SCALE`-Attribut.
+- `setVisibleByDefault(false)`: Java-Spieler sehen ihn nie, Bedrock-Spieler bekommen ihn per
+  `showEntity` – beim `PlayerChunkLoadEvent` und kurz nach dem Spawnen der Flagge.
+- **Nur mitgelieferte Entwürfe** sind im Pack. Entwürfe aus `plugins/CyberEnte/flags.json`
+  (neu oder ersetzt) sind auf Bedrock nicht zu sehen.
+- Früher gab es ein Fake-Wandbanner (`sendBlockChange` + `sendBlockUpdate`). Das geht mit
+  Geyser-Spigot nicht: Geyser liest den Block für Block-Entity-Daten aus der echten Welt
+  (Luft) und verwirft die Banner-Daten, Bedrock zeigte ein schwarzes Banner.
 
 ### Umsetzung – Abweichungen und Ergänzungen
 
@@ -231,8 +240,7 @@ Mitgelieferte Entwürfe als Ressource, eigene in `plugins/CyberEnte/flags.json`
 ```
 
 - `stripes` für einfache Streifenflaggen, `palette` + `rows` für alles andere.
-- `banner` ist **Pflicht**: Daraus entsteht das Flaggen-Item, und es dient als
-  Bedrock-Fallback. Für die Schweiz z. B. rote Basis mit weißem Kreuz
+- `banner` ist **Pflicht**: Daraus entsteht das Flaggen-Item. Für die Schweiz z. B. rote Basis mit weißem Kreuz
   (`straight_cross` + roter Rand), für den Regenbogen die Streifen so gut es die
   6 Muster-Ebenen erlauben.
 - Beim Laden validieren: gleiche Zeilenlängen, bekannte Materialien, Display-Limit.
@@ -272,7 +280,7 @@ flags/
  ├─ WaveAnimation         berechnet Transformationen pro Tick, Wetter-Parameter
  ├─ FlagItem              Item bauen/lesen, PDC-Schlüssel (einzige Stelle)
  ├─ FlagRegistry          Cache + Spawn/Despawn, hält Anker und Interaction-Entities
- └─ BedrockFlagFallback   Fake-Banner für Geyser-Spieler
+ └─ BedrockFlagModel      Rüstungsständer mit Pack-Modell für Geyser-Spieler
 hibernate/mappings/SQLFlag, hibernate/database/FlagDatabase
 listeners/FlagListener    Platzieren (Interact), Klick auf Interaction, ChunkLoad,
                           BlockBreak/Explosion am Mast, Webstuhl/Craften sperren,
@@ -318,4 +326,4 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 - Paper, Folia, Canvas: Setzen, Chunk entladen/laden, Neustart, Mast abbauen.
 - Leistung: 20 Flaggen in Sichtweite, Spark-Profil; Flaggen ohne Zuschauer dürfen
   nichts kosten.
-- Bedrock über Geyser: Fake-Banner sichtbar, verschwindet beim Entfernen.
+- Bedrock über Geyser: Flaggen-Modell aus dem Resource Pack sichtbar, weht, verschwindet beim Entfernen; Java-Spieler sehen den Rüstungsständer nicht.

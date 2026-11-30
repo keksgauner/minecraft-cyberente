@@ -33,7 +33,7 @@ import de.datenente.cyberente.commands.worlds.WorldsCommand;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.deathmessages.DeathMessages;
-import de.datenente.cyberente.flags.BedrockFlagFallback;
+import de.datenente.cyberente.flags.BedrockFlagModel;
 import de.datenente.cyberente.flags.FlagDesigns;
 import de.datenente.cyberente.flags.FlagItem;
 import de.datenente.cyberente.flags.FlagRegistry;
@@ -145,7 +145,7 @@ public final class CyberEnte extends JavaPlugin {
                 this.databases.getFlagDatabase(),
                 this.flagDesigns,
                 this.flagItem,
-                new BedrockFlagFallback(this.bedrockPlayers),
+                new BedrockFlagModel(this, this.bedrockPlayers),
                 this.storageConfig.getFlagMaxPerChunk(),
                 this.storageConfig.getFlagUpdatePeriod());
 

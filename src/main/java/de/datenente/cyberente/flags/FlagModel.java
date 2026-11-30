@@ -29,17 +29,20 @@ import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A spawned flag: one block display per run (see {@link FlagGrid}) and a few invisible
  * {@link Interaction} entities as hitbox. All entities stand at the top of the mast and are not
- * persistent (ADR-013); the shape comes from their transformations.
+ * persistent (ADR-013); the shape comes from their transformations. Bedrock players see an armor
+ * stand with the flag model from the resource pack instead ({@link BedrockFlagModel}).
  *
  * <p>Only touch an instance on the region thread of its mast.
  */
@@ -63,18 +66,30 @@ final class FlagModel {
     final FlagDesign design;
     final List<Part> parts;
     final List<Interaction> hitboxes;
+    /** Model for Bedrock players, null if the design is not in the resource pack. */
+    final @Nullable ArmorStand bedrockStand;
+
     final double phaseOffset;
     long ticks;
 
-    FlagModel(FlagData data, FlagDesign design, List<Part> parts, List<Interaction> hitboxes, double phaseOffset) {
+    FlagModel(
+            FlagData data,
+            FlagDesign design,
+            List<Part> parts,
+            List<Interaction> hitboxes,
+            @Nullable ArmorStand bedrockStand,
+            double phaseOffset) {
         this.data = data;
         this.design = design;
         this.parts = parts;
         this.hitboxes = hitboxes;
+        this.bedrockStand = bedrockStand;
         this.phaseOffset = phaseOffset;
     }
 
-    static FlagModel spawn(World world, FlagData data, FlagDesign design, int period) {
+    /** @param bedrock spawns the Bedrock model, null if the design is not in the resource pack */
+    static FlagModel spawn(
+            World world, FlagData data, FlagDesign design, int period, @Nullable BedrockFlagModel bedrock) {
         Location anchor = data.anchor(world);
         double phaseOffset = ThreadLocalRandom.current().nextDouble(Math.PI * 2);
         double[] restAngles = new double[design.width()];
@@ -114,7 +129,8 @@ final class FlagModel {
             }));
         }
 
-        return new FlagModel(data, design, List.copyOf(parts), List.copyOf(hitboxes), phaseOffset);
+        ArmorStand bedrockStand = bedrock == null ? null : bedrock.spawn(world, data, design);
+        return new FlagModel(data, design, List.copyOf(parts), List.copyOf(hitboxes), bedrockStand, phaseOffset);
     }
 
     /** The entity that carries the animation timer. */
@@ -144,6 +160,7 @@ final class FlagModel {
     void remove() {
         for (Part part : this.parts) part.display().remove();
         for (Entity hitbox : this.hitboxes) hitbox.remove();
+        if (this.bedrockStand != null) this.bedrockStand.remove();
     }
 
     /**

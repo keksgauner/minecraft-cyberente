@@ -100,7 +100,7 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 - **`FlagDesigns`** lädt `flags.json` (Ressource + Plugin-Ordner), **`FlagGrid`** zerlegt ein Bild in Spalten-Runs, **`WaveAnimation`** berechnet Winkel und Kette (beides reine Logik mit Unit-Tests).
 - **`FlagItem`** kennt als einzige Klasse die PDC-Schlüssel (`flag_design`, `flag_scale`, `flag_version`).
 - **`FlagRegistry`**: Cache aller Flaggen (`ConcurrentHashMap`s nach ID, Mast, Chunk, Hitbox), Platzieren/Entfernen (atomar, DB über `FlagDatabase`), Spawnen bei Chunk-Load per `runAt`, Animation per `runOnTimer` am Anker-Display. **`FlagModel`** = gespawnte Displays + `Interaction`-Hitboxen einer Flagge, nur im Region-Thread des Masts angefasst.
-- **`BedrockFlagFallback`**: Fake-Wandbanner für Bedrock-Spieler.
+- **`BedrockFlagModel`**: Marker-Rüstungsständer mit dem Flaggen-Modell aus dem Resource Pack (`cyberente:flag_<id>`), nur für Bedrock-Spieler sichtbar.
 - `FlagListener` (Platzieren, Abbauen, Mast-Schutz, Crafting/Webstuhl sperren, Chunk-Load), `FlagCommand` (`/flag`).
 
 ## Spieler-Befehle (`commands/stats/`)

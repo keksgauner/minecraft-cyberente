@@ -9,8 +9,9 @@
 - [X] **MondWorld** – Mond-Welt mit Mond-Items (Astronautenanzug, Mondstein, etc.) -> andere Gravitation und Mobs
 - [X] **DayNight-Timer** - Zeigt an, wie lange es bis zur Nacht oder Tag dauert
 - [X] **Flaggen** – Länderflaggen, die im Wind wehen (Block-Displays an einem selbst gebauten Fahnenmast, `/flag`) – Konzept: [docs/concepts/flags.md](docs/concepts/flags.md)
-  - [ ] Auf Paper, Folia, Canvas und mit Geyser (Bedrock-Fallback, Abbauen per Hand) live testen
-  - [ ] Später: Wind-Richtung pro Welt, Resource-Pack-Modell (Variante D), evtl. Rezept für das Flaggen-Item
+  - [ ] Auf Paper, Folia, Canvas und mit Geyser (Abbauen per Hand) live testen
+  - [ ] Bedrock: wehendes Modell aus dem Resource Pack (v2.1.0, Item `cyberente:flag_<id>` auf einem Marker-Rüstungsständer, nur mitgelieferte Entwürfe) mit Geyser testen – Ersatz für das Fake-Banner, das auf Bedrock schwarz blieb
+  - [ ] Später: Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item
 
 ---
 
