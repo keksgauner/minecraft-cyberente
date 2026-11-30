@@ -201,6 +201,10 @@ public final class Car implements Consumer<TaskHandle> {
             stand.setGravity(false);
             stand.setPersistent(false);
             stand.setBasePlate(false);
+            // No hitbox: Bedrock players (driver included) would otherwise click the stand instead of
+            // the blocks in front of the car. Geyser seats a marker 0.3375 blocks above the ground,
+            // the resource pack moves the model down by that much (BEDROCK_Y_OFFSET)
+            stand.setMarker(true);
             stand.setRotation(yaw, 0f);
             stand.getEquipment().setItem(EquipmentSlot.HEAD, bedrockModel);
             for (EquipmentSlot slot : EquipmentSlot.values()) {
