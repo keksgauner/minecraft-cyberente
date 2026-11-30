@@ -15,7 +15,7 @@
 - [x] **/ping** – Zeigt den Ping eines Spielers (nur Java-Spieler)
 - [X] **/chatimage** (`/ci`) – Bilder im Chat senden können (30 s Cooldown, Bypass `cyberente.chatimage.bypasscooldown`)
 - [X] **/afk** – Setzt den Spieler in den AFK Modus
-- [X] **/vehicle** - Spawnt ein Auto
+- [X] **/vehicle [farbe]** - Spawnt ein fahrbares Auto (WASD, Hupe, Tacho, 12 Farben)
 - [X] **/worlds** - Teleportiert/Generiert andere Welten (auf Folia nur `tp`, auf Canvas vollständig)
 - [X] **/trash** - Öffnet einen Mülleimer
 - [X] **/home** - Homes setzen, auflisten, löschen und dorthin teleportieren
@@ -46,6 +46,10 @@
 - [X] **Chicken anbauen** - erzeugt random Entitäten/Strukturen (Hase, Blitz, Partikel, Loot-Struktur), schaltbar über `chickenRewardEnabled` in `storage.json`
 - [ ] **Random Rezepte** - Auf einer eigenen Welt sind alle Rezepte zufällig
 - [ ] **New Dimensions** es werden neue Dimensionen hinzugefügt
+- [ ] **Auto: Resource-Pack-Modell (später)** – Das Auto besteht aktuell aus Block-Displays. Bedrock kennt keine Item- oder Block-Display-Entities, Bedrock-Spieler (Geyser) sehen das Auto deshalb nicht. Später im [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack):
+  - Java: Auto-Modell als Item-Model auf einem `ItemDisplay` statt der 16 Block-Displays
+  - Bedrock: eigene Entity per Geyser Custom Entity API (experimentell, ab Geyser API 2.11.0) oder Extension wie GeyserDisplayEntity
+  - Bis dahin prüfen: Steuerung (`Player#getCurrentInput()`) für Bedrock-Spieler über Geyser
 
 ---
 
@@ -72,4 +76,4 @@
 - [ ] **Connection-Pool** für Hibernate (muss CyberEnte-Extended liefern) (S9)
 - [ ] **Live testen** – auf echtem Paper-, Folia- und Canvas-Server sowie gegen echte MariaDB
 - [x] **Deprecation-Warnung** in `DeathListener` (`Skull#setOwningPlayer` → `setProfile`)
-- [ ] Weitere deprecated APIs ersetzen: `FixedMetadataValue` (`VehicleListener`, `StairSittingListener`), `customModelData(int)` (`BreadRecipe`, `PotionRecipe`)
+- [ ] Weitere deprecated APIs ersetzen: `FixedMetadataValue` (`StairSittingListener`), `customModelData(int)` (`BreadRecipe`, `PotionRecipe`)
