@@ -93,7 +93,7 @@ final class FlagModel {
         Location anchor = data.anchor(world);
         double phaseOffset = ThreadLocalRandom.current().nextDouble(Math.PI * 2);
         double[] restAngles = new double[design.width()];
-        double[][] restChain = WaveAnimation.chain(data.baseAngle(), restAngles, data.scale());
+        double[][] restChain = WaveAnimation.chain(data.baseAngle(), restAngles, data.scale(), data.offset());
 
         List<Part> parts = new ArrayList<>(design.displayCount());
         for (int column = 0; column < design.columns().size(); column++) {
@@ -113,13 +113,13 @@ final class FlagModel {
 
         // Hitbox: the cloth at rest, split into boxes so it is not as deep as it is long
         double length = design.width() * data.scale();
-        double height = design.height() * data.scale();
+        double height = design.height() * data.scaleY();
         int boxes = Math.max(1, (int) Math.ceil(length / MAX_HITBOX_WIDTH));
         double boxWidth = length / boxes;
         double base = data.baseAngle();
         List<Interaction> hitboxes = new ArrayList<>(boxes);
         for (int i = 0; i < boxes; i++) {
-            double distance = WaveAnimation.MAST_OFFSET + (i + 0.5) * boxWidth;
+            double distance = data.offset() + (i + 0.5) * boxWidth;
             Location location = anchor.clone().add(Math.cos(base) * distance, -height, -Math.sin(base) * distance);
             hitboxes.add(world.spawn(location, Interaction.class, entity -> {
                 entity.setPersistent(false);
@@ -147,7 +147,7 @@ final class FlagModel {
         this.ticks += period;
         double[] angles =
                 WaveAnimation.angles(this.design.width(), this.data.scale(), this.ticks / 20.0, this.phaseOffset, wind);
-        double[][] chain = WaveAnimation.chain(this.data.baseAngle(), angles, this.data.scale());
+        double[][] chain = WaveAnimation.chain(this.data.baseAngle(), angles, this.data.scale(), this.data.offset());
         for (Part part : this.parts) {
             BlockDisplay display = part.display();
             if (!display.isValid()) continue;
@@ -171,13 +171,14 @@ final class FlagModel {
     static Transformation transformation(
             FlagData data, double[] angles, double[][] chain, int column, FlagGrid.Run<Material> run) {
         float scale = (float) data.scale();
+        float scaleY = (float) data.scaleY();
         double base = data.baseAngle();
         float thickness = column % 2 == 0 ? THICKNESS : THICKNESS_ODD;
 
         Quaternionf rotation = new Quaternionf().rotateY((float) (base + angles[column]));
-        Vector3f corner = new Vector3f(0f, (float) (-run.to() * scale), -thickness / 2f).rotate(rotation);
+        Vector3f corner = new Vector3f(0f, (float) (-run.to() * scaleY), -thickness / 2f).rotate(rotation);
         Vector3f translation = new Vector3f((float) chain[column][0], 0f, (float) chain[column][1]).add(corner);
-        Vector3f size = new Vector3f(scale * OVERLAP, (float) ((run.to() - run.from()) * scale), thickness);
+        Vector3f size = new Vector3f(scale * OVERLAP, (float) ((run.to() - run.from()) * scaleY), thickness);
         return new Transformation(translation, rotation, size, new Quaternionf());
     }
 }

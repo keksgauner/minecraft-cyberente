@@ -11,6 +11,8 @@
 - [X] **Flaggen** – Länderflaggen, die im Wind wehen (Block-Displays an einem selbst gebauten Fahnenmast, `/flag`) – Konzept: [docs/concepts/flags.md](docs/concepts/flags.md)
   - [ ] Auf Paper, Folia, Canvas und mit Geyser (Abbauen per Hand) live testen
   - [ ] Bedrock: wehendes Modell aus dem Resource Pack (ab v2.2.0, Item `cyberente:flag_<id>` auf einem Marker-Rüstungsständer, nur mitgelieferte Entwürfe) mit Geyser testen – Ersatz für das Fake-Banner, das auf Bedrock schwarz blieb
+  - [X] Flaggen auch oben auf Säulen und seitlich an Wänden (je mind. 3 volle Blöcke hoch), Größe als Länge × Höhe (`/flag item de 4x2`)
+  - [ ] Säule, Wand und gestreckte Flaggen im Spiel testen (Java und Bedrock)
   - [ ] Später: Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item
 
 ---

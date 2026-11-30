@@ -59,6 +59,8 @@ public class SQLFlag extends TimestampEntity implements Serializable {
             final float yaw,
             final String design,
             final double scale,
+            final double scaleY,
+            final String mount,
             final String createdBy,
             final String createdByName) {
         this.flagUuid = flagUuid;
@@ -69,6 +71,8 @@ public class SQLFlag extends TimestampEntity implements Serializable {
         this.yaw = yaw;
         this.design = design;
         this.scale = scale;
+        this.scaleY = scaleY;
+        this.mount = mount;
         this.createdBy = createdBy;
         this.createdByName = createdByName;
     }
@@ -83,7 +87,7 @@ public class SQLFlag extends TimestampEntity implements Serializable {
     @Column(nullable = false)
     String worldName;
 
-    /** Top mast block. */
+    /** Block the flag hangs on (top mast or pillar block, or the clicked wall block). */
     @Column(nullable = false)
     int x;
 
@@ -101,6 +105,17 @@ public class SQLFlag extends TimestampEntity implements Serializable {
 
     @Column(nullable = false)
     double scale;
+
+    /**
+     * Blocks per pixel from top to bottom. Nullable: the column is added by the schema update to
+     * existing tables, null (older flags) means the same as {@code scale}.
+     */
+    @Column
+    Double scaleY;
+
+    /** {@code post}, {@code pillar} or {@code wall}; null (older flags) means {@code post}. */
+    @Column(length = 16)
+    String mount;
 
     @Column(nullable = false, length = 36)
     String createdBy;

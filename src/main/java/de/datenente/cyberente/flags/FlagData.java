@@ -36,11 +36,15 @@ import org.jspecify.annotations.Nullable;
  * A placed flag, as stored in the database.
  *
  * @param id stable id of the flag (independent of the database id)
- * @param x block position of the top mast block
+ * @param x block position of the block the flag hangs on (top mast block, top pillar block or the
+ *     clicked wall block)
  * @param yaw direction the flag points to, in Minecraft yaw degrees (0 = south, 90 = west),
  *     always a multiple of 90
  * @param design id of the {@link FlagDesign}
- * @param scale blocks per pixel
+ * @param scale blocks per pixel along the flag (column width)
+ * @param scaleY blocks per pixel from top to bottom; equal to {@code scale} unless the flag was
+ *     stretched ({@code /flag item de 4x2})
+ * @param mount what the flag hangs on
  */
 public record FlagData(
         UUID id,
@@ -51,6 +55,8 @@ public record FlagData(
         float yaw,
         String design,
         double scale,
+        double scaleY,
+        FlagMount mount,
         UUID createdBy,
         String createdByName,
         LocalDateTime created) {
@@ -79,9 +85,29 @@ public record FlagData(
         return bukkitWorld == null ? null : new Location(bukkitWorld, this.x, this.y, this.z);
     }
 
-    /** Center of the top face of the mast block: the origin of the flag model. */
-    public Location anchor(World bukkitWorld) {
-        return new Location(bukkitWorld, this.x + 0.5, this.y + 1.0, this.z + 0.5, 0f, 0f);
+    /**
+     * The origin of the flag model, level with the top edge of the cloth: the center of the top face
+     * of the mast or pillar; for a wall the middle of the top edge of the clicked face.
+     */
+    public Location anchor(@Nullable World bukkitWorld) {
+        Location anchor = new Location(bukkitWorld, this.x + 0.5, this.y + 1.0, this.z + 0.5, 0f, 0f);
+        if (this.mount == FlagMount.WALL) anchor.add(directionX() * 0.5, 0, directionZ() * 0.5);
+        return anchor;
+    }
+
+    /** X part of the flag direction (east): -1, 0 or 1, the yaw is a multiple of 90. */
+    public int directionX() {
+        return direction().getModX();
+    }
+
+    /** Z part of the flag direction (south): -1, 0 or 1. */
+    public int directionZ() {
+        return direction().getModZ();
+    }
+
+    /** Distance of the first column from the anchor, depends on the mount. */
+    public double offset() {
+        return this.mount.offset();
     }
 
     /** Direction of the flag as an angle for a rotation around the vertical axis (JOML rotateY). */
@@ -104,6 +130,16 @@ public record FlagData(
         float snapped = Math.round(playerYaw / 90f) * 90f;
         float yaw = snapped + (left ? -90f : 90f);
         return ((yaw % 360f) + 360f) % 360f;
+    }
+
+    /** Yaw pointing out of a horizontal block face: a wall flag sticks out of the clicked face. */
+    public static float yawFor(BlockFace face) {
+        return switch (face) {
+            case WEST -> 90f;
+            case NORTH -> 180f;
+            case EAST -> 270f;
+            default -> 0f;
+        };
     }
 
     static BlockFace yawToFace(float yaw) {

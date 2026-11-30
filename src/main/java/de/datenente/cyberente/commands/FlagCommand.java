@@ -35,7 +35,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.OptionalDouble;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -56,9 +55,9 @@ public class FlagCommand extends Command {
     static final int MAX_AMOUNT = 64;
     static final int TARGET_RANGE = 5;
     static final int LIST_LIMIT = 10;
-    /** Presets plus a few lengths in blocks. */
+    /** Presets, a few lengths in blocks and a few length × height sizes. */
     static final List<String> SIZE_SUGGESTIONS = java.util.stream.Stream.concat(
-                    FlagItem.Size.NAMES.stream(), java.util.stream.Stream.of("2", "4", "6", "8"))
+                    FlagItem.Size.NAMES.stream(), java.util.stream.Stream.of("2", "4", "6", "8", "3x2", "4x2", "6x3"))
             .toList();
 
     final FlagRegistry registry;
@@ -150,19 +149,23 @@ public class FlagCommand extends Command {
                     String.join(", ", this.designs.ids()));
             return null;
         }
-        double scale = FlagItem.Size.DEFAULT.scale();
+        FlagItem.Scale scale = FlagItem.Scale.uniform(FlagItem.Size.DEFAULT.scale());
         if (args.length > index + 1) {
-            OptionalDouble parsed = FlagItem.scale(args[index + 1], design.get().width());
+            Optional<FlagItem.Scale> parsed = FlagItem.size(
+                    args[index + 1], design.get().width(), design.get().height());
             if (parsed.isEmpty()) {
                 Message.send(
                         sender,
-                        "<red>Unbekannte Größe.</red> <gray>{0} oder die Länge in Blöcken ({1}–{2})</gray>",
+                        "<red>Unbekannte Größe.</red> <gray>{0}, die Länge in Blöcken ({1}–{2}) oder Länge x Höhe"
+                                + " (z. B. 4x2, Höhe {3}–{4})</gray>",
                         String.join(", ", FlagItem.Size.NAMES),
                         (int) FlagItem.MIN_LENGTH,
-                        (int) FlagItem.MAX_LENGTH);
+                        (int) FlagItem.MAX_LENGTH,
+                        FlagItem.number(FlagItem.MIN_HEIGHT),
+                        (int) FlagItem.MAX_HEIGHT);
                 return null;
             }
-            scale = parsed.getAsDouble();
+            scale = parsed.get();
         }
         int amount = 1;
         if (args.length > index + 2) {
@@ -176,7 +179,7 @@ public class FlagCommand extends Command {
                 return null;
             }
         }
-        return this.flagItem.create(design.get(), scale, amount);
+        return this.flagItem.create(design.get(), scale.x(), scale.y(), amount);
     }
 
     static void handOut(Player player, ItemStack items) {
@@ -227,8 +230,8 @@ public class FlagCommand extends Command {
         for (FlagData data : flags.subList(0, Math.min(LIST_LIMIT, flags.size()))) {
             Optional<FlagDesign> design = this.registry.design(data);
             String name = design.map(FlagDesign::name).orElse(data.design());
-            String size =
-                    design.map(d -> FlagItem.sizeName(data.scale(), d.width())).orElse("?");
+            String size = design.map(d -> FlagItem.sizeName(data.scale(), data.scaleY(), d.width(), d.height()))
+                    .orElse("?");
             Message.send(
                     player,
                     "<gray>· {0} ({1}) bei {2} {3} {4}, {5} Blöcke entfernt – {6}</gray>",

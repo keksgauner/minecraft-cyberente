@@ -29,6 +29,7 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +46,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
@@ -139,6 +141,21 @@ public final class FlagRegistry {
         return id == null ? Optional.empty() : Optional.ofNullable(this.flags.get(id));
     }
 
+    /**
+     * Flags that lose their hold when the block goes away: the flag on the block itself, and pillar
+     * flags up to {@link FlagMasts#MIN_HEIGHT} − 1 blocks above it (the column would be too short).
+     */
+    public List<FlagData> dependingOn(Block block) {
+        List<FlagData> result = new ArrayList<>(1);
+        atMast(block).ifPresent(result::add);
+        for (int i = 1; i < FlagMasts.MIN_HEIGHT; i++) {
+            atMast(block.getRelative(BlockFace.UP, i))
+                    .filter(flag -> flag.mount() == FlagMount.PILLAR)
+                    .ifPresent(result::add);
+        }
+        return result;
+    }
+
     public Optional<FlagData> byHitbox(Entity entity) {
         if (!(entity instanceof Interaction)) return Optional.empty();
         UUID id = this.byHitbox.get(entity.getUniqueId());
@@ -162,14 +179,19 @@ public final class FlagRegistry {
     /** A flag item with the data of a placed flag. */
     public ItemStack item(FlagData data) {
         return design(data)
-                .map(design -> this.flagItem.create(design, data.scale(), 1))
-                .orElseGet(() -> this.flagItem.createUnknown(data.design(), data.scale()));
+                .map(design -> this.flagItem.create(design, data.scale(), data.scaleY(), 1))
+                .orElseGet(() -> this.flagItem.createUnknown(data.design(), data.scale(), data.scaleY()));
     }
 
     // ---------------------------------------------------------------- place and remove
 
-    /** Places a flag on the given top mast block. Call on the region thread of the mast. */
-    public PlaceResult place(Player player, Block mast, FlagDesign design, double scale, float yaw) {
+    /**
+     * Places a flag on the given block (top of a mast or pillar, or the clicked wall block). One flag
+     * per block, also for walls (a second face of the same block is {@link PlaceResult#OCCUPIED}).
+     * Call on the region thread of the block.
+     */
+    public PlaceResult place(
+            Player player, Block mast, FlagMount mount, FlagDesign design, FlagItem.Scale scale, float yaw) {
         if (!this.loaded) return PlaceResult.NOT_LOADED;
         FlagData data = new FlagData(
                 UUID.randomUUID(),
@@ -179,7 +201,9 @@ public final class FlagRegistry {
                 mast.getZ(),
                 yaw,
                 design.id(),
-                scale,
+                scale.x(),
+                scale.y(),
+                mount,
                 player.getUniqueId(),
                 player.getName(),
                 LocalDateTime.now());
@@ -316,7 +340,7 @@ public final class FlagRegistry {
         }
 
         Block mast = world.getBlockAt(data.x(), data.y(), data.z());
-        if (!FlagMasts.isMast(mast.getType())) {
+        if (!FlagMasts.isValid(mast, data.mount())) {
             this.logger.info("Flag " + id + " at " + data.mast() + " has no mast anymore, removing it.");
             remove(id, true, false);
             return;
@@ -410,10 +434,10 @@ public final class FlagRegistry {
     Location center(World world, FlagData data) {
         int width = design(data).map(FlagDesign::width).orElse(5);
         int height = design(data).map(FlagDesign::height).orElse(3);
-        double distance = WaveAnimation.MAST_OFFSET + width * data.scale() / 2;
+        double distance = data.offset() + width * data.scale() / 2;
         double base = data.baseAngle();
         return data.anchor(world)
-                .add(Math.cos(base) * distance, -height * data.scale() / 2, -Math.sin(base) * distance);
+                .add(Math.cos(base) * distance, -height * data.scaleY() / 2, -Math.sin(base) * distance);
     }
 
     void runAtNow(Location location, Runnable task) {

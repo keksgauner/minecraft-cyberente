@@ -29,6 +29,7 @@ import de.datenente.cyberente.flags.FlagDesign;
 import de.datenente.cyberente.flags.FlagDesigns;
 import de.datenente.cyberente.flags.FlagItem;
 import de.datenente.cyberente.flags.FlagMasts;
+import de.datenente.cyberente.flags.FlagMount;
 import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.utils.Message;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
@@ -106,10 +107,14 @@ public class FlagListener implements Listener {
             Message.send(player, "<red>Du darfst keine Flaggen setzen.</red>");
             return;
         }
-        if (!FlagMasts.isMastTop(block)) {
+        Optional<FlagMount> mount = FlagMasts.mountFor(block, event.getBlockFace());
+        if (mount.isEmpty()) {
             Message.send(
                     player,
-                    "<red>Nur an der Spitze eines Fahnenmasts</red> <gray>(Zaun, Mauer, Gitter, Kette, Endstab oder Blitzableiter)</gray>");
+                    "<red>Hier kann keine Flagge hängen.</red> <gray>Spitze eines Fahnenmasts (Zaun, Mauer, Gitter,"
+                            + " Kette, Endstab, Blitzableiter), oben auf einer Säule oder seitlich an einer Wand"
+                            + " (je mind. {0} volle Blöcke hoch)</gray>",
+                    FlagMasts.MIN_HEIGHT);
             return;
         }
         Optional<FlagDesign> design = this.designs.get(itemData.get().design());
@@ -118,15 +123,19 @@ public class FlagListener implements Listener {
             return;
         }
 
-        float yaw = FlagData.yawFor(player.getYaw(), player.isSneaking());
-        FlagRegistry.PlaceResult result =
-                this.registry.place(player, block, design.get(), itemData.get().scale(), yaw);
+        // Mast and pillar: across the player's view; wall: out of the clicked face
+        float yaw = mount.get() == FlagMount.WALL
+                ? FlagData.yawFor(event.getBlockFace())
+                : FlagData.yawFor(player.getYaw(), player.isSneaking());
+        FlagItem.Scale scale =
+                new FlagItem.Scale(itemData.get().scale(), itemData.get().scaleY());
+        FlagRegistry.PlaceResult result = this.registry.place(player, block, mount.get(), design.get(), scale, yaw);
         switch (result) {
             case PLACED -> {
                 consumeOne(player, hand);
                 block.getWorld().playSound(block.getLocation().add(0.5, 1, 0.5), Sound.BLOCK_WOOL_PLACE, 1f, 1f);
             }
-            case OCCUPIED -> Message.send(player, "<red>An diesem Mast hängt schon eine Flagge.</red>");
+            case OCCUPIED -> Message.send(player, "<red>An diesem Block hängt schon eine Flagge.</red>");
             case CHUNK_FULL -> Message.send(player, "<red>In diesem Chunk hängen schon zu viele Flaggen.</red>");
             case NOT_LOADED ->
                 Message.send(player, "<red>Die Flaggen werden noch geladen, versuche es gleich noch einmal.</red>");
@@ -185,7 +194,7 @@ public class FlagListener implements Listener {
         String name = this.registry.design(data).map(FlagDesign::name).orElse(data.design());
         String size = this.registry
                 .design(data)
-                .map(design -> FlagItem.sizeText(design.width() * data.scale(), design.height() * data.scale()))
+                .map(design -> FlagItem.sizeText(design.width() * data.scale(), design.height() * data.scaleY()))
                 .orElse("?");
         Message.send(
                 event.getPlayer(),
@@ -202,12 +211,12 @@ public class FlagListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
         boolean drop = event.getPlayer().getGameMode() != GameMode.CREATIVE;
-        this.registry.atMast(event.getBlock()).ifPresent(flag -> this.registry.remove(flag.id(), drop, true));
+        this.registry.dependingOn(event.getBlock()).forEach(flag -> this.registry.remove(flag.id(), drop, true));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBurn(BlockBurnEvent event) {
-        this.registry.atMast(event.getBlock()).ifPresent(flag -> this.registry.remove(flag.id(), true, false));
+        this.registry.dependingOn(event.getBlock()).forEach(flag -> this.registry.remove(flag.id(), true, false));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -222,7 +231,7 @@ public class FlagListener implements Listener {
 
     void removeExploded(List<Block> blocks) {
         for (Block block : blocks) {
-            this.registry.atMast(block).ifPresent(flag -> this.registry.remove(flag.id(), true, false));
+            this.registry.dependingOn(block).forEach(flag -> this.registry.remove(flag.id(), true, false));
         }
     }
 
@@ -239,7 +248,7 @@ public class FlagListener implements Listener {
 
     boolean movesFlagMast(List<Block> blocks) {
         for (Block block : blocks) {
-            if (this.registry.atMast(block).isPresent()) return true;
+            if (!this.registry.dependingOn(block).isEmpty()) return true;
         }
         return false;
     }

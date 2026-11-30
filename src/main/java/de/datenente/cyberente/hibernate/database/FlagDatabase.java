@@ -24,6 +24,7 @@
 package de.datenente.cyberente.hibernate.database;
 
 import de.datenente.cyberente.flags.FlagData;
+import de.datenente.cyberente.flags.FlagMount;
 import de.datenente.cyberente.hibernate.mappings.SQLFlag;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
 import de.datenente.cyberente.utils.hibernate.HibernateDatabase;
@@ -65,6 +66,8 @@ public class FlagDatabase implements HibernateDatabase {
                     data.yaw(),
                     data.design(),
                     data.scale(),
+                    data.scaleY(),
+                    data.mount().id(),
                     data.createdBy().toString(),
                     data.createdByName()));
             return null;
@@ -99,6 +102,8 @@ public class FlagDatabase implements HibernateDatabase {
                 flag.getYaw(),
                 flag.getDesign(),
                 flag.getScale(),
+                flag.getScaleY() == null ? flag.getScale() : flag.getScaleY(),
+                FlagMount.parse(flag.getMount()),
                 UUID.fromString(flag.getCreatedBy()),
                 flag.getCreatedByName(),
                 flag.getCreated());

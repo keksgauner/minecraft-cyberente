@@ -53,10 +53,39 @@ class FlagItemTest {
     }
 
     @Test
+    void lengthTimesHeight() {
+        FlagItem.Scale scale = FlagItem.size("4x2", 16, 10).orElseThrow();
+        assertEquals(4.0 / 16, scale.x(), 1e-9);
+        assertEquals(2.0 / 10, scale.y(), 1e-9);
+        FlagItem.Scale comma = FlagItem.size("2,5×1,5", 10, 6).orElseThrow();
+        assertEquals(0.25, comma.x(), 1e-9);
+        assertEquals(0.25, comma.y(), 1e-9);
+        assertEquals(FlagItem.size("4X2", 16, 10), FlagItem.size("4 x 2", 16, 10));
+    }
+
+    @Test
+    void singleValuesKeepTheAspectRatio() {
+        assertEquals(FlagItem.Scale.uniform(0.2), FlagItem.size("mittel", 15, 9).orElseThrow());
+        assertEquals(FlagItem.Scale.uniform(4.0 / 15), FlagItem.size("4", 15, 9).orElseThrow());
+    }
+
+    @Test
+    void lengthTimesHeightOutOfRange() {
+        assertTrue(FlagItem.size("9x2", 15, 9).isEmpty());
+        assertTrue(FlagItem.size("4x0,2", 15, 9).isEmpty());
+        assertTrue(FlagItem.size("4x7", 15, 9).isEmpty());
+        assertTrue(FlagItem.size("4x2x1", 15, 9).isEmpty());
+        assertTrue(FlagItem.size("x2", 15, 9).isEmpty());
+        assertTrue(FlagItem.size("4xNaN", 15, 9).isEmpty());
+    }
+
+    @Test
     void sizeNames() {
         assertEquals("mittel", FlagItem.sizeName(0.2, 15));
         assertEquals("4 Blöcke", FlagItem.sizeName(4.0 / 15, 15));
         assertEquals("2,5 Blöcke", FlagItem.sizeName(0.25, 10));
         assertEquals("3 × 1,8 Blöcke", FlagItem.sizeText(3, 1.8));
+        assertEquals("mittel", FlagItem.sizeName(0.2, 0.2, 15, 9));
+        assertEquals("4 × 2 Blöcke", FlagItem.sizeName(0.25, 0.2, 16, 10));
     }
 }

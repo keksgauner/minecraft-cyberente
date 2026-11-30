@@ -68,11 +68,22 @@ winkel_i = atan(d offset / dx)                  // Spalte dreht sich mit der Wel
 
 ### Mast und Ausrichtung
 
-- Der Spieler baut den Mast selbst. Gültige Mast-Blöcke: Zäune, Mauern, Eisengitter,
-  Ketten, Endstäbe, Blitzableiter.
-- Die Flagge hängt am **obersten** Mast-Block (Oberkante bündig) und zeigt quer zur
-  Blickrichtung des Spielers, damit er beim Setzen auf die Fläche schaut. Optional
-  `links`/`rechts`.
+- Der Spieler baut den Mast selbst. Drei Arten (`FlagMount`, `FlagMasts.mountFor`):
+  - **Mast** (`post`): oberster Block aus Zäunen, Mauern, Eisengittern, Ketten, Endstäben oder
+    Blitzableitern, beliebige Seite angeklickt. Das Tuch beginnt 0,15 Blöcke neben der Mastmitte.
+  - **Säule** (`pillar`): Oberseite des obersten von mindestens 3 übereinanderliegenden vollen
+    Blöcken (fest und lichtundurchlässig: Stein, Bretter, Wolle …; kein Glas, keine Stufen,
+    Treppen oder Laub). Das Tuch beginnt an der Blockkante.
+  - **Wand** (`wall`): Seitenfläche eines vollen Blocks in einer mindestens 3 Blöcke hohen Wand
+    (der angeklickte Block zählt mit). Die Flagge ragt senkrecht aus der angeklickten Fläche
+    heraus, die Oberkante liegt bündig mit der Oberkante des Blocks.
+- Reihenfolge: Mast-Spitze vor Säule (nur Oberseite) vor Wand (nur Seitenflächen).
+- Mast und Säule: Die Flagge hängt an der Oberkante und zeigt quer zur Blickrichtung des
+  Spielers, damit er beim Setzen auf die Fläche schaut (Shift = andere Seite).
+- Pro Block eine Flagge, auch an Wänden (eine zweite Seite desselben Blocks ist belegt).
+- Die Flagge fällt ab, wenn ihr Block abgebaut wird; bei einer Säule auch, wenn einer der zwei
+  Blöcke darunter fehlt. Beim Spawnen wird geprüft, ob der Halt noch da ist
+  (`FlagMasts.isValid`). Wird eine Wand rundherum abgebaut, bleibt die Flagge am letzten Block.
 - Ausbaustufe: globaler **Wind pro Welt**, der langsam die Richtung wechselt; alle
   Flaggen drehen sich (interpoliert) mit.
 
@@ -182,6 +193,9 @@ ab (ab v2.2.0, `tools/generate-flags.py`), das die Flagge zeichnet und wehen lä
 - Der Ständer schaut in Flaggenrichtung (`FlagData.yaw`), die Geometrie hängt vom Ursprung
   (Mitte der Mast-Oberseite) nach unten und zeigt nach vorne. Das Pack ist für
   0,2 Blöcke pro Pixel (`mittel`) gebaut, andere Größen skaliert das `SCALE`-Attribut.
+  Der Ständer wird entlang der Flaggenrichtung so verschoben, dass das Tuch an derselben Stelle
+  beginnt wie auf Java (Mast, Säule, Wand). Gestreckte Flaggen (`4x2`) skaliert Bedrock nur
+  gleichmäßig nach der Länge, das Seitenverhältnis bleibt dort das des Entwurfs.
 - `setVisibleByDefault(false)`: Java-Spieler sehen ihn nie, Bedrock-Spieler bekommen ihn per
   `showEntity` – beim `PlayerChunkLoadEvent` und kurz nach dem Spawnen der Flagge.
 - **Nur mitgelieferte Entwürfe** sind im Pack. Entwürfe aus `plugins/CyberEnte/flags.json`
@@ -327,3 +341,15 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 - Leistung: 20 Flaggen in Sichtweite, Spark-Profil; Flaggen ohne Zuschauer dürfen
   nichts kosten.
 - Bedrock über Geyser: Flaggen-Modell aus dem Resource Pack sichtbar, weht, verschwindet beim Entfernen; Java-Spieler sehen den Rüstungsständer nicht.
+
+## Größe: Länge × Höhe
+
+`/flag item de 4x2` (auch `4×2`, `2,5x1,5`): 4 Blöcke lang, 2 Blöcke hoch, das Bild wird
+gestreckt. Länge 1–8, Höhe 0,5–6 Blöcke. Daneben gelten weiter `klein`/`mittel`/`groß` und eine
+einzelne Zahl (Länge, Höhe nach dem Seitenverhältnis).
+
+- Gespeichert als zwei Werte: `scale` (Blöcke pro Pixel entlang der Flagge, Spaltenbreite) und
+  `scaleY` (Blöcke pro Pixel von oben nach unten). Im Item steht `flag_scale_y` nur bei
+  gestreckten Flaggen, ohne gilt `scaleY = scale` (alte Items bleiben gültig und stapelbar).
+- Datenbank: Spalten `scaleY` und `mount` in `flags`, nullable. Hibernate legt sie beim Start
+  an (`hbm2ddl` UPDATE); `null` heißt bei alten Flaggen `scaleY = scale` und `post`.

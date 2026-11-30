@@ -88,9 +88,17 @@ public final class WaveAnimation {
      *     +X into the flag direction, i.e. the direction is {@code (cos base, −sin base)}
      */
     public static double[][] chain(double base, double[] angles, double columnWidth) {
+        return chain(base, angles, columnWidth, MAST_OFFSET);
+    }
+
+    /**
+     * Like {@link #chain(double, double[], double)}, with the distance of the first column from the
+     * anchor ({@link FlagMount#offset()}).
+     */
+    public static double[][] chain(double base, double[] angles, double columnWidth, double offset) {
         double[][] points = new double[angles.length + 1][2];
-        points[0][0] = Math.cos(base) * MAST_OFFSET;
-        points[0][1] = -Math.sin(base) * MAST_OFFSET;
+        points[0][0] = Math.cos(base) * offset;
+        points[0][1] = -Math.sin(base) * offset;
         for (int i = 0; i < angles.length; i++) {
             double direction = base + angles[i];
             points[i + 1][0] = points[i][0] + Math.cos(direction) * columnWidth;

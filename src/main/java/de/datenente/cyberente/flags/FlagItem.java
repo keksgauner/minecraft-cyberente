@@ -51,8 +51,20 @@ import org.jspecify.annotations.Nullable;
  */
 public final class FlagItem {
 
-    /** Data stored in the item. */
-    public record Data(String design, double scale) {}
+    /**
+     * Data stored in the item.
+     *
+     * @param scale blocks per pixel along the flag
+     * @param scaleY blocks per pixel from top to bottom (equal to {@code scale} unless stretched)
+     */
+    public record Data(String design, double scale, double scaleY) {}
+
+    /** Blocks per pixel along the flag ({@code x}) and from top to bottom ({@code y}). */
+    public record Scale(double x, double y) {
+        public static Scale uniform(double scale) {
+            return new Scale(scale, scale);
+        }
+    }
 
     /** Sizes for commands, in blocks per pixel. */
     public enum Size {
@@ -91,6 +103,11 @@ public final class FlagItem {
 
     public static final double MAX_LENGTH = 8.0;
 
+    /** Custom heights ({@code 4x2}): height of the flag in blocks. */
+    public static final double MIN_HEIGHT = 0.5;
+
+    public static final double MAX_HEIGHT = 6.0;
+
     static final int VERSION = 1;
 
     /**
@@ -103,32 +120,71 @@ public final class FlagItem {
     public static OptionalDouble scale(String input, int width) {
         Optional<Size> preset = Size.parse(input);
         if (preset.isPresent()) return OptionalDouble.of(preset.get().scale());
-        double length;
+        OptionalDouble length = number(input);
+        if (length.isEmpty()) return OptionalDouble.empty();
+        double value = length.getAsDouble();
+        if (!(value >= MIN_LENGTH && value <= MAX_LENGTH)) return OptionalDouble.empty();
+        return OptionalDouble.of(value / width);
+    }
+
+    /**
+     * Scale for a size input: everything {@link #scale(String, int)} accepts (the height follows the
+     * aspect ratio), or length × height in blocks ({@code 4x2}, {@code 2,5x1,5}, {@code 4×2}): the
+     * picture is stretched. Length from {@link #MIN_LENGTH} to {@link #MAX_LENGTH}, height from
+     * {@link #MIN_HEIGHT} to {@link #MAX_HEIGHT}. Empty if the input is invalid.
+     *
+     * @param width columns of the design
+     * @param height rows (pixels from top to bottom) of the design
+     */
+    public static Optional<Scale> size(String input, int width, int height) {
+        String[] parts = input.toLowerCase(Locale.ROOT).split("[x×*]", -1);
+        if (parts.length == 1) {
+            OptionalDouble scale = scale(input, width);
+            return scale.isPresent() ? Optional.of(Scale.uniform(scale.getAsDouble())) : Optional.empty();
+        }
+        if (parts.length != 2) return Optional.empty();
+        OptionalDouble length = number(parts[0].trim());
+        OptionalDouble flagHeight = number(parts[1].trim());
+        if (length.isEmpty() || flagHeight.isEmpty()) return Optional.empty();
+        double x = length.getAsDouble();
+        double y = flagHeight.getAsDouble();
+        if (!(x >= MIN_LENGTH && x <= MAX_LENGTH) || !(y >= MIN_HEIGHT && y <= MAX_HEIGHT)) {
+            return Optional.empty();
+        }
+        return Optional.of(new Scale(x / width, y / height));
+    }
+
+    /** A number with a decimal comma or point; empty for anything else (also NaN and infinity). */
+    static OptionalDouble number(String input) {
+        double value;
         try {
-            length = Double.parseDouble(input.replace(',', '.'));
+            value = Double.parseDouble(input.replace(',', '.'));
         } catch (NumberFormatException ex) {
             return OptionalDouble.empty();
         }
-        if (!(length >= MIN_LENGTH && length <= MAX_LENGTH)) return OptionalDouble.empty();
-        return OptionalDouble.of(length / width);
+        return Double.isFinite(value) ? OptionalDouble.of(value) : OptionalDouble.empty();
     }
 
     final NamespacedKey designKey;
     final NamespacedKey scaleKey;
+    /** Only written for stretched flags; absent means the same as {@code flag_scale}. */
+    final NamespacedKey scaleYKey;
+
     final NamespacedKey versionKey;
 
     public FlagItem(Plugin plugin) {
         this.designKey = new NamespacedKey(plugin, "flag_design");
         this.scaleKey = new NamespacedKey(plugin, "flag_scale");
+        this.scaleYKey = new NamespacedKey(plugin, "flag_scale_y");
         this.versionKey = new NamespacedKey(plugin, "flag_version");
     }
 
-    public ItemStack create(FlagDesign design, double scale, int amount) {
+    public ItemStack create(FlagDesign design, double scale, double scaleY, int amount) {
         ItemStack item = new ItemStack(design.bannerMaterial(), amount);
         item.editMeta(BannerMeta.class, meta -> {
             meta.setPatterns(design.bannerPatterns());
-            describe(meta, design.name(), sizeText(design.width() * scale, design.height() * scale));
-            write(meta.getPersistentDataContainer(), design.id(), scale);
+            describe(meta, design.name(), sizeText(design.width() * scale, design.height() * scaleY));
+            write(meta.getPersistentDataContainer(), design.id(), scale, scaleY);
         });
         // The banner patterns are the look, no need to list them in the tooltip
         item.setData(
@@ -140,11 +196,11 @@ public final class FlagItem {
     }
 
     /** Item for a flag whose design was removed from flags.json: keeps the data, plain look. */
-    public ItemStack createUnknown(String designId, double scale) {
+    public ItemStack createUnknown(String designId, double scale, double scaleY) {
         ItemStack item = new ItemStack(Material.WHITE_BANNER);
         item.editMeta(meta -> {
             describe(meta, designId, "?");
-            write(meta.getPersistentDataContainer(), designId, scale);
+            write(meta.getPersistentDataContainer(), designId, scale, scaleY);
         });
         return item;
     }
@@ -155,16 +211,24 @@ public final class FlagItem {
         String design = container.get(this.designKey, PersistentDataType.STRING);
         if (design == null) return Optional.empty();
         Double scale = container.get(this.scaleKey, PersistentDataType.DOUBLE);
-        return Optional.of(new Data(design, scale == null ? Size.DEFAULT.scale() : scale));
+        double x = scale == null ? Size.DEFAULT.scale() : scale;
+        Double scaleY = container.get(this.scaleYKey, PersistentDataType.DOUBLE);
+        return Optional.of(new Data(design, x, scaleY == null ? x : scaleY));
     }
 
     public boolean isFlag(@Nullable ItemStack item) {
         return read(item).isPresent();
     }
 
-    void write(PersistentDataContainer container, String design, double scale) {
+    void write(PersistentDataContainer container, String design, double scale, double scaleY) {
         container.set(this.designKey, PersistentDataType.STRING, design);
         container.set(this.scaleKey, PersistentDataType.DOUBLE, scale);
+        // Items of equal flags stay stackable with old items: only stretched flags get the key
+        if (isStretched(scale, scaleY)) {
+            container.set(this.scaleYKey, PersistentDataType.DOUBLE, scaleY);
+        } else {
+            container.remove(this.scaleYKey);
+        }
         container.set(this.versionKey, PersistentDataType.INTEGER, VERSION);
     }
 
@@ -173,7 +237,7 @@ public final class FlagItem {
                 Component.text("Flagge: " + name, NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
         meta.lore(List.of(
                 Component.text("Größe: " + size, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
-                Component.text("Rechtsklick auf die Spitze eines Fahnenmasts", NamedTextColor.DARK_GRAY)
+                Component.text("Rechtsklick auf Mastspitze, Säule oder Wand", NamedTextColor.DARK_GRAY)
                         .decoration(TextDecoration.ITALIC, false)));
     }
 
@@ -182,10 +246,23 @@ public final class FlagItem {
         return number(width) + " × " + number(height) + " Blöcke";
     }
 
-    static String number(double value) {
+    public static String number(double value) {
         double rounded = Math.round(value * 10) / 10.0;
         if (rounded == Math.rint(rounded)) return String.valueOf((long) rounded);
         return String.format(Locale.GERMANY, "%.1f", rounded);
+    }
+
+    static boolean isStretched(double scale, double scaleY) {
+        return Math.abs(scale - scaleY) > 1e-9;
+    }
+
+    /**
+     * Preset name for a scale, otherwise the length in blocks ({@code 4 Blöcke}); for a stretched
+     * flag length × height ({@code 4 × 2 Blöcke}).
+     */
+    public static String sizeName(double scale, double scaleY, int width, int height) {
+        if (isStretched(scale, scaleY)) return sizeText(width * scale, height * scaleY);
+        return sizeName(scale, width);
     }
 
     /** Preset name for a scale, otherwise the length in blocks ({@code 4 Blöcke}). */
