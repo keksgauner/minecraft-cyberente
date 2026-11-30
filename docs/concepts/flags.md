@@ -1,6 +1,6 @@
 # Konzept: Flaggen
 
-Status: **Entwurf** – noch nicht umgesetzt. TODO-Eintrag: „Flaggen – Länderflaggen, die im Wind wehen“.
+Status: **Entwurf, Entscheidungen eingetragen** – noch nicht umgesetzt. TODO-Eintrag: „Flaggen – Länderflaggen, die im Wind wehen“.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ziel
@@ -142,8 +142,8 @@ Mitgelieferte Entwürfe als Ressource, eigene in `plugins/CyberEnte/flags.json`
 - `banner` (optional) ist der Bedrock-Fallback und kann später ein Flaggen-Item liefern.
 - Beim Laden validieren: gleiche Zeilenlängen, bekannte Materialien, Display-Limit.
   Fehlerhafte Entwürfe werden mit Log-Warnung übersprungen.
-- Vorschlag für den Start: `de`, `at`, `ch`, `fr`, `it`, `nl`, `pl`, `ua`, `eu`
-  (vereinfacht), `regenbogen` und eine eigene **CyberEnte-Flagge**.
+- Mitgeliefert (entschieden): `de`, `at`, `ch` und `regenbogen`. Weitere Flaggen kann
+  der Betreiber in `flags.json` ergänzen.
 
 ## Befehle und Rechte
 
@@ -154,9 +154,11 @@ Mitgelieferte Entwürfe als Ressource, eigene in `plugins/CyberEnte/flags.json`
 | `/flag list` | Flaggen in der Nähe bzw. in der Welt auflisten |
 | `/flag designs` | verfügbare Entwürfe |
 
-- Permission `cyberente.flag` – Vorschlag `default: op` (Entities kosten Leistung,
-  passt zu ADR-012). Alternativ `default: true` mit Limit pro Spieler.
-- Limits in `storage.json`: `flagMaxPerChunk`, `flagMaxDisplays`, `flagUpdatePeriod`.
+- Permission `cyberente.flag` mit `default: true` (entschieden): Alle Spieler dürfen
+  Flaggen setzen, **ohne Limit pro Spieler**. Vorschlag zum Entfernen: `/flag remove`
+  für Ersteller und OPs; wer den Mast abbaut, entfernt die Flagge ohnehin.
+- Technische Grenzen in `storage.json` bleiben als Schutz: `flagMaxPerChunk`
+  (Vorschlag 8), `flagMaxDisplays` (128), `flagUpdatePeriod` (4 Ticks).
 - Meldungen auf Deutsch über `Message.send`.
 
 ## Neue Klassen (Vorschlag)
@@ -178,17 +180,22 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 
 ## Umsetzung in Phasen
 
-1. **MVP:** Streifen-Entwürfe, `/flag create|remove|designs`, Spalten-Modell, Welle mit
+1. **MVP:** `de`, `at`, `regenbogen` (Streifen), `/flag create|remove|designs`, Spalten-Modell, Welle mit
    fester Stärke, DB + Chunk-Load-Respawn, Entfernen beim Mast-Abbau.
-2. **Ausbau:** Pixel-Entwürfe (`rows`), Wetter-abhängiger Wind, Bedrock-Fallback,
+2. **Ausbau:** Pixel-Entwürfe (`rows`, damit `ch`), Wetter-abhängiger Wind, Bedrock-Fallback,
    Limits, `/flag list`, Aufräumen bei `/worlds delete`.
 3. **Später:** Wind-Richtung pro Welt; Resource-Pack-Modell (Variante D) mit animierter
    Textur für Java und Geyser-Mapping für Bedrock; evtl. herstellbares Flaggen-Item.
 
+## Entscheidungen
+
+- Alle Spieler dürfen Flaggen setzen, kein Limit pro Spieler (nur das technische Limit
+  pro Chunk).
+- Mitgeliefert: Deutschland, Österreich, Schweiz, Regenbogen.
+
 ## Offene Fragen
 
-- Wer darf Flaggen setzen – nur OPs oder alle (mit Limit)?
-- Welche Flaggen sollen mitgeliefert werden? Gibt es ein eigenes CyberEnte-Motiv?
+- Darf jeder per `/flag remove` fremde Flaggen entfernen oder nur Ersteller und OPs?
 - Standardgröße? Vorschlag: 15 × 9 Pixel bei 0,2 Blöcken pro Pixel = 3 × 1,8 Blöcke.
 - Soll der Mast vom Plugin erzeugt werden können (z. B. `/flag create … mast:6`)?
 

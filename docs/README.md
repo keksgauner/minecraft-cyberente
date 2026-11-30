@@ -23,6 +23,10 @@
 |---|---|
 | [concepts/flags.md](concepts/flags.md) | Wehende Länderflaggen am Fahnenmast |
 | [concepts/colored-signs.md](concepts/colored-signs.md) | Farbig auf Schildern schreiben |
+| [concepts/player-commands.md](concepts/player-commands.md) | `/seen`, `/playtime`, `/death`, `/info`, `/invsee` |
+| [concepts/info-world.md](concepts/info-world.md) | Hub-Welt mit Wegpunkten und Infotafeln |
+| [concepts/death-messages.md](concepts/death-messages.md) | Zufällige Todesnachrichten |
+| [concepts/random-recipes.md](concepts/random-recipes.md) | Welt mit vertauschten Rezepten |
 
 Pfadangaben sind, wenn nicht anders angegeben, relativ zu
 `src/main/java/de/datenente/cyberente/`.

@@ -3,7 +3,7 @@
 ## 🐣 Features in Entwicklung
 
 > *Hinweis: Entwicklung ggf. später geplant*
-- [ ] **InfoWorld** – Eigene Hub-Welt mit Infos (z.B. Koordinaten)
+- [ ] **InfoWorld** – Eigene Hub-Welt mit Infos (z.B. Koordinaten) – Konzept: [docs/concepts/info-world.md](docs/concepts/info-world.md)
 - [X] **MondWorld** – Mond-Welt mit Mond-Items (Astronautenanzug, Mondstein, etc.) -> andere Gravitation und Mobs
 - [X] **DayNight-Timer** - Zeigt an, wie lange es bis zur Nacht oder Tag dauert
 - [ ] **Flaggen** – Länderflaggen, die im Wind wehen (z. B. animiert über Block-/Item-Displays an einem Fahnenmast) – Konzept: [docs/concepts/flags.md](docs/concepts/flags.md)
@@ -20,11 +20,11 @@
 - [X] **/worlds** - Teleportiert/Generiert andere Welten (auf Folia nur `tp`, auf Canvas vollständig)
 - [X] **/trash** - Öffnet einen Mülleimer
 - [X] **/home** - Homes setzen, auflisten, löschen und dorthin teleportieren
-- [ ] **/seen** - Zeigt den letzten Online-Zeitpunkt eines Spielers an
-- [ ] **/playtime** - Zeigt die Spielzeit eines Spielers an
-- [ ] **/death** - Zeigt die Tode eines Spielers an
-- [ ] **/info** - Zeigt Infos über den Server/Spieler an
-- [ ] **/invsee** - Zeigt das Inventar eines Spielers an
+- [ ] **/seen** - Zeigt den letzten Online-Zeitpunkt eines Spielers an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
+- [ ] **/playtime** - Zeigt die Spielzeit eines Spielers an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
+- [ ] **/death** - Zeigt die Tode eines Spielers an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
+- [ ] **/info** - Zeigt Infos über den Server/Spieler an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
+- [ ] **/invsee** - Zeigt das Inventar eines Spielers an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
 
 ---
 
@@ -41,11 +41,11 @@
 - [X] **Playtime** – Spielzeiten der Spieler erfassen und speichern
 - [X] **Seen** – Zeigt den letzten Online-Zeitpunkt eines Spielers an
 - [X] **Replanter** – Felder nach dem Ernten automatisch wieder bepflanzen
-- [ ] **Todes Nachricht** – Zeigt beim Tod des Spielers eine zufällige Beleidigung an
+- [ ] **Todes Nachricht** – Zeigt beim Tod des Spielers eine zufällige Beleidigung an – Konzept: [docs/concepts/death-messages.md](docs/concepts/death-messages.md)
 - [X] **Death Zähler** – Zählt die Tode der Spieler
 - [X] **Fahrzeuge** – Fahrzeuge mit dem man rumfahren kann (`/vehicle`)
 - [X] **Chicken anbauen** - erzeugt random Entitäten/Strukturen (Hase, Blitz, Partikel, Loot-Struktur), schaltbar über `chickenRewardEnabled` in `storage.json`
-- [ ] **Random Rezepte** - Auf einer eigenen Welt sind alle Rezepte zufällig
+- [ ] **Random Rezepte** - Auf einer eigenen Welt sind alle Rezepte zufällig – Konzept: [docs/concepts/random-recipes.md](docs/concepts/random-recipes.md)
 - [ ] **New Dimensions** es werden neue Dimensionen hinzugefügt
 - [ ] **Farbige Schilder** – Farbig auf Schildern schreiben (Farben/MiniMessage beim Beschriften, z. B. über `SignChangeEvent`) – Konzept: [docs/concepts/colored-signs.md](docs/concepts/colored-signs.md)
 - [ ] **Auto: Resource-Pack-Modell (später)** – Das Auto besteht aktuell aus Block-Displays. Bedrock kennt keine Item- oder Block-Display-Entities, Bedrock-Spieler (Geyser) sehen das Auto deshalb nicht. Später im [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack):

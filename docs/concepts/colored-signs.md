@@ -1,6 +1,6 @@
 # Konzept: Farbige Schilder
 
-Status: **Entwurf** – noch nicht umgesetzt. TODO-Eintrag: „Farbige Schilder – Farbig auf
+Status: **Entwurf, Entscheidungen eingetragen** – noch nicht umgesetzt. TODO-Eintrag: „Farbige Schilder – Farbig auf
 Schildern schreiben“.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
@@ -116,8 +116,8 @@ Für Dinge, die beim Tippen nicht auf die Zeile passen:
 
 ## Rechte
 
-`cyberente.sign.color` – Vorschlag `default: true` (nur Style-Tags, harmlos, entspricht
-dem farbigen Chat für alle aus ADR-011).
+`cyberente.sign.color` mit `default: true` (entschieden): Alle Spieler dürfen farbig
+schreiben – nur Style-Tags, entspricht dem farbigen Chat für alle aus ADR-011.
 
 ## Bedrock (Geyser)
 
@@ -141,10 +141,11 @@ commands/SignCommand       (Phase 2)
 
 `LegacyCodes` ist reine Logik ohne Bukkit-Abhängigkeit → gut per Unit-Test abzudecken.
 
-## Offene Fragen
+## Entscheidungen
 
-- Sollen alle Spieler farbig schreiben dürfen oder nur OPs?
-- Ist `/sign` gewünscht oder reicht das Beschriften?
+- Alle Spieler dürfen farbig schreiben.
+- Beim Beschriften gehen **`&`-Codes und MiniMessage** (beides, frei kombinierbar).
+- `/sign` kommt als **Phase 2**.
 
 ## Testen
 
