@@ -85,8 +85,17 @@ public final class Car implements Consumer<TaskHandle> {
     /** Faster than this and (almost) stopped by a wall: crash. */
     static final double CRASH_SPEED = 0.3;
 
-    /** Height of the passenger seat of a baby pig; corrected on the first tick if different. */
-    static final double ASSUMED_PASSENGER_HEIGHT = 0.43;
+    /** Height of the passenger seat of a baby pig (vanilla 0.86875 × baby scale 0.5). */
+    static final double BABY_PIG_PASSENGER_HEIGHT = 0.434;
+    /**
+     * The driver sits this much higher than on a plain baby pig. Done by scaling the seat pig, the
+     * passenger seat grows with it; the model is moved down by the same amount (see adjustModel).
+     */
+    static final double SEAT_RAISE = 0.2;
+
+    static final double SEAT_SCALE = 1.0 + SEAT_RAISE / BABY_PIG_PASSENGER_HEIGHT;
+    /** Expected passenger height of the scaled seat; corrected on the first tick if different. */
+    static final double ASSUMED_PASSENGER_HEIGHT = BABY_PIG_PASSENGER_HEIGHT * SEAT_SCALE;
 
     static final int HORN_COOLDOWN_TICKS = 15;
     static final String CONTROLS = "<gray>Steuerung:</gray> <white>W</white> <gray>Gas,</gray>"
@@ -144,7 +153,10 @@ public final class Car implements Consumer<TaskHandle> {
         Pig seat = world.spawn(location, Pig.class, pig -> {
             pig.setBaby();
             pig.setAgeLock(true);
-            pig.setAI(false);
+            // Not setAI(false): mobs without AI are not moved at all (no travel, velocity and gravity
+            // are ignored), the car would stand still. Unaware mobs keep their physics, they only
+            // run no goals of their own.
+            pig.setAware(false);
             pig.setSilent(true);
             pig.setInvulnerable(true);
             pig.setInvisible(true);
@@ -152,6 +164,8 @@ public final class Car implements Consumer<TaskHandle> {
             pig.setPersistent(false);
             AttributeInstance stepHeight = pig.getAttribute(Attribute.STEP_HEIGHT);
             if (stepHeight != null) stepHeight.setBaseValue(STEP_HEIGHT);
+            AttributeInstance scale = pig.getAttribute(Attribute.SCALE);
+            if (scale != null) scale.setBaseValue(SEAT_SCALE);
         });
 
         List<BlockDisplay> parts = CarModel.spawn(world, location, bodyMaterial, ASSUMED_PASSENGER_HEIGHT);
