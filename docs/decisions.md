@@ -94,3 +94,10 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Entscheidung:** Strategy `WorldUnloader` (`BukkitWorldUnloader` / `CanvasWorldUnloader`). Canvas wird per Reflection an `unloadWorldAsync` erkannt; kein `canvas-api` im Build, damit Paper-Builds unverändert bleiben. `/worlds generate` läuft immer über `runGlobal`.
 - **Konsequenzen:** Paper unverändert; Canvas bekommt `/worlds generate|remove|delete` und WorldLoader; Stock-Folia bleibt deaktiviert. Auf echtem Canvas noch ungetestet.
 - **Status:** akzeptiert
+
+## ADR-016: Auto aus Sitz-Schwein, Block-Displays und Server-Steuerung
+
+- **Kontext:** Das alte Auto war ein Eichenboot. Boote werden vom Client des Fahrers gesteuert, an Land sind sie extrem langsam, und das `PlayerMoveEvent` (für die Beschleunigung) feuert beim Mitfahren nicht.
+- **Entscheidung:** Ein unsichtbares, KI-loses Baby-Schwein ist der Sitz und übernimmt die Physik (Schwerkraft, Block-Kollision, `STEP_HEIGHT` 1.0 für Stufen). Das Modell besteht aus Block-Displays, die als Passagiere mitfahren und so vom Client exakt mit dem Fahrer bewegt werden. Ohne Sattel übernimmt der Client nie die Steuerung; der Server liest jede Tick die Tasten über `Player#getCurrentInput()` und setzt Geschwindigkeit und Richtung. Kein Resource Pack nötig.
+- **Konsequenzen:** Die Kollision ist nur so groß wie das Baby-Schwein (≈ 0,45 Blöcke), das Modell (1,5 × 3 Blöcke) kann optisch in Wände ragen. Das Auto existiert nur mit Fahrer und verschwindet beim Aussteigen. Ein echtes 3D-Modell wäre per Resource Pack (Item-Model auf einem `ItemDisplay`) möglich, müsste aber gehostet und von allen Spielern geladen werden.
+- **Status:** akzeptiert

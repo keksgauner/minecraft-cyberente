@@ -92,6 +92,7 @@ Details siehe [decisions.md](decisions.md).
 
 | Problem | Ort | Status |
 |---|---|---|
+| Auto (`/vehicle`) fuhr praktisch nicht: Boot an Land, Steuerung über `PlayerMoveEvent`, das beim Mitfahren nicht feuert. Neu gebaut: unsichtbares Baby-Schwein als Sitz (Physik, Stufen), Modell aus Block-Displays als Passagiere, Steuerung über `Player#getCurrentInput()` | `vehicles/Car.java`, `vehicles/CarModel.java`, `listeners/VehicleListener.java` | behoben (Co-Review PR #7) |
 | Path Traversal: `/worlds delete ..` hätte das Server-Verzeichnis löschen können; Weltnamen jetzt `[a-z0-9_-]{1,64}` + Ordner muss direkt im World-Container liegen; Default-Welt kann nicht entladen werden | `utils/worlds/CustomWorldCreator.java:47`, `commands/WorldsCommand.java` | behoben (95c84d4) |
 | Death-Skulls konnten durch Block-Explosionen (Bett, Respawn-Anker) zerstört werden – `BlockExplodeEvent` zusätzlich behandelt | `listeners/DeathListener.java` | behoben (4fa99f3) |
 | MiniMessage-Tags in Home-Namen; Homes jetzt `[\p{L}\p{N}_-]{1,32}` | `commands/HomeCommand.java:55` | behoben (91388e0) |
@@ -115,6 +116,6 @@ Details siehe [decisions.md](decisions.md).
 | Click/Hover im Chat für OPs | OPs (`cyberente.chat.advanced`) können Click-Events wie `run_command` einbetten – bewusst so gewollt (ADR-011). |
 | Alte Home-Namen | Homes mit Zeichen außerhalb `[\p{L}\p{N}_-]` sind nicht mehr per `/home` erreichbar (akzeptiert, ADR-014). |
 | Home-Tab-Cache | Ist die DB beim Join down, bleibt der Cache bis zum nächsten Join oder set/delete leer. |
-| Deprecated APIs | `DeathListener`: `Skull#setOwningPlayer` → `setProfile` behoben (`53a278e`). Offen: `FixedMetadataValue` (`VehicleListener`, `StairSittingListener`), `customModelData(int)` (`BreadRecipe`, `PotionRecipe`). |
+| Deprecated APIs | `DeathListener`: `Skull#setOwningPlayer` → `setProfile` behoben (`53a278e`). Offen: `FixedMetadataValue` (`StairSittingListener`; `VehicleListener` nutzt seit dem Auto-Umbau eine Map), `customModelData(int)` (`BreadRecipe`, `PotionRecipe`). |
 | Death-Skull schließen | Items werden direkt im Close-Handler gedroppt (nicht über den Scheduler), danach wird die Datei gelöscht. Okay, solange der Spieler beim Skull steht. |
 | `Base64Inventory` | Enthält `CyberEnte.getInstance()` nur in auskommentiertem Code; Klasse ist deprecated. |
