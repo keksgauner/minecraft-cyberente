@@ -155,8 +155,8 @@ Mitgelieferte Entwürfe als Ressource, eigene in `plugins/CyberEnte/flags.json`
 | `/flag designs` | verfügbare Entwürfe |
 
 - Permission `cyberente.flag` mit `default: true` (entschieden): Alle Spieler dürfen
-  Flaggen setzen, **ohne Limit pro Spieler**. Vorschlag zum Entfernen: `/flag remove`
-  für Ersteller und OPs; wer den Mast abbaut, entfernt die Flagge ohnehin.
+  Flaggen setzen, **ohne Limit pro Spieler**. Entfernen per `/flag remove` darf ebenfalls
+  **jeder** (entschieden); wer den Mast abbaut, entfernt die Flagge ohnehin.
 - Technische Grenzen in `storage.json` bleiben als Schutz: `flagMaxPerChunk`
   (Vorschlag 8), `flagMaxDisplays` (128), `flagUpdatePeriod` (4 Ticks).
 - Meldungen auf Deutsch über `Message.send`.
@@ -192,11 +192,11 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 - Alle Spieler dürfen Flaggen setzen, kein Limit pro Spieler (nur das technische Limit
   pro Chunk).
 - Mitgeliefert: Deutschland, Österreich, Schweiz, Regenbogen.
+- Jeder darf jede Flagge entfernen.
+- Standardgröße: 15 × 9 Pixel bei 0,2 Blöcken pro Pixel = **3 × 1,8 Blöcke**.
 
 ## Offene Fragen
 
-- Darf jeder per `/flag remove` fremde Flaggen entfernen oder nur Ersteller und OPs?
-- Standardgröße? Vorschlag: 15 × 9 Pixel bei 0,2 Blöcken pro Pixel = 3 × 1,8 Blöcke.
 - Soll der Mast vom Plugin erzeugt werden können (z. B. `/flag create … mast:6`)?
 
 ## Testen

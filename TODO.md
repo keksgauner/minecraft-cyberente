@@ -3,7 +3,7 @@
 ## 🐣 Features in Entwicklung
 
 > *Hinweis: Entwicklung ggf. später geplant*
-- [ ] **InfoWorld** – Eigene Hub-Welt mit Infos (z.B. Koordinaten) – Konzept: [docs/concepts/info-world.md](docs/concepts/info-world.md)
+- [ ] **InfoWorld** – Eigene Hub-Welt mit Infos (z.B. Koordinaten), zurückgestellt – Konzept: [docs/concepts/info-world.md](docs/concepts/info-world.md)
 - [X] **MondWorld** – Mond-Welt mit Mond-Items (Astronautenanzug, Mondstein, etc.) -> andere Gravitation und Mobs
 - [X] **DayNight-Timer** - Zeigt an, wie lange es bis zur Nacht oder Tag dauert
 - [ ] **Flaggen** – Länderflaggen, die im Wind wehen (z. B. animiert über Block-/Item-Displays an einem Fahnenmast) – Konzept: [docs/concepts/flags.md](docs/concepts/flags.md)
@@ -46,7 +46,7 @@
 - [X] **Fahrzeuge** – Fahrzeuge mit dem man rumfahren kann (`/vehicle`)
 - [X] **Chicken anbauen** - erzeugt random Entitäten/Strukturen (Hase, Blitz, Partikel, Loot-Struktur), schaltbar über `chickenRewardEnabled` in `storage.json`
 - [ ] **Random Rezepte** - Auf einer eigenen Welt sind alle Rezepte zufällig – Konzept: [docs/concepts/random-recipes.md](docs/concepts/random-recipes.md)
-- [ ] **New Dimensions** es werden neue Dimensionen hinzugefügt
+- [ ] **New Dimensions** – weitere Planeten-Welten wie Mond und Mars mit eigenen Generatoren
 - [ ] **Farbige Schilder** – Farbig auf Schildern schreiben (Farben/MiniMessage beim Beschriften, z. B. über `SignChangeEvent`) – Konzept: [docs/concepts/colored-signs.md](docs/concepts/colored-signs.md)
 - [ ] **Auto: Resource-Pack-Modell (später)** – Das Auto besteht aktuell aus Block-Displays. Bedrock kennt keine Item- oder Block-Display-Entities, Bedrock-Spieler (Geyser) sehen das Auto deshalb nicht. Später im [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack):
   - Java: Auto-Modell als Item-Model auf einem `ItemDisplay` statt der 16 Block-Displays

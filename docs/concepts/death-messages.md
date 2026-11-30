@@ -1,6 +1,6 @@
 # Konzept: Todesnachrichten
 
-Status: **Entwurf** – noch nicht umgesetzt. TODO-Eintrag: „Todes Nachricht – zeigt beim Tod
+Status: **Entwurf, Entscheidungen eingetragen** – noch nicht umgesetzt. TODO-Eintrag: „Todes Nachricht – zeigt beim Tod
 des Spielers eine zufällige Beleidigung an“.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
@@ -47,7 +47,7 @@ Kategorie):
 
 ```json
 {
-  "mode": "replace",
+  "mode": "append",
   "messages": {
     "fall": [
       "{player} hat die Schwerkraft unterschätzt.",
@@ -65,8 +65,10 @@ Kategorie):
 
 - Platzhalter: `{player}`, `{killer}`, `{world}`, `{deaths}` (siehe unten).
 - MiniMessage-Farben in den Sprüchen erlaubt (Datei pflegt nur der Betreiber).
-- `mode`: `replace` (Vanilla-Meldung ersetzen) oder `append` (Vanilla-Meldung plus
-  Spruch in Grau darunter).
+- `mode`: `append` (Standard, entschieden: Vanilla-Meldung plus Spruch in Grau darunter)
+  oder `replace` (nur der Spruch). Bei `append` wird die Vanilla-Meldung zu einer
+  zweizeiligen Komponente erweitert (`deathMessage(vanilla.appendNewline().append(spruch))`),
+  damit beide Zeilen zusammen bleiben.
 - Rund 5–10 Sprüche pro Kategorie zum Start.
 
 ## Optional: Tode mitzählen
@@ -87,11 +89,12 @@ zeigt die Zahl.
 `DeathListener.onDeathLocation` schickt dem Spieler privat seine Todeskoordinaten – bleibt
 unverändert.
 
-## Offene Fragen
+## Entscheidungen
 
-- Vanilla-Meldung ersetzen oder Spruch zusätzlich?
-- Wie frech dürfen die Sprüche sein? Gibt es Lieblingssprüche aus der Community?
-- Abschalten pro Spieler gewünscht?
+- Spruch **zusätzlich** zur Vanilla-Meldung.
+- Ton: **harmlos-witzig**, freundliches Necken.
+- Spieler können die Sprüche für ihre eigenen Tode mit `/deathmessages off` abschalten
+  (Permission `cyberente.deathmessages`, `default: true`).
 
 ## Testen
 

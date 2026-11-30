@@ -1,6 +1,6 @@
 # Konzept: Spieler-Befehle `/seen`, `/playtime`, `/death`, `/info`, `/invsee`
 
-Status: **Entwurf** – noch nicht umgesetzt.
+Status: **Entwurf, Entscheidungen eingetragen** – noch nicht umgesetzt.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ausgangslage
@@ -28,6 +28,10 @@ Die Daten für fast alle Befehle werden schon erfasst – es fehlt nur die Anzei
 - **Tab-Vervollständigung:** nur Online-Spieler (Befehls-Tab-Complete läuft synchron,
   keine DB-Abfrage darin).
 - Ohne Namen gilt der Befehl für einen selbst.
+- **Entschieden:** Spieler sehen bei `/seen`, `/playtime`, `/death` und `/info <spieler>`
+  nur ihre **eigenen** Werte. Andere Spieler und die Bestenlisten (`top`) nur mit
+  `cyberente.stats.others` (`default: op`). Ausnahme: `/seen` für andere ist unkritisch
+  und könnte später für alle freigegeben werden.
 
 ## `/seen <spieler>`
 
@@ -41,14 +45,14 @@ Die Daten für fast alle Befehle werden schon erfasst – es fehlt nur die Anzei
 ## `/playtime [spieler]` und `/playtime top`
 
 - „**KeksGauner** hat 3 T 4 Std 12 Min gespielt.“ (+ „Erster Besuch: 12.03.2025“).
-- `top`: die 10 Spieler mit der meisten Spielzeit. Neue Methode
+- `top` (nur OPs): die 10 Spieler mit der meisten Spielzeit. Neue Methode
   `PlayerDatabase#topByPlaytime(limit)` (`order by p.playtime desc`).
 - Die Spielzeit wird minütlich gebucht – die Anzeige kann bis zu einer Minute hinterher sein.
 
 ## `/death [spieler]` und `/death top`
 
 - „**KeksGauner** ist 42-mal gestorben.“
-- `top`: die 10 Spieler mit den meisten Toden (`topByDeaths`).
+- `top` (nur OPs): die 10 Spieler mit den meisten Toden (`topByDeaths`).
 - Ausbau: Tode pro Stunde Spielzeit als „Risikofreude“.
 
 ## `/info [spieler]`
@@ -75,8 +79,8 @@ Das ist der einzige Befehl mit echtem Risiko und wird deshalb getrennt behandelt
 
 ### Online-Spieler
 
-- **Paper:** Direkt `viewer.openInventory(target.getInventory())` → Live-Ansicht. Ändern nur
-  mit `cyberente.invsee.modify`, sonst werden Klicks abgebrochen
+- **Paper:** Direkt `viewer.openInventory(target.getInventory())` → Live-Ansicht.
+  **OPs dürfen bearbeiten** (entschieden) über `cyberente.invsee.modify` (`default: op`), sonst werden Klicks abgebrochen
   (`InventoryClickEvent`/`InventoryDragEvent` mit Merker in einer `ConcurrentHashMap`).
 - **Folia:** Viewer und Ziel können in verschiedenen Regionen sein – ein Live-Zugriff auf
   fremde Inventare ist dann nicht thread-sicher. Daher: **Schnappschuss** auf dem Thread
@@ -96,7 +100,8 @@ Das ist der einzige Befehl mit echtem Risiko und wird deshalb getrennt behandelt
 
 | Permission | Default |
 |---|---|
-| `cyberente.seen`, `cyberente.playtime`, `cyberente.death`, `cyberente.info` | `true` |
+| `cyberente.seen`, `cyberente.playtime`, `cyberente.death`, `cyberente.info` (eigene Werte) | `true` |
+| `cyberente.stats.others` (Werte anderer, Bestenlisten) | `op` |
 | `cyberente.info.location` | `op` |
 | `cyberente.invsee` | `op` |
 | `cyberente.invsee.modify` | `op` |
@@ -118,12 +123,11 @@ hibernate/database/PlayerDatabase   + topByPlaytime(int), topByDeaths(int), coun
 3. `/invsee` online (Paper live, Folia Schnappschuss).
 4. `/invsee` offline über NBT-API.
 
-## Offene Fragen
+## Entscheidungen
 
-- Sollen alle Spieler die Werte anderer sehen dürfen oder nur die eigenen?
-- Sollen OPs auf Paper fremde Inventare bearbeiten dürfen, oder reicht Ansehen?
-- `/info` ist auch ein naheliegender Name für die InfoWorld – ggf. dort `/hub` verwenden
-  (siehe [info-world.md](info-world.md)).
+- Spieler sehen nur ihre eigenen Werte; Werte anderer und Bestenlisten nur für OPs.
+- OPs dürfen fremde Inventare bearbeiten (Paper live, Folia nur ansehen).
+- `/info` bleibt dieser Befehl; die InfoWorld nutzt `/hub` (siehe [info-world.md](info-world.md)).
 
 ## Testen
 

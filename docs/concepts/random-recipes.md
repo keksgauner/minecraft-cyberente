@@ -1,6 +1,6 @@
 # Konzept: Zufallsrezepte-Welt
 
-Status: **Entwurf** – noch nicht umgesetzt. TODO-Eintrag: „Random Rezepte – auf einer
+Status: **Entwurf, Entscheidungen eingetragen** – noch nicht umgesetzt. TODO-Eintrag: „Random Rezepte – auf einer
 eigenen Welt sind alle Rezepte zufällig“.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
@@ -41,7 +41,7 @@ reine Logik, gut per Unit-Test prüfbar (Bijektion, deterministisch bei gleichem
 - Folia: Inventar-Events kommen im Thread des Spielers bzw. der Region des Blocks –
   kein Scheduler nötig.
 
-### Weitere Rezeptarten (Phase 2)
+### Weitere Rezeptarten (zurückgestellt)
 
 | Station | Event |
 |---|---|
@@ -49,6 +49,7 @@ reine Logik, gut per Unit-Test prüfbar (Bijektion, deterministisch bei gleichem
 | Steinsäge | `PlayerStonecutterRecipeSelectEvent` / Ergebnis-Slot |
 | Schmiedetisch | `PrepareSmithingEvent#setResult` |
 
+Vorerst **nicht** eingeplant (Entscheidung) – nur als Notiz, falls es später gewünscht ist.
 Lagerfeuer, Brauen, Amboss bleiben normal.
 
 ### Welt-Kennzeichnung
@@ -89,15 +90,16 @@ Das Rezeptbuch des Clients zeigt die Original-Ergebnisse – das lässt sich pro
 
 ## Phasen
 
-1. Werkbank + Crafter, feste Zuordnung, Shift-Klick blockiert, Welt-Gruppen-Prüfung.
-2. Öfen, Steinsäge, Schmiedetisch; Shift-Klick sauber nachgebaut.
+1. Neue Welt `chaos` mit eigener Welt-Gruppe, Werkbank + Crafter, feste Zuordnung,
+   Shift-Klick blockiert, Welt-Gruppen-Prüfung.
+2. Shift-Klick sauber nachgebaut.
 3. Entdeckt-Liste und `/recipes`.
 
-## Offene Fragen
+## Entscheidungen
 
-- Eigene, neue Welt (z. B. „chaos“) oder eine bestehende?
-- Sollen auch Ofen-Rezepte vertauscht werden?
-- Soll die Zuordnung sich regelmäßig ändern (z. B. jede Woche) oder fest bleiben?
+- Eine **neue, eigene Welt** (Arbeitsname `chaos`) mit eigener Welt-Gruppe.
+- Ofen, Steinsäge und Schmiedetisch sind **zurückgestellt**.
+- Die Zuordnung bleibt **fest**; OPs können per `/recipes reshuffle` neu mischen.
 
 ## Testen
 

@@ -1,6 +1,6 @@
 # Konzept: InfoWorld (Hub-Welt)
 
-Status: **Entwurf** – noch nicht umgesetzt. In der TODO als „ggf. später“ markiert.
+Status: **Entwurf, zurückgestellt** – wird später umgesetzt (Entscheidung). Entscheidungen eingetragen.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ziel
@@ -33,7 +33,8 @@ Gebaut wird die Welt von OPs selbst; das Plugin liefert Welt, Schutz, Tafeln und
 - Teleportiert zum Hub-Spawn (`teleportAsync`, nie `.get()`, Folia-Regel 4).
 - `/hub set` (OP) speichert den Spawn als `LocationObject` in `storage.json`
   (`hubSpawn`).
-- Config `hubOnJoin`: `never` / `firstJoin` / `always`.
+- Config `hubOnJoin`: `never` / `firstJoin` / `always`. Standard **`firstJoin`** (entschieden):
+  Neue Spieler starten im Hub, danach dort, wo sie aufgehört haben.
 - Name: `/hub` statt `/info`, weil `/info` schon als Befehl geplant ist
   (siehe [player-commands.md](player-commands.md)).
 
@@ -49,7 +50,8 @@ Wichtige Orte (Basen, Farmen, Portale, Dörfer) zentral gesammelt:
 
 - Speicher: Tabelle `waypoints` (`name`, `world`, `x`, `y`, `z`, `createdBy`) über ein
   `WaypointDatabase` – gleiches Muster wie Homes, async.
-- Wer darf anlegen? Vorschlag: alle, löschen nur Ersteller und OPs.
+- Anlegen und Löschen **nur OPs** (entschieden, `cyberente.waypoint.manage`, `default: op`).
+  Ansehen mit `/waypoint list` für alle (`cyberente.waypoint`, `default: true`).
 - Teleport zu Wegpunkten bewusst **nicht** – es geht um Infos, nicht um Abkürzungen.
   (Kann man später mit Permission freischalten.)
 
@@ -82,11 +84,11 @@ Schwebende Texte in der Hub-Welt, die sich selbst aktualisieren.
 3. Infotafeln (mit Bedrock-Fallback).
 4. Portale.
 
-## Offene Fragen
+## Entscheidungen
 
-- Ist die Hub-Welt überhaupt noch gewünscht (TODO sagt „ggf. später“)?
-- Soll man beim Join im Hub landen – nie, nur beim ersten Mal oder immer?
-- Wegpunkte für alle oder nur von OPs gepflegt?
+- Die Hub-Welt kommt **später**; das Konzept bleibt als Grundlage.
+- Join im Hub nur beim **ersten Join**.
+- Wegpunkte pflegen **nur OPs**.
 
 ## Testen
 
