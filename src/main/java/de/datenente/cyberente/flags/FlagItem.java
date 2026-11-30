@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -85,7 +86,32 @@ public final class FlagItem {
         }
     }
 
+    /** Custom sizes: length of the flag in blocks. */
+    public static final double MIN_LENGTH = 1.0;
+
+    public static final double MAX_LENGTH = 8.0;
+
     static final int VERSION = 1;
+
+    /**
+     * Blocks per pixel for a size input: a preset ({@code klein}, {@code mittel}, {@code groß}) or
+     * the length of the flag in blocks ({@code 4}, {@code 2,5}, {@code 2.5}), from
+     * {@link #MIN_LENGTH} to {@link #MAX_LENGTH}. Empty if the input is neither.
+     *
+     * @param width columns of the design, the height follows from its aspect ratio
+     */
+    public static OptionalDouble scale(String input, int width) {
+        Optional<Size> preset = Size.parse(input);
+        if (preset.isPresent()) return OptionalDouble.of(preset.get().scale());
+        double length;
+        try {
+            length = Double.parseDouble(input.replace(',', '.'));
+        } catch (NumberFormatException ex) {
+            return OptionalDouble.empty();
+        }
+        if (!(length >= MIN_LENGTH && length <= MAX_LENGTH)) return OptionalDouble.empty();
+        return OptionalDouble.of(length / width);
+    }
 
     final NamespacedKey designKey;
     final NamespacedKey scaleKey;
@@ -162,11 +188,11 @@ public final class FlagItem {
         return String.format(Locale.GERMANY, "%.1f", rounded);
     }
 
-    /** Size name for a scale, or the scale itself. */
-    public static String sizeName(double scale) {
+    /** Preset name for a scale, otherwise the length in blocks ({@code 4 Blöcke}). */
+    public static String sizeName(double scale, int width) {
         for (Size size : Size.values()) {
             if (Math.abs(size.scale() - scale) < 1e-6) return size.label();
         }
-        return String.valueOf(scale);
+        return number(width * scale) + " Blöcke";
     }
 }

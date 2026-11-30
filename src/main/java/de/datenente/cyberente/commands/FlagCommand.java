@@ -35,6 +35,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -55,6 +56,10 @@ public class FlagCommand extends Command {
     static final int MAX_AMOUNT = 64;
     static final int TARGET_RANGE = 5;
     static final int LIST_LIMIT = 10;
+    /** Presets plus a few lengths in blocks. */
+    static final List<String> SIZE_SUGGESTIONS = java.util.stream.Stream.concat(
+                    FlagItem.Size.NAMES.stream(), java.util.stream.Stream.of("2", "4", "6", "8"))
+            .toList();
 
     final FlagRegistry registry;
     final FlagDesigns designs;
@@ -145,17 +150,19 @@ public class FlagCommand extends Command {
                     String.join(", ", this.designs.ids()));
             return null;
         }
-        FlagItem.Size size = FlagItem.Size.DEFAULT;
+        double scale = FlagItem.Size.DEFAULT.scale();
         if (args.length > index + 1) {
-            Optional<FlagItem.Size> parsed = FlagItem.Size.parse(args[index + 1]);
+            OptionalDouble parsed = FlagItem.scale(args[index + 1], design.get().width());
             if (parsed.isEmpty()) {
                 Message.send(
                         sender,
-                        "<red>Unbekannte Größe.</red> <gray>Verfügbar: {0}</gray>",
-                        String.join(", ", FlagItem.Size.NAMES));
+                        "<red>Unbekannte Größe.</red> <gray>{0} oder die Länge in Blöcken ({1}–{2})</gray>",
+                        String.join(", ", FlagItem.Size.NAMES),
+                        (int) FlagItem.MIN_LENGTH,
+                        (int) FlagItem.MAX_LENGTH);
                 return null;
             }
-            size = parsed.get();
+            scale = parsed.getAsDouble();
         }
         int amount = 1;
         if (args.length > index + 2) {
@@ -169,7 +176,7 @@ public class FlagCommand extends Command {
                 return null;
             }
         }
-        return this.flagItem.create(design.get(), size.scale(), amount);
+        return this.flagItem.create(design.get(), scale, amount);
     }
 
     static void handOut(Player player, ItemStack items) {
@@ -218,12 +225,15 @@ public class FlagCommand extends Command {
         }
         Message.send(player, "<gold>Flaggen in dieser Welt: {0}</gold>", flags.size());
         for (FlagData data : flags.subList(0, Math.min(LIST_LIMIT, flags.size()))) {
-            String name = this.registry.design(data).map(FlagDesign::name).orElse(data.design());
+            Optional<FlagDesign> design = this.registry.design(data);
+            String name = design.map(FlagDesign::name).orElse(data.design());
+            String size =
+                    design.map(d -> FlagItem.sizeName(data.scale(), d.width())).orElse("?");
             Message.send(
                     player,
                     "<gray>· {0} ({1}) bei {2} {3} {4}, {5} Blöcke entfernt – {6}</gray>",
                     name,
-                    FlagItem.sizeName(data.scale()),
+                    size,
                     data.x(),
                     data.y(),
                     data.z(),
@@ -273,7 +283,7 @@ public class FlagCommand extends Command {
                     Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
         }
         if (args.length == designIndex + 1) return Message.filter(this.designs.ids(), args[designIndex]);
-        if (args.length == designIndex + 2) return Message.filter(FlagItem.Size.NAMES, args[designIndex + 1]);
+        if (args.length == designIndex + 2) return Message.filter(SIZE_SUGGESTIONS, args[designIndex + 1]);
         return List.of();
     }
 }

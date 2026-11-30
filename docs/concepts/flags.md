@@ -254,8 +254,9 @@ Mitgelieferte Entwürfe als Ressource, eigene in `plugins/CyberEnte/flags.json`
   Flaggen setzen, **ohne Limit pro Spieler**. Entfernen per `/flag remove` darf ebenfalls
   **jeder** (entschieden); wer den Mast abbaut, entfernt die Flagge ohnehin.
 - `/flag give` braucht `cyberente.flag.give` (`default: op`).
-- `[größe]` als `klein`/`mittel`/`groß` (0,13 / 0,2 / 0,3 Blöcke pro Pixel) statt freier
-  Zahl, damit keine riesigen Flaggen entstehen.
+- `[größe]` als `klein`/`mittel`/`groß` (0,13 / 0,2 / 0,3 Blöcke pro Pixel) **oder
+  (entschieden) die Länge in Blöcken**, 1–8 (`4`, `2,5`); die Höhe folgt dem Seitenverhältnis
+  des Entwurfs. Die Obergrenze verhindert riesige Flaggen.
 - Technische Grenzen in `storage.json` bleiben als Schutz: `flagMaxPerChunk`
   (Vorschlag 8), `flagMaxDisplays` (128), `flagUpdatePeriod` (4 Ticks).
 - Meldungen auf Deutsch über `Message.send`.
@@ -303,10 +304,8 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 
 ## Offene Fragen
 
-- Wie kommen Spieler an das Item: frei per `/flag item` (Vorschlag, passt zu „alle ohne
-  Limit“) oder nur per Rezept bzw. von OPs?
-
-- Soll der Mast vom Plugin erzeugt werden können (z. B. `/flag create … mast:6`)?
+- ~~Wie kommen Spieler an das Item?~~ Entschieden: frei per `/flag item` (wie vorgeschlagen).
+- ~~Soll der Mast vom Plugin erzeugt werden?~~ Entschieden: nein, Spieler bauen den Mast selbst.
 
 ## Testen
 
