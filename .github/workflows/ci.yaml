@@ -42,7 +42,13 @@ jobs:
       run: |
         ./gradlew spotlessApply
         git diff > spotless.patch
-        git diff --stat --exit-code
+        if [ -s spotless.patch ]; then
+          echo "::error::Formatting differs, run ./gradlew spotlessApply (or apply the patch below / the spotless-patch artifact)"
+          echo "----- BEGIN SPOTLESS PATCH -----"
+          cat spotless.patch
+          echo "----- END SPOTLESS PATCH -----"
+          exit 1
+        fi
 
     - name: Upload formatting patch
       if: failure()
