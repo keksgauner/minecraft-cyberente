@@ -124,14 +124,25 @@ im Webstuhl oder auf einem Schild (Craft-/Webstuhl-Ergebnis leeren).
 Flaggen-Item mit denselben Daten (Design und Größe aus der DB). Bei `/worlds delete`
 nicht.
 
-**Anklicken der Flagge:** Displays haben keine Hitbox. Ein unsichtbares
-`Interaction`-Entity über der Flagge (nicht persistent, wie die Displays) macht sie
-anklickbar:
+**Mit der Hand abbauen (entschieden):** Eine Flagge lässt sich wie ein Banner einfach
+abschlagen – mit leerer Hand oder jedem Item, ohne Werkzeug.
 
-- Linksklick: Flagge abnehmen → Item droppt (jeder darf, siehe Entscheidungen).
-- Rechtsklick: Info im Chat (Land, Größe, wer sie gesetzt hat).
-- Bedrock: Ob Geyser `Interaction`-Entities weitergibt, ist ungeklärt – dort bleibt
-  `/flag remove` bzw. der Mast-Abbau.
+- Displays haben keine Hitbox. Ein unsichtbares `Interaction`-Entity, so groß wie das
+  Tuch (nicht persistent, wie die Displays), macht die Flagge anklickbar. Es bewegt sich
+  nicht mit der Welle – die Hitbox ist das ruhende Rechteck der Flagge.
+- **Linksklick** = abbauen: sofort, wie bei einem Banner. Item droppt an der Flagge,
+  dazu Abbau-Geräusch und Partikel eines Banners. Im Kreativmodus kein Drop.
+  Jeder darf jede Flagge abbauen (siehe Entscheidungen).
+- Erkennen über `PrePlayerAttackEntityEvent` (Paper) bzw. den Angriff auf das
+  `Interaction`-Entity – beim Umsetzen prüfen, welches Event für `Interaction` zuverlässig
+  feuert.
+- Folia: Das Event kommt im Thread des Spielers; Flagge und Spieler liegen in Reichweite,
+  also in derselben Region. Entfernen trotzdem per `runAt(flaggenOrt, …)`, damit es
+  immer im richtigen Thread passiert.
+- **Rechtsklick:** Info im Chat (Land, Größe, wer sie gesetzt hat).
+- **Bedrock:** Ob Geyser `Interaction`-Entities weitergibt, ist ungeklärt. Ausweg testen:
+  Schlägt ein Bedrock-Spieler auf das Fake-Banner, prüfen, ob dabei ein Klick-Event auf
+  den Block ankommt. Sonst bleiben `/flag remove` und der Mast-Abbau.
 
 **Unbekannter Entwurf:** Wurde ein Entwurf aus `flags.json` entfernt, lässt sich das Item
 nicht mehr platzieren (Meldung). Bereits gesetzte Flaggen mit diesem Entwurf werden mit
@@ -155,7 +166,7 @@ Wie bei Sitz-Schweinen und Auto (ADR-013): **Displays sind nicht persistent**
   `runOnTimer(anchor, …, retired, 1, period)` – auf Folia im richtigen Region-Thread.
   `retired` feuert, wenn der Chunk entladen wird → Timer endet, Displays sind weg
   (nicht persistent), beim nächsten Laden wird neu gespawnt.
-- **Entfernen:** Linksklick auf die Flagge, `/flag remove`, Abbau des obersten
+- **Entfernen:** mit der Hand abschlagen (Linksklick), `/flag remove`, Abbau des obersten
   Mast-Blocks (`BlockBreakEvent`, Explosionen) – jeweils mit Item-Drop – sowie
   `/worlds delete`/`forcedelete` (alle Flaggen der Welt löschen, ohne Drop).
 - **Shutdown:** Der Scheduler wird zuerst beendet (ADR-007); die Displays verschwinden
@@ -253,11 +264,11 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 ## Umsetzung in Phasen
 
 1. **MVP:** `de`, `at`, `regenbogen` (Streifen), Flaggen-Item mit `/flag item|give`,
-   Platzieren per Rechtsklick, `/flag remove|designs`, Spalten-Modell, Welle mit fester
+   Platzieren per Rechtsklick, Abbauen mit der Hand (`Interaction`-Entity),
+   `/flag remove|designs`, Spalten-Modell, Welle mit fester
    Stärke, DB + Chunk-Load-Respawn, Entfernen beim Mast-Abbau mit Item-Drop.
 2. **Ausbau:** Pixel-Entwürfe (`rows`, damit `ch`), Wetter-abhängiger Wind, Bedrock-Fallback,
-   Limits, `/flag list`, Aufräumen bei `/worlds delete`, Abnehmen per Linksklick
-   (`Interaction`-Entity).
+   Limits, `/flag list`, Aufräumen bei `/worlds delete`.
 3. **Später:** Wind-Richtung pro Welt; Resource-Pack-Modell (Variante D) mit animierter
    Textur für Java und Geyser-Mapping für Bedrock; evtl. Rezept für das Flaggen-Item.
 
@@ -269,6 +280,7 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 - Jeder darf jede Flagge entfernen.
 - Standardgröße: 15 × 9 Pixel bei 0,2 Blöcken pro Pixel = **3 × 1,8 Blöcke**.
 - Platziert wird mit einem **Flaggen-Item**; Design und Größe stehen in den Item-Daten.
+- Flaggen lassen sich **mit der Hand abbauen** (Linksklick, sofort, Item droppt).
 
 ## Offene Fragen
 
@@ -281,6 +293,8 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 
 - Item: Platzieren am Mast, daneben, auf normalem Block; umbenanntes Item; normales Banner
   ohne Daten; Werfer; Webstuhl; Abbau gibt das gleiche Item zurück (stapelt mit dem alten).
+- Abbauen mit der Hand: leere Hand, mit Schwert, im Kreativmodus (kein Drop), zwei
+  Spieler gleichzeitig (nur ein Drop); Bedrock über Geyser.
 
 - Paper, Folia, Canvas: Setzen, Chunk entladen/laden, Neustart, Mast abbauen.
 - Leistung: 20 Flaggen in Sichtweite, Spark-Profil; Flaggen ohne Zuschauer dürfen
