@@ -16,7 +16,8 @@ Punkte hier abhaken und den Stand unten anpassen.
 3. [ ] **Zufallsrezepte-Welt fertigstellen** (Branch `wip/random-recipes`) – Plan: [Schritt 2](#schritt-2-zufallsrezepte-welt-fertigstellen).
 4. [ ] **`/invsee` für Offline-Spieler** über die NBT-API.
 5. [ ] **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-6. [ ] Zurückgestellt: Resource-Pack-Modelle (Auto, Flaggen, Bedrock), InfoWorld, New Dimensions.
+6. [ ] **Auto-Modell für Bedrock testen** (Branch `feat/car-bedrock-model`, Pack-Branch `feat/car-model` → Release v2.1.0) – siehe `TODO.md`.
+7. [ ] Zurückgestellt: Resource-Pack-Modell für Flaggen, InfoWorld, New Dimensions.
 
 ## Stand
 

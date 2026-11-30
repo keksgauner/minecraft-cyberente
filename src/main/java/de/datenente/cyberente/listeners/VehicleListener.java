@@ -41,11 +41,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.vehicle.VehicleDamageEvent;
-import org.bukkit.event.vehicle.VehicleDestroyEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.plugin.Plugin;
 
@@ -167,24 +166,20 @@ public class VehicleListener implements Listener {
         if (carOf(interactEvent.getRightClicked()) != null) interactEvent.setCancelled(true);
     }
 
+    /** Bedrock players see the armor stand with the car model: they must not take the model off. */
+    @EventHandler(ignoreCancelled = true)
+    public void onBedrockBodyManipulate(PlayerArmorStandManipulateEvent manipulateEvent) {
+        if (carOf(manipulateEvent.getRightClicked()) != null) manipulateEvent.setCancelled(true);
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onSeatDamage(EntityDamageEvent damageEvent) {
         if (carOf(damageEvent.getEntity()) != null) damageEvent.setCancelled(true);
     }
 
-    /** Nobody may get into, damage or break the Bedrock stand-in minecart (creative ignores invulnerable). */
+    /** Nobody else may get into the car (the seat pig is a vehicle). */
     @EventHandler(ignoreCancelled = true)
     public void onBodyEnter(VehicleEnterEvent enterEvent) {
         if (carOf(enterEvent.getVehicle()) != null) enterEvent.setCancelled(true);
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onBodyDamage(VehicleDamageEvent damageEvent) {
-        if (carOf(damageEvent.getVehicle()) != null) damageEvent.setCancelled(true);
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onBodyDestroy(VehicleDestroyEvent destroyEvent) {
-        if (carOf(destroyEvent.getVehicle()) != null) destroyEvent.setCancelled(true);
     }
 }

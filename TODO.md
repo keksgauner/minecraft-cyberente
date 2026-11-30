@@ -56,11 +56,10 @@
 - [X] **Farbige Schilder** – Farbig auf Schildern schreiben (`&`-Codes und MiniMessage-Style-Tags, Farben bleiben beim erneuten Bearbeiten erhalten) – Konzept: [docs/concepts/colored-signs.md](docs/concepts/colored-signs.md)
   - [ ] Erneutes Bearbeiten live testen (Fake-Update + `openSign`), Bedrock über Geyser
   - [X] Phase 2: `/sign` für Zeilen, Verläufe, `clear` und `copy`/`paste`
-- [ ] **Auto: Resource-Pack-Modell (später)** – Das Auto besteht aktuell aus Block-Displays. Bedrock kennt keine Item- oder Block-Display-Entities, Bedrock-Spieler (Geyser) sehen das Auto deshalb nicht. Später im [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack):
-  - Java: Auto-Modell als Item-Model auf einem `ItemDisplay` statt der 16 Block-Displays
-  - Bedrock: eigene Entity per Geyser Custom Entity API (experimentell, ab Geyser API 2.11.0) oder Extension wie GeyserDisplayEntity
-  - Übergangslösung vorhanden: Bedrock-Spieler sehen eine mitfahrende Lore (für Java-Spieler versteckt) – auf einem Server mit Geyser testen
-  - Bis dahin prüfen: Steuerung (`Player#getCurrentInput()`) für Bedrock-Spieler über Geyser
+- [ ] **Auto: Resource-Pack-Modell** – Bedrock kennt keine Display-Entities. Bedrock-Spieler sehen jetzt einen unsichtbaren Rüstungsständer, der das Item `cyberente:car_<farbe>` auf dem Kopf trägt; Geyser zeigt dafür das 3D-Modell aus dem [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack) (Branch `feat/car-model`, v2.1.0). Für Java-Spieler versteckt.
+  - [ ] Mit Geyser testen: Modell sichtbar, Vorderseite vorne, Höhe (sonst `BEDROCK_Y_OFFSET` in `tools/generate-car.py` im Pack anpassen), dreht mit
+  - [X] Steuerung (`Player#getCurrentInput()`) für Bedrock-Spieler über Geyser (vom User bestätigt)
+  - [ ] Später, Java: Auto-Modell als Item-Model auf einem `ItemDisplay` statt der 16 Block-Displays (Item-Modell ist im Pack schon da)
 
 ---
 

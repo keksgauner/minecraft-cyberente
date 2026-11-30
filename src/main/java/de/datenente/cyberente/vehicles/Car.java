@@ -26,8 +26,10 @@ package de.datenente.cyberente.vehicles;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.utils.CustomItem;
 import de.datenente.cyberente.utils.Message;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.Input;
@@ -38,11 +40,13 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.minecart.RideableMinecart;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.Nullable;
@@ -59,9 +63,10 @@ import org.jspecify.annotations.Nullable;
  * driver's keys ({@link Player#getCurrentInput()}) every tick and sets speed, direction and
  * rotation. Controls: W accelerate, S brake / reverse, A/D steer, space horn, shift get out.
  *
- * <p>Bedrock players (Geyser) cannot see block displays. For them a minecart rides along as a
- * simple stand-in body; it is hidden from all Java players. To be replaced by a real model from
- * the resource pack later.
+ * <p>Bedrock players (Geyser) cannot see block displays. For them an invisible armor stand rides
+ * along, wearing the item {@code cyberente:car_<color>} (base item paper) on its head. Geyser maps it
+ * to a Bedrock item with an attachable from the resource pack, which draws the 3D car. The armor
+ * stand is hidden from all Java players.
  *
  * <p>Runs on the seat's entity scheduler (Folia: the region owning the car; driver and displays
  * are passengers, so they are in the same region).
@@ -122,8 +127,11 @@ public final class Car implements Consumer<TaskHandle> {
 
     final Pig seat;
     final List<BlockDisplay> parts;
-    /** Stand-in body for Bedrock players, hidden from Java players. */
-    final RideableMinecart bedrockBody;
+    /** Item model namespace and prefix of the car items in the resource pack. */
+    static final String ITEM_MODEL_PREFIX = "cyberente:car_";
+
+    /** Stand-in body for Bedrock players (wears the car model), hidden from Java players. */
+    final ArmorStand bedrockBody;
 
     final Consumer<Car> onRemove;
 
@@ -138,7 +146,7 @@ public final class Car implements Consumer<TaskHandle> {
     double lastSpeed;
     volatile boolean removed;
 
-    Car(Pig seat, List<BlockDisplay> parts, RideableMinecart bedrockBody, float yaw, Consumer<Car> onRemove) {
+    Car(Pig seat, List<BlockDisplay> parts, ArmorStand bedrockBody, float yaw, Consumer<Car> onRemove) {
         this.seat = seat;
         this.parts = parts;
         this.bedrockBody = bedrockBody;
@@ -184,11 +192,23 @@ public final class Car implements Consumer<TaskHandle> {
 
         List<BlockDisplay> parts = CarModel.spawn(world, location, bodyMaterial, PASSENGER_HEIGHT);
 
-        RideableMinecart bedrockBody = world.spawn(location, RideableMinecart.class, cart -> {
-            cart.setInvulnerable(true);
-            cart.setSilent(true);
-            cart.setGravity(false);
-            cart.setPersistent(false);
+        ItemStack bedrockModel = bedrockModel(bodyMaterial);
+        ArmorStand bedrockBody = world.spawn(location, ArmorStand.class, stand -> {
+            // Bedrock still draws the equipment of invisible armor stands
+            stand.setInvisible(true);
+            stand.setInvulnerable(true);
+            stand.setSilent(true);
+            stand.setGravity(false);
+            stand.setPersistent(false);
+            stand.setBasePlate(false);
+            stand.setRotation(yaw, 0f);
+            stand.getEquipment().setItem(EquipmentSlot.HEAD, bedrockModel);
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                if (stand.canUseEquipmentSlot(slot)) {
+                    stand.addEquipmentLock(slot, ArmorStand.LockType.ADDING_OR_CHANGING);
+                    stand.addEquipmentLock(slot, ArmorStand.LockType.REMOVING_OR_CHANGING);
+                }
+            }
         });
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (!bedrockPlayers.isBedrock(online)) online.hideEntity(plugin, bedrockBody);
@@ -217,7 +237,17 @@ public final class Car implements Consumer<TaskHandle> {
         return this.seat;
     }
 
-    public RideableMinecart getBedrockBody() {
+    /**
+     * The car item for the Bedrock model: {@code RED_CONCRETE} → item model {@code cyberente:car_red}.
+     */
+    static ItemStack bedrockModel(Material bodyMaterial) {
+        String color = bodyMaterial.name().toLowerCase(Locale.ROOT).replace("_concrete", "");
+        return CustomItem.of(Material.PAPER)
+                .itemModel(ITEM_MODEL_PREFIX + color)
+                .asItemStack();
+    }
+
+    public ArmorStand getBedrockBody() {
         return this.bedrockBody;
     }
 
@@ -293,6 +323,7 @@ public final class Car implements Consumer<TaskHandle> {
         for (BlockDisplay part : this.parts) {
             part.setRotation(this.yaw, 0f);
         }
+        this.bedrockBody.setRotation(this.yaw, 0f);
     }
 
     /** Compares the distance driven since the last tick with the speed: a wall stops the car. */
