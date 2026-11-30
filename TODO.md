@@ -10,7 +10,7 @@
 - [X] **DayNight-Timer** - Zeigt an, wie lange es bis zur Nacht oder Tag dauert
 - [X] **Flaggen** – Länderflaggen, die im Wind wehen (Block-Displays an einem selbst gebauten Fahnenmast, `/flag`) – Konzept: [docs/concepts/flags.md](docs/concepts/flags.md)
   - [ ] Auf Paper, Folia, Canvas und mit Geyser (Abbauen per Hand) live testen
-  - [ ] Bedrock: wehendes Modell aus dem Resource Pack (v2.1.0, Item `cyberente:flag_<id>` auf einem Marker-Rüstungsständer, nur mitgelieferte Entwürfe) mit Geyser testen – Ersatz für das Fake-Banner, das auf Bedrock schwarz blieb
+  - [ ] Bedrock: wehendes Modell aus dem Resource Pack (ab v2.2.0, Item `cyberente:flag_<id>` auf einem Marker-Rüstungsständer, nur mitgelieferte Entwürfe) mit Geyser testen – Ersatz für das Fake-Banner, das auf Bedrock schwarz blieb
   - [ ] Später: Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item
 
 ---
@@ -57,8 +57,8 @@
 - [X] **Farbige Schilder** – Farbig auf Schildern schreiben (`&`-Codes und MiniMessage-Style-Tags, Farben bleiben beim erneuten Bearbeiten erhalten) – Konzept: [docs/concepts/colored-signs.md](docs/concepts/colored-signs.md)
   - [ ] Erneutes Bearbeiten live testen (Fake-Update + `openSign`), Bedrock über Geyser
   - [X] Phase 2: `/sign` für Zeilen, Verläufe, `clear` und `copy`/`paste`
-- [ ] **Auto: Resource-Pack-Modell** – Bedrock kennt keine Display-Entities. Bedrock-Spieler sehen jetzt einen unsichtbaren Rüstungsständer, der das Item `cyberente:car_<farbe>` auf dem Kopf trägt; Geyser zeigt dafür das 3D-Modell aus dem [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack) (Branch `feat/car-model`, v2.1.0). Für Java-Spieler versteckt.
-  - [ ] Mit Geyser testen: Modell sichtbar, Vorderseite vorne, Höhe (sonst `BEDROCK_Y_OFFSET` in `tools/generate-car.py` im Pack anpassen), dreht mit
+- [ ] **Auto: Resource-Pack-Modell** – Bedrock kennt keine Display-Entities. Bedrock-Spieler sehen jetzt einen unsichtbaren Rüstungsständer, der das Item `cyberente:car_<farbe>` auf dem Kopf trägt; Geyser zeigt dafür das 3D-Modell aus dem [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack) (ab v2.2.0). Für Java-Spieler versteckt.
+  - [X] Mit Geyser getestet (vom User bestätigt): Modell sichtbar, Vorderseite vorne, Höhe (sonst `BEDROCK_Y_OFFSET` in `tools/generate-car.py` im Pack anpassen), dreht mit
   - [X] Steuerung (`Player#getCurrentInput()`) für Bedrock-Spieler über Geyser (vom User bestätigt)
   - [ ] Später, Java: Auto-Modell als Item-Model auf einem `ItemDisplay` statt der 16 Block-Displays (Item-Modell ist im Pack schon da)
 
