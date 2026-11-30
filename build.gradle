@@ -89,7 +89,7 @@ tasks.withType(Jar).configureEach {
                 "Git-Hash": gitHash.get(),
                 "Git-Branch": gitBranch.get(),
                 "Build-Time": OffsetDateTime.now().toString()
-                )
+        )
     }
 }
 
