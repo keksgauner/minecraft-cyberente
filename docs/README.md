@@ -1,4 +1,14 @@
-# CyberEnte – Entwickler-Dokumentation
+# CyberEnte – Dokumentation
+
+## Für Server-Betreiber
+
+| Dokument | Inhalt |
+|---|---|
+| [features.md](features.md) | Übersicht aller Funktionen |
+| [configuration.md](configuration.md) | Konfigurationsdateien und eigene Welten |
+| [commands.md](commands.md) | Befehle und Berechtigungen |
+
+## Für Entwickler-Agenten
 
 | Dokument | Inhalt |
 |---|---|

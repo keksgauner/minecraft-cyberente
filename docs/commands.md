@@ -1,0 +1,23 @@
+# 💬 Befehle & Berechtigungen
+
+Auf dem Server gibt es **kein Permission-Plugin** – `default: op` bedeutet daher: alle OPs, `default: true`: alle Spieler.
+
+## Befehle
+
+| Befehl | Alias | Beschreibung | Permission | Standard |
+|---|---|---|---|---|
+| `/home <name\|set\|delete\|list>` | – | Homes verwalten und dorthin teleportieren | `cyberente.home` | alle |
+| `/afk` | – | AFK-Modus umschalten | `cyberente.afk` | alle |
+| `/ping [spieler]` | – | Zeigt den eigenen Ping oder den eines Spielers | `cyberente.ping` | alle |
+| `/trash` | – | Öffnet einen Mülleimer | `cyberente.trash` | alle |
+| `/vehicle` | `/av` | Spawnt ein Auto | `cyberente.vehicle` | alle |
+| `/chatimage <url> [breite höhe]` | `/ci` | Zeigt ein Bild aus dem Internet im Chat (nur http(s), max. 60×40); 30 s Cooldown | `cyberente.chatimage` | OP |
+| `/clearchat` | `/cc` | Leert den Chat für alle Spieler | `cyberente.clearchat` | OP |
+| `/worlds …` | `/w` | Welten verwalten: `list`, `groups`, `tp <welt>`, `generate <welt> <environment> <generator>`, `remove <welt>`, `delete <welt>`, `groups <add\|remove> <gruppe>`, `group <gruppe> <add\|remove> <welt>` | `cyberente.worlds` | OP |
+
+## Weitere Berechtigungen
+
+| Permission | Beschreibung | Standard |
+|---|---|---|
+| `cyberente.chat.advanced` | Voller MiniMessage-Tag-Satz im Chat (click, hover, insertion …) | OP |
+| `cyberente.chatimage.bypasscooldown` | Umgeht den 30-s-Cooldown von `/ci` | OP |

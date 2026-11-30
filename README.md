@@ -11,17 +11,8 @@
 
 ## 📦 Funktionen
 
-- 🏠 **Homes** – Eigene Homes setzen, auflisten, löschen und dorthin teleportieren (`/home`, gespeichert in der Datenbank)
-- 💀 **Death-Skull** – Beim Tod erscheint ein Spielerkopf, der Items und XP aufbewahrt (Rechtsklick öffnet ihn, geschützt vor Abbau und Explosionen)
-- 🐔 **Chicken anbauen** – Rohes oder gebratenes Hähnchen auf Ackerboden pflanzen und ein Huhn wachsen lassen; optional mit Zufalls-Belohnung (Hase, Blitz, Partikel oder kleine Loot-Struktur), schaltbar über `chickenRewardEnabled`
-- 💤 **AFK** – Nach 5 Minuten ohne Bewegung automatisch AFK, manuell per `/afk`
-- 🌗 **Tag/Nacht-Anzeige** – BossBar zeigt, wie lange es bis zum Tag bzw. zur Nacht dauert
-- 💬 **Chat-Formatierung** – MiniMessage-Styles (Farben, Gradient, Rainbow …) für alle, voller Tag-Satz (click, hover, insertion …) nur mit `cyberente.chat.advanced`; `@Name`-Pings mit Sound, klickbare Links
-- 🌍 **Eigene Welten** – Generatoren `MOON`, `MARS`, `LUCKY_BLOCK`, `TEST`; Welt-Gruppen mit getrennten Inventaren; Mond/Mars mit eigener Gravitation (Effekte) und Creative-Modus
-- 🚗 **Fahrzeuge** – `/vehicle` spawnt ein Auto
-- 🪑 **Auf Treppen sitzen** – Rechtsklick auf eine Treppe mit einem Schild daneben
-- 🍞 **Rezepte** – Eigene Brot- und Trank-Rezepte
-- 🧰 Außerdem: Join-/Leave-Messages, Items in Kisten werfen (DropChest), automatisches Nachpflanzen (Replanter), Spielzeit-, Seen- und Tode-Erfassung in der Datenbank, Bilder im Chat (`/ci`), Mülleimer (`/trash`)
+Homes, Death-Skull, Chicken anbauen, AFK, Tag/Nacht-Anzeige, Chat-Formatierung, eigene Welten, Fahrzeuge und mehr.
+Die vollständige Übersicht findest du in der Datei: [📄 Funktionen](docs/features.md)
 
 Den Entwicklungsstand findest du in der Datei: [📄 TODO](TODO.md)
 
@@ -59,75 +50,14 @@ Den Entwicklungsstand findest du in der Datei: [📄 TODO](TODO.md)
 
 ## ⚙️ Konfiguration
 
-Alle Dateien liegen in `plugins/CyberEnte/` und werden beim ersten Start mit Standardwerten angelegt (JSON, GSON).
-
-**`mysql.json`** – Datenbank-Verbindung:
-
-```json
-{
-  "host": "localhost",
-  "port": 3306,
-  "username": "root",
-  "password": "secret",
-  "database": "cyberente",
-  "showSql": false
-}
-```
-
-**`storage.json`** – Welten, Welt-Gruppen und Feature-Schalter:
-
-```json
-{
-  "worlds": {
-    "moon": { "generator": "MOON", "environment": "NORMAL" }
-  },
-  "worldGroups": {
-    "space": ["moon", "mars"]
-  },
-  "chickenRewardEnabled": true
-}
-```
-
-- `worlds` – per `/worlds generate` angelegte Welten, werden beim Start geladen (nicht auf Folia).
-- `worldGroups` – Welten einer Gruppe teilen sich ein Inventar; Welten ohne Gruppe gehören zu `default`.
-- `chickenRewardEnabled` – Zufalls-Belohnung nach dem Wachsen eines gepflanzten Huhns (Standard `true`). Fehlt der Schlüssel in einer älteren Datei, wird er beim Start ergänzt.
-
-Zusätzlich legt das Plugin Daten-Dateien an (Death-Skulls unter `deathskulls/`, Inventare der Welt-Gruppen unter `inventory/`). Diese müssen nicht bearbeitet werden.
-
----
-
-Wenn eine eigene (Custom) Welt verwendet wird, muss die `bukkit.yml` entsprechend angepasst werden.
-Füge am Ende der Datei folgenden Abschnitt hinzu:
-
-```yaml
-worlds:
-  <name>:
-    generator: CyberEnte:MOON
-```
-
-Ersetze `<name>` durch den Namen der Welt und `MOON` durch den gewünschten Generator (`MOON`, `MARS`, `LUCKY_BLOCK`, `TEST`). Unbekannte IDs werden mit einer Warnung ignoriert (Standard-Generator).
+Alle Dateien liegen in `plugins/CyberEnte/` und werden beim ersten Start mit Standardwerten per JSON angelegt.
+Details zu `mysql.json`, `storage.json` und eigenen Welten in der `bukkit.yml`: [📄 Konfiguration](docs/configuration.md)
 
 ---
 
 ## 💬 Befehle & Berechtigungen
 
-Auf dem Server gibt es **kein Permission-Plugin** – `default: op` bedeutet daher: alle OPs, `default: true`: alle Spieler.
-
-| Befehl | Alias | Beschreibung | Permission | Standard |
-|---|---|---|---|---|
-| `/home <name\|set\|delete\|list>` | – | Homes verwalten und dorthin teleportieren | `cyberente.home` | alle |
-| `/afk` | – | AFK-Modus umschalten | `cyberente.afk` | alle |
-| `/ping [spieler]` | – | Zeigt den eigenen Ping oder den eines Spielers | `cyberente.ping` | alle |
-| `/trash` | – | Öffnet einen Mülleimer | `cyberente.trash` | alle |
-| `/vehicle` | `/av` | Spawnt ein Auto | `cyberente.vehicle` | alle |
-| `/chatimage <url> [breite höhe]` | `/ci` | Zeigt ein Bild aus dem Internet im Chat (nur http(s), max. 60×40); 30 s Cooldown | `cyberente.chatimage` | OP |
-| `/clearchat` | `/cc` | Leert den Chat für alle Spieler | `cyberente.clearchat` | OP |
-| `/worlds …` | `/w` | Welten verwalten: `list`, `groups`, `tp <welt>`, `generate <welt> <environment> <generator>`, `remove <welt>`, `delete <welt>`, `groups <add\|remove> <gruppe>`, `group <gruppe> <add\|remove> <welt>` | `cyberente.worlds` | OP |
-
-| Permission | Beschreibung | Standard |
-|---|---|---|
-| `cyberente.chat.advanced` | Voller MiniMessage-Tag-Satz im Chat (click, hover, insertion …) | OP |
-| `cyberente.chatimage.bypasscooldown` | Umgeht den 30-s-Cooldown von `/ci` | OP |
+Alle Befehle, Aliase und Permissions findest du in der Datei: [📄 Befehle & Berechtigungen](docs/commands.md)
 
 ---
 
@@ -151,14 +81,6 @@ cd minecraft-cyberente
 🗃️ Das fertige Plugin befindet sich anschließend in `build/libs` und trägt den Namen:
 `CyberEnte-paper.jar` (die zusätzliche `CyberEnte-<version>-original.jar` wird nicht benötigt).
 
-🚀 Testserver starten (Paper `26.2`, lädt das Plugin automatisch):
-
-```bash
-./gradlew runServer
-```
-
-CyberEnte-Extended und NBTAPI müssen dafür im `plugins`-Ordner des Testservers (`run/plugins`) liegen.
-
 ---
 
 ## 🧹 Code-Check & Formatierung
@@ -171,7 +93,7 @@ CyberEnte-Extended und NBTAPI müssen dafür im `plugins`-Ordner des Testservers
 
 ---
 
-## 📚 Entwickler-Dokumentation
+## 📚 Entwickler-Agenten-Dokumentation
 
 Architektur, Folia-Regeln, Entscheidungen und Findings liegen in [`docs/`](docs/README.md):
 
