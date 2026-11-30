@@ -41,6 +41,9 @@ import org.jetbrains.annotations.NotNull;
 
 public class WorldsCommand extends Command {
 
+    /** Deleting worlds that are not registered in storage.json (imported, vanilla ...). */
+    static final String FORCE_DELETE_PERMISSION = "cyberente.worlds.forcedelete";
+
     final StorageConfig storageConfig;
     final ServerPlatform platform;
     final TaskScheduler scheduler;
@@ -60,6 +63,23 @@ public class WorldsCommand extends Command {
         } else {
             this.scheduler.runGlobal(task);
         }
+    }
+
+    void deleteWorld(CommandSender sender, String world) {
+        if (denyWorldManagement(sender)) return;
+        if (denyInvalidWorldName(sender, world)) return;
+        Message.send(sender, "Delete {0} World...", world);
+        CustomWorldCreator.deleteWorld(world, this.scheduler, this.worldUnloader())
+                .whenComplete((deleted, error) -> this.scheduler.runGlobal(() -> {
+                    if (error != null || !deleted) {
+                        this.reply(
+                                sender,
+                                () -> Message.send(sender, "<red>{0} World could not be deleted!</red>", world));
+                        return;
+                    }
+                    this.storageConfig.removeWorld(world);
+                    this.reply(sender, () -> Message.send(sender, "{0} World deleted!", world));
+                }));
     }
 
     boolean denyInvalidWorldName(CommandSender sender, String world) {
@@ -152,21 +172,24 @@ public class WorldsCommand extends Command {
                     return true;
                 }
                 case "delete" -> {
-                    if (denyWorldManagement(sender)) return true;
-                    if (denyInvalidWorldName(sender, world)) return true;
-                    Message.send(sender, "Delete {0} World...", world);
-                    CustomWorldCreator.deleteWorld(world, this.scheduler, this.worldUnloader())
-                            .whenComplete((deleted, error) -> this.scheduler.runGlobal(() -> {
-                                if (error != null || !deleted) {
-                                    this.reply(
-                                            sender,
-                                            () -> Message.send(
-                                                    sender, "<red>{0} World could not be deleted!</red>", world));
-                                    return;
-                                }
-                                this.storageConfig.removeWorld(world);
-                                this.reply(sender, () -> Message.send(sender, "{0} World deleted!", world));
-                            }));
+                    // Only worlds registered via /worlds generate (storage.json)
+                    if (this.storageConfig.getWorld(world) == null) {
+                        Message.send(
+                                sender,
+                                "<red>{0} is not a registered world! Use /worlds forcedelete for other worlds.</red>",
+                                world);
+                        return true;
+                    }
+                    deleteWorld(sender, world);
+                    return true;
+                }
+                case "forcedelete" -> {
+                    // Any world folder (e.g. imported or vanilla worlds), separate permission
+                    if (!sender.hasPermission(FORCE_DELETE_PERMISSION)) {
+                        Message.send(sender, "<red>You are not allowed to delete unregistered worlds!</red>");
+                        return true;
+                    }
+                    deleteWorld(sender, world);
                     return true;
                 }
             }
@@ -274,7 +297,7 @@ public class WorldsCommand extends Command {
         }
 
         Message.send(sender, "Usage: /world <list/groups>");
-        Message.send(sender, "Usage: /world <tp/remove/delete> <world>");
+        Message.send(sender, "Usage: /world <tp/remove/delete/forcedelete> <world>");
         Message.send(sender, "Usage: /world generate <world> <environment> <generator>");
         Message.send(sender, "Usage: /world groups <add/remove> <group>");
         Message.send(sender, "Usage: /world group <group> <add/remove> <world>");
@@ -290,12 +313,17 @@ public class WorldsCommand extends Command {
         }
 
         if (args.length == 1) {
-            return Message.filter(List.of("tp", "generate", "remove", "delete", "list", "groups", "group"), args[0]);
+            return Message.filter(
+                    List.of("tp", "generate", "remove", "delete", "forcedelete", "list", "groups", "group"), args[0]);
         }
 
         if (args.length == 2) {
             String type = args[0].toLowerCase();
-            if (type.equals("tp") || type.equals("generate") || type.equals("remove") || type.equals("delete")) {
+            if (type.equals("delete")) {
+                return Message.filter(
+                        this.storageConfig.getWorlds().keySet().stream().toList(), args[1]);
+            }
+            if (type.equals("tp") || type.equals("generate") || type.equals("remove") || type.equals("forcedelete")) {
                 return Message.filter(
                         Bukkit.getWorlds().stream().map(World::getName).toList(), args[1]);
             }

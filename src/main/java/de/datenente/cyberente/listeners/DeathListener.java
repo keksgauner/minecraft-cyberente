@@ -149,7 +149,7 @@ public class DeathListener implements Listener {
         if (!(clickedBlock.getState() instanceof Skull)) return;
 
         Location skullLocation = clickedBlock.getLocation();
-        // While opened, the file is already gone, but the skull still belongs to the open inventory
+        // Opened skulls are blocked for others until the inventory is closed
         boolean opened = isOpened(clickedBlock);
         if (!opened && !FileConfig.hasDeathSkull(this.plugin, skullLocation)) return;
 
@@ -181,12 +181,16 @@ public class DeathListener implements Listener {
         InventoryView view = player.openInventory(deathInventory);
         if (view == null) return; // Open was cancelled, keep the death file
 
-        // Only now the items are in the player's hands, the file can go
         this.openedDeathInventories.put(player.getUniqueId(), new OpenedDeathInventory(clickedBlock, deathInventory));
-        FileConfig.deleteDeathSkull(this.plugin, skullLocation);
 
+        // The file is kept until the inventory is closed: after a crash the items may exist twice
+        // (in the player's inventory and in the skull), but they are never lost. Only the XP is
+        // removed from the file now, it is given right away.
         int level = deathSkull.getLevel() == null ? 0 : deathSkull.getLevel();
         float progress = deathSkull.getXp() == null ? 0f : deathSkull.getXp();
+        if (level > 0 || progress > 0f) {
+            FileConfig.setDeathSkull(this.plugin, skullLocation, deathSkull.getBase64(), 0, 0f);
+        }
         player.giveExp(totalExperience(level, progress));
     }
 
@@ -212,6 +216,8 @@ public class DeathListener implements Listener {
             block.getWorld().dropItemNaturally(dropLocation, item);
         }
 
+        // Only now everything is out of the skull, the file can go
+        FileConfig.deleteDeathSkull(this.plugin, dropLocation);
         if (block.getState() instanceof Skull) {
             block.setType(Material.AIR);
         }
@@ -238,15 +244,15 @@ public class DeathListener implements Listener {
     boolean isDeathSkull(Block block) {
         if (block.getType() != Material.PLAYER_HEAD) return false;
         if (!(block.getState() instanceof Skull)) return false;
-        // An opened skull has no file anymore, but must stay protected until it is closed
         return isOpened(block) || FileConfig.hasDeathSkull(this.plugin, block.getLocation());
     }
 
     /**
      * Plugin shutdown: the close event of still open death inventories would no longer reach this
-     * listener (plugins are disabled before the players are kicked), so the remaining items would be
-     * lost. Writes them back into the death skull file instead; the skull block stays in place and
-     * can be opened again after the restart. The XP was already given on open, so none is stored.
+     * listener (plugins are disabled before the players are kicked). Writes the remaining items into
+     * the death skull file (the file still holds everything from the time it was opened, so items
+     * already taken would otherwise exist twice); the skull block stays in place and can be opened
+     * again after the restart. The XP was already given on open, so none is stored.
      */
     public void saveOpenInventories() {
         for (OpenedDeathInventory opened : this.openedDeathInventories.values()) {

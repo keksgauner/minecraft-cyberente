@@ -33,6 +33,9 @@ permissions:
   cyberente.worlds:
     description: Erlaubt /worlds (/w) - Welten verwalten und teleportieren.
     default: op
+  cyberente.worlds.forcedelete:
+    description: Erlaubt /worlds forcedelete - auch nicht registrierte Welten löschen (nicht die Hauptwelt samt Nether/End).
+    default: op
   cyberente.ping:
     description: Erlaubt /ping.
     default: true

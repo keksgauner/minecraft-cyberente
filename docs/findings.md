@@ -96,8 +96,8 @@ Details siehe [decisions.md](decisions.md).
 | Death-Skulls konnten durch Block-Explosionen (Bett, Respawn-Anker) zerstört werden – `BlockExplodeEvent` zusätzlich behandelt | `listeners/DeathListener.java` | behoben (4fa99f3) |
 | MiniMessage-Tags in Home-Namen; Homes jetzt `[\p{L}\p{N}_-]{1,32}` | `commands/HomeCommand.java:55` | behoben (91388e0) |
 | `/ci`: Redirects auf interne Adressen; Redirects werden manuell (max. 3) verfolgt und jeweils geprüft | `utils/ChatImage.java` | behoben (b89d83b) |
-| `/worlds delete` konnte beliebige Ordner im World-Container (Server-Root) löschen, z. B. `plugins`, `logs`; jetzt nur Ordner mit `level.dat`, Default-Welt samt `_nether`/`_the_end` geschützt | `utils/worlds/CustomWorldCreator.java` | behoben (Co-Review PR #7) |
-| Death-Skull: Items gingen verloren, wenn der Server stoppt, während das Inventar offen ist; Rest-Inhalt wird jetzt in `onDisable` zurück in die Datei geschrieben. Geöffnete Skulls bleiben vor Abbau/Explosion geschützt | `listeners/DeathListener.java`, `CyberEnte.java` | behoben (Co-Review PR #7) |
+| `/worlds delete` konnte beliebige Ordner im World-Container (Server-Root) löschen, z. B. `plugins`, `logs`; jetzt nur Ordner mit `level.dat`, Default-Welt samt `_nether`/`_the_end` geschützt. `/worlds delete` löscht nur in `storage.json` registrierte Welten, andere Welten separat über `/worlds forcedelete` (Permission `cyberente.worlds.forcedelete`) | `utils/worlds/CustomWorldCreator.java`, `commands/WorldsCommand.java` | behoben (Co-Review PR #7) |
+| Death-Skull: Items gingen verloren, wenn der Server stoppt oder abstürzt, während das Inventar offen ist. Die Datei bleibt jetzt bis zum Schließen bestehen (nur XP wird beim Öffnen entfernt), bei Stop wird der Rest-Inhalt in `onDisable` zurückgeschrieben. Bei einem Absturz können Items doppelt existieren – bewusst lieber doppelt als verloren | `listeners/DeathListener.java`, `CyberEnte.java` | behoben (Co-Review PR #7) |
 | Chicken-Struktur überschrieb Blöcke (inkl. Kisten) und das Huhn erstickte im Fundament; Struktur jetzt daneben und nur bei freiem Platz in der eigenen Region, sonst Partikel | `listeners/chicken/RandomChickenReward.java` | behoben (Co-Review PR #7) |
 | Loot-Schwert hatte `Enchantment.POWER` (Bogen) statt `SHARPNESS` | `listeners/chicken/RandomChickenReward.java` | behoben (Co-Review PR #7) |
 | Wachsendes Huhn blieb nach Chunk-Unload als schwebendes, unverwundbares Baby stehen; bis zum Ende des Wachsens nicht persistent | `listeners/ChickenPlantListener.java` | behoben (Co-Review PR #7) |
@@ -116,5 +116,5 @@ Details siehe [decisions.md](decisions.md).
 | Alte Home-Namen | Homes mit Zeichen außerhalb `[\p{L}\p{N}_-]` sind nicht mehr per `/home` erreichbar (akzeptiert, ADR-014). |
 | Home-Tab-Cache | Ist die DB beim Join down, bleibt der Cache bis zum nächsten Join oder set/delete leer. |
 | Deprecated APIs | `DeathListener`: `Skull#setOwningPlayer` → `setProfile` behoben (`53a278e`). Offen: `FixedMetadataValue` (`VehicleListener`, `StairSittingListener`), `customModelData(int)` (`BreadRecipe`, `PotionRecipe`). |
-| Death-Skull schließen | Items werden direkt im Close-Handler gedroppt (nicht über den Scheduler). Okay, solange der Spieler beim Skull steht. |
+| Death-Skull schließen | Items werden direkt im Close-Handler gedroppt (nicht über den Scheduler), danach wird die Datei gelöscht. Okay, solange der Spieler beim Skull steht. |
 | `Base64Inventory` | Enthält `CyberEnte.getInstance()` nur in auskommentiertem Code; Klasse ist deprecated. |
