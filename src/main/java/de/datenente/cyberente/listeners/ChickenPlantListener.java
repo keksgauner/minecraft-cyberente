@@ -51,6 +51,7 @@ public class ChickenPlantListener implements Listener {
     static final int SUMMON_STEPS = 100;
     /** Start and end height of the chicken relative to the top of the farmland. */
     static final double START_HEIGHT = -0.3;
+
     static final double HOVER_HEIGHT = 0.6;
 
     final TaskScheduler scheduler;
@@ -100,8 +101,7 @@ public class ChickenPlantListener implements Listener {
         });
 
         // Runs on the chicken's region; the task retires automatically if the chicken is removed
-        this.scheduler.runOnTimer(
-                chicken, new SummonAnimation(chicken, center, clickedBlock), null, 1L, STEP_TICKS);
+        this.scheduler.runOnTimer(chicken, new SummonAnimation(chicken, center, clickedBlock), null, 1L, STEP_TICKS);
     }
 
     /** One step per {@link #STEP_TICKS}: rise, spin and draw the particle spiral. */
@@ -142,8 +142,7 @@ public class ChickenPlantListener implements Listener {
 
             // A chime every second with rising pitch, the summoning sound half way
             if (this.step % 10 == 0) {
-                this.world.playSound(
-                        position, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.6f + 1.2f * (float) progress);
+                this.world.playSound(position, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.6f + 1.2f * (float) progress);
             }
             if (this.step == SUMMON_STEPS / 2) {
                 this.world.playSound(position, Sound.ENTITY_EVOKER_PREPARE_SUMMON, 1f, 1.2f);
@@ -169,8 +168,7 @@ public class ChickenPlantListener implements Listener {
             // Magic letters flying into the chicken, more and more towards the end
             if (this.step % 4 == 0) {
                 int count = 4 + (int) (12 * progress);
-                this.world.spawnParticle(
-                        Particle.ENCHANT, position.clone().add(0, 0.6, 0), count, 0.6, 0.6, 0.6, 0.8);
+                this.world.spawnParticle(Particle.ENCHANT, position.clone().add(0, 0.6, 0), count, 0.6, 0.6, 0.6, 0.8);
             }
         }
     }

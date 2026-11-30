@@ -100,6 +100,7 @@ public final class Car implements Consumer<TaskHandle> {
     final List<BlockDisplay> parts;
     /** Stand-in body for Bedrock players, hidden from Java players. */
     final RideableMinecart bedrockBody;
+
     final Consumer<Car> onRemove;
 
     TaskHandle task = TaskHandle.NONE;
@@ -108,7 +109,9 @@ public final class Car implements Consumer<TaskHandle> {
     int ticks;
     int hornCooldown;
     boolean modelAdjusted;
+
     @Nullable Location lastLocation;
+
     double lastSpeed;
     volatile boolean removed;
 

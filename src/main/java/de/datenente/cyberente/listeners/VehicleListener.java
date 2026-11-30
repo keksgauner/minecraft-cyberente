@@ -41,12 +41,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
-import org.bukkit.event.vehicle.VehicleDamageEvent;
-import org.bukkit.event.vehicle.VehicleDestroyEvent;
-import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.vehicle.VehicleDamageEvent;
+import org.bukkit.event.vehicle.VehicleDestroyEvent;
+import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.plugin.Plugin;
 
 /**
@@ -71,7 +71,8 @@ public class VehicleListener implements Listener {
             Map.entry("tuerkis", Material.CYAN_CONCRETE));
 
     public static final String DEFAULT_COLOR = "rot";
-    public static final List<String> COLOR_NAMES = COLORS.keySet().stream().sorted().toList();
+    public static final List<String> COLOR_NAMES =
+            COLORS.keySet().stream().sorted().toList();
 
     final Plugin plugin;
     final ServerPlatform platform;

@@ -256,7 +256,8 @@ public class DeathListener implements Listener {
      */
     public void saveOpenInventories() {
         for (OpenedDeathInventory opened : this.openedDeathInventories.values()) {
-            String base64 = NbtInventory.itemStackArrayToBase64(opened.inventory().getContents());
+            String base64 =
+                    NbtInventory.itemStackArrayToBase64(opened.inventory().getContents());
             FileConfig.setDeathSkull(this.plugin, opened.block().getLocation(), base64, 0, 0f);
             opened.inventory().clear();
         }
