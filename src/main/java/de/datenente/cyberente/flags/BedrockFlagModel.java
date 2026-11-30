@@ -56,13 +56,13 @@ public final class BedrockFlagModel {
     static final String ITEM_MODEL_PREFIX = "cyberente:flag_";
     /**
      * Blocks per flag pixel the geometry in the resource pack is built for ({@link FlagItem.Size#MITTEL},
-     * {@code REFERENCE_SCALE} in the pack's {@code tools/generate-flags.py}). Other sizes scale the stand.
+     * {@code REFERENCE_SCALE} in the pack's {@code scripts/generate_flags.py}). Other sizes scale the stand.
      */
     static final double REFERENCE_SCALE = 0.2;
 
     /**
      * Distance of the cloth from the stand built into the pack geometry ({@code MAST_OFFSET} in
-     * {@code tools/generate-flags.py}), in blocks at entity scale 1.
+     * {@code scripts/generate_flags.py}), in blocks at entity scale 1.
      */
     static final double PACK_OFFSET = 0.15;
 

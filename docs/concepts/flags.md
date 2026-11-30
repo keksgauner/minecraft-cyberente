@@ -188,7 +188,7 @@ Bedrock sieht keine Display-Entities (siehe ADR-016). Stattdessen steht an der M
 ein unsichtbarer **Marker-Rüstungsständer** (`flags/BedrockFlagModel`), der das Item
 `cyberente:flag_<id>` (Basis `minecraft:paper`) auf dem Kopf trägt. Geyser bildet es auf ein
 Bedrock-Item mit Attachable aus dem [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack)
-ab (ab v2.2.0, `tools/generate-flags.py`), das die Flagge zeichnet und wehen lässt.
+ab (ab v2.2.0, `scripts/generate_flags.py`), das die Flagge zeichnet und wehen lässt.
 
 - Der Ständer schaut in Flaggenrichtung (`FlagData.yaw`), die Geometrie hängt vom Ursprung
   (Mitte der Mast-Oberseite) nach unten und zeigt nach vorne. Das Pack ist für

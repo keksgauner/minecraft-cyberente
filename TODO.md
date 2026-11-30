@@ -60,7 +60,7 @@
   - [ ] Erneutes Bearbeiten live testen (Fake-Update + `openSign`), Bedrock über Geyser
   - [X] Phase 2: `/sign` für Zeilen, Verläufe, `clear` und `copy`/`paste`
 - [ ] **Auto: Resource-Pack-Modell** – Bedrock kennt keine Display-Entities. Bedrock-Spieler sehen jetzt einen unsichtbaren Rüstungsständer, der das Item `cyberente:car_<farbe>` auf dem Kopf trägt; Geyser zeigt dafür das 3D-Modell aus dem [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack) (ab v2.2.0). Für Java-Spieler versteckt.
-  - [X] Mit Geyser getestet (vom User bestätigt): Modell sichtbar, Vorderseite vorne, Höhe (sonst `BEDROCK_Y_OFFSET` in `tools/generate-car.py` im Pack anpassen), dreht mit
+  - [X] Mit Geyser getestet (vom User bestätigt): Modell sichtbar, Vorderseite vorne, Höhe (sonst `BEDROCK_Y_OFFSET` in `scripts/generate_car.py` im Pack anpassen), dreht mit
   - [X] Steuerung (`Player#getCurrentInput()`) für Bedrock-Spieler über Geyser (vom User bestätigt)
   - [ ] Später, Java: Auto-Modell als Item-Model auf einem `ItemDisplay` statt der 16 Block-Displays (Item-Modell ist im Pack schon da)
 
