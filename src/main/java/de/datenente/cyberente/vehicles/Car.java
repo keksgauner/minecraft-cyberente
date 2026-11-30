@@ -84,6 +84,16 @@ public final class Car implements Consumer<TaskHandle> {
     static final double STEP_HEIGHT = 1.0;
     /** Faster than this and (almost) stopped by a wall: crash. */
     static final double CRASH_SPEED = 0.3;
+    /** Moved less than this part of the expected distance in one tick: hit a wall. */
+    static final double CRASH_DISTANCE_RATIO = 0.25;
+    /** Below this the car counts as standing (gear N). */
+    static final double STANDSTILL_SPEED = 0.001;
+    /** Exhaust pipe behind and above the seat center. */
+    static final double EXHAUST_DISTANCE = 1.6;
+
+    static final double EXHAUST_HEIGHT = 0.35;
+    /** Blocks per tick → km/h: 20 ticks per second, 1 block = 1 m, 3.6 km/h per m/s. */
+    static final double BLOCKS_PER_TICK_TO_KMH = 20 * 3.6;
 
     /** Height of the passenger seat of a baby pig (vanilla 0.86875 × baby scale 0.5). */
     static final double BABY_PIG_PASSENGER_HEIGHT = 0.434;
@@ -306,7 +316,7 @@ public final class Car implements Consumer<TaskHandle> {
             double dx = now.getX() - last.getX();
             double dz = now.getZ() - last.getZ();
             double moved = Math.sqrt(dx * dx + dz * dz);
-            if (moved < Math.abs(this.lastSpeed) * 0.25) {
+            if (moved < Math.abs(this.lastSpeed) * CRASH_DISTANCE_RATIO) {
                 this.speed = 0;
                 World world = now.getWorld();
                 world.playSound(now, Sound.ENTITY_ZOMBIE_ATTACK_IRON_DOOR, 0.8f, 0.8f);
@@ -326,13 +336,15 @@ public final class Car implements Consumer<TaskHandle> {
 
     void exhaust() {
         double radians = Math.toRadians(this.yaw);
-        Location rear = this.seat.getLocation().add(Math.sin(radians) * 1.6, 0.35, -Math.cos(radians) * 1.6);
+        Location rear = this.seat
+                .getLocation()
+                .add(Math.sin(radians) * EXHAUST_DISTANCE, EXHAUST_HEIGHT, -Math.cos(radians) * EXHAUST_DISTANCE);
         rear.getWorld().spawnParticle(Particle.SMOKE, rear, 1, 0.05, 0.05, 0.05, 0.01);
     }
 
     void speedometer(Player driver) {
-        long kmh = Math.round(Math.abs(this.speed) * 20 * 3.6);
-        String gear = this.speed < -0.001 ? "R" : this.speed > 0.001 ? "D" : "N";
+        long kmh = Math.round(Math.abs(this.speed) * BLOCKS_PER_TICK_TO_KMH);
+        String gear = this.speed < -STANDSTILL_SPEED ? "R" : this.speed > STANDSTILL_SPEED ? "D" : "N";
         driver.sendActionBar(Message.text(SPEEDOMETER, gear, kmh));
     }
 

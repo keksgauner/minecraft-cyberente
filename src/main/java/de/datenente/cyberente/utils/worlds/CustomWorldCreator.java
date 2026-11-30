@@ -147,7 +147,6 @@ public class CustomWorldCreator {
     }
 
     static void notifyTeleportFailed(Player player, TaskScheduler scheduler) {
-        scheduler.runOn(
-                player, () -> Message.send(player, "<red>An error occurred while trying to teleport!</red>"), null);
+        scheduler.runOn(player, () -> Message.send(player, "<red>Der Teleport ist fehlgeschlagen.</red>"), null);
     }
 }

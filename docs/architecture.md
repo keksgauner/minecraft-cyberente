@@ -49,8 +49,8 @@ Erkennt Folia einmalig über `io.papermc.paper.threadedregions.RegionizedServer`
 ## Dependency Injection
 
 - `CyberEnte` ist die einzige Stelle, die Objekte erzeugt, und reicht sie per Konstruktor weiter. `CyberEnte.getInstance()` und die Lazy-Singletons (`Task`, `AFKDetector`, `DayNight`, `Databases`, `MySQLConfig`, `StorageConfig`) gibt es nicht mehr.
-- Einziger verbliebener Verweis: `utils/serialization/Base64Inventory.java:126/140` – **nur in auskommentiertem Code** (`/* TODO: Not working … */`), kompiliert nicht mit.
-- Statische Helfer, die das Plugin brauchen, bekommen es als Parameter (`FileConfig.getDeathSkull(plugin, …)`, `BreadRecipe.register(plugin)` …). `FixedMetadataValue`s in `StairSittingListener`/`VehicleListener` sind Instanzfelder.
+- `Base64Inventory` ist entfernt; Inventare laufen über `utils/serialization/NbtInventory`.
+- Statische Helfer, die das Plugin brauchen, bekommen es als Parameter (`FileConfig.getDeathSkull(plugin, …)`, `BreadRecipe.register(plugin)` …). Sitz-Schweine und Autos werden über ihre UUID in einem `ConcurrentHashMap`-Set bzw. einer Map erkannt (keine `FixedMetadataValue`s mehr).
 
 Wichtige Konstruktoren:
 
@@ -59,12 +59,16 @@ Databases(Logger, MySQLConfig, TaskScheduler)
 AFKDetector(TaskScheduler, ServerPlatform)      DayNight(TaskScheduler)
 PlayTime(Logger, TaskScheduler, Databases)       WorldLoader(Logger, ServerPlatform, StorageConfig)
 ChatListener(TaskScheduler)                      ChickenPlantListener(TaskScheduler, ChickenReward)
-DeathListener(Plugin, Databases)                 JoinLeaveListener(Databases, AFKDetector, DayNight)
-StairSittingListener(Plugin, ServerPlatform)     VehicleListener(Plugin, ServerPlatform)
+DeathListener(Databases)                         DeathSkullListener(Plugin)
+JoinLeaveListener()                              PlayerSessionListener(Databases, AFKDetector, DayNight)
+StairSittingListener(Plugin, ServerPlatform)     VehicleListener(Plugin, ServerPlatform, TaskScheduler, BedrockPlayers)
 WorldChangeListener(Plugin, StorageConfig)       MoveListener(AFKDetector)
+SignColorListener(Plugin, TaskScheduler)         FlagListener(FlagRegistry, FlagDesigns, FlagItem)
 HomeCommand(Databases, TaskScheduler)            ChatImageCommand(Logger, TaskScheduler)
-WorldsCommand(StorageConfig, ServerPlatform, TaskScheduler)
+WorldsCommand(Logger, StorageConfig, ServerPlatform, TaskScheduler, FlagRegistry)
+  → WorldManagement (tp, generate, remove, delete, forcedelete) + WorldGroups (list, groups, group)
 VehicleCommand(VehicleListener)                  AFKCommand(AFKDetector)
+SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagDesigns, FlagItem, TaskScheduler)
 ```
 
 ## Datenbank

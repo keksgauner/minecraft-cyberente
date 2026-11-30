@@ -34,7 +34,7 @@ import org.jetbrains.annotations.NotNull;
 public class PingCommand extends Command {
 
     public PingCommand() {
-        super("ping", "Zeigt den Ping von Spielern.", "/", List.of());
+        super("ping", "Zeigt den Ping von Spielern.", "/ping [spieler]", List.of());
         this.setPermission("cyberente.ping");
     }
 
@@ -60,7 +60,7 @@ public class PingCommand extends Command {
             return true;
         }
 
-        Message.send(sender, "<red>Befehl wurde falsch eingegeben!</red> <green>/ping [player]</green>");
+        Message.send(sender, "<red>Befehl wurde falsch eingegeben!</red> <green>/ping [spieler]</green>");
 
         return true;
     }

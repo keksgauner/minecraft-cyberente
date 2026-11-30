@@ -32,7 +32,16 @@ import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Player;
 
+/** BossBar with the time until night (or day) in the main world. */
 public class DayNight {
+
+    /** Ticks of a Minecraft day; the night starts half way (time 12000). */
+    static final long DAY_LENGTH = 24_000L;
+
+    static final long NIGHT_START = DAY_LENGTH / 2;
+    static final long TICKS_PER_SECOND = 20L;
+    /** The bar is updated once a second. */
+    static final long UPDATE_TICKS = TICKS_PER_SECOND;
 
     volatile BossBar bossBar;
     TaskHandle cycleTask;
@@ -50,38 +59,24 @@ public class DayNight {
         bossBar.setVisible(true);
         Bukkit.getOnlinePlayers().forEach(bossBar::addPlayer);
 
-        this.cycleTask = this.scheduler.runGlobalTimer(
-                handle -> {
-                    BossBar bossBar = this.bossBar;
-                    if (bossBar == null) {
-                        handle.cancel();
-                        return;
-                    }
-                    World world = Bukkit.getWorlds().getFirst(); // Hauptwelt
-                    long time = world.getTime(); // 0 - 23999
-                    double progress = time / 24000.0;
-                    bossBar.setProgress(progress);
+        this.cycleTask = this.scheduler.runGlobalTimer(this::update, 1L, UPDATE_TICKS);
+    }
 
-                    if (time < 12000) {
-                        long remainingTicks = 12000 - time;
-                        long totalSeconds = remainingTicks / 20;
-                        long minutes = totalSeconds / 60;
-                        long seconds = totalSeconds % 60;
+    void update(TaskHandle handle) {
+        BossBar bossBar = this.bossBar;
+        if (bossBar == null) {
+            handle.cancel();
+            return;
+        }
+        World world = Bukkit.getWorlds().getFirst(); // main world
+        long time = world.getTime(); // 0 .. DAY_LENGTH - 1
+        bossBar.setProgress((double) time / DAY_LENGTH);
 
-                        bossBar.setTitle("Tag: noch " + minutes + " Minuten " + seconds + " Sekunden");
-                        bossBar.setColor(BarColor.YELLOW);
-                    } else {
-                        long remainingTicks = 24000 - time;
-                        long totalSeconds = remainingTicks / 20;
-                        long minutes = totalSeconds / 60;
-                        long seconds = totalSeconds % 60;
-
-                        bossBar.setTitle("Nacht: noch " + minutes + " Minuten " + seconds + " Sekunden");
-                        bossBar.setColor(BarColor.PURPLE);
-                    }
-                },
-                1L,
-                20L);
+        boolean day = time < NIGHT_START;
+        long remainingSeconds = ((day ? NIGHT_START : DAY_LENGTH) - time) / TICKS_PER_SECOND;
+        bossBar.setTitle((day ? "Tag" : "Nacht") + ": noch " + remainingSeconds / 60 + " Minuten "
+                + remainingSeconds % 60 + " Sekunden");
+        bossBar.setColor(day ? BarColor.YELLOW : BarColor.PURPLE);
     }
 
     public void removeAll() {

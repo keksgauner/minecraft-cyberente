@@ -63,7 +63,7 @@
 ## 🔧 Utils
 
 - [x] **Konfiguration** – JSON-basiert, umgesetzt mit GSON
-- [x] **NbtInventory** – Serialisiert ItemStacks/Inventare über die NBT-API nach Base64 (und zurück); ersetzt das veraltete `Base64Inventory` (deprecated, zum Entfernen markiert)
+- [x] **NbtInventory** – Serialisiert ItemStacks/Inventare über die NBT-API nach Base64 (und zurück); hat `Base64Inventory` ersetzt (entfernt)
 - [x] **Image2Chat** – Konvertiert ein Bild in ein Chat-kompatibles Textformat
 - [x] **CustomItem** – Erstellen von benutzerdefinierten Items
 - [x] **CustomShapedRecipe** – Erstellen von benutzerdefinierten Rezepten
@@ -74,13 +74,13 @@
 
 > Details siehe [docs/findings.md](docs/findings.md)
 
-- [ ] **God-Classes aufteilen** – `WorldsCommand`, `DeathListener`, `JoinLeaveListener` (N2)
-- [ ] **Magic Numbers** durch benannte Konstanten/Config ersetzen (N5)
-- [ ] **Einheitliche Sprache** in Messages (aktuell Deutsch/Englisch gemischt) (N7)
-- [ ] **Legacy-APIs ersetzen** – `§`, `setDisplayName`, `setLore`, `setCustomName`; `Base64Inventory` entfernen (N6)
-- [ ] **Duplikate & verschluckte Exceptions** weiter abbauen (N3, N4)
-- [ ] **/ci DNS-Rebinding** – Host wird vor dem Verbinden geprüft, `HttpClient` löst erneut auf
-- [ ] **Connection-Pool** für Hibernate (muss CyberEnte-Extended liefern) (S9)
+- [x] **God-Classes aufteilen** – `WorldsCommand` → `WorldManagement` + `WorldGroups`, `DeathListener` → + `DeathSkullListener`, `JoinLeaveListener` → + `PlayerSessionListener` (N2)
+- [x] **Magic Numbers** durch benannte Konstanten ersetzen (N5)
+- [x] **Einheitliche Sprache** – alle Spieler-Meldungen auf Deutsch (N7)
+- [x] **Legacy-APIs ersetzen** – `Base64Inventory` entfernt, `§`/`setDisplayName`/`setLore`/`setCustomName` kommen nicht mehr vor (N6)
+- [x] **Duplikate & verschluckte Exceptions** abgebaut (N3, N4)
+- [ ] **/ci DNS-Rebinding** – bewusst akzeptiert (nur OPs), siehe `ChatImage#validateUri`
+- [ ] **Connection-Pool** für Hibernate – muss CyberEnte-Extended liefern (S9), nicht in diesem Repo
 - [ ] **Live testen** – auf echtem Paper-, Folia- und Canvas-Server sowie gegen echte MariaDB
 - [x] **Deprecation-Warnung** in `DeathListener` (`Skull#setOwningPlayer` → `setProfile`)
-- [ ] Weitere deprecated APIs ersetzen: `FixedMetadataValue` (`StairSittingListener`), `customModelData(int)` (`BreadRecipe`, `PotionRecipe`)
+- [x] Weitere deprecated APIs ersetzt: `FixedMetadataValue` (`StairSittingListener`), `customModelData(int)` → `CustomModelDataComponent`

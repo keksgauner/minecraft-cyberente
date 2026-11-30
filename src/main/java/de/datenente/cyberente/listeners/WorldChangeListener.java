@@ -31,6 +31,7 @@ import de.datenente.cyberente.utils.serialization.NbtInventory;
 import de.datenente.cyberente.utils.worlds.generators.MarsGenerator;
 import de.datenente.cyberente.utils.worlds.generators.MoonGenerator;
 import java.io.IOException;
+import java.util.logging.Level;
 import org.bukkit.GameMode;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -86,7 +87,7 @@ public class WorldChangeListener implements Listener {
         // Inventory laden
         PlayerInventoryObject inventoryNew = FileConfig.getWorldInventory(this.plugin, player.getUniqueId(), loadKey);
         if (inventoryNew == null) {
-            this.plugin.getLogger().warning("No inventory found for player " + player.getName() + " in world " + world);
+            // First visit of this world group: starts with an empty inventory
             return;
         }
 
@@ -94,12 +95,19 @@ public class WorldChangeListener implements Listener {
         try {
             contents = NbtInventory.itemStackArrayFromBase64(inventoryNew.getBase64());
         } catch (IOException ex) {
+            this.plugin
+                    .getLogger()
+                    .log(
+                            Level.WARNING,
+                            "Inventory of " + player.getName() + " for world group " + loadKey + " could not be read",
+                            ex);
             Message.send(player, "<red>Das Inventar konnte nicht geladen werden!</red>");
             return;
         }
         inventory.setContents(contents);
-        player.setLevel(inventoryNew.getLevel());
-        player.setExp(inventoryNew.getXp());
+        // Older files may lack the XP fields
+        player.setLevel(inventoryNew.getLevel() == null ? 0 : inventoryNew.getLevel());
+        player.setExp(inventoryNew.getXp() == null ? 0f : inventoryNew.getXp());
     }
 
     @EventHandler

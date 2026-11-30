@@ -35,7 +35,7 @@ public class AFKCommand extends Command {
     final AFKDetector afkDetector;
 
     public AFKCommand(AFKDetector afkDetector) {
-        super("afk");
+        super("afk", "Schaltet den AFK-Modus um", "/afk", List.of());
         this.setPermission("cyberente.afk");
         this.afkDetector = afkDetector;
     }
@@ -45,7 +45,7 @@ public class AFKCommand extends Command {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "This command can only be used by players.");
+            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
             return true;
         }
 

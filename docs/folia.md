@@ -26,7 +26,7 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 3. **Keine eigenen Executors** (`Executors.newScheduledThreadPool`) für Bukkit-Arbeit – deren Threads besitzen keine Region.
 4. **`teleportAsync` nie mit `.get()`** blockieren – auf Paper friert das den Main-Thread ein (Deadlock-Gefahr beim Chunk-Laden), auf Folia den Region-Thread. Stattdessen `.thenAccept(...)`. Arbeit im Callback, die die Welt anfasst, wieder über Region-/Entity-Scheduler einplanen.
 5. **Entity-Scheduler hat einen `retired`-Callback** – wird aufgerufen, wenn die Entity entfernt wurde. Ersetzt `isValid()`-Prüfungen aus fremden Threads.
-6. **Geteilter Zustand thread-sicher**: Maps, die aus Events geschrieben werden (`AFKDetector`, `DeathListener`), als `ConcurrentHashMap`. Events kommen auf Folia aus verschiedenen Region-Threads.
+6. **Geteilter Zustand thread-sicher**: Maps, die aus Events geschrieben werden (`AFKDetector`, `DeathSkullListener`), als `ConcurrentHashMap`. Events kommen auf Folia aus verschiedenen Region-Threads.
 7. **Welt-weite Entity-Iteration** (`world.getEntities()` + `remove()`) ist auf Folia nicht erlaubt – Entities selbst tracken und über ihren Scheduler entfernen.
 8. **Blockierendes IO nie im Main-/Region-Thread** (DB, `ImageIO.read(URL)`, Hibernate-Reconnect).
 
@@ -35,9 +35,9 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 | API | Guard | Stelle | Verhalten auf Folia |
 |---|---|---|---|
 | `WorldCreator.createWorld` | `supportsWorldManagement()` | `special/WorldLoader.java:44` | Auf Folia: Welten aus `storage.json` werden nicht geladen (Warnung im Log). Auf Canvas: werden geladen. |
-| `createWorld` / `Bukkit.unloadWorld` / Löschen | `supportsWorldManagement()` | `commands/WorldsCommand.java:71` | Auf Folia: `generate`, `remove`, `delete` melden „nicht verfügbar“; auf Canvas funktionieren sie (Unload via `unloadWorldAsync`); `tp` geht überall |
+| `createWorld` / `Bukkit.unloadWorld` / Löschen | `supportsWorldManagement()` | `commands/worlds/WorldManagement.java` (`denyWorldManagement`) | Auf Folia: `generate`, `remove`, `delete` melden „nicht verfügbar“; auf Canvas funktionieren sie (Unload via `unloadWorldAsync`); `tp` geht überall |
 | Scoreboard-Teams | `supportsScoreboards()` | `special/AFKDetector.java:72, 167, 218` | kein AFK-Prefix, AFK-Status/Broadcast funktioniert |
-| `world.getEntities()` + `remove()` beim Disable | `supportsWorldEntityIteration()` | `listeners/StairSittingListener.java:59`, `listeners/VehicleListener.java:55` | Cleanup übersprungen; Sitz-Schweine und Autos (Sitz-Schwein + Block-Displays) sind `setPersistent(false)` und verschwinden beim Chunk-Unload/Neustart von selbst |
+| `world.getEntities()` + `remove()` beim Disable | `supportsWorldEntityIteration()` | `StairSittingListener#clean`, `VehicleListener#clean`, `FlagRegistry#despawnAll` | Cleanup übersprungen; Sitz-Schweine und Autos (Sitz-Schwein + Block-Displays) sind `setPersistent(false)` und verschwinden beim Chunk-Unload/Neustart von selbst |
 
 ## Canvas (Folia-Fork)
 
@@ -65,7 +65,7 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 | AFK-Check | Executor 0 / 1 s → `Bukkit.getScheduler()` | `runGlobalTimer(1, 20)`, pro Spieler `runOn(player, checkStatus)` | `special/AFKDetector.java:196` |
 | DayNight | Executor 0 / 1 s → `Bukkit.getScheduler()` | `runGlobalTimer(…, 20)`, Handle wird in `removeAll()` abgebrochen | `special/DayNight.java:53` |
 | ChatImage-Download | synchron im Command | `runAsync` → `runGlobal` → pro Spieler `runOn` | `commands/ChatImageCommand.java:110-142` |
-| `/worlds tp`, World-Unload | `teleportAsync().get()` | `whenComplete` → `runGlobal`/`runOn`; Unload erst nach `allOf(teleports)` | `commands/WorldsCommand.java:135, 153`, `utils/worlds/CustomWorldCreator.java:88-132` |
+| `/worlds tp`, World-Unload | `teleportAsync().get()` | `whenComplete` → `runGlobal`/`runOn`; Unload erst nach `allOf(teleports)` | `commands/worlds/WorldManagement.java` (`teleport`, `remove`), `utils/worlds/CustomWorldCreator.java:88-132` |
 | Ping-Sound im Chat | `playSound(getLocation())` im Async-Thread | `runOn(player, …)` | `listeners/ChatListener.java:117` |
 
 ## Auf Folia testen

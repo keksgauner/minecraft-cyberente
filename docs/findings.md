@@ -80,12 +80,12 @@ Details siehe [decisions.md](decisions.md).
 | ID | Problem | Status |
 |---|---|---|
 | N1 | Service-Locator `CyberEnte.getInstance()` 40+× in ~20 Dateien | behoben (db8cba4) |
-| N2 | God-Classes: `WorldsCommand`, `DeathListener`, `JoinLeaveListener` | bewusst offen |
-| N3 | Duplikate (Chicken, DayNight-Zweige, ChatImage-Zweige, DB try/catch) | teilweise (c6c64c4 Chicken, b89d83b ChatImage, 580539c DB-try/catch) |
-| N4 | Verschluckte Exceptions / null-Returns; `InterruptedException` ohne Re-Interrupt | teilweise (580539c, 4ab4a77: Optional/Exceptions statt null im DB-Layer) |
-| N5 | Magic Numbers | bewusst offen |
-| N6 | Legacy-APIs (`§`, `setDisplayName`, `setLore`, `setCustomName`, `Base64Inventory`) | teilweise (c6c64c4: Chicken-Loot auf Adventure) – Rest offen |
-| N7 | Gemischte Sprache in Messages | bewusst offen |
+| N2 | God-Classes: `WorldsCommand`, `DeathListener`, `JoinLeaveListener` | behoben (fix/open-points-7) – `WorldManagement`/`WorldGroups`, `DeathSkullListener`, `PlayerSessionListener` |
+| N3 | Duplikate (Chicken, DayNight-Zweige, ChatImage-Zweige, DB try/catch) | behoben (c6c64c4 Chicken, b89d83b ChatImage, 580539c DB-try/catch; DayNight-Zweige, Join/Leave-Vorlage, Treppen-Yaw in fix/open-points-7) |
+| N4 | Verschluckte Exceptions / null-Returns; `InterruptedException` ohne Re-Interrupt | behoben (580539c, 4ab4a77; fix/open-points-7: Welt-/Inventar-Fehler werden geloggt, kaputte JSON-Dateien gesichert statt NPE) |
+| N5 | Magic Numbers | behoben (fix/open-points-7) – benannte Konstanten; Partikel-Werte der Animationen bleiben als Gestaltung inline |
+| N6 | Legacy-APIs (`§`, `setDisplayName`, `setLore`, `setCustomName`, `Base64Inventory`) | behoben (c6c64c4; fix/open-points-7: `Base64Inventory` entfernt) |
+| N7 | Gemischte Sprache in Messages | behoben (fix/open-points-7) – alle Spieler-Meldungen Deutsch, Logs bleiben Englisch |
 | N8 | README veraltet (Config-Dateien, NBTAPI, Homes, Permissions) | behoben (README/TODO aktualisiert) |
 
 ## Neu gefunden & behoben (während der Umsetzung)
@@ -116,6 +116,6 @@ Details siehe [decisions.md](decisions.md).
 | Click/Hover im Chat für OPs | OPs (`cyberente.chat.advanced`) können Click-Events wie `run_command` einbetten – bewusst so gewollt (ADR-011). |
 | Alte Home-Namen | Homes mit Zeichen außerhalb `[\p{L}\p{N}_-]` sind nicht mehr per `/home` erreichbar (akzeptiert, ADR-014). |
 | Home-Tab-Cache | Ist die DB beim Join down, bleibt der Cache bis zum nächsten Join oder set/delete leer. |
-| Deprecated APIs | `DeathListener`: `Skull#setOwningPlayer` → `setProfile` behoben (`53a278e`). Offen: `FixedMetadataValue` (`StairSittingListener`; `VehicleListener` nutzt seit dem Auto-Umbau eine Map), `customModelData(int)` (`BreadRecipe`, `PotionRecipe`). |
+| Deprecated APIs | Behoben: `Skull#setOwningPlayer` → `setProfile` (`53a278e`), `FixedMetadataValue` → UUID-Set, `customModelData(int)` → `CustomModelDataComponent` (fix/open-points-7). |
 | Death-Skull schließen | Items werden direkt im Close-Handler gedroppt (nicht über den Scheduler), danach wird die Datei gelöscht. Okay, solange der Spieler beim Skull steht. |
-| `Base64Inventory` | Enthält `CyberEnte.getInstance()` nur in auskommentiertem Code; Klasse ist deprecated. |
+| `Base64Inventory` | entfernt (fix/open-points-7). |

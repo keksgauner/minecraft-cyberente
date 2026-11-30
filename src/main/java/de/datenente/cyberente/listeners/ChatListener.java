@@ -118,7 +118,7 @@ public class ChatListener implements Listener {
                     String url = match.group();
                     return Component.text(url, NamedTextColor.GREEN)
                             .clickEvent(ClickEvent.openUrl(url))
-                            .hoverEvent(HoverEvent.showText(Component.text("Open URL", NamedTextColor.GOLD)));
+                            .hoverEvent(HoverEvent.showText(Component.text("Link öffnen", NamedTextColor.GOLD)));
                 })
                 .build());
     }

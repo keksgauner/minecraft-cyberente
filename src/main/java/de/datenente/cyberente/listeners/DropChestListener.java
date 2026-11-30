@@ -35,14 +35,18 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
+/** Dropping an item while looking at a chest puts it into the chest. */
 public class DropChestListener implements Listener {
+
+    /** How far away the chest may be. */
+    static final int RANGE = 10;
 
     @EventHandler
     public void onDropChest(PlayerDropItemEvent playerDropItemEvent) {
         Item item = playerDropItemEvent.getItemDrop();
         Player player = playerDropItemEvent.getPlayer();
 
-        Block block = player.getTargetBlockExact(10);
+        Block block = player.getTargetBlockExact(RANGE);
         if (block == null || block.getType() != Material.CHEST) return;
 
         Chest chest = (Chest) block.getState();

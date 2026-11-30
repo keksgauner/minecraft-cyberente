@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -48,6 +49,8 @@ public class AFKDetector {
 
     static final String TEAM_NAME = "afk";
     static final long AFK_TIME_SECONDS = 60 * 5; // 5 minutes
+    /** The AFK check runs once a second. */
+    static final long CHECK_INTERVAL_TICKS = 20L;
 
     final TaskScheduler scheduler;
     final ServerPlatform platform;
@@ -185,9 +188,9 @@ public class AFKDetector {
     public void checkStatus(Player player) {
         long now = System.currentTimeMillis();
         long last = lastMovement(player);
-        long diff = (now - last) / 1000;
+        long idleSeconds = TimeUnit.MILLISECONDS.toSeconds(now - last);
 
-        if (diff >= AFK_TIME_SECONDS) {
+        if (idleSeconds >= AFK_TIME_SECONDS) {
             status(player, true);
         }
     }
@@ -201,7 +204,7 @@ public class AFKDetector {
                     }
                 },
                 1L,
-                20L);
+                CHECK_INTERVAL_TICKS);
     }
 
     public void removeAll() {

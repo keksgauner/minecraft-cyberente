@@ -25,7 +25,6 @@ package de.datenente.cyberente.commands;
 
 import de.datenente.cyberente.utils.Message;
 import java.util.List;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -36,8 +35,11 @@ import org.jetbrains.annotations.NotNull;
 
 public class TrashCommand extends Command {
 
+    /** A double chest. */
+    static final int SIZE = 9 * 6;
+
     public TrashCommand() {
-        super("trash", "Öffnet ein Mülleimer", "/", List.of());
+        super("trash", "Öffnet einen Mülleimer", "/trash", List.of());
         this.setPermission("cyberente.trash");
     }
 
@@ -46,12 +48,12 @@ public class TrashCommand extends Command {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (sender instanceof Player player) {
-            Inventory inventory = Bukkit.createInventory(null, 9 * 6, Message.text("<dark_gray>Mülleimer</dark_gray>"));
+            Inventory inventory = Bukkit.createInventory(null, SIZE, Message.text("<dark_gray>Mülleimer</dark_gray>"));
             player.openInventory(inventory);
             player.playSound(player.getLocation(), Sound.BLOCK_CHEST_OPEN, 1, 1);
             return true;
         }
-        sender.sendMessage(Component.text("Dieser Befehl kann nur von einem Spieler ausgeführt werden."));
+        Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
 
         return true;
     }

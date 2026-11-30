@@ -24,6 +24,7 @@
 package de.datenente.cyberente;
 
 import de.datenente.cyberente.commands.*;
+import de.datenente.cyberente.commands.worlds.WorldsCommand;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.flags.BedrockFlagFallback;
@@ -65,6 +66,9 @@ import org.jspecify.annotations.Nullable;
 @Getter
 public final class CyberEnte extends JavaPlugin {
 
+    /** Own worlds are loaded shortly after startup, once the default worlds are ready. */
+    static final long WORLD_LOAD_DELAY_TICKS = 2L;
+
     Instant startTime;
 
     ServerPlatform platform;
@@ -86,7 +90,7 @@ public final class CyberEnte extends JavaPlugin {
 
     StairSittingListener stairSittingListener;
     VehicleListener vehicleListener;
-    DeathListener deathListener;
+    DeathSkullListener deathSkullListener;
     SignColorListener signColorListener;
 
     @Override
@@ -147,7 +151,7 @@ public final class CyberEnte extends JavaPlugin {
         this.afkDetector.startAFKCheckTask();
         this.dayNight.startDayNightCycleTask();
 
-        this.taskScheduler.runGlobalLater(this.worldLoader::load, 2L);
+        this.taskScheduler.runGlobalLater(this.worldLoader::load, WORLD_LOAD_DELAY_TICKS);
         this.flagRegistry.load();
     }
 
@@ -160,7 +164,9 @@ public final class CyberEnte extends JavaPlugin {
         if (this.taskScheduler != null) safely("scheduler shutdown", this.taskScheduler::shutdown);
 
         // 2. Entity / player state cleanup
-        if (this.deathListener != null) safely("death inventory save", this.deathListener::saveOpenInventories);
+        if (this.deathSkullListener != null) {
+            safely("death inventory save", this.deathSkullListener::saveOpenInventories);
+        }
         if (this.stairSittingListener != null) safely("seat cleanup", this.stairSittingListener::clean);
         if (this.vehicleListener != null) safely("car cleanup", this.vehicleListener::clean);
         if (this.flagRegistry != null && this.platform.supportsWorldEntityIteration()) {
@@ -203,18 +209,20 @@ public final class CyberEnte extends JavaPlugin {
 
         this.stairSittingListener = new StairSittingListener(this, this.platform);
         this.vehicleListener = new VehicleListener(this, this.platform, this.taskScheduler, this.bedrockPlayers);
-        this.deathListener = new DeathListener(this, this.databases);
+        this.deathSkullListener = new DeathSkullListener(this);
 
         pluginManager.registerEvents(new ChatListener(this.taskScheduler), this);
         ChickenReward chickenReward =
                 this.storageConfig.isChickenRewardEnabled() ? new RandomChickenReward() : ChickenReward.NONE;
         pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward), this);
-        pluginManager.registerEvents(this.deathListener, this);
+        pluginManager.registerEvents(new DeathListener(this.databases), this);
+        pluginManager.registerEvents(this.deathSkullListener, this);
         pluginManager.registerEvents(new DropChestListener(), this);
         // Disabled on purpose: it cancels every non-survival game mode change, which breaks the
         // creative mode set by WorldChangeListener in moon/mars worlds, and it blocks all game rules.
         // pluginManager.registerEvents(new CheatBlockListener(), this);
-        pluginManager.registerEvents(new JoinLeaveListener(this.databases, this.afkDetector, this.dayNight), this);
+        pluginManager.registerEvents(new JoinLeaveListener(), this);
+        pluginManager.registerEvents(new PlayerSessionListener(this.databases, this.afkDetector, this.dayNight), this);
         pluginManager.registerEvents(new MoveListener(this.afkDetector), this);
         pluginManager.registerEvents(new ReplantListener(), this);
         pluginManager.registerEvents(this.stairSittingListener, this);
@@ -234,7 +242,8 @@ public final class CyberEnte extends JavaPlugin {
         commandMap.register("cyberente", new VehicleCommand(this.vehicleListener));
         commandMap.register(
                 "cyberente",
-                new WorldsCommand(this.storageConfig, this.platform, this.taskScheduler, this.flagRegistry));
+                new WorldsCommand(
+                        getLogger(), this.storageConfig, this.platform, this.taskScheduler, this.flagRegistry));
         commandMap.register("cyberente", new TrashCommand());
         commandMap.register("cyberente", new AFKCommand(this.afkDetector));
         commandMap.register("cyberente", new HomeCommand(this.databases, this.taskScheduler));

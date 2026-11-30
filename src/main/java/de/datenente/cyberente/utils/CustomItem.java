@@ -38,6 +38,7 @@ import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.*;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
@@ -125,9 +126,14 @@ public class CustomItem {
         return this;
     }
 
-    @Deprecated(since = "1.21.5")
-    public CustomItem customModelData(final int id) {
-        this.getItemMeta().setCustomModelData(id);
+    /**
+     * Custom model data as a single float, the same value the old {@code setCustomModelData(int)}
+     * wrote (resource packs select it with {@code minecraft:custom_model_data}, index 0).
+     */
+    public CustomItem customModelData(final float value) {
+        final CustomModelDataComponent component = this.getItemMeta().getCustomModelDataComponent();
+        component.setFloats(List.of(value));
+        this.getItemMeta().setCustomModelDataComponent(component);
         return this;
     }
 

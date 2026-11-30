@@ -25,9 +25,11 @@ package de.datenente.cyberente.utils.configuration;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import java.io.*;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -141,24 +143,47 @@ public abstract class JsonDocument<T> implements Config {
     @Override
     public void load() throws FileNotFoundException {
         if (this.getFile().exists()) {
-            try (final FileReader fileReader = new FileReader(this.getFile())) {
+            try (final FileReader fileReader = new FileReader(this.getFile(), StandardCharsets.UTF_8)) {
                 this.storage = this.getGson().fromJson(fileReader, this.getClassOfT());
-            } catch (IOException ex) {
-                this.getPluginLogger().log(Level.SEVERE, "Could not load configuration file: ", ex);
+            } catch (IOException | JsonParseException ex) {
+                this.getPluginLogger()
+                        .log(Level.SEVERE, "Could not load " + this.getFile() + ", using default values", ex);
+                this.storage = null;
             }
+            if (this.storage != null) return;
+            // Broken or empty file: keep a copy for repair, it may be saved over with the defaults
+            this.backupBrokenFile();
+            this.storage = this.newStorage();
             return;
         }
 
+        this.storage = this.newStorage();
+        // Save the newly created instance to create the file
+        this.save();
+    }
+
+    void backupBrokenFile() {
+        final Path source = this.getFile().toPath();
+        final Path backup = source.resolveSibling(this.getName() + ".broken-" + System.currentTimeMillis());
         try {
-            this.storage = this.getClassOfT().getDeclaredConstructor().newInstance();
+            Files.copy(source, backup);
+            this.getPluginLogger().warning("Kept the broken file as " + backup);
+        } catch (IOException ex) {
+            this.getPluginLogger().log(Level.WARNING, "Could not back up " + source, ex);
+        }
+    }
+
+    /** A new storage object with its default values. */
+    T newStorage() {
+        try {
+            return this.getClassOfT().getDeclaredConstructor().newInstance();
         } catch (InstantiationException
                 | IllegalAccessException
                 | InvocationTargetException
                 | NoSuchMethodException ex) {
-            this.getPluginLogger().log(Level.SEVERE, "Could not create new instance of storage: ", ex);
+            throw new IllegalStateException(
+                    "Could not create a new " + this.getClassOfT().getSimpleName(), ex);
         }
-        // Save the newly created instance to create the file
-        this.save();
     }
 
     /**
@@ -170,7 +195,6 @@ public abstract class JsonDocument<T> implements Config {
         try {
             this.load();
         } catch (FileNotFoundException ex) {
-            // NOT MY EX ^^
             this.getPluginLogger().log(Level.SEVERE, "Could not load configuration file: ", ex);
         }
     }
