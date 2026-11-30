@@ -41,6 +41,16 @@ dependencies {
     compileOnly("net.objecthunter:exp4j:0.4.8")
 
     compileOnly("de.tr7zw:item-nbt-api-plugin:2.16.0")
+
+    // Tests (pure logic: & codes, flag grid and wave)
+    testImplementation("dev.folia:folia-api:26.2.build.7-beta")
+    testImplementation(platform("org.junit:junit-bom:5.14.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+test {
+    useJUnitPlatform()
 }
 
 shadowJar {
