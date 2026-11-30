@@ -134,9 +134,11 @@ public class VehicleListener implements Listener {
     /** The driver got out (shift, teleport, death ...): the car disappears. */
     @EventHandler
     public void onEntityDismount(EntityDismountEvent dismountEvent) {
-        if (!(dismountEvent.getEntity() instanceof Player)) return;
         Car car = carOf(dismountEvent.getDismounted());
         if (car == null) return;
+        // The driver, or the Bedrock model (else Bedrock players would see a car standing still)
+        boolean driver = dismountEvent.getEntity() instanceof Player;
+        if (!driver && dismountEvent.getEntity() != car.getBedrockBody()) return;
         // Remove after the dismount has finished
         this.scheduler.runOn(car.getSeat(), car::remove, null);
     }
@@ -145,6 +147,8 @@ public class VehicleListener implements Listener {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent joinEvent) {
         Player player = joinEvent.getPlayer();
+        // One line per join: shows on the live server whether Bedrock players are detected
+        this.plugin.getLogger().info("Join " + player.getName() + ": " + this.bedrockPlayers.describe(player));
         if (this.bedrockPlayers.isBedrock(player)) return;
         for (Car car : Set.copyOf(this.cars.values())) {
             // On the car's region: hiding touches the tracker of the hidden entity

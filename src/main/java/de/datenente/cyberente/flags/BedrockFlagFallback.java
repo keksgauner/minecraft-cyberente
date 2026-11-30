@@ -24,12 +24,16 @@
 package de.datenente.cyberente.flags;
 
 import de.datenente.cyberente.platform.BedrockPlayers;
+import java.util.ArrayList;
+import java.util.List;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Banner;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.banner.Pattern;
+import org.bukkit.block.banner.PatternType;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Directional;
 import org.bukkit.entity.Player;
@@ -67,7 +71,12 @@ public final class BedrockFlagFallback {
         player.sendBlockChange(location, bannerData);
         BlockState state = bannerData.createBlockState();
         if (state instanceof Banner banner) {
-            banner.setPatterns(design.bannerPatterns());
+            // Geyser-Spigot reads the base color from the real block (air here): without this layer
+            // Bedrock would draw the banner on a black base
+            List<Pattern> patterns = new ArrayList<>(design.bannerPatterns().size() + 1);
+            patterns.add(new Pattern(design.bannerBase(), PatternType.BASE));
+            patterns.addAll(design.bannerPatterns());
+            banner.setPatterns(patterns);
             player.sendBlockUpdate(location, banner);
         }
     }

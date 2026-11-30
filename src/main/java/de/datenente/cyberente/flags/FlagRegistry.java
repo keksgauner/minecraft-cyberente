@@ -269,7 +269,11 @@ public final class FlagRegistry {
         }
     }
 
-    /** A chunk was sent to a player: Bedrock players get the fake banners of its flags. */
+    /**
+     * A chunk was sent to a player: Bedrock players get the fake banners of its flags. Sent twice:
+     * right away and once more later, the Bedrock client builds chunks asynchronously and may drop a
+     * block update for a part it has not built yet.
+     */
     public void onPlayerChunkLoad(Player player, Chunk chunk) {
         if (!this.bedrock.isBedrock(player)) return;
         Set<UUID> ids = this.byChunk.get(new FlagData.ChunkKey(chunk.getWorld().getName(), chunk.getX(), chunk.getZ()));
@@ -278,10 +282,14 @@ public final class FlagRegistry {
         for (UUID id : Set.copyOf(ids)) {
             FlagData data = this.flags.get(id);
             if (data == null) continue;
-            design(data)
-                    .ifPresent(design -> this.scheduler.runAt(new Location(world, data.x(), data.y(), data.z()), () -> {
-                        if (this.flags.containsKey(id)) this.bedrock.show(player, world, data, design);
-                    }));
+            design(data).ifPresent(design -> {
+                Location mast = new Location(world, data.x(), data.y(), data.z());
+                Runnable show = () -> {
+                    if (this.flags.containsKey(id)) this.bedrock.show(player, world, data, design);
+                };
+                this.scheduler.runAt(mast, show);
+                this.scheduler.runAtLater(mast, show, BEDROCK_DELAY_TICKS * 2);
+            });
         }
     }
 

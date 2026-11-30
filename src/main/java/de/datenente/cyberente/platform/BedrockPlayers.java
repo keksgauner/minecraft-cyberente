@@ -24,7 +24,11 @@
 package de.datenente.cyberente.platform;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -34,57 +38,86 @@ import org.jspecify.annotations.Nullable;
 /**
  * Detects Bedrock players (joining through Geyser).
  *
- * <p>Uses the Floodgate API, otherwise the Geyser API, both via reflection so the plugin needs no
- * build dependency on them (see the Canvas world unloader for the same pattern). Without either
- * API, players with a Floodgate style UUID (most significant bits 0, used for Bedrock players
- * without a linked Java account) count as Bedrock players.
+ * <p>All available signals count, any one of them is enough:
  *
- * <p>Resolved lazily on first use: Floodgate and Geyser load after this plugin ({@code load:
- * STARTUP}).
+ * <ul>
+ *   <li>the client brand {@code Geyser} (works without any API on this server, e.g. when Geyser
+ *       runs on the proxy),
+ *   <li>the Floodgate API, the Geyser API (via reflection, so the plugin needs no build dependency
+ *       on them; see the Canvas world unloader for the same pattern),
+ *   <li>a Floodgate style UUID (most significant bits 0, Bedrock players without a linked Java
+ *       account).
+ * </ul>
+ *
+ * <p>Linked accounts and Geyser with {@code auth-type: online} have normal Java UUIDs, so the UUID
+ * alone is not enough. The APIs are resolved lazily on first use (Floodgate and Geyser load after
+ * this plugin, {@code load: STARTUP}); if none is found, the lookup is retried after a while.
  */
 public final class BedrockPlayers {
 
     static final String FLOODGATE_API = "org.geysermc.floodgate.api.FloodgateApi";
     static final String GEYSER_API = "org.geysermc.geyser.api.GeyserApi";
+    static final String GEYSER_BRAND = "Geyser";
+    /** Without any API found, look again after this time (an API may still be loading). */
+    static final long RETRY_NANOS = TimeUnit.MINUTES.toNanos(1);
 
     final Logger logger;
-    volatile @Nullable Predicate<UUID> check;
+    volatile @Nullable List<Predicate<UUID>> apis;
+    volatile long resolvedAt;
 
     public BedrockPlayers(Logger logger) {
         this.logger = logger;
     }
 
     public boolean isBedrock(Player player) {
+        String brand = player.getClientBrandName();
+        if (brand != null && brand.toLowerCase(Locale.ROOT).contains(GEYSER_BRAND.toLowerCase(Locale.ROOT))) {
+            return true;
+        }
         return this.isBedrock(player.getUniqueId());
     }
 
     public boolean isBedrock(UUID uuid) {
-        Predicate<UUID> predicate = this.check;
-        if (predicate == null) {
-            predicate = resolve();
-            this.check = predicate;
+        if (floodgateUuid(uuid)) return true;
+        for (Predicate<UUID> api : apis()) {
+            try {
+                if (api.test(uuid)) return true;
+            } catch (RuntimeException ex) {
+                this.logger.log(Level.FINE, "Bedrock check failed for " + uuid, ex);
+            }
         }
-        try {
-            return predicate.test(uuid);
-        } catch (RuntimeException ex) {
-            this.logger.log(Level.FINE, "Bedrock check failed for " + uuid, ex);
-            return floodgateUuid(uuid);
-        }
+        return false;
     }
 
-    Predicate<UUID> resolve() {
+    /** A short text for logs and /info: how the player was detected. */
+    public String describe(Player player) {
+        return "brand=" + player.getClientBrandName() + ", uuid=" + player.getUniqueId() + ", apis=" + apis().size()
+                + ", bedrock=" + isBedrock(player);
+    }
+
+    List<Predicate<UUID>> apis() {
+        List<Predicate<UUID>> current = this.apis;
+        if (current != null && (!current.isEmpty() || System.nanoTime() - this.resolvedAt < RETRY_NANOS)) {
+            return current;
+        }
+        current = resolve();
+        this.resolvedAt = System.nanoTime();
+        this.apis = current;
+        return current;
+    }
+
+    List<Predicate<UUID>> resolve() {
+        List<Predicate<UUID>> found = new ArrayList<>(2);
         Predicate<UUID> floodgate = api(FLOODGATE_API, "getInstance", "isFloodgatePlayer");
-        if (floodgate != null) {
-            this.logger.info("Bedrock players are detected via Floodgate.");
-            return floodgate;
-        }
+        if (floodgate != null) found.add(floodgate);
         Predicate<UUID> geyser = api(GEYSER_API, "api", "isBedrockPlayer");
-        if (geyser != null) {
-            this.logger.info("Bedrock players are detected via Geyser.");
-            return geyser;
-        }
-        this.logger.info("Neither Floodgate nor Geyser found, Bedrock players are detected by their UUID.");
-        return BedrockPlayers::floodgateUuid;
+        if (geyser != null) found.add(geyser);
+        this.logger.info("Bedrock players are detected via client brand, UUID"
+                + (floodgate != null ? ", Floodgate API" : "")
+                + (geyser != null ? ", Geyser API" : "")
+                + (found.isEmpty() ? " (no Floodgate or Geyser API on this server)" : "")
+                + ".");
+        return List.copyOf(found);
     }
 
     /** {@code Api.instanceMethod().checkMethod(UUID)}, or null if the API is not available. */
@@ -101,7 +134,10 @@ public final class BedrockPlayers {
                     throw new IllegalStateException(ex);
                 }
             };
+        } catch (ClassNotFoundException ex) {
+            return null;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
+            this.logger.log(Level.WARNING, "Could not use " + className + ": " + ex, ex);
             return null;
         }
     }
