@@ -6,7 +6,7 @@
 - [ ] **InfoWorld** – Eigene Hub-Welt mit Infos (z.B. Koordinaten)
 - [X] **MondWorld** – Mond-Welt mit Mond-Items (Astronautenanzug, Mondstein, etc.) -> andere Gravitation und Mobs
 - [X] **DayNight-Timer** - Zeigt an, wie lange es bis zur Nacht oder Tag dauert
-- [ ] **Flaggen** – Flaggen
+- [ ] **Flaggen** – Länderflaggen, die im Wind wehen (z. B. animiert über Block-/Item-Displays an einem Fahnenmast)
 
 ---
 
