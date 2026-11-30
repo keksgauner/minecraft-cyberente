@@ -76,6 +76,67 @@ winkel_i = atan(d offset / dx)                  // Spalte dreht sich mit der Wel
 - Ausbaustufe: globaler **Wind pro Welt**, der langsam die Richtung wechselt; alle
   Flaggen drehen sich (interpoliert) mit.
 
+### Flaggen-Item (entschieden)
+
+Platziert wird eine Flagge mit einem **eigenen Item**. Alle Angaben zur Flagge stehen in
+den Item-Daten; der Befehl ist nur noch eine Quelle für das Item.
+
+**Aussehen:** Das Item ist ein Vanilla-**Banner** mit den Mustern aus dem Entwurf
+(`banner` in `flags.json`, siehe unten). So sieht man im Inventar schon, welche Flagge es
+ist – auch auf Bedrock. Name und Lore als Komponenten (nicht die Legacy-APIs aus N6):
+
+```
+Flagge: Deutschland
+  Größe: 3 × 1,8 Blöcke
+  Rechtsklick auf die Spitze eines Fahnenmasts
+```
+
+**Item-Daten** im `PersistentDataContainer` des Items:
+
+| Schlüssel | Typ | Inhalt |
+|---|---|---|
+| `cyberente:flag_design` | String | Entwurfs-ID, z. B. `de` |
+| `cyberente:flag_scale` | Double | Blöcke pro Pixel, Standard `0.2` |
+| `cyberente:flag_version` | Integer | Format-Version der Item-Daten (`1`), für spätere Änderungen |
+
+- Woran das Plugin das Item erkennt: Es hat `flag_design`. Material, Name und Lore sind
+  nur Anzeige – umbenannte Items funktionieren weiter, ein normales Banner ohne die
+  Daten wird nie zur Flagge.
+- Gleiche Flaggen (gleiche Daten) stapeln sich wie Banner (max. 16).
+- Kapselung in `flags/FlagItem`: `create(design, scale)`, `read(ItemStack)` →
+  `Optional<FlagItemData>`; nur diese Klasse kennt die Schlüssel.
+
+**Platzieren** (`PlayerInteractEvent`, Rechtsklick auf einen Block):
+
+1. Item in der Hand hat `flag_design`? Sonst nichts tun.
+2. Event **immer abbrechen**, damit kein normales Banner gesetzt wird.
+3. Angeklickter Block ist ein gültiger Mast-Block und der oberste seiner Säule?
+   Sonst Hinweis „Nur an der Spitze eines Fahnenmasts“.
+4. Entwurf noch vorhanden, Chunk-Limit frei, keine andere Flagge am Mast?
+5. Flagge anlegen (Ausrichtung nach Blickrichtung, siehe oben), im Survival ein Item
+   aus dem Stapel verbrauchen.
+
+Zusätzlich `BlockPlaceEvent` abbrechen, falls ein Flaggen-Item doch als Banner gesetzt
+würde (z. B. durch einen Werfer), und Flaggen-Items als Zutat sperren – sonst landen sie
+im Webstuhl oder auf einem Schild (Craft-/Webstuhl-Ergebnis leeren).
+
+**Entfernen gibt das Item zurück:** Mit dem Mast-Abbau oder `/flag remove` droppt ein
+Flaggen-Item mit denselben Daten (Design und Größe aus der DB). Bei `/worlds delete`
+nicht.
+
+**Anklicken der Flagge:** Displays haben keine Hitbox. Ein unsichtbares
+`Interaction`-Entity über der Flagge (nicht persistent, wie die Displays) macht sie
+anklickbar:
+
+- Linksklick: Flagge abnehmen → Item droppt (jeder darf, siehe Entscheidungen).
+- Rechtsklick: Info im Chat (Land, Größe, wer sie gesetzt hat).
+- Bedrock: Ob Geyser `Interaction`-Entities weitergibt, ist ungeklärt – dort bleibt
+  `/flag remove` bzw. der Mast-Abbau.
+
+**Unbekannter Entwurf:** Wurde ein Entwurf aus `flags.json` entfernt, lässt sich das Item
+nicht mehr platzieren (Meldung). Bereits gesetzte Flaggen mit diesem Entwurf werden mit
+Log-Warnung nicht gespawnt, bleiben aber in der DB.
+
 ### Entities, Persistenz und Lebenszyklus
 
 Wie bei Sitz-Schweinen und Auto (ADR-013): **Displays sind nicht persistent**
@@ -94,8 +155,9 @@ Wie bei Sitz-Schweinen und Auto (ADR-013): **Displays sind nicht persistent**
   `runOnTimer(anchor, …, retired, 1, period)` – auf Folia im richtigen Region-Thread.
   `retired` feuert, wenn der Chunk entladen wird → Timer endet, Displays sind weg
   (nicht persistent), beim nächsten Laden wird neu gespawnt.
-- **Entfernen:** `/flag remove`, Abbau des obersten Mast-Blocks (`BlockBreakEvent`,
-  Explosionen) sowie `/worlds delete`/`forcedelete` (alle Flaggen der Welt löschen).
+- **Entfernen:** Linksklick auf die Flagge, `/flag remove`, Abbau des obersten
+  Mast-Blocks (`BlockBreakEvent`, Explosionen) – jeweils mit Item-Drop – sowie
+  `/worlds delete`/`forcedelete` (alle Flaggen der Welt löschen, ohne Drop).
 - **Shutdown:** Der Scheduler wird zuerst beendet (ADR-007); die Displays verschwinden
   von selbst, weil sie nicht persistent sind.
 
@@ -139,7 +201,10 @@ Mitgelieferte Entwürfe als Ressource, eigene in `plugins/CyberEnte/flags.json`
 ```
 
 - `stripes` für einfache Streifenflaggen, `palette` + `rows` für alles andere.
-- `banner` (optional) ist der Bedrock-Fallback und kann später ein Flaggen-Item liefern.
+- `banner` ist **Pflicht**: Daraus entsteht das Flaggen-Item, und es dient als
+  Bedrock-Fallback. Für die Schweiz z. B. rote Basis mit weißem Kreuz
+  (`straight_cross` + roter Rand), für den Regenbogen die Streifen so gut es die
+  6 Muster-Ebenen erlauben.
 - Beim Laden validieren: gleiche Zeilenlängen, bekannte Materialien, Display-Limit.
   Fehlerhafte Entwürfe werden mit Log-Warnung übersprungen.
 - Mitgeliefert (entschieden): `de`, `at`, `ch` und `regenbogen`. Weitere Flaggen kann
@@ -149,14 +214,18 @@ Mitgelieferte Entwürfe als Ressource, eigene in `plugins/CyberEnte/flags.json`
 
 | Befehl | Wirkung |
 |---|---|
-| `/flag create <design> [größe]` | Flagge am anvisierten Mast (max. 5 Blöcke) anbringen |
-| `/flag remove` | Flagge am anvisierten Mast entfernen |
+| `/flag item <design> [größe] [anzahl]` | gibt sich selbst Flaggen-Items |
+| `/flag give <spieler> <design> [größe] [anzahl]` | gibt anderen Flaggen-Items (OP) |
+| `/flag remove` | Flagge am anvisierten Mast entfernen (Item droppt) |
 | `/flag list` | Flaggen in der Nähe bzw. in der Welt auflisten |
 | `/flag designs` | verfügbare Entwürfe |
 
 - Permission `cyberente.flag` mit `default: true` (entschieden): Alle Spieler dürfen
   Flaggen setzen, **ohne Limit pro Spieler**. Entfernen per `/flag remove` darf ebenfalls
   **jeder** (entschieden); wer den Mast abbaut, entfernt die Flagge ohnehin.
+- `/flag give` braucht `cyberente.flag.give` (`default: op`).
+- `[größe]` als `klein`/`mittel`/`groß` (0,13 / 0,2 / 0,3 Blöcke pro Pixel) statt freier
+  Zahl, damit keine riesigen Flaggen entstehen.
 - Technische Grenzen in `storage.json` bleiben als Schutz: `flagMaxPerChunk`
   (Vorschlag 8), `flagMaxDisplays` (128), `flagUpdatePeriod` (4 Ticks).
 - Meldungen auf Deutsch über `Message.send`.
@@ -169,10 +238,13 @@ flags/
  ├─ FlagDesigns           lädt/validiert flags.json (Ressource + Plugin-Ordner)
  ├─ FlagModel             Raster → Spalten-Runs → BlockDisplays (wie vehicles/CarModel)
  ├─ WaveAnimation         berechnet Transformationen pro Tick, Wetter-Parameter
- ├─ FlagRegistry          Cache + Spawn/Despawn, hält die Anker
+ ├─ FlagItem              Item bauen/lesen, PDC-Schlüssel (einzige Stelle)
+ ├─ FlagRegistry          Cache + Spawn/Despawn, hält Anker und Interaction-Entities
  └─ BedrockFlagFallback   Fake-Banner für Geyser-Spieler
 hibernate/mappings/SQLFlag, hibernate/database/FlagDatabase
-listeners/FlagListener    ChunkLoad, BlockBreak/Explosion am Mast, PlayerChunkLoad (Bedrock)
+listeners/FlagListener    Platzieren (Interact), Klick auf Interaction, ChunkLoad,
+                          BlockBreak/Explosion am Mast, Webstuhl/Craften sperren,
+                          PlayerChunkLoad (Bedrock)
 commands/FlagCommand
 ```
 
@@ -180,12 +252,14 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 
 ## Umsetzung in Phasen
 
-1. **MVP:** `de`, `at`, `regenbogen` (Streifen), `/flag create|remove|designs`, Spalten-Modell, Welle mit
-   fester Stärke, DB + Chunk-Load-Respawn, Entfernen beim Mast-Abbau.
+1. **MVP:** `de`, `at`, `regenbogen` (Streifen), Flaggen-Item mit `/flag item|give`,
+   Platzieren per Rechtsklick, `/flag remove|designs`, Spalten-Modell, Welle mit fester
+   Stärke, DB + Chunk-Load-Respawn, Entfernen beim Mast-Abbau mit Item-Drop.
 2. **Ausbau:** Pixel-Entwürfe (`rows`, damit `ch`), Wetter-abhängiger Wind, Bedrock-Fallback,
-   Limits, `/flag list`, Aufräumen bei `/worlds delete`.
+   Limits, `/flag list`, Aufräumen bei `/worlds delete`, Abnehmen per Linksklick
+   (`Interaction`-Entity).
 3. **Später:** Wind-Richtung pro Welt; Resource-Pack-Modell (Variante D) mit animierter
-   Textur für Java und Geyser-Mapping für Bedrock; evtl. herstellbares Flaggen-Item.
+   Textur für Java und Geyser-Mapping für Bedrock; evtl. Rezept für das Flaggen-Item.
 
 ## Entscheidungen
 
@@ -194,12 +268,19 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 - Mitgeliefert: Deutschland, Österreich, Schweiz, Regenbogen.
 - Jeder darf jede Flagge entfernen.
 - Standardgröße: 15 × 9 Pixel bei 0,2 Blöcken pro Pixel = **3 × 1,8 Blöcke**.
+- Platziert wird mit einem **Flaggen-Item**; Design und Größe stehen in den Item-Daten.
 
 ## Offene Fragen
+
+- Wie kommen Spieler an das Item: frei per `/flag item` (Vorschlag, passt zu „alle ohne
+  Limit“) oder nur per Rezept bzw. von OPs?
 
 - Soll der Mast vom Plugin erzeugt werden können (z. B. `/flag create … mast:6`)?
 
 ## Testen
+
+- Item: Platzieren am Mast, daneben, auf normalem Block; umbenanntes Item; normales Banner
+  ohne Daten; Werfer; Webstuhl; Abbau gibt das gleiche Item zurück (stapelt mit dem alten).
 
 - Paper, Folia, Canvas: Setzen, Chunk entladen/laden, Neustart, Mast abbauen.
 - Leistung: 20 Flaggen in Sichtweite, Spark-Profil; Flaggen ohne Zuschauer dürfen
