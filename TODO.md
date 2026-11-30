@@ -33,7 +33,7 @@
 - [X] **/playtime** - Zeigt die Spielzeit eines Spielers an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
 - [X] **/death** - Zeigt die Tode eines Spielers an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
 - [X] **/info** - Zeigt Infos über den Server/Spieler an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
-- [X] **/invsee** - Zeigt das Inventar eines Spielers an (online; offline später über die NBT-API) – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
+- [X] **/invsee** - Zeigt das Inventar eines Spielers an (nur online; offline bewusst nicht) – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
 
 ---
 

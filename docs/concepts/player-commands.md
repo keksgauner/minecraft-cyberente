@@ -1,6 +1,6 @@
 # Konzept: Spieler-Befehle `/seen`, `/playtime`, `/death`, `/info`, `/invsee`
 
-Status: **umgesetzt** (Schritte 1–3) – `/invsee` für Offline-Spieler (Schritt 4) offen.
+Status: **umgesetzt** (Schritte 1–3). `/invsee` für Offline-Spieler (Schritt 4) ist verworfen (Entscheidung des Users, 30.11.2026): `/invsee` bleibt nur für Online-Spieler.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ausgangslage
@@ -88,7 +88,9 @@ Das ist der einzige Befehl mit echtem Risiko und wird deshalb getrennt behandelt
   eigenes Nur-Lese-Inventar mit Button „Aktualisieren“. Kein Bearbeiten auf Folia.
 - Optional: `/invsee <spieler> ender` für die Endertruhe (gleiches Muster).
 
-### Offline-Spieler (Ausbaustufe)
+### Offline-Spieler (verworfen)
+
+Nicht umgesetzt, `/invsee` bleibt nur für Online-Spieler. Die Überlegungen bleiben als Notiz:
 
 - Paper hat keine API für Offline-Inventare. Möglich über die NBT-API (bereits
   `softdepend`): `world/playerdata/<uuid>.dat` lesen und mit `NbtInventory` anzeigen –
@@ -121,7 +123,7 @@ hibernate/database/PlayerDatabase   + topByPlaytime(int), topByDeaths(int), coun
 1. `/seen`, `/playtime`, `/death` (inkl. `top`) – klein, nur Lesen.
 2. `/info` (Server + Spieler).
 3. `/invsee` online (Paper live, Folia Schnappschuss).
-4. `/invsee` offline über NBT-API.
+4. ~~`/invsee` offline über NBT-API~~ – verworfen.
 
 ## Entscheidungen
 

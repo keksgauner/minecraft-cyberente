@@ -14,7 +14,7 @@ Punkte hier abhaken und den Stand unten anpassen.
 1. [ ] **PR #10 live testen und mergen** – Checkliste in der PR-Beschreibung („Vor dem Merge“).
 2. [ ] **Hilfeseite `/cyberente help`** + `docs/help.md` – Plan: [Schritt 1](#schritt-1-hilfeseite-cyberente-help).
 3. [ ] **Zufallsrezepte-Welt fertigstellen** (Branch `wip/random-recipes`) – Plan: [Schritt 2](#schritt-2-zufallsrezepte-welt-fertigstellen).
-4. [ ] **`/invsee` für Offline-Spieler** über die NBT-API.
+4. [-] ~~**`/invsee` für Offline-Spieler**~~ – verworfen (User, 30.11.2026), bleibt nur online.
 5. [ ] **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
 6. [ ] **Flaggen-Modell für Bedrock testen** (in PR #10, Pack ab v2.2.0) – das Auto ist vom User bestätigt; dazu Säulen- und Wand-Flaggen und Größe `4x2` testen, siehe `TODO.md`.
 7. [ ] Zurückgestellt: Resource-Pack-Modell für Flaggen, InfoWorld, New Dimensions.
@@ -107,8 +107,6 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
 
 ## Danach (aus der TODO, bewusst zurückgestellt)
 
-- `/invsee` für Offline-Spieler über die NBT-API (Schritt 4 in
-  [concepts/player-commands.md](concepts/player-commands.md)).
 - Flaggen Phase 3: Wind-Richtung pro Welt, Resource-Pack-Modell, evtl. Rezept.
 - Auto und Flaggen als Resource-Pack-Modelle (auch für Bedrock), InfoWorld, New Dimensions.
 - Live-Tests auf Paper, Folia, Canvas, mit Geyser und gegen MariaDB.
