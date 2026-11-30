@@ -17,7 +17,7 @@
 | 👋 Join-/Leave-Messages | Nachricht beim Betreten und Verlassen des Servers | automatisch | – |
 | 📦 DropChest | Items in Kisten werfen | Item auf Kiste werfen | – |
 | 🌱 Replanter | Automatisches Nachpflanzen | Ernten | – |
-| 📊 Spieler-Statistik | Spielzeit, zuletzt gesehen und Tode werden in der Datenbank erfasst | automatisch | – |
+| 📊 Spieler-Statistik | Spielzeit, zuletzt gesehen und Tode werden in der Datenbank erfasst und angezeigt; Bestenlisten und Werte anderer für OPs; Inventare ansehen für OPs | `/seen`, `/playtime`, `/death`, `/info`, `/invsee` | – |
 | 🖼️ Bilder im Chat | Zeigt ein Bild aus dem Internet im Chat | `/ci` | – |
 | 🗑️ Mülleimer | Öffnet einen Mülleimer | `/trash` | – |
 

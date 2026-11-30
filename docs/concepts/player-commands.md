@@ -1,6 +1,6 @@
 # Konzept: Spieler-Befehle `/seen`, `/playtime`, `/death`, `/info`, `/invsee`
 
-Status: **Entwurf, Entscheidungen eingetragen** – noch nicht umgesetzt.
+Status: **umgesetzt** (Schritte 1–3) – `/invsee` für Offline-Spieler (Schritt 4) offen.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ausgangslage
@@ -128,6 +128,16 @@ hibernate/database/PlayerDatabase   + topByPlaytime(int), topByDeaths(int), coun
 - Spieler sehen nur ihre eigenen Werte; Werte anderer und Bestenlisten nur für OPs.
 - OPs dürfen fremde Inventare bearbeiten (Paper live, Folia nur ansehen).
 - `/info` bleibt dieser Befehl; die InfoWorld nutzt `/hub` (siehe [info-world.md](info-world.md)).
+
+## Umsetzung
+
+- Klassen in `commands/stats/`: `PlayerStatsCommand` (gemeinsame Basis für `/seen`,
+  `/playtime`, `/death`: eigene Werte, `cyberente.stats.others`, async DB, Antwort im Thread
+  des Absenders, `top`), `InfoCommand`, `InvseeCommand`; dazu `utils/TimeFormat` (mit Tests)
+  und `utils/PlayerLookup`.
+- Aliase: `/zuletzt`, `/spielzeit`, `/tode` bzw. `/deaths`.
+- `/invsee`: „Aktualisieren“-Button weggelassen – auf Folia den Befehl erneut ausführen.
+- `/info` auf Folia: TPS der Region des Fragenden, in der Konsole „–“.
 
 ## Testen
 

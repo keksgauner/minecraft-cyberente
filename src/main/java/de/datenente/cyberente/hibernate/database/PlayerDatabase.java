@@ -144,6 +144,34 @@ public class PlayerDatabase implements HibernateDatabase {
                         .uniqueResultOptional());
     }
 
+    /** The {@code limit} players with the most playtime, most first. */
+    public CompletableFuture<List<SQLPlayer>> topByPlaytime(final int limit) {
+        return this.supplyAsync(
+                "load playtime top list",
+                session -> session.createSelectionQuery(
+                                "from SQLPlayer p order by p.playtime desc, p.name", SQLPlayer.class)
+                        .setMaxResults(limit)
+                        .getResultList());
+    }
+
+    /** The {@code limit} players with the most deaths, most first. */
+    public CompletableFuture<List<SQLPlayer>> topByDeaths(final int limit) {
+        return this.supplyAsync(
+                "load death top list",
+                session -> session.createSelectionQuery(
+                                "from SQLPlayer p order by p.deaths desc, p.name", SQLPlayer.class)
+                        .setMaxResults(limit)
+                        .getResultList());
+    }
+
+    /** Number of players that ever joined. */
+    public CompletableFuture<Long> countPlayers() {
+        return this.supplyAsync(
+                "count players",
+                session -> session.createSelectionQuery("select count(p) from SQLPlayer p", Long.class)
+                        .getSingleResult());
+    }
+
     static Optional<SQLPlayer> findByUuid(final Session session, final UUID uuid) {
         return session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_UUID, SQLPlayer.class)
                 .setParameter("uuid", uuid.toString())

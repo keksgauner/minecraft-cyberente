@@ -24,6 +24,11 @@
 package de.datenente.cyberente;
 
 import de.datenente.cyberente.commands.*;
+import de.datenente.cyberente.commands.stats.DeathCommand;
+import de.datenente.cyberente.commands.stats.InfoCommand;
+import de.datenente.cyberente.commands.stats.InvseeCommand;
+import de.datenente.cyberente.commands.stats.PlaytimeCommand;
+import de.datenente.cyberente.commands.stats.SeenCommand;
 import de.datenente.cyberente.commands.worlds.WorldsCommand;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
@@ -32,6 +37,7 @@ import de.datenente.cyberente.flags.FlagDesigns;
 import de.datenente.cyberente.flags.FlagItem;
 import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.hibernate.Databases;
+import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.listeners.*;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
 import de.datenente.cyberente.listeners.chicken.RandomChickenReward;
@@ -247,6 +253,23 @@ public final class CyberEnte extends JavaPlugin {
         commandMap.register("cyberente", new TrashCommand());
         commandMap.register("cyberente", new AFKCommand(this.afkDetector));
         commandMap.register("cyberente", new HomeCommand(this.databases, this.taskScheduler));
+        PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
+        commandMap.register("cyberente", new SeenCommand(playerDatabase, this.taskScheduler, this.afkDetector));
+        commandMap.register("cyberente", new PlaytimeCommand(playerDatabase, this.taskScheduler));
+        commandMap.register("cyberente", new DeathCommand(playerDatabase, this.taskScheduler));
+        commandMap.register(
+                "cyberente",
+                new InfoCommand(
+                        this,
+                        this.databases,
+                        this.taskScheduler,
+                        this.platform,
+                        this.afkDetector,
+                        this.bedrockPlayers));
+        InvseeCommand invseeCommand = new InvseeCommand(this.taskScheduler, this.platform);
+        commandMap.register("cyberente", invseeCommand);
+        getServer().getPluginManager().registerEvents(invseeCommand, this);
+
         SignCommand signCommand = new SignCommand(this.signColorListener);
         commandMap.register("cyberente", signCommand);
         getServer().getPluginManager().registerEvents(signCommand, this);

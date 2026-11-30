@@ -99,7 +99,7 @@ public class DayNight {
     }
 
     /** In-game clock for a world time: 0 → {@code 06:00}, 18000 → {@code 00:00}. */
-    static String clock(long time) {
+    public static String clock(long time) {
         long ticks = Math.floorMod(time, DAY_LENGTH);
         long hours = (ticks / TICKS_PER_HOUR + CLOCK_OFFSET_HOURS) % 24;
         long minutes = (ticks % TICKS_PER_HOUR) * 60 / TICKS_PER_HOUR;

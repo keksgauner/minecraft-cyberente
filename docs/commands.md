@@ -7,6 +7,11 @@ Auf dem Server gibt es **kein Permission-Plugin** – `default: op` bedeutet dah
 | Befehl | Alias | Beschreibung | Permission | Standard |
 |---|---|---|---|---|
 | `/home <name\|set\|delete\|list>` | – | Homes verwalten und dorthin teleportieren | `cyberente.home` | alle |
+| `/seen [spieler]` | `/zuletzt` | Wann ein Spieler zuletzt online war (online: seit wann, AFK) | `cyberente.seen` | alle (eigene Werte) |
+| `/playtime [spieler\|top]` | `/spielzeit` | Spielzeit und erster Besuch; `top` = Bestenliste | `cyberente.playtime` | alle (eigene Werte) |
+| `/death [spieler\|top]` | `/tode`, `/deaths` | Wie oft ein Spieler gestorben ist; `top` = Bestenliste | `cyberente.death` | alle (eigene Werte) |
+| `/info [spieler]` | – | Ohne Name: Server (Version, Plattform, Spieler, TPS, Uhrzeit); mit Name: Spieler (erster Besuch, zuletzt online, Spielzeit, Tode, Homes, online: Welt, Ping, Java/Bedrock, AFK) | `cyberente.info` | alle (eigene Werte) |
+| `/invsee <spieler> [ender]` | – | Inventar bzw. Endertruhe eines Online-Spielers ansehen; Paper live, Folia als Schnappschuss | `cyberente.invsee` | OP |
 | `/afk` | – | AFK-Modus umschalten | `cyberente.afk` | alle |
 | `/ping [spieler]` | – | Zeigt den eigenen Ping oder den eines Spielers | `cyberente.ping` | alle |
 | `/trash` | – | Öffnet einen Mülleimer | `cyberente.trash` | alle |
@@ -23,6 +28,9 @@ Auf dem Server gibt es **kein Permission-Plugin** – `default: op` bedeutet dah
 | Permission | Beschreibung | Standard |
 |---|---|---|
 | `cyberente.sign.color` | Farbig auf Schildern schreiben (`&`-Codes, MiniMessage-Style-Tags) | alle |
+| `cyberente.stats.others` | `/seen`, `/playtime`, `/death`, `/info` für andere Spieler und die Bestenlisten (`top`) | OP |
+| `cyberente.info.location` | `/info <spieler>` zeigt die Position | OP |
+| `cyberente.invsee.modify` | `/invsee` darf fremde Inventare bearbeiten (nur Paper) | OP |
 | `cyberente.chat.advanced` | Voller MiniMessage-Tag-Satz im Chat (click, hover, insertion …) | OP |
 | `cyberente.chatimage.bypasscooldown` | Umgeht den 30-s-Cooldown von `/ci` | OP |
 | `cyberente.worlds.forcedelete` | `/worlds forcedelete` – auch nicht registrierte Welten löschen; Hauptwelt samt Nether/End bleibt geschützt | OP |

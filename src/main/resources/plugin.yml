@@ -57,3 +57,27 @@ permissions:
   cyberente.sign.color:
     description: Farbig auf Schildern schreiben (&-Codes und MiniMessage-Style-Tags) und /sign (/schild).
     default: true
+  cyberente.seen:
+    description: Erlaubt /seen (/zuletzt) - wann man zuletzt online war (eigene Werte).
+    default: true
+  cyberente.playtime:
+    description: Erlaubt /playtime (/spielzeit) - eigene Spielzeit.
+    default: true
+  cyberente.death:
+    description: Erlaubt /death (/tode) - eigene Tode.
+    default: true
+  cyberente.info:
+    description: Erlaubt /info - Server-Infos und eigene Spieler-Infos.
+    default: true
+  cyberente.stats.others:
+    description: /seen, /playtime, /death und /info für andere Spieler sowie die Bestenlisten (top).
+    default: op
+  cyberente.info.location:
+    description: /info zeigt die Position anderer Spieler.
+    default: op
+  cyberente.invsee:
+    description: Erlaubt /invsee - Inventar und Endertruhe anderer Spieler ansehen.
+    default: op
+  cyberente.invsee.modify:
+    description: /invsee darf fremde Inventare bearbeiten (nur Paper, auf Folia nur ansehen).
+    default: op
