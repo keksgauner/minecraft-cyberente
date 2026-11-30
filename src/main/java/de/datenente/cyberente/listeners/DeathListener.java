@@ -149,11 +149,13 @@ public class DeathListener implements Listener {
         if (!(clickedBlock.getState() instanceof Skull)) return;
 
         Location skullLocation = clickedBlock.getLocation();
-        if (!FileConfig.hasDeathSkull(this.plugin, skullLocation)) return;
+        // While opened, the file is already gone, but the skull still belongs to the open inventory
+        boolean opened = isOpened(clickedBlock);
+        if (!opened && !FileConfig.hasDeathSkull(this.plugin, skullLocation)) return;
 
         interactEvent.setCancelled(true);
 
-        if (isOpened(clickedBlock)) return;
+        if (opened) return;
 
         Player player = interactEvent.getPlayer();
         PlayerInventoryObject deathSkull = FileConfig.getDeathSkull(this.plugin, skullLocation);
@@ -236,7 +238,23 @@ public class DeathListener implements Listener {
     boolean isDeathSkull(Block block) {
         if (block.getType() != Material.PLAYER_HEAD) return false;
         if (!(block.getState() instanceof Skull)) return false;
-        return FileConfig.hasDeathSkull(this.plugin, block.getLocation());
+        // An opened skull has no file anymore, but must stay protected until it is closed
+        return isOpened(block) || FileConfig.hasDeathSkull(this.plugin, block.getLocation());
+    }
+
+    /**
+     * Plugin shutdown: the close event of still open death inventories would no longer reach this
+     * listener (plugins are disabled before the players are kicked), so the remaining items would be
+     * lost. Writes them back into the death skull file instead; the skull block stays in place and
+     * can be opened again after the restart. The XP was already given on open, so none is stored.
+     */
+    public void saveOpenInventories() {
+        for (OpenedDeathInventory opened : this.openedDeathInventories.values()) {
+            String base64 = NbtInventory.itemStackArrayToBase64(opened.inventory().getContents());
+            FileConfig.setDeathSkull(this.plugin, opened.block().getLocation(), base64, 0, 0f);
+            opened.inventory().clear();
+        }
+        this.openedDeathInventories.clear();
     }
 
     /**

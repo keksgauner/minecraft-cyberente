@@ -76,6 +76,7 @@ public final class CyberEnte extends JavaPlugin {
 
     StairSittingListener stairSittingListener;
     VehicleListener vehicleListener;
+    DeathListener deathListener;
 
     @Override
     public void onLoad() {
@@ -132,6 +133,7 @@ public final class CyberEnte extends JavaPlugin {
         if (this.taskScheduler != null) safely("scheduler shutdown", this.taskScheduler::shutdown);
 
         // 2. Entity / player state cleanup
+        if (this.deathListener != null) safely("death inventory save", this.deathListener::saveOpenInventories);
         if (this.stairSittingListener != null) safely("seat cleanup", this.stairSittingListener::clean);
         if (this.vehicleListener != null) safely("car cleanup", this.vehicleListener::clean);
         if (this.afkDetector != null) safely("AFK cleanup", this.afkDetector::removeAll);
@@ -170,12 +172,13 @@ public final class CyberEnte extends JavaPlugin {
 
         this.stairSittingListener = new StairSittingListener(this, this.platform);
         this.vehicleListener = new VehicleListener(this, this.platform);
+        this.deathListener = new DeathListener(this, this.databases);
 
         pluginManager.registerEvents(new ChatListener(this.taskScheduler), this);
         ChickenReward chickenReward =
                 this.storageConfig.isChickenRewardEnabled() ? new RandomChickenReward() : ChickenReward.NONE;
         pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward), this);
-        pluginManager.registerEvents(new DeathListener(this, this.databases), this);
+        pluginManager.registerEvents(this.deathListener, this);
         pluginManager.registerEvents(new DropChestListener(), this);
         // Disabled on purpose: it cancels every non-survival game mode change, which breaks the
         // creative mode set by WorldChangeListener in moon/mars worlds, and it blocks all game rules.

@@ -198,7 +198,15 @@ public class ChatImage {
         }
     }
 
-    /** Rejects non-http(s) URLs and hosts that resolve to local or private addresses (SSRF). */
+    /**
+     * Rejects non-http(s) URLs and hosts that resolve to local or private addresses (SSRF).
+     *
+     * <p>Known limitation (DNS rebinding): the host is resolved here and again by the
+     * {@link HttpClient} when it connects, so a DNS server answering with a public address first
+     * and an internal one second could bypass this check. Pinning the checked address is not
+     * possible with the JDK client (the {@code Host} header is restricted and TLS needs the host
+     * name). Accepted because {@code /ci} is restricted to OPs ({@code cyberente.chatimage}).
+     */
     static void validateUri(URI uri) throws ImageRejectedException {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         if (!scheme.equals("http") && !scheme.equals("https")) {

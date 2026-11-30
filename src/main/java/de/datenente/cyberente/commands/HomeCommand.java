@@ -109,6 +109,12 @@ public class HomeCommand extends Command {
                 return true;
             }
 
+            // "/home set" or "/home delete" without a name: show the usage, not "home not found"
+            if (RESERVED_NAMES.contains(type)) {
+                sendUsage(player);
+                return true;
+            }
+
             if (!isValidHomeName(type)) {
                 Message.send(player, INVALID_NAME);
                 return true;
@@ -222,11 +228,15 @@ public class HomeCommand extends Command {
             }
         }
 
+        sendUsage(player);
+        return true;
+    }
+
+    static void sendUsage(Player player) {
         Message.send(player, "<red>Nutzung:</red> <green>/home <name></green>");
         Message.send(player, "<red>Nutzung:</red> <green>/home set <name></green>");
         Message.send(player, "<red>Nutzung:</red> <green>/home delete <name></green>");
         Message.send(player, "<red>Nutzung:</red> <green>/home list</green>");
-        return true;
     }
 
     static boolean isValidHomeName(String homeName) {

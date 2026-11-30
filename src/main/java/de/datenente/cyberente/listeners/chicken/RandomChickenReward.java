@@ -27,10 +27,12 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
@@ -42,6 +44,12 @@ import org.bukkit.inventory.meta.ItemMeta;
 /** Random reward: a rabbit, a lightning effect, particles or a small structure with loot. */
 public class RandomChickenReward implements ChickenReward {
 
+    /**
+     * The structure is built next to the grown chicken, not around it (the chicken would suffocate
+     * in the foundation): its center is this many blocks away on the X axis.
+     */
+    static final int STRUCTURE_OFFSET = 3;
+
     @Override
     public void grant(Location location) {
         World world = location.getWorld();
@@ -51,13 +59,26 @@ public class RandomChickenReward implements ChickenReward {
             case 0 -> world.spawnEntity(location, EntityType.RABBIT);
             case 1 -> world.strikeLightningEffect(location);
             case 2 -> world.spawnParticle(Particle.EXPLOSION, location, 1);
-            case 3 -> buildSpecialStructureWithLoot(world, location);
-            default -> world.spawnParticle(Particle.NOTE, location, 10, 0.5, 0.5, 0.5);
+            case 3 -> {
+                // No free space: never overwrite blocks, fall back to the note particles
+                if (!buildSpecialStructureWithLoot(world, location)) spawnNotes(world, location);
+            }
+            default -> spawnNotes(world, location);
         }
     }
 
-    void buildSpecialStructureWithLoot(World world, Location origin) {
-        Location base = origin.clone().getBlock().getLocation();
+    static void spawnNotes(World world, Location location) {
+        world.spawnParticle(Particle.NOTE, location, 10, 0.5, 0.5, 0.5);
+    }
+
+    /**
+     * Builds a 3x3x3 structure with a loot chest next to the given location.
+     *
+     * @return false (and changes nothing) if the space is not free
+     */
+    boolean buildSpecialStructureWithLoot(World world, Location origin) {
+        Location base = origin.clone().getBlock().getLocation().add(STRUCTURE_OFFSET, 0, 0);
+        if (!isFree(world, base)) return false;
 
         // Fundament 3x3
         for (int x = -1; x <= 1; x++) {
@@ -96,6 +117,25 @@ public class RandomChickenReward implements ChickenReward {
         // Effekt
         world.spawnParticle(Particle.ENCHANT, base.clone().add(0.5, 1.5, 0.5), 30, 0.5, 0.5, 0.5);
         world.playSound(base, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+        return true;
+    }
+
+    /**
+     * All 27 blocks of the structure must be air or replaceable (grass, flowers, snow ...) and owned
+     * by the current region (Folia: the structure may reach into a neighbouring region).
+     */
+    static boolean isFree(World world, Location base) {
+        for (int x = -1; x <= 1; x++) {
+            for (int y = 0; y <= 2; y++) {
+                for (int z = -1; z <= 1; z++) {
+                    Location location = base.clone().add(x, y, z);
+                    if (!Bukkit.isOwnedByCurrentRegion(location)) return false;
+                    Material type = world.getBlockAt(location).getType();
+                    if (!type.isAir() && !Tag.REPLACEABLE.isTagged(type)) return false;
+                }
+            }
+        }
+        return true;
     }
 
     ItemStack createEpicLoot() {
@@ -106,7 +146,7 @@ public class RandomChickenReward implements ChickenReward {
             meta.lore(List.of(
                     Component.text("Eine legendäre Klinge,", NamedTextColor.GRAY),
                     Component.text("geschmiedet vom Huhn der Tiefe.", NamedTextColor.GRAY)));
-            meta.addEnchant(Enchantment.POWER, 5, true);
+            meta.addEnchant(Enchantment.SHARPNESS, 5, true);
             meta.addEnchant(Enchantment.UNBREAKING, 3, true);
             sword.setItemMeta(meta);
         }

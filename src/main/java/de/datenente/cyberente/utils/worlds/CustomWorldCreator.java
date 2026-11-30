@@ -103,9 +103,13 @@ public class CustomWorldCreator {
     public static CompletableFuture<Boolean> deleteWorld(
             String worldName, TaskScheduler scheduler, WorldUnloader unloader) {
         if (!isValidWorldName(worldName)) return CompletableFuture.completedFuture(false);
+        if (isProtectedWorld(worldName)) return CompletableFuture.completedFuture(false);
 
         File container = Bukkit.getWorldContainer();
         File worldFolder = new File(container, worldName);
+        // The world container is usually the server root: only delete folders that really are worlds,
+        // never e.g. "plugins", "logs" or "config"
+        if (!isWorldFolder(worldFolder)) return CompletableFuture.completedFuture(false);
         boolean loaded = Bukkit.getWorld(worldName) != null;
         CompletableFuture<Boolean> unloaded =
                 loaded ? unloadWorld(worldName, false, scheduler, unloader) : CompletableFuture.completedFuture(true);
@@ -127,6 +131,19 @@ public class CustomWorldCreator {
             });
             return deleted;
         });
+    }
+
+    /** A world folder always contains a {@code level.dat}. */
+    static boolean isWorldFolder(File folder) {
+        return new File(folder, "level.dat").isFile();
+    }
+
+    /** The default world and its vanilla nether/end dimensions are never deleted. */
+    static boolean isProtectedWorld(String worldName) {
+        String defaultWorld = Bukkit.getWorlds().getFirst().getName();
+        return worldName.equalsIgnoreCase(defaultWorld)
+                || worldName.equalsIgnoreCase(defaultWorld + "_nether")
+                || worldName.equalsIgnoreCase(defaultWorld + "_the_end");
     }
 
     static void notifyTeleportFailed(Player player, TaskScheduler scheduler) {

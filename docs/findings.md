@@ -96,13 +96,19 @@ Details siehe [decisions.md](decisions.md).
 | Death-Skulls konnten durch Block-Explosionen (Bett, Respawn-Anker) zerstört werden – `BlockExplodeEvent` zusätzlich behandelt | `listeners/DeathListener.java` | behoben (4fa99f3) |
 | MiniMessage-Tags in Home-Namen; Homes jetzt `[\p{L}\p{N}_-]{1,32}` | `commands/HomeCommand.java:55` | behoben (91388e0) |
 | `/ci`: Redirects auf interne Adressen; Redirects werden manuell (max. 3) verfolgt und jeweils geprüft | `utils/ChatImage.java` | behoben (b89d83b) |
+| `/worlds delete` konnte beliebige Ordner im World-Container (Server-Root) löschen, z. B. `plugins`, `logs`; jetzt nur Ordner mit `level.dat`, Default-Welt samt `_nether`/`_the_end` geschützt | `utils/worlds/CustomWorldCreator.java` | behoben (Co-Review PR #7) |
+| Death-Skull: Items gingen verloren, wenn der Server stoppt, während das Inventar offen ist; Rest-Inhalt wird jetzt in `onDisable` zurück in die Datei geschrieben. Geöffnete Skulls bleiben vor Abbau/Explosion geschützt | `listeners/DeathListener.java`, `CyberEnte.java` | behoben (Co-Review PR #7) |
+| Chicken-Struktur überschrieb Blöcke (inkl. Kisten) und das Huhn erstickte im Fundament; Struktur jetzt daneben und nur bei freiem Platz in der eigenen Region, sonst Partikel | `listeners/chicken/RandomChickenReward.java` | behoben (Co-Review PR #7) |
+| Loot-Schwert hatte `Enchantment.POWER` (Bogen) statt `SHARPNESS` | `listeners/chicken/RandomChickenReward.java` | behoben (Co-Review PR #7) |
+| Wachsendes Huhn blieb nach Chunk-Unload als schwebendes, unverwundbares Baby stehen; bis zum Ende des Wachsens nicht persistent | `listeners/ChickenPlantListener.java` | behoben (Co-Review PR #7) |
+| `/home set` / `/home delete` ohne Namen meldeten „Home set wurde nicht gefunden“ statt der Nutzung | `commands/HomeCommand.java` | behoben (Co-Review PR #7) |
 
 ## Offene Punkte / Risiken
 
 | Punkt | Details |
 |---|---|
 | Nicht live getestet | Nur `./gradlew build` grün. Kein Test auf Paper-/Folia-Server oder gegen echte MariaDB. |
-| `/ci` DNS-Rebinding | Host wird vor dem Verbinden geprüft, `HttpClient` löst erneut auf – theoretisch umgehbar. |
+| `/ci` DNS-Rebinding | Host wird vor dem Verbinden geprüft, `HttpClient` löst erneut auf – theoretisch umgehbar. Bewusst akzeptiert (nur OPs), im Javadoc von `ChatImage#validateUri` dokumentiert. |
 | `/ci` ohne Rate-Limit | behoben – Rate-Limit /ci: 30 s Cooldown, Bypass `cyberente.chatimage.bypasscooldown`. |
 | Alte Home-Namen | Bestehende Homes mit Zeichen außerhalb `[\p{L}\p{N}_-]` sind per `/home` nicht mehr erreichbar. |
 | Sitz-/Auto-Entities nicht persistent | `setPersistent(false)` – werden beim Chunk-Unload nicht gespeichert (akzeptiert, ADR-013). |

@@ -85,6 +85,9 @@ public class ChickenPlantListener implements Listener {
             c.setSilent(true);
             c.setInvulnerable(true);
             c.setGravity(false);
+            // Not saved while growing: if the chunk unloads, the growth task is retired and the
+            // chicken would otherwise stay a floating, invulnerable baby forever
+            c.setPersistent(false);
         });
 
         // Wachsen simulieren
@@ -129,6 +132,7 @@ public class ChickenPlantListener implements Listener {
             chicken.setSilent(false);
             chicken.setInvulnerable(false);
             chicken.setGravity(true);
+            chicken.setPersistent(true);
             world.playSound(chicken.getLocation(), Sound.ENTITY_CHICKEN_AMBIENT, 1f, 1f);
 
             // Block changes / spawns run on the region owning the target
