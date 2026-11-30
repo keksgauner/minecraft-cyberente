@@ -111,13 +111,6 @@ public final class CarModel {
         return displays;
     }
 
-    /** Moves the model so that its ground is {@code heightOffset} below the display origin. */
-    static void applyHeightOffset(List<BlockDisplay> displays, double heightOffset) {
-        for (int i = 0; i < displays.size() && i < PARTS.size(); i++) {
-            displays.get(i).setTransformation(transformation(PARTS.get(i), heightOffset));
-        }
-    }
-
     /** A block display spans (0,0,0)..(1,1,1): scale it to the part size and move its corner. */
     static Transformation transformation(Part part, double heightOffset) {
         Vector3f size = part.size();

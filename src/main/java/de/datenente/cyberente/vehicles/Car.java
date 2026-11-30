@@ -95,17 +95,22 @@ public final class Car implements Consumer<TaskHandle> {
     /** Blocks per tick → km/h: 20 ticks per second, 1 block = 1 m, 3.6 km/h per m/s. */
     static final double BLOCKS_PER_TICK_TO_KMH = 20 * 3.6;
 
-    /** Height of the passenger seat of a baby pig (vanilla 0.86875 × baby scale 0.5). */
-    static final double BABY_PIG_PASSENGER_HEIGHT = 0.434;
+    /** Height of the passenger seat of a baby pig: vanilla pig 0.86875 × baby scale 0.5. */
+    static final double BABY_PIG_PASSENGER_HEIGHT = 0.86875 * 0.5;
     /**
      * The driver sits this much higher than on a plain baby pig. Done by scaling the seat pig, the
-     * passenger seat grows with it; the model is moved down by the same amount (see adjustModel).
+     * passenger seat grows with it; the model is moved down by the same amount.
      */
     static final double SEAT_RAISE = 0.2;
 
     static final double SEAT_SCALE = 1.0 + SEAT_RAISE / BABY_PIG_PASSENGER_HEIGHT;
-    /** Expected passenger height of the scaled seat; corrected on the first tick if different. */
-    static final double ASSUMED_PASSENGER_HEIGHT = BABY_PIG_PASSENGER_HEIGHT * SEAT_SCALE;
+    /**
+     * Passenger height of the scaled seat: the displays ride there, the model is moved down by it
+     * so its wheels touch the ground. Computed, not measured: right after mounting, the server
+     * still reports the spawn position of the displays, a measurement gave 0 and lifted the
+     * model by the whole seat height (the car floated, the driver sat too low in it).
+     */
+    static final double PASSENGER_HEIGHT = BABY_PIG_PASSENGER_HEIGHT * SEAT_SCALE;
 
     static final int HORN_COOLDOWN_TICKS = 15;
     static final String CONTROLS = "<gray>Steuerung:</gray> <white>W</white> <gray>Gas,</gray>"
@@ -127,7 +132,6 @@ public final class Car implements Consumer<TaskHandle> {
     float yaw;
     int ticks;
     int hornCooldown;
-    boolean modelAdjusted;
 
     @Nullable Location lastLocation;
 
@@ -178,7 +182,7 @@ public final class Car implements Consumer<TaskHandle> {
             if (scale != null) scale.setBaseValue(SEAT_SCALE);
         });
 
-        List<BlockDisplay> parts = CarModel.spawn(world, location, bodyMaterial, ASSUMED_PASSENGER_HEIGHT);
+        List<BlockDisplay> parts = CarModel.spawn(world, location, bodyMaterial, PASSENGER_HEIGHT);
 
         RideableMinecart bedrockBody = world.spawn(location, RideableMinecart.class, cart -> {
             cart.setInvulnerable(true);
@@ -227,8 +231,6 @@ public final class Car implements Consumer<TaskHandle> {
         this.ticks++;
         if (this.hornCooldown > 0) this.hornCooldown--;
 
-        if (!this.modelAdjusted) adjustModel();
-
         Player driver = driver();
         Input input = driver == null ? null : driver.getCurrentInput();
         boolean forward = input != null && input.isForward();
@@ -253,21 +255,6 @@ public final class Car implements Consumer<TaskHandle> {
             if (passenger instanceof Player player) return player;
         }
         return null;
-    }
-
-    /** The real passenger height is only known once the parts ride: correct the model once. */
-    void adjustModel() {
-        if (this.parts.isEmpty()) {
-            this.modelAdjusted = true;
-            return;
-        }
-        BlockDisplay reference = this.parts.getFirst();
-        if (reference.getVehicle() != this.seat) return;
-        double height = reference.getLocation().getY() - this.seat.getLocation().getY();
-        if (Math.abs(height - ASSUMED_PASSENGER_HEIGHT) > 0.01) {
-            CarModel.applyHeightOffset(this.parts, height);
-        }
-        this.modelAdjusted = true;
     }
 
     void accelerate(boolean forward, boolean backward) {
