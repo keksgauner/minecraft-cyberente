@@ -1,5 +1,7 @@
 # CyberEnte – Dokumentation
 
+> **Weitermachen:** [next-steps.md](next-steps.md) – die nächsten Punkte, Pläne dazu, Arbeitsweise und Stolperfallen.
+
 ## Für Server-Betreiber
 
 | Dokument | Inhalt |
@@ -12,6 +14,7 @@
 
 | Dokument | Inhalt |
 |---|---|
+| [next-steps.md](next-steps.md) | **Nächste Punkte**, Stand, Pläne, Arbeitsweise, Stolperfallen – Einstieg zum Weitermachen |
 | [architecture.md](architecture.md) | Architektur: Scheduler, Plattform-Erkennung, Dependency Injection, Datenbank, Lifecycle |
 | [folia.md](folia.md) | Regeln für Paper **und** Folia, Scheduler-Zuordnung aller Plugin-Tasks |
 | [findings.md](findings.md) | Alle gefundenen Fehler und Anti-Patterns mit Status |

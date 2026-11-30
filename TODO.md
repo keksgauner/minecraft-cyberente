@@ -1,5 +1,7 @@
 # ✅ TODO – CyberEnte Plugin
 
+> Reihenfolge und Pläne für die nächsten Punkte: [docs/next-steps.md](docs/next-steps.md)
+
 ## 🐣 Features in Entwicklung
 
 > *Hinweis: Entwicklung ggf. später geplant*

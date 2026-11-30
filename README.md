@@ -97,6 +97,8 @@ cd minecraft-cyberente
 
 Architektur, Folia-Regeln, Entscheidungen und Findings liegen in [`docs/`](docs/README.md):
 
+- [next-steps.md](docs/next-steps.md) – **nächste Punkte** und Stand, Einstieg zum Weitermachen
+
 - [architecture.md](docs/architecture.md) – Scheduler, Plattform-Erkennung, Dependency Injection, Datenbank, Lifecycle
 - [folia.md](docs/folia.md) – Regeln für Paper **und** Folia/Canvas
 - [decisions.md](docs/decisions.md) – Architektur-Entscheidungen (ADR)
