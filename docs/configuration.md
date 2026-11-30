@@ -47,7 +47,7 @@ Die Flaggen-Werte werden beim Start gelesen, Änderungen brauchen einen Neustart
 
 ## `flags.json`
 
-Eigene Flaggen-Entwürfe. Mitgeliefert sind `de`, `at`, `ch` und `regenbogen`; Einträge in `plugins/CyberEnte/flags.json` ergänzen sie bzw. ersetzen einen mitgelieferten Entwurf mit derselben ID. Zwei Formen:
+Eigene Flaggen-Entwürfe. Mitgeliefert sind die 27 EU-Staaten (`be`, `bg`, `cy`, `cz`, `de`, `dk`, `ee`, `es`, `fi`, `fr`, `gr`, `hr`, `hu`, `ie`, `it`, `lt`, `lu`, `lv`, `mt`, `nl`, `at`, `pl`, `pt`, `ro`, `se`, `si`, `sk`), dazu `ch` und `regenbogen` (Liste im Spiel: `/flag designs`); Einträge in `plugins/CyberEnte/flags.json` ergänzen sie bzw. ersetzen einen mitgelieferten Entwurf mit derselben ID. Zwei Formen:
 
 ```json
 {

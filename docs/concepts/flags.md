@@ -237,7 +237,8 @@ Mitgelieferte Entwürfe als Ressource, eigene in `plugins/CyberEnte/flags.json`
   6 Muster-Ebenen erlauben.
 - Beim Laden validieren: gleiche Zeilenlängen, bekannte Materialien, Display-Limit.
   Fehlerhafte Entwürfe werden mit Log-Warnung übersprungen.
-- Mitgeliefert (entschieden): `de`, `at`, `ch` und `regenbogen`. Weitere Flaggen kann
+- Mitgeliefert (entschieden): `de`, `at`, `ch` und `regenbogen`, dazu (entschieden) die Flaggen
+  aller 27 EU-Staaten; Wappen sind bei 15 × 10 Pixeln stark vereinfacht. Weitere Flaggen kann
   der Betreiber in `flags.json` ergänzen.
 
 ## Befehle und Rechte
@@ -296,7 +297,7 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 
 - Alle Spieler dürfen Flaggen setzen, kein Limit pro Spieler (nur das technische Limit
   pro Chunk).
-- Mitgeliefert: Deutschland, Österreich, Schweiz, Regenbogen.
+- Mitgeliefert: Deutschland, Österreich, Schweiz, Regenbogen und alle 27 EU-Staaten.
 - Jeder darf jede Flagge entfernen.
 - Standardgröße: 15 × 9 Pixel bei 0,2 Blöcken pro Pixel = **3 × 1,8 Blöcke**.
 - Platziert wird mit einem **Flaggen-Item**; Design und Größe stehen in den Item-Daten.
