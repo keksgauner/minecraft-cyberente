@@ -87,6 +87,7 @@ public final class CyberEnte extends JavaPlugin {
     StairSittingListener stairSittingListener;
     VehicleListener vehicleListener;
     DeathListener deathListener;
+    SignColorListener signColorListener;
 
     @Override
     public void onLoad() {
@@ -219,7 +220,8 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(this.stairSittingListener, this);
         pluginManager.registerEvents(this.vehicleListener, this);
         pluginManager.registerEvents(new WorldChangeListener(this, this.storageConfig), this);
-        pluginManager.registerEvents(new SignColorListener(this, this.taskScheduler), this);
+        this.signColorListener = new SignColorListener(this, this.taskScheduler);
+        pluginManager.registerEvents(this.signColorListener, this);
         pluginManager.registerEvents(new FlagListener(this.flagRegistry, this.flagDesigns, this.flagItem), this);
     }
 
@@ -236,6 +238,9 @@ public final class CyberEnte extends JavaPlugin {
         commandMap.register("cyberente", new TrashCommand());
         commandMap.register("cyberente", new AFKCommand(this.afkDetector));
         commandMap.register("cyberente", new HomeCommand(this.databases, this.taskScheduler));
+        SignCommand signCommand = new SignCommand(this.signColorListener);
+        commandMap.register("cyberente", signCommand);
+        getServer().getPluginManager().registerEvents(signCommand, this);
         commandMap.register(
                 "cyberente", new FlagCommand(this.flagRegistry, this.flagDesigns, this.flagItem, this.taskScheduler));
     }

@@ -51,7 +51,7 @@
 - [ ] **New Dimensions** – weitere Planeten-Welten wie Mond und Mars mit eigenen Generatoren
 - [X] **Farbige Schilder** – Farbig auf Schildern schreiben (`&`-Codes und MiniMessage-Style-Tags, Farben bleiben beim erneuten Bearbeiten erhalten) – Konzept: [docs/concepts/colored-signs.md](docs/concepts/colored-signs.md)
   - [ ] Erneutes Bearbeiten live testen (Fake-Update + `openSign`), Bedrock über Geyser
-  - [ ] Phase 2: `/sign` für Verläufe und lange Formatierung
+  - [X] Phase 2: `/sign` für Zeilen, Verläufe, `clear` und `copy`/`paste`
 - [ ] **Auto: Resource-Pack-Modell (später)** – Das Auto besteht aktuell aus Block-Displays. Bedrock kennt keine Item- oder Block-Display-Entities, Bedrock-Spieler (Geyser) sehen das Auto deshalb nicht. Später im [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack):
   - Java: Auto-Modell als Item-Model auf einem `ItemDisplay` statt der 16 Block-Displays
   - Bedrock: eigene Entity per Geyser Custom Entity API (experimentell, ab Geyser API 2.11.0) oder Extension wie GeyserDisplayEntity

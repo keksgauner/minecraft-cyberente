@@ -55,5 +55,5 @@ permissions:
     description: Erlaubt /flag give - anderen Spielern Flaggen-Items geben.
     default: op
   cyberente.sign.color:
-    description: Farbig auf Schildern schreiben (&-Codes und MiniMessage-Style-Tags).
+    description: Farbig auf Schildern schreiben (&-Codes und MiniMessage-Style-Tags) und /sign (/schild).
     default: true

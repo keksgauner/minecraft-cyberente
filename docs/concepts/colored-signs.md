@@ -1,6 +1,6 @@
 # Konzept: Farbige Schilder
 
-Status: **umgesetzt** (Phase 1) – `/sign` (Phase 2) offen. TODO-Eintrag: „Farbige Schilder – Farbig auf
+Status: **umgesetzt** (Phase 1 und 2, zusätzlich `/sign copy|paste`). TODO-Eintrag: „Farbige Schilder – Farbig auf
 Schildern schreiben“.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
@@ -152,6 +152,13 @@ commands/SignCommand       (Phase 2)
 - Alle Spieler dürfen farbig schreiben.
 - Beim Beschriften gehen **`&`-Codes und MiniMessage** (beides, frei kombinierbar).
 - `/sign` kommt als **Phase 2**.
+- Zusätzlich `/sign copy` und `/sign paste`: Text samt Formatierung (Rohtext) einer Seite
+  kopieren und auf ein anderes Schild übertragen; die Ablage gilt pro Spieler bis zum Verlassen.
+
+**Umgesetzt:** `/sign` löst ein eigenes `SignChangeEvent` mit den Roh-Zeilen aus;
+`SignColorListener` formatiert sie und speichert den Rohtext wie beim Tippen. Der Verlauf läuft
+über die Zeichen aller Zeilen, jede Zeile bekommt ihren Abschnitt als eigenen
+`<gradient:…>`-Tag, damit sie beim erneuten Bearbeiten lesbar bleibt.
 
 ## Testen
 
