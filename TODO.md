@@ -18,7 +18,7 @@
 - [x] **/ping** – Zeigt den Ping eines Spielers (nur Java-Spieler)
 - [X] **/chatimage** (`/ci`) – Bilder im Chat senden können (30 s Cooldown, Bypass `cyberente.chatimage.bypasscooldown`)
 - [X] **/afk** – Setzt den Spieler in den AFK Modus
-- [X] **/vehicle [farbe]** - Spawnt ein fahrbares Auto (WASD, Hupe, Tacho, 12 Farben)
+- [X] **/vehicle [farbe]** (`/av`) - Spawnt ein fahrbares Auto (WASD, Hupe, Tacho, 12 Farben)
 - [X] **/worlds** - Teleportiert/Generiert andere Welten (auf Folia nur `tp`, auf Canvas vollständig)
 - [X] **/trash** - Öffnet einen Mülleimer
 - [X] **/home** - Homes setzen, auflisten, löschen und dorthin teleportieren
@@ -45,7 +45,7 @@
 - [X] **Replanter** – Felder nach dem Ernten automatisch wieder bepflanzen
 - [ ] **Todes Nachricht** – Zeigt beim Tod des Spielers eine zufällige Beleidigung an – Konzept: [docs/concepts/death-messages.md](docs/concepts/death-messages.md)
 - [X] **Death Zähler** – Zählt die Tode der Spieler
-- [X] **Fahrzeuge** – Fahrzeuge mit dem man rumfahren kann (`/vehicle`)
+- [X] **Fahrzeuge** – Fahrzeuge mit dem man rumfahren kann (`/vehicle`, kurz `/av`)
 - [X] **Chicken anbauen** - erzeugt random Entitäten/Strukturen (Hase, Blitz, Partikel, Loot-Struktur), schaltbar über `chickenRewardEnabled` in `storage.json`
 - [ ] **Random Rezepte** - Auf einer eigenen Welt sind alle Rezepte zufällig – Konzept: [docs/concepts/random-recipes.md](docs/concepts/random-recipes.md)
 - [ ] **New Dimensions** – weitere Planeten-Welten wie Mond und Mars mit eigenen Generatoren

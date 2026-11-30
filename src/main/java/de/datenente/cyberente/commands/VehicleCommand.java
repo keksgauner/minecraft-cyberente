@@ -63,7 +63,7 @@ public class VehicleCommand extends Command {
 
         Message.send(
                 sender,
-                "<red>Benutze /vehicle [farbe]</red> <gray>Farben: {0}</gray>",
+                "<red>Benutze /vehicle [farbe]</red> <gray>(kurz: /av) Farben: {0}</gray>",
                 String.join(", ", VehicleListener.COLOR_NAMES));
         return true;
     }
