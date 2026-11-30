@@ -25,6 +25,7 @@ package de.datenente.cyberente.listeners;
 
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.utils.PlayerFormatting;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -37,8 +38,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
@@ -55,26 +54,6 @@ public class ChatListener implements Listener {
 
     /** Permission for the full MiniMessage tag set (click, hover, insertion, ...). Default: op. */
     static final String ADVANCED_CHAT_PERMISSION = "cyberente.chat.advanced";
-
-    /**
-     * Regular players may format their messages, but only with styling tags. No click/hover/
-     * insertion/selector/nbt tags, so a chat message cannot run commands for other players.
-     */
-    static final MiniMessage STYLE_MINI_MESSAGE = MiniMessage.builder()
-            .tags(TagResolver.resolver(
-                    StandardTags.color(),
-                    StandardTags.decorations(),
-                    StandardTags.gradient(),
-                    StandardTags.rainbow(),
-                    StandardTags.transition(),
-                    StandardTags.pride(),
-                    StandardTags.shadowColor(),
-                    StandardTags.reset()))
-            .build();
-
-    /** OPs (or holders of {@link #ADVANCED_CHAT_PERMISSION}) may use the full standard tag set. */
-    static final MiniMessage ADVANCED_MINI_MESSAGE =
-            MiniMessage.builder().tags(StandardTags.defaults()).build();
 
     final TaskScheduler scheduler;
 
@@ -94,8 +73,10 @@ public class ChatListener implements Listener {
             return;
         }
 
-        MiniMessage userMiniMessage =
-                player.hasPermission(ADVANCED_CHAT_PERMISSION) ? ADVANCED_MINI_MESSAGE : STYLE_MINI_MESSAGE;
+        // Style tags for everybody, the full tag set for OPs (ADR-011)
+        MiniMessage userMiniMessage = player.hasPermission(ADVANCED_CHAT_PERMISSION)
+                ? PlayerFormatting.ADVANCED_MINI_MESSAGE
+                : PlayerFormatting.STYLE_MINI_MESSAGE;
         Component userMessage = userMiniMessage.deserialize(plainMessage);
         userMessage = linkMessage(userMessage);
         userMessage = pingMessage(userMessage);

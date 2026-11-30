@@ -36,27 +36,8 @@ jobs:
     - name: Make gradlew executable
       run: chmod +x ./gradlew
 
-    # Applies the formatting and fails if anything changed; the fix is uploaded as a patch
-    # (artifact "spotless-patch", apply with: git apply spotless.patch)
     - name: Spotless Check
-      run: |
-        ./gradlew spotlessApply
-        git diff > spotless.patch
-        if [ -s spotless.patch ]; then
-          echo "::error::Formatting differs, run ./gradlew spotlessApply (or apply the patch below / the spotless-patch artifact)"
-          echo "----- BEGIN SPOTLESS PATCH -----"
-          cat spotless.patch
-          echo "----- END SPOTLESS PATCH -----"
-          exit 1
-        fi
-
-    - name: Upload formatting patch
-      if: failure()
-      uses: actions/upload-artifact@v4
-      with:
-        name: spotless-patch
-        path: spotless.patch
-        if-no-files-found: ignore
+      run: ./gradlew spotlessCheck
 
     - name: Check with Gradle Wrapper
       run: ./gradlew check
