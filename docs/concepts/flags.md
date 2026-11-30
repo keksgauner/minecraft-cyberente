@@ -81,6 +81,7 @@ winkel_i = atan(d offset / dx)                  // Spalte dreht sich mit der Wel
 - Mast und Säule: Die Flagge hängt an der Oberkante und zeigt quer zur Blickrichtung des
   Spielers, damit er beim Setzen auf die Fläche schaut (Shift = andere Seite).
 - Pro Block eine Flagge, auch an Wänden (eine zweite Seite desselben Blocks ist belegt).
+- Platz: Das Tuch darf in Ruhe nur durch durchlässige Blöcke hängen (Luft, Pflanzen, Fackeln …), sonst wird die Flagge nicht gesetzt („Hier ist kein Platz“). Bei Zaun-Masten zählt der Mast selbst nicht; an den Rändern gelten 0,05 Blöcke Toleranz. Beim Wehen kann das Tuch weiter leicht in Nachbarblöcke ragen. Geprüft wird nur beim Setzen, bestehende Flaggen bleiben.
 - Die Flagge fällt ab, wenn ihr Block abgebaut wird; bei einer Säule auch, wenn einer der zwei
   Blöcke darunter fehlt. Beim Spawnen wird geprüft, ob der Halt noch da ist
   (`FlagMasts.isValid`). Wird eine Wand rundherum abgebaut, bleibt die Flagge am letzten Block.

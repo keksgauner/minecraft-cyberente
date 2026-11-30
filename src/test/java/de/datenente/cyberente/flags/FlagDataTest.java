@@ -24,8 +24,12 @@
 package de.datenente.cyberente.flags;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
@@ -96,5 +100,40 @@ class FlagDataTest {
         assertEquals(FlagMount.POST, FlagMount.parse("rakete"));
         assertEquals(FlagMount.WALL, FlagMount.parse("wall"));
         assertEquals(FlagMount.PILLAR, FlagMount.parse("PILLAR"));
+    }
+
+    static Set<FlagData.BlockKey> blocks(int[][] coordinates) {
+        Set<FlagData.BlockKey> keys = new HashSet<>();
+        for (int[] c : coordinates) keys.add(new FlagData.BlockKey("world", c[0], c[1], c[2]));
+        return keys;
+    }
+
+    /** 15 × 9 pixels at 0.2 × 0.3 blocks: 3 blocks long, 2.7 blocks high, pointing east (yaw 270). */
+    @Test
+    void wallClothCoversTheBlocksInFrontOfTheFace() {
+        Set<FlagData.BlockKey> cloth = flag(FlagMount.WALL, 270).clothBlocks(15, 9);
+        Set<FlagData.BlockKey> expected = new HashSet<>();
+        for (int x = 11; x <= 13; x++) {
+            for (int y = 62; y <= 64; y++) expected.addAll(blocks(new int[][] {{x, y, -5}}));
+        }
+        assertEquals(expected, cloth);
+    }
+
+    @Test
+    void mastClothStartsInsideTheMastColumnButNotInTheTopBlock() {
+        Set<FlagData.BlockKey> cloth = flag(FlagMount.POST, 270).clothBlocks(15, 9);
+        assertFalse(cloth.contains(new FlagData.BlockKey("world", 10, 64, -5)), "the mast top itself");
+        assertTrue(cloth.contains(new FlagData.BlockKey("world", 10, 63, -5)), "next to the mast below the top");
+        assertTrue(cloth.contains(new FlagData.BlockKey("world", 13, 62, -5)), "the far bottom corner");
+        assertFalse(cloth.contains(new FlagData.BlockKey("world", 14, 64, -5)), "ends before x = 14");
+        assertFalse(cloth.contains(new FlagData.BlockKey("world", 11, 61, -5)), "ends above y = 62");
+        assertEquals(4 * 3 - 1, cloth.size());
+    }
+
+    @Test
+    void pillarClothStartsOutsideThePillar() {
+        Set<FlagData.BlockKey> cloth = flag(FlagMount.PILLAR, 270).clothBlocks(15, 9);
+        assertFalse(cloth.contains(new FlagData.BlockKey("world", 10, 63, -5)), "not inside the pillar");
+        assertTrue(cloth.contains(new FlagData.BlockKey("world", 11, 64, -5)));
     }
 }

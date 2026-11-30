@@ -24,6 +24,8 @@
 package de.datenente.cyberente.flags;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -103,6 +105,44 @@ public record FlagData(
     /** Z part of the flag direction (south): -1, 0 or 1. */
     public int directionZ() {
         return direction().getModZ();
+    }
+
+    /** Sampling step for {@link #clothBlocks}, in blocks. */
+    static final double CLOTH_STEP = 0.125;
+
+    /**
+     * Tolerance at the edges of the cloth: poking a few hundredths into a neighbouring block (wall
+     * flags start 0.02 in front of the face) is not visible and does not count.
+     */
+    static final double CLOTH_EPSILON = 0.05;
+
+    /**
+     * The blocks the cloth occupies at rest (not waving), without the block the flag hangs on. The
+     * cloth runs from {@link #offset()} along the flag direction and hangs down from the anchor.
+     *
+     * @param width columns of the design
+     * @param height pixels of the design from top to bottom
+     */
+    public Set<BlockKey> clothBlocks(int width, int height) {
+        double length = width * this.scale;
+        double depth = height * this.scaleY;
+        Location anchor = anchor(null);
+        int dx = directionX();
+        int dz = directionZ();
+        Set<BlockKey> blocks = new LinkedHashSet<>();
+        for (double along = offset() + CLOTH_EPSILON;
+                ;
+                along = Math.min(along + CLOTH_STEP, offset() + length - CLOTH_EPSILON)) {
+            for (double down = CLOTH_EPSILON; ; down = Math.min(down + CLOTH_STEP, depth - CLOTH_EPSILON)) {
+                int bx = (int) Math.floor(anchor.getX() + dx * along);
+                int by = (int) Math.floor(anchor.getY() - down);
+                int bz = (int) Math.floor(anchor.getZ() + dz * along);
+                if (bx != this.x || by != this.y || bz != this.z) blocks.add(new BlockKey(this.world, bx, by, bz));
+                if (down >= depth - CLOTH_EPSILON) break;
+            }
+            if (along >= offset() + length - CLOTH_EPSILON) break;
+        }
+        return blocks;
     }
 
     /** Distance of the first column from the anchor, depends on the mount. */

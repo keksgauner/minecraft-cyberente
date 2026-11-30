@@ -68,7 +68,9 @@ public final class FlagRegistry {
         PLACED,
         NOT_LOADED,
         OCCUPIED,
-        CHUNK_FULL
+        CHUNK_FULL,
+        /** The cloth would hang in solid blocks. */
+        BLOCKED
     }
 
     static final Duration LOAD_RETRY = Duration.ofSeconds(30);
@@ -186,6 +188,23 @@ public final class FlagRegistry {
     // ---------------------------------------------------------------- place and remove
 
     /**
+     * Whether the cloth at rest only hangs in passable blocks (air, plants, torches ...). Mast blocks
+     * count as free for flags on a mast: the cloth hangs right next to the thin mast, inside its
+     * block. Blocks owned by another region (Folia, long flags) cannot be read and count as free.
+     */
+    static boolean hasRoom(World world, FlagData data, FlagDesign design) {
+        for (FlagData.BlockKey key : data.clothBlocks(design.width(), design.height())) {
+            Location location = new Location(world, key.x(), key.y(), key.z());
+            if (!Bukkit.isOwnedByCurrentRegion(location)) continue;
+            Block block = world.getBlockAt(key.x(), key.y(), key.z());
+            if (block.isPassable()) continue;
+            if (data.mount() == FlagMount.POST && FlagMasts.isMast(block.getType())) continue;
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * Places a flag on the given block (top of a mast or pillar, or the clicked wall block). One flag
      * per block, also for walls (a second face of the same block is {@link PlaceResult#OCCUPIED}).
      * Call on the region thread of the block.
@@ -207,6 +226,8 @@ public final class FlagRegistry {
                 player.getUniqueId(),
                 player.getName(),
                 LocalDateTime.now());
+
+        if (!hasRoom(mast.getWorld(), data, design)) return PlaceResult.BLOCKED;
 
         synchronized (this) {
             if (this.byMast.containsKey(data.mast())) return PlaceResult.OCCUPIED;

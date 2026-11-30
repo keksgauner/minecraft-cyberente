@@ -137,6 +137,10 @@ public class FlagListener implements Listener {
             }
             case OCCUPIED -> Message.send(player, "<red>An diesem Block hängt schon eine Flagge.</red>");
             case CHUNK_FULL -> Message.send(player, "<red>In diesem Chunk hängen schon zu viele Flaggen.</red>");
+            case BLOCKED ->
+                Message.send(
+                        player,
+                        "<red>Hier ist kein Platz: die Flagge würde in Blöcken hängen.</red> <gray>Andere Seite (Shift), kleinere Größe oder höher hängen.</gray>");
             case NOT_LOADED ->
                 Message.send(player, "<red>Die Flaggen werden noch geladen, versuche es gleich noch einmal.</red>");
         }
