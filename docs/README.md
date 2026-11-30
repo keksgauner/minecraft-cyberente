@@ -17,16 +17,16 @@
 | [findings.md](findings.md) | Alle gefundenen Fehler und Anti-Patterns mit Status |
 | [decisions.md](decisions.md) | Getroffene Architektur-Entscheidungen (ADR-Stil) |
 
-## Konzepte (noch nicht umgesetzt)
+## Konzepte
 
-| Dokument | Inhalt |
-|---|---|
-| [concepts/flags.md](concepts/flags.md) | Wehende Länderflaggen am Fahnenmast |
-| [concepts/colored-signs.md](concepts/colored-signs.md) | Farbig auf Schildern schreiben |
-| [concepts/player-commands.md](concepts/player-commands.md) | `/seen`, `/playtime`, `/death`, `/info`, `/invsee` |
-| [concepts/info-world.md](concepts/info-world.md) | Hub-Welt mit Wegpunkten und Infotafeln |
-| [concepts/death-messages.md](concepts/death-messages.md) | Zufällige Todesnachrichten |
-| [concepts/random-recipes.md](concepts/random-recipes.md) | Welt mit vertauschten Rezepten |
+| Dokument | Inhalt | Status |
+|---|---|---|
+| [concepts/flags.md](concepts/flags.md) | Wehende Länderflaggen am Fahnenmast | umgesetzt (Phase 3 offen) |
+| [concepts/colored-signs.md](concepts/colored-signs.md) | Farbig auf Schildern schreiben, `/sign` | umgesetzt |
+| [concepts/player-commands.md](concepts/player-commands.md) | `/seen`, `/playtime`, `/death`, `/info`, `/invsee` | umgesetzt (`/invsee` offline offen) |
+| [concepts/death-messages.md](concepts/death-messages.md) | Zufällige Todesnachrichten | umgesetzt |
+| [concepts/random-recipes.md](concepts/random-recipes.md) | Welt mit vertauschten Rezepten | angefangen (Branch `wip/random-recipes`) |
+| [concepts/info-world.md](concepts/info-world.md) | Hub-Welt mit Wegpunkten und Infotafeln | zurückgestellt |
 
 Pfadangaben sind, wenn nicht anders angegeben, relativ zu
 `src/main/java/de/datenente/cyberente/`.

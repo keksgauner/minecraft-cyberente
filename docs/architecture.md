@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: `fix/task-rebuild` @ `91388e0`. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
+Stand: `fix/open-points-7` (PR #10). Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Überblick
 
@@ -11,10 +11,13 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  │    └─ PaperFoliaTaskScheduler      eine Implementierung für beide Plattformen
  ├─ MySQLConfig, StorageConfig        JSON-Configs (mysql.json, storage.json)
  ├─ hibernate/Databases               HibernateConnection + eigener DB-Executor + Watchdog
- │    ├─ PlayerDatabase               async Repository (SQLPlayer)
- │    └─ HomeDatabase                 async Repository (SQLHome) + Home-Namen-Cache
+ │    ├─ PlayerDatabase               async Repository (SQLPlayer) + Bestenlisten
+ │    ├─ HomeDatabase                 async Repository (SQLHome) + Home-Namen-Cache
+ │    └─ FlagDatabase                 async Repository (SQLFlag)
  ├─ special/  AFKDetector, DayNight, PlayTime, WorldLoader
- └─ listeners/*, commands/*           bekommen ihre Abhängigkeiten per Konstruktor
+ ├─ flags/    FlagDesigns, FlagItem, FlagRegistry (+ Modell, Welle, Bedrock-Fallback)
+ ├─ deathmessages/ DeathMessages, DeathCategory
+ └─ listeners/*, commands/* (+ commands/stats, commands/worlds)   Abhängigkeiten per Konstruktor
 ```
 
 ## Scheduler (`scheduler/`)
@@ -100,6 +103,17 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 - **`BedrockFlagFallback`**: Fake-Wandbanner für Bedrock-Spieler.
 - `FlagListener` (Platzieren, Abbauen, Mast-Schutz, Crafting/Webstuhl sperren, Chunk-Load), `FlagCommand` (`/flag`).
 
+## Spieler-Befehle (`commands/stats/`)
+
+- **`PlayerStatsCommand`**: gemeinsame Basis für `/seen`, `/playtime`, `/death` – eigene Werte für alle, andere Spieler und `top` mit `cyberente.stats.others`; Abfrage über `utils/PlayerLookup` (online per UUID, sonst Name), Antwort per `runOn(player)` bzw. `runGlobal`.
+- **`InfoCommand`**: Server-Info bzw. Spieler-Info; Daten eines Online-Spielers werden auf dessen Thread gelesen (`runOn(target)`), Folia-TPS über `getRegionTPS`.
+- **`InvseeCommand`** (auch Listener): Paper live, Folia Nur-Lese-Schnappschuss; Klicks in Nur-Lese-Ansichten werden abgebrochen.
+- Zeiten über `utils/TimeFormat` (Europe/Berlin).
+
+## Todesnachrichten (`deathmessages/`)
+
+- `DeathCategory` (Schadenstyp → Kategorie), `DeathMessages` (lädt `death-messages.json`, nie zweimal derselbe Spruch), `listeners/DeathMessageListener`, `commands/DeathMessagesCommand` (Opt-out im PDC des Spielers).
+
 ## Chat & Nachrichten
 
 - `utils/Message.text(template, args…)` setzt Werte als MiniMessage-Placeholder ein (`Placeholder.unparsed`, Components per `Placeholder.component`) → keine Injection über Namen/Eingaben.
@@ -112,14 +126,15 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 1. `ServerPlatform`, `PaperFoliaTaskScheduler`
 2. `MySQLConfig`, `StorageConfig`
 3. `Databases` → `openDatabaseConnection()` → `startDatabaseConnectTask()`
-4. `AFKDetector`, `DayNight`, `PlayTime`, `WorldLoader` erzeugen
-5. `registerListeners()`, `registerCommands()`
-6. Rezepte (`BreadRecipe`, `PotionRecipe`)
-7. Timer starten: PlayTime, AFK-Check, DayNight
-8. `runGlobalLater(worldLoader::load, 2)` (auf Folia übersprungen)
+4. `AFKDetector`, `DayNight`, `PlayTime`, `WorldLoader`, `BedrockPlayers` erzeugen
+5. Flaggen: `FlagDesigns.load()`, `FlagItem`, `FlagRegistry`; Todesnachrichten: `DeathMessages.load()`
+6. `registerListeners()`, `registerCommands()`
+7. Rezepte (`BreadRecipe`, `PotionRecipe`)
+8. Timer starten: PlayTime, AFK-Check, DayNight
+9. `runGlobalLater(worldLoader::load, WORLD_LOAD_DELAY_TICKS)` (auf Folia übersprungen), `flagRegistry.load()` (async aus der DB, wiederholt bei DB-Ausfall)
 
 **`onDisable`** – jeder Schritt einzeln in try/catch und null-geprüft (falls `onEnable` abbrach):
 1. `taskScheduler.shutdown()` – **zuerst**
-2. Sitz-/Auto-Cleanup (Folia: übersprungen), `afkDetector.removeAll()`, `dayNight.removeAll()`
+2. Death-Inventare sichern, Sitz-/Auto-/Flaggen-Cleanup (Folia: übersprungen), `afkDetector.removeAll()`, `dayNight.removeAll()`
 3. `databases.close()` – laufende DB-Arbeit wird noch abgeschlossen
 4. `resetRecipes()`

@@ -73,6 +73,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 
 - **Entscheidung:** `cyberente.chatimage`, `cyberente.clearchat`, `cyberente.worlds` → `default: op`; `cyberente.ping`, `cyberente.trash`, `cyberente.home`, `cyberente.afk`, `cyberente.vehicle` → `default: true`. `/worlds` prüft die Permission statt `isOp()`. Umgesetzt in `72a6173`, `/vehicle` für alle in `a461615`.
 - **Konsequenzen:** `/clearchat`, `/ci`, `/worlds` nur noch für OPs bzw. mit Permission.
+- **Nachtrag (PR #10):** für alle (`true`): `cyberente.flag`, `cyberente.sign.color`, `cyberente.seen`, `cyberente.playtime`, `cyberente.death`, `cyberente.info`, `cyberente.deathmessages`. Nur OPs (`op`): `cyberente.flag.give`, `cyberente.stats.others`, `cyberente.info.location`, `cyberente.invsee`, `cyberente.invsee.modify`.
 - **Status:** akzeptiert
 
 ## ADR-013: Sitz-Schweine und Auto-Boote nicht persistent
@@ -115,4 +116,18 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Kontext:** Auf einer Schildzeile ist kaum Platz; MiniMessage-Tags zählen beim Tippen mit. Details: [concepts/colored-signs.md](concepts/colored-signs.md).
 - **Entscheidung:** `&`-Codes werden textuell in MiniMessage übersetzt (`LegacyCodes`), danach parst derselbe Style-Parser wie im Chat (`PlayerFormatting.STYLE_MINI_MESSAGE`, ADR-011) – keine Click/Hover-Tags, auch nicht für OPs. Der Rohtext liegt im PDC des Schilds; beim erneuten Öffnen bekommt nur der bearbeitende Spieler eine Kopie mit Rohtext (`sendBlockUpdate`) und dann `openSign`. Permission `cyberente.sign.color` (`default: true`).
 - **Konsequenzen:** Farben bleiben beim Bearbeiten erhalten, ohne das echte Schild zu verändern. `/sign` (Verläufe über alle Zeilen) folgt als Phase 2.
+- **Status:** akzeptiert
+
+## ADR-019: Spieler-Statistiken – eigene Werte für alle, fremde nur für OPs
+
+- **Kontext:** Spielzeit, Tode und Online-Zeiten werden seit PR #7 erfasst, aber nicht angezeigt. Details: [concepts/player-commands.md](concepts/player-commands.md).
+- **Entscheidung (User):** `/seen`, `/playtime`, `/death`, `/info` zeigen jedem die eigenen Werte; andere Spieler und Bestenlisten nur mit `cyberente.stats.others`. Koordinaten anderer nur mit `cyberente.info.location`. `/invsee` für OPs, auf Paper live (Bearbeiten mit `cyberente.invsee.modify`), auf Folia nur als Schnappschuss, weil ein Live-Zugriff über Regionen hinweg nicht thread-sicher ist.
+- **Konsequenzen:** Keine DB-Abfrage im Tab-Complete (nur Online-Spieler). `/invsee` für Offline-Spieler fehlt noch.
+- **Status:** akzeptiert
+
+## ADR-020: Todesnachrichten über den Schadenstyp
+
+- **Kontext:** Ein Spruch passend zur Todesursache, zusätzlich zur Vanilla-Meldung. Details: [concepts/death-messages.md](concepts/death-messages.md).
+- **Entscheidung:** Die Kategorie kommt aus `DamageSource#getDamageType` (Registry-Schlüssel), nicht aus der veralteten `DamageCause`; Reihenfolge Spieler → Weltraum → Umgebung → Mob → `generic`. Namen werden als Platzhalter eingesetzt, nie als MiniMessage geparst. Opt-out pro Spieler im PDC, ohne DB-Feld.
+- **Konsequenzen:** Neue Schadenstypen späterer Versionen landen in `generic`, bis sie in `DeathCategory` eingetragen sind.
 - **Status:** akzeptiert

@@ -11,7 +11,7 @@
 
 ## 📦 Funktionen
 
-Homes, Death-Skull, Chicken anbauen, AFK, Tag/Nacht-Anzeige, Chat-Formatierung, eigene Welten, Fahrzeuge und mehr.
+Homes, Death-Skull, Chicken anbauen, AFK, Tag/Nacht-Anzeige, Chat-Formatierung, farbige Schilder, wehende Flaggen, eigene Welten, Fahrzeuge, Spieler-Statistiken, Todesnachrichten und mehr.
 Die vollständige Übersicht findest du in der Datei: [📄 Funktionen](docs/features.md)
 
 Den Entwicklungsstand findest du in der Datei: [📄 TODO](TODO.md)

@@ -78,3 +78,14 @@ runPaper.folia.registerTask()   // erzeugt runFolia
 ```
 
 Danach `./gradlew runFolia`. Abhängigkeiten (CyberEnte-Extended, NBTAPI) müssen ebenfalls Folia-tauglich sein.
+
+## Neue Features (PR #10)
+
+| Feature | Folia-Verhalten |
+|---|---|
+| Flaggen | Spawnen per `runAt(mast)` bei Chunk-Load, Animation per `runOnTimer(anker)`, Cleanup beim Disable nur auf Paper (Entities nicht persistent) |
+| `/sign` | läuft im Thread des Spielers; das Schild ist in Reichweite und damit in derselben Region |
+| `/info <spieler>` | Daten des Ziels per `runOn(target)`, Antwort per `runOn(sender)`; TPS = Region des Fragenden, Konsole „–“ |
+| `/invsee` | kein Live-Inventar über Regionen hinweg: Schnappschuss im Thread des Ziels, Anzeige nur lesend |
+| Todesnachrichten | `PlayerDeathEvent` im Thread des Sterbenden, kein Scheduler nötig |
+| Tag/Nacht-BossBar | Adventure-BossBar, Aktualisierung im Global-Region-Timer |

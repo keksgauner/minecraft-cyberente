@@ -14,6 +14,8 @@
 
 ## 💬 Commands
 
+- [ ] **/cyberente help** – Hilfeseite im Spiel (Befehle je nach Berechtigung, Themen wie Flaggen, Schilder, Auto) plus `docs/help.md` für Spieler
+
 - [x] **/clearchat** – Löscht den Chat für alle Spieler
 - [x] **/ping** – Zeigt den Ping eines Spielers (nur Java-Spieler)
 - [X] **/chatimage** (`/ci`) – Bilder im Chat senden können (30 s Cooldown, Bypass `cyberente.chatimage.bypasscooldown`)
@@ -47,7 +49,7 @@
 - [X] **Death Zähler** – Zählt die Tode der Spieler
 - [X] **Fahrzeuge** – Fahrzeuge mit dem man rumfahren kann (`/vehicle`, kurz `/av`)
 - [X] **Chicken anbauen** - erzeugt random Entitäten/Strukturen (Hase, Blitz, Partikel, Loot-Struktur), schaltbar über `chickenRewardEnabled` in `storage.json`
-- [ ] **Random Rezepte** - Auf einer eigenen Welt sind alle Rezepte zufällig – Konzept: [docs/concepts/random-recipes.md](docs/concepts/random-recipes.md)
+- [ ] **Random Rezepte** - Auf einer eigenen Welt sind alle Rezepte zufällig – Konzept: [docs/concepts/random-recipes.md](docs/concepts/random-recipes.md) – angefangen auf Branch `wip/random-recipes` (nur die Zuordnung)
 - [ ] **New Dimensions** – weitere Planeten-Welten wie Mond und Mars mit eigenen Generatoren
 - [X] **Farbige Schilder** – Farbig auf Schildern schreiben (`&`-Codes und MiniMessage-Style-Tags, Farben bleiben beim erneuten Bearbeiten erhalten) – Konzept: [docs/concepts/colored-signs.md](docs/concepts/colored-signs.md)
   - [ ] Erneutes Bearbeiten live testen (Fake-Update + `openSign`), Bedrock über Geyser
