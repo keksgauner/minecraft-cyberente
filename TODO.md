@@ -6,7 +6,9 @@
 - [ ] **InfoWorld** – Eigene Hub-Welt mit Infos (z.B. Koordinaten), zurückgestellt – Konzept: [docs/concepts/info-world.md](docs/concepts/info-world.md)
 - [X] **MondWorld** – Mond-Welt mit Mond-Items (Astronautenanzug, Mondstein, etc.) -> andere Gravitation und Mobs
 - [X] **DayNight-Timer** - Zeigt an, wie lange es bis zur Nacht oder Tag dauert
-- [ ] **Flaggen** – Länderflaggen, die im Wind wehen (z. B. animiert über Block-/Item-Displays an einem Fahnenmast) – Konzept: [docs/concepts/flags.md](docs/concepts/flags.md)
+- [X] **Flaggen** – Länderflaggen, die im Wind wehen (Block-Displays an einem selbst gebauten Fahnenmast, `/flag`) – Konzept: [docs/concepts/flags.md](docs/concepts/flags.md)
+  - [ ] Auf Paper, Folia, Canvas und mit Geyser (Bedrock-Fallback, Abbauen per Hand) live testen
+  - [ ] Später: Wind-Richtung pro Welt, Resource-Pack-Modell (Variante D), evtl. Rezept für das Flaggen-Item
 
 ---
 
@@ -47,7 +49,9 @@
 - [X] **Chicken anbauen** - erzeugt random Entitäten/Strukturen (Hase, Blitz, Partikel, Loot-Struktur), schaltbar über `chickenRewardEnabled` in `storage.json`
 - [ ] **Random Rezepte** - Auf einer eigenen Welt sind alle Rezepte zufällig – Konzept: [docs/concepts/random-recipes.md](docs/concepts/random-recipes.md)
 - [ ] **New Dimensions** – weitere Planeten-Welten wie Mond und Mars mit eigenen Generatoren
-- [ ] **Farbige Schilder** – Farbig auf Schildern schreiben (Farben/MiniMessage beim Beschriften, z. B. über `SignChangeEvent`) – Konzept: [docs/concepts/colored-signs.md](docs/concepts/colored-signs.md)
+- [X] **Farbige Schilder** – Farbig auf Schildern schreiben (`&`-Codes und MiniMessage-Style-Tags, Farben bleiben beim erneuten Bearbeiten erhalten) – Konzept: [docs/concepts/colored-signs.md](docs/concepts/colored-signs.md)
+  - [ ] Erneutes Bearbeiten live testen (Fake-Update + `openSign`), Bedrock über Geyser
+  - [ ] Phase 2: `/sign` für Verläufe und lange Formatierung
 - [ ] **Auto: Resource-Pack-Modell (später)** – Das Auto besteht aktuell aus Block-Displays. Bedrock kennt keine Item- oder Block-Display-Entities, Bedrock-Spieler (Geyser) sehen das Auto deshalb nicht. Später im [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack):
   - Java: Auto-Modell als Item-Model auf einem `ItemDisplay` statt der 16 Block-Displays
   - Bedrock: eigene Entity per Geyser Custom Entity API (experimentell, ab Geyser API 2.11.0) oder Extension wie GeyserDisplayEntity

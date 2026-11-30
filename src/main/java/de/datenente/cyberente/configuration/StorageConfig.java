@@ -56,6 +56,21 @@ public class StorageConfig extends JsonDocument<StorageObject> {
     }
 
     /**
+     * Flags: technical limits, clamped to sane values
+     */
+    public int getFlagMaxPerChunk() {
+        return Math.max(1, this.getStorage().getFlagMaxPerChunk());
+    }
+
+    public int getFlagMaxDisplays() {
+        return Math.clamp(this.getStorage().getFlagMaxDisplays(), 1, 1024);
+    }
+
+    public int getFlagUpdatePeriod() {
+        return Math.clamp(this.getStorage().getFlagUpdatePeriod(), 1, 20);
+    }
+
+    /**
      * Worlds
      */
     public void setWorld(String world, World.Environment environment, CustomGenerator generator) {

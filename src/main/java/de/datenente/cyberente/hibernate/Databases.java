@@ -25,6 +25,7 @@ package de.datenente.cyberente.hibernate;
 
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.mappings.MySQLObject;
+import de.datenente.cyberente.hibernate.database.FlagDatabase;
 import de.datenente.cyberente.hibernate.database.HomeDatabase;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.scheduler.TaskHandle;
@@ -62,6 +63,7 @@ public class Databases {
     // All databases. Created up front so their entities are registered before the first connect.
     final PlayerDatabase playerDatabase;
     final HomeDatabase homeDatabase;
+    final FlagDatabase flagDatabase;
 
     final Logger logger;
     final MySQLConfig mySQLConfig;
@@ -75,6 +77,7 @@ public class Databases {
         this.executor = Executors.newFixedThreadPool(EXECUTOR_THREADS, new DatabaseThreadFactory());
         this.playerDatabase = new PlayerDatabase(this.hibernateConnection, this.executor);
         this.homeDatabase = new HomeDatabase(this.hibernateConnection, this.executor);
+        this.flagDatabase = new FlagDatabase(this.hibernateConnection, this.executor);
     }
 
     public void openDatabaseConnection() {

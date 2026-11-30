@@ -1,6 +1,6 @@
 # Konzept: Flaggen
 
-Status: **Entwurf, Entscheidungen eingetragen** – noch nicht umgesetzt. TODO-Eintrag: „Flaggen – Länderflaggen, die im Wind wehen“.
+Status: **umgesetzt** (Phase 1 und 2, Bedrock-Fallback ungetestet) – Phase 3 offen. TODO-Eintrag: „Flaggen – Länderflaggen, die im Wind wehen“.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ziel
@@ -180,6 +180,25 @@ Bedrock sieht keine Display-Entities (siehe ADR-016). Fallback: Für Bedrock-Spi
 Mustern aus dem Entwurf. Das Banner weht auf Bedrock von selbst.
 Neu senden bei `PlayerChunkLoadEvent` (Paper) und nach dem Setzen einer Flagge.
 Muss mit Geyser getestet werden.
+
+### Umsetzung – Abweichungen und Ergänzungen
+
+- **Welle als Kette:** Statt einer seitlichen Auslenkung pro Spalte bekommt jede Spalte nur
+  einen Winkel (`WaveAnimation.angles`), die Spalten werden aneinandergehängt
+  (`WaveAnimation.chain`). So bleibt das Tuch gleich lang und es entstehen keine Lücken.
+  Wind: ruhig / Regen / Gewitter (`WaveAnimation.CALM|RAIN|STORM`).
+- **Links/rechts:** Die Flagge hängt rechts vom Spieler, beim Setzen mit **Shift** links.
+  Gespeichert wird als `yaw` die Richtung, in die die Flagge zeigt (Vielfaches von 90°).
+- **Hitbox:** mehrere `Interaction`-Entities nebeneinander (je ≤ 0,6 Blöcke breit), weil eine
+  Interaction so tief wie breit ist.
+- **Fehlender Mast:** Ist der Mast-Block beim Spawnen weg (z. B. per WorldEdit), wird die
+  Flagge entfernt und das Item droppt.
+- **Kolben** dürfen einen Mast mit Flagge nicht verschieben.
+- **DB-Fehler beim Setzen:** Die Flagge wird wieder abgebaut, das Item droppt, der Spieler
+  bekommt eine Meldung. Solange die Flaggen beim Start noch nicht geladen sind (DB nicht
+  erreichbar), lässt sich keine Flagge setzen; das Laden wird alle 30 s wiederholt.
+- `cyberente.flag` gilt auch für `/flag item` (frei für alle, offene Frage unten damit
+  vorerst so beantwortet).
 
 ## Flaggen-Entwürfe (`flags.json`)
 

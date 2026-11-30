@@ -24,6 +24,7 @@
 package de.datenente.cyberente.commands;
 
 import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
@@ -47,13 +48,16 @@ public class WorldsCommand extends Command {
     final StorageConfig storageConfig;
     final ServerPlatform platform;
     final TaskScheduler scheduler;
+    final FlagRegistry flagRegistry;
 
-    public WorldsCommand(StorageConfig storageConfig, ServerPlatform platform, TaskScheduler scheduler) {
+    public WorldsCommand(
+            StorageConfig storageConfig, ServerPlatform platform, TaskScheduler scheduler, FlagRegistry flagRegistry) {
         super("worlds", "Manage worlds", "/worlds", List.of("w"));
         this.setPermission("cyberente.worlds");
         this.storageConfig = storageConfig;
         this.platform = platform;
         this.scheduler = scheduler;
+        this.flagRegistry = flagRegistry;
     }
 
     /** Runs {@code task} on the sender's thread: the player's entity scheduler or the global region. */
@@ -78,6 +82,7 @@ public class WorldsCommand extends Command {
                         return;
                     }
                     this.storageConfig.removeWorld(world);
+                    this.flagRegistry.removeWorld(world);
                     this.reply(sender, () -> Message.send(sender, "{0} World deleted!", world));
                 }));
     }

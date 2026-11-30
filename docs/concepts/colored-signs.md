@@ -1,6 +1,6 @@
 # Konzept: Farbige Schilder
 
-Status: **Entwurf, Entscheidungen eingetragen** – noch nicht umgesetzt. TODO-Eintrag: „Farbige Schilder – Farbig auf
+Status: **umgesetzt** (Phase 1) – `/sign` (Phase 2) offen. TODO-Eintrag: „Farbige Schilder – Farbig auf
 Schildern schreiben“.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
@@ -93,6 +93,12 @@ Lösung (vor der Umsetzung kurz testen):
    `ConcurrentHashMap`).
 
 Fällt der Test negativ aus, Fallback: Hinweis in den Docs „zum Ändern Codes neu eingeben“.
+
+**Umgesetzt (abweichend von Schritt 2–4):** Das echte Schild wird nicht angefasst. Der
+Spieler bekommt per `player.sendBlockUpdate(location, snapshot)` nur für sich eine Kopie des
+Schilds mit dem Rohtext, danach `player.openSign(sign, side)`. Alle anderen sehen weiter die
+Farben; verlässt der Spieler den Server währenddessen, ist nichts wiederherzustellen. Noch live
+zu testen.
 
 ### Gewachste Schilder
 

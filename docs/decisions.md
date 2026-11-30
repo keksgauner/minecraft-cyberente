@@ -102,3 +102,17 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Konsequenzen:** Die Kollision ist nur so groß wie das Baby-Schwein (≈ 0,45 Blöcke), das Modell (1,5 × 3 Blöcke) kann optisch in Wände ragen. Das Auto existiert nur mit Fahrer und verschwindet beim Aussteigen. Ein echtes 3D-Modell wäre per Resource Pack (Item-Model auf einem `ItemDisplay`) möglich, müsste aber gehostet und von allen Spielern geladen werden.
 - **Bedrock (Geyser):** Bedrock kennt keine Display-Entities. Als Übergang fährt eine Lore als Passagier des Sitzes mit, die per `Player#hideEntity` für alle Java-Spieler versteckt ist (auch für später joinende). Bedrock-Spieler werden über Floodgate bzw. die Geyser-API erkannt (per Reflection, keine Build-Abhängigkeit; Fallback: Floodgate-UUID mit führenden Nullen). Später ersetzt durch ein echtes Modell aus dem Resource Pack.
 - **Status:** akzeptiert
+
+## ADR-017: Flaggen aus Block-Display-Spalten, Daten in der DB
+
+- **Kontext:** Länderflaggen sollen im Wind wehen, ohne Resource Pack und auf Paper, Folia und Canvas. Details: [concepts/flags.md](concepts/flags.md).
+- **Entscheidung:** Variante B aus dem Konzept: Pro Spalte und Farbe ein `BlockDisplay`, die Spalten werden als Kette alle `flagUpdatePeriod` Ticks neu ausgerichtet, der Client interpoliert. Animiert wird nur, wenn ein Spieler die Flagge trackt. Platziert wird mit einem Flaggen-Item (Banner mit PDC-Daten), abgebaut per Linksklick auf unsichtbare `Interaction`-Entities. Entities sind nicht persistent (wie ADR-013); die Flaggen liegen in der Tabelle `flags` und werden bei `ChunkLoadEvent` gespawnt (Folia: `runAt`, Animation per `runOnTimer` am Anker-Display). Bedrock-Spieler bekommen ein Fake-Wandbanner (`sendBlockChange`/`sendBlockUpdate`).
+- **Konsequenzen:** 15–45 Displays pro Flagge (Limit `flagMaxDisplays`, `flagMaxPerChunk`). Ohne DB keine neuen Flaggen. Bedrock-Fallback und Abbauen per Hand müssen noch mit Geyser getestet werden.
+- **Status:** akzeptiert
+
+## ADR-018: Farbige Schilder mit `&`-Codes und Style-Tags
+
+- **Kontext:** Auf einer Schildzeile ist kaum Platz; MiniMessage-Tags zählen beim Tippen mit. Details: [concepts/colored-signs.md](concepts/colored-signs.md).
+- **Entscheidung:** `&`-Codes werden textuell in MiniMessage übersetzt (`LegacyCodes`), danach parst derselbe Style-Parser wie im Chat (`PlayerFormatting.STYLE_MINI_MESSAGE`, ADR-011) – keine Click/Hover-Tags, auch nicht für OPs. Der Rohtext liegt im PDC des Schilds; beim erneuten Öffnen bekommt nur der bearbeitende Spieler eine Kopie mit Rohtext (`sendBlockUpdate`) und dann `openSign`. Permission `cyberente.sign.color` (`default: true`).
+- **Konsequenzen:** Farben bleiben beim Bearbeiten erhalten, ohne das echte Schild zu verändern. `/sign` (Verläufe über alle Zeilen) folgt als Phase 2.
+- **Status:** akzeptiert

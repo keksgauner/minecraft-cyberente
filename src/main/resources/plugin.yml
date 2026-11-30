@@ -48,3 +48,12 @@ permissions:
   cyberente.afk:
     description: Erlaubt /afk.
     default: true
+  cyberente.flag:
+    description: Erlaubt /flag (/flagge) und das Setzen, Entfernen und Abholen von Flaggen-Items (/flag item).
+    default: true
+  cyberente.flag.give:
+    description: Erlaubt /flag give - anderen Spielern Flaggen-Items geben.
+    default: op
+  cyberente.sign.color:
+    description: Farbig auf Schildern schreiben (&-Codes und MiniMessage-Style-Tags).
+    default: true

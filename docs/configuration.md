@@ -29,13 +29,47 @@ Welten, Welt-Gruppen und Feature-Schalter:
   "worldGroups": {
     "space": ["moon", "mars"]
   },
-  "chickenRewardEnabled": true
+  "chickenRewardEnabled": true,
+  "flagMaxPerChunk": 8,
+  "flagMaxDisplays": 128,
+  "flagUpdatePeriod": 4
 }
 ```
 
 - `worlds` – per `/worlds generate` angelegte Welten, werden beim Start geladen (nicht auf Folia).
 - `worldGroups` – Welten einer Gruppe teilen sich ein Inventar; Welten ohne Gruppe gehören zu `default`.
 - `chickenRewardEnabled` – Zufalls-Belohnung nach dem Wachsen eines gepflanzten Huhns (Standard `true`).
+- `flagMaxPerChunk` – höchstens so viele Flaggen pro Chunk (Standard `8`); ein Limit pro Spieler gibt es nicht.
+- `flagMaxDisplays` – Entwürfe, die mehr Block-Displays brauchen, werden beim Laden übersprungen (Standard `128`).
+- `flagUpdatePeriod` – alle wie viele Ticks die Flaggen-Welle neu berechnet wird (Standard `4`, 1–20); der Client interpoliert dazwischen.
+
+Die Flaggen-Werte werden beim Start gelesen, Änderungen brauchen einen Neustart.
+
+## `flags.json`
+
+Eigene Flaggen-Entwürfe. Mitgeliefert sind `de`, `at`, `ch` und `regenbogen`; Einträge in `plugins/CyberEnte/flags.json` ergänzen sie bzw. ersetzen einen mitgelieferten Entwurf mit derselben ID. Zwei Formen:
+
+```json
+{
+  "fr": {
+    "name": "Frankreich",
+    "stripes": { "direction": "vertical", "colors": ["blue_concrete", "white_concrete", "red_concrete"] },
+    "width": 15, "height": 10,
+    "banner": { "base": "white", "patterns": [["stripe_left", "blue"], ["stripe_right", "red"]] }
+  },
+  "ch": {
+    "name": "Schweiz",
+    "palette": { "R": "red_concrete", "W": "white_concrete" },
+    "rows": ["RRRRRRRRRR", "RRRRWWRRRR", "…"],
+    "banner": { "base": "red", "patterns": [["straight_cross", "white"], ["border", "red"]] }
+  }
+}
+```
+
+- `stripes` (Richtung `horizontal` oder `vertical`) für Streifenflaggen, `palette` + `rows` (eine Zeile pro Pixelreihe, oben zuerst) für alles andere.
+- Farben sind Block-Materialien (Beton, Wolle, Terrakotta …).
+- `banner` ist Pflicht: so sieht das Flaggen-Item aus, und Bedrock-Spieler sehen dieses Banner statt der Flagge. Muster als `[muster, farbe]`, unterste Ebene zuerst.
+- Fehlerhafte Entwürfe werden mit einer Warnung im Log übersprungen. Wird ein Entwurf entfernt, bleiben gesetzte Flaggen in der Datenbank, werden aber nicht mehr angezeigt.
 
 Zusätzlich legt das Plugin Daten-Dateien an (Death-Skulls unter `deathskulls/`, Inventare der Welt-Gruppen unter `inventory/`). Diese müssen nicht bearbeitet werden.
 

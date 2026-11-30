@@ -88,10 +88,19 @@ VehicleCommand(VehicleListener)                  AFKCommand(AFKDetector)
 - Strategy `listeners/chicken/ChickenReward` mit `ChickenReward.NONE` und `RandomChickenReward` (Hase, Blitz, Partikel, Loot-Struktur; Texte als Adventure-Components).
 - Config: **`chickenRewardEnabled`** (Default `true`) in `storage.json` (`StorageObject`). Wird beim Start gelesen → Änderung braucht Neustart.
 
+## Flaggen (`flags/`)
+
+- **`FlagDesigns`** lädt `flags.json` (Ressource + Plugin-Ordner), **`FlagGrid`** zerlegt ein Bild in Spalten-Runs, **`WaveAnimation`** berechnet Winkel und Kette (beides reine Logik mit Unit-Tests).
+- **`FlagItem`** kennt als einzige Klasse die PDC-Schlüssel (`flag_design`, `flag_scale`, `flag_version`).
+- **`FlagRegistry`**: Cache aller Flaggen (`ConcurrentHashMap`s nach ID, Mast, Chunk, Hitbox), Platzieren/Entfernen (atomar, DB über `FlagDatabase`), Spawnen bei Chunk-Load per `runAt`, Animation per `runOnTimer` am Anker-Display. **`FlagModel`** = gespawnte Displays + `Interaction`-Hitboxen einer Flagge, nur im Region-Thread des Masts angefasst.
+- **`BedrockFlagFallback`**: Fake-Wandbanner für Bedrock-Spieler.
+- `FlagListener` (Platzieren, Abbauen, Mast-Schutz, Crafting/Webstuhl sperren, Chunk-Load), `FlagCommand` (`/flag`).
+
 ## Chat & Nachrichten
 
 - `utils/Message.text(template, args…)` setzt Werte als MiniMessage-Placeholder ein (`Placeholder.unparsed`, Components per `Placeholder.component`) → keine Injection über Namen/Eingaben.
-- `ChatListener` nutzt `AsyncChatEvent.renderer(…)` statt Cancel + Rebroadcast. Spieler-MiniMessage: Style-Tags für alle (`STYLE_MINI_MESSAGE`), voller Tag-Satz mit `cyberente.chat.advanced` (= OPs, `ADVANCED_MINI_MESSAGE`), siehe ADR-011. Ping-Sound über `runOn(player, …)`.
+- `ChatListener` nutzt `AsyncChatEvent.renderer(…)` statt Cancel + Rebroadcast. Spieler-MiniMessage: Style-Tags für alle (`STYLE_MINI_MESSAGE`), voller Tag-Satz mit `cyberente.chat.advanced` (= OPs, `ADVANCED_MINI_MESSAGE`), siehe ADR-011. Beide Parser liegen in `utils/PlayerFormatting` und werden auch von Schildern genutzt.
+- `SignColorListener`: `&`-Codes (`utils/LegacyCodes`) + Style-Tags auf Schildern, Rohtext im PDC für erneutes Bearbeiten (ADR-018). Ping-Sound über `runOn(player, …)`.
 
 ## Lifecycle (`CyberEnte`)
 

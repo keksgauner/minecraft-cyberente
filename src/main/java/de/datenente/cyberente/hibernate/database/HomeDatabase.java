@@ -154,9 +154,11 @@ public class HomeDatabase implements HibernateDatabase {
     }
 
     CompletableFuture<List<String>> reloadCachedHomeNames(final UUID playerUuid) {
-        return this.supplyAsync("load home names", session -> findHomes(session, playerUuid).stream()
-                        .map(SQLHome::getHomeName)
-                        .toList())
+        return this.supplyAsync(
+                        "load home names",
+                        session -> findHomes(session, playerUuid).stream()
+                                .map(SQLHome::getHomeName)
+                                .toList())
                 .thenApply(names -> {
                     this.homeNameCache.replace(playerUuid, names);
                     return names;

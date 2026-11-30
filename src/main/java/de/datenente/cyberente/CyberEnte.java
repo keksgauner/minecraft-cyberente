@@ -26,6 +26,10 @@ package de.datenente.cyberente;
 import de.datenente.cyberente.commands.*;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.flags.BedrockFlagFallback;
+import de.datenente.cyberente.flags.FlagDesigns;
+import de.datenente.cyberente.flags.FlagItem;
+import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.listeners.*;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
@@ -75,6 +79,11 @@ public final class CyberEnte extends JavaPlugin {
     PlayTime playTime;
     WorldLoader worldLoader;
 
+    BedrockPlayers bedrockPlayers;
+    FlagDesigns flagDesigns;
+    FlagItem flagItem;
+    FlagRegistry flagRegistry;
+
     StairSittingListener stairSittingListener;
     VehicleListener vehicleListener;
     DeathListener deathListener;
@@ -111,6 +120,21 @@ public final class CyberEnte extends JavaPlugin {
         this.dayNight = new DayNight(this.taskScheduler);
         this.playTime = new PlayTime(logger, this.taskScheduler, this.databases);
         this.worldLoader = new WorldLoader(logger, this.platform, this.storageConfig);
+        this.bedrockPlayers = new BedrockPlayers(logger);
+
+        // Flags
+        this.flagDesigns = new FlagDesigns(logger, dataDirectory, this.storageConfig.getFlagMaxDisplays());
+        this.flagDesigns.load();
+        this.flagItem = new FlagItem(this);
+        this.flagRegistry = new FlagRegistry(
+                logger,
+                this.taskScheduler,
+                this.databases.getFlagDatabase(),
+                this.flagDesigns,
+                this.flagItem,
+                new BedrockFlagFallback(this.bedrockPlayers),
+                this.storageConfig.getFlagMaxPerChunk(),
+                this.storageConfig.getFlagUpdatePeriod());
 
         registerListeners();
         registerCommands();
@@ -123,6 +147,7 @@ public final class CyberEnte extends JavaPlugin {
         this.dayNight.startDayNightCycleTask();
 
         this.taskScheduler.runGlobalLater(this.worldLoader::load, 2L);
+        this.flagRegistry.load();
     }
 
     @Override
@@ -137,6 +162,10 @@ public final class CyberEnte extends JavaPlugin {
         if (this.deathListener != null) safely("death inventory save", this.deathListener::saveOpenInventories);
         if (this.stairSittingListener != null) safely("seat cleanup", this.stairSittingListener::clean);
         if (this.vehicleListener != null) safely("car cleanup", this.vehicleListener::clean);
+        if (this.flagRegistry != null && this.platform.supportsWorldEntityIteration()) {
+            // Folia: flags belong to different regions; they are not persistent and vanish with their chunks
+            safely("flag cleanup", this.flagRegistry::despawnAll);
+        }
         if (this.afkDetector != null) safely("AFK cleanup", this.afkDetector::removeAll);
         if (this.dayNight != null) safely("DayNight cleanup", this.dayNight::removeAll);
 
@@ -172,8 +201,7 @@ public final class CyberEnte extends JavaPlugin {
         PluginManager pluginManager = getServer().getPluginManager();
 
         this.stairSittingListener = new StairSittingListener(this, this.platform);
-        this.vehicleListener =
-                new VehicleListener(this, this.platform, this.taskScheduler, new BedrockPlayers(getLogger()));
+        this.vehicleListener = new VehicleListener(this, this.platform, this.taskScheduler, this.bedrockPlayers);
         this.deathListener = new DeathListener(this, this.databases);
 
         pluginManager.registerEvents(new ChatListener(this.taskScheduler), this);
@@ -191,6 +219,8 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(this.stairSittingListener, this);
         pluginManager.registerEvents(this.vehicleListener, this);
         pluginManager.registerEvents(new WorldChangeListener(this, this.storageConfig), this);
+        pluginManager.registerEvents(new SignColorListener(this, this.taskScheduler), this);
+        pluginManager.registerEvents(new FlagListener(this.flagRegistry, this.flagDesigns, this.flagItem), this);
     }
 
     void registerCommands() {
@@ -200,9 +230,13 @@ public final class CyberEnte extends JavaPlugin {
         commandMap.register("cyberente", new ClearChatCommand());
         commandMap.register("cyberente", new ChatImageCommand(getLogger(), this.taskScheduler));
         commandMap.register("cyberente", new VehicleCommand(this.vehicleListener));
-        commandMap.register("cyberente", new WorldsCommand(this.storageConfig, this.platform, this.taskScheduler));
+        commandMap.register(
+                "cyberente",
+                new WorldsCommand(this.storageConfig, this.platform, this.taskScheduler, this.flagRegistry));
         commandMap.register("cyberente", new TrashCommand());
         commandMap.register("cyberente", new AFKCommand(this.afkDetector));
         commandMap.register("cyberente", new HomeCommand(this.databases, this.taskScheduler));
+        commandMap.register(
+                "cyberente", new FlagCommand(this.flagRegistry, this.flagDesigns, this.flagItem, this.taskScheduler));
     }
 }
