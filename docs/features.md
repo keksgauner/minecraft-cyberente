@@ -9,7 +9,7 @@
 | 🌗 Tag/Nacht-Anzeige | BossBar zeigt, wie lange es bis zum Tag bzw. zur Nacht dauert | automatisch | – |
 | 💬 Chat-Formatierung | MiniMessage-Styles (Farben, Gradient, Rainbow …) für alle, voller Tag-Satz (click, hover, insertion …) nur mit Permission; `@Name`-Pings mit Sound, klickbare Links | Chat | `cyberente.chat.advanced` |
 | 🌍 Eigene Welten | Generatoren `MOON`, `MARS`, `LUCKY_BLOCK`, `TEST`; Welt-Gruppen mit getrennten Inventaren; Mond/Mars mit eigener Gravitation (Effekte) und Creative-Modus | `/worlds` | `worlds`, `worldGroups` |
-| 🚗 Fahrzeuge | Fahrbares Auto aus Block-Displays (kein Resource Pack nötig) in 12 Farben: **W** Gas, **S** Bremse/Rückwärts, **A/D** lenken, **Leertaste** hupen, **Shift** aussteigen. Fährt 1-Block-Stufen hoch, Tacho in der Actionbar, bremst an Wänden ab. Das Auto verschwindet beim Aussteigen | `/vehicle [farbe]` | – |
+| 🚗 Fahrzeuge | Fahrbares Auto aus Block-Displays (kein Resource Pack nötig) in 12 Farben: **W** Gas, **S** Bremse/Rückwärts, **A/D** lenken, **Leertaste** hupen, **Shift** aussteigen. Fährt 1-Block-Stufen hoch, Tacho in der Actionbar, bremst an Wänden ab. Das Auto verschwindet beim Aussteigen. Bedrock-Spieler sehen statt des Modells vorerst eine mitfahrende Lore | `/vehicle [farbe]` | – |
 | 🪑 Auf Treppen sitzen | Auf eine Treppe mit einem Schild daneben setzen | Rechtsklick auf Treppe | – |
 | 🍞 Rezepte | Eigene Brot- und Trank-Rezepte | Werkbank / Braustand | – |
 | 👋 Join-/Leave-Messages | Nachricht beim Betreten und Verlassen des Servers | automatisch | – |

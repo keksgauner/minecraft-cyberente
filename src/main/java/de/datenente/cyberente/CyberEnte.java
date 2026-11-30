@@ -30,6 +30,7 @@ import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.listeners.*;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
 import de.datenente.cyberente.listeners.chicken.RandomChickenReward;
+import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.recipes.BreadRecipe;
 import de.datenente.cyberente.recipes.PotionRecipe;
@@ -171,7 +172,8 @@ public final class CyberEnte extends JavaPlugin {
         PluginManager pluginManager = getServer().getPluginManager();
 
         this.stairSittingListener = new StairSittingListener(this, this.platform);
-        this.vehicleListener = new VehicleListener(this, this.platform, this.taskScheduler);
+        this.vehicleListener =
+                new VehicleListener(this, this.platform, this.taskScheduler, new BedrockPlayers(getLogger()));
         this.deathListener = new DeathListener(this, this.databases);
 
         pluginManager.registerEvents(new ChatListener(this.taskScheduler), this);

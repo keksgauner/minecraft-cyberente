@@ -49,6 +49,7 @@
 - [ ] **Auto: Resource-Pack-Modell (später)** – Das Auto besteht aktuell aus Block-Displays. Bedrock kennt keine Item- oder Block-Display-Entities, Bedrock-Spieler (Geyser) sehen das Auto deshalb nicht. Später im [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack):
   - Java: Auto-Modell als Item-Model auf einem `ItemDisplay` statt der 16 Block-Displays
   - Bedrock: eigene Entity per Geyser Custom Entity API (experimentell, ab Geyser API 2.11.0) oder Extension wie GeyserDisplayEntity
+  - Übergangslösung vorhanden: Bedrock-Spieler sehen eine mitfahrende Lore (für Java-Spieler versteckt) – auf einem Server mit Geyser testen
   - Bis dahin prüfen: Steuerung (`Player#getCurrentInput()`) für Bedrock-Spieler über Geyser
 
 ---

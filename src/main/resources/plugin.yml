@@ -8,7 +8,7 @@ folia-supported: true
 load: STARTUP
 
 depend: [CyberEnte-Extended]
-softdepend: [NBTAPI]
+softdepend: [NBTAPI, floodgate, Geyser-Spigot]
 
 website: https://cyberduckspace.de
 description: Ein maßgeschneidertes Minecraft Paper-Plugin für den privaten CyberEnte-Server.

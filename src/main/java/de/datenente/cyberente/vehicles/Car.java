@@ -23,11 +23,13 @@
  */
 package de.datenente.cyberente.vehicles;
 
+import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
 import java.util.List;
 import java.util.function.Consumer;
+import org.bukkit.Bukkit;
 import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -40,6 +42,8 @@ import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.minecart.RideableMinecart;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.Nullable;
 
@@ -54,6 +58,10 @@ import org.jspecify.annotations.Nullable;
  * <p>The pig is not saddled, so the client never takes control of it: the server reads the
  * driver's keys ({@link Player#getCurrentInput()}) every tick and sets speed, direction and
  * rotation. Controls: W accelerate, S brake / reverse, A/D steer, space horn, shift get out.
+ *
+ * <p>Bedrock players (Geyser) cannot see block displays. For them a minecart rides along as a
+ * simple stand-in body; it is hidden from all Java players. To be replaced by a real model from
+ * the resource pack later.
  *
  * <p>Runs on the seat's entity scheduler (Folia: the region owning the car; driver and displays
  * are passengers, so they are in the same region).
@@ -90,6 +98,8 @@ public final class Car implements Consumer<TaskHandle> {
 
     final Pig seat;
     final List<BlockDisplay> parts;
+    /** Stand-in body for Bedrock players, hidden from Java players. */
+    final RideableMinecart bedrockBody;
     final Consumer<Car> onRemove;
 
     TaskHandle task = TaskHandle.NONE;
@@ -102,9 +112,10 @@ public final class Car implements Consumer<TaskHandle> {
     double lastSpeed;
     volatile boolean removed;
 
-    Car(Pig seat, List<BlockDisplay> parts, float yaw, Consumer<Car> onRemove) {
+    Car(Pig seat, List<BlockDisplay> parts, RideableMinecart bedrockBody, float yaw, Consumer<Car> onRemove) {
         this.seat = seat;
         this.parts = parts;
+        this.bedrockBody = bedrockBody;
         this.yaw = yaw;
         this.onRemove = onRemove;
     }
@@ -116,7 +127,12 @@ public final class Car implements Consumer<TaskHandle> {
      * @return the car, or null if it could not be started (the entities are removed again)
      */
     public static @Nullable Car spawn(
-            Player player, Material bodyMaterial, TaskScheduler scheduler, Consumer<Car> onRemove) {
+            Player player,
+            Material bodyMaterial,
+            Plugin plugin,
+            TaskScheduler scheduler,
+            BedrockPlayers bedrockPlayers,
+            Consumer<Car> onRemove) {
         Location location = player.getLocation();
         float yaw = location.getYaw();
         location.setPitch(0f);
@@ -136,11 +152,23 @@ public final class Car implements Consumer<TaskHandle> {
         });
 
         List<BlockDisplay> parts = CarModel.spawn(world, location, bodyMaterial, ASSUMED_PASSENGER_HEIGHT);
+
+        RideableMinecart bedrockBody = world.spawn(location, RideableMinecart.class, cart -> {
+            cart.setInvulnerable(true);
+            cart.setSilent(true);
+            cart.setGravity(false);
+            cart.setPersistent(false);
+        });
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (!bedrockPlayers.isBedrock(online)) online.hideEntity(plugin, bedrockBody);
+        }
+
         // Displays first: the first passenger is never a player, so the client never takes control
         parts.forEach(seat::addPassenger);
+        seat.addPassenger(bedrockBody);
         seat.addPassenger(player);
 
-        Car car = new Car(seat, parts, yaw, onRemove);
+        Car car = new Car(seat, parts, bedrockBody, yaw, onRemove);
 
         TaskHandle task = scheduler.runOnTimer(seat, car, car::remove, 1L, 1L);
         if (task == null) {
@@ -156,6 +184,10 @@ public final class Car implements Consumer<TaskHandle> {
 
     public Pig getSeat() {
         return this.seat;
+    }
+
+    public RideableMinecart getBedrockBody() {
+        return this.bedrockBody;
     }
 
     @Override
@@ -305,6 +337,7 @@ public final class Car implements Consumer<TaskHandle> {
         for (BlockDisplay part : this.parts) {
             if (part.isValid()) part.remove();
         }
+        if (this.bedrockBody.isValid()) this.bedrockBody.remove();
         if (this.seat.isValid()) {
             this.seat.eject();
             this.seat.remove();
