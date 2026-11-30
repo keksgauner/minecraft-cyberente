@@ -4,7 +4,7 @@
 |---|---|---|---|
 | 🏠 Homes | Eigene Homes setzen, auflisten, löschen und dorthin teleportieren; gespeichert in der Datenbank | `/home` | – |
 | 💀 Death-Skull | Beim Tod erscheint ein Spielerkopf, der Items und XP aufbewahrt; Rechtsklick öffnet ihn, geschützt vor Abbau und Explosionen | Tod eines Spielers | – |
-| 🐔 Chicken anbauen | Rohes oder gebratenes Hähnchen auf Ackerboden pflanzen und ein Huhn wachsen lassen; optional mit Zufalls-Belohnung (Hase, Blitz, Partikel oder kleine Loot-Struktur) | Hähnchen auf Ackerboden setzen | `chickenRewardEnabled` |
+| 🐔 Chicken anbauen | Rohes oder gebratenes Hähnchen auf Ackerboden pflanzen und ein Huhn beschwören: ein Küken steigt aus dem Boden, dreht sich immer schneller in einer Partikel-Spirale und wird nach 10 Sekunden mit einem Effekt zum Huhn; optional mit Zufalls-Belohnung (Hase, Blitz, Partikel oder kleine Loot-Struktur daneben) | Hähnchen auf Ackerboden setzen | `chickenRewardEnabled` |
 | 💤 AFK | Nach 5 Minuten ohne Bewegung automatisch AFK, manuell umschaltbar | `/afk` | – |
 | 🌗 Tag/Nacht-Anzeige | BossBar zeigt, wie lange es bis zum Tag bzw. zur Nacht dauert | automatisch | – |
 | 💬 Chat-Formatierung | MiniMessage-Styles (Farben, Gradient, Rainbow …) für alle, voller Tag-Satz (click, hover, insertion …) nur mit Permission; `@Name`-Pings mit Sound, klickbare Links | Chat | `cyberente.chat.advanced` |

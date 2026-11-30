@@ -26,7 +26,6 @@ package de.datenente.cyberente.listeners;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import java.util.function.Consumer;
 import org.bukkit.*;
 import org.bukkit.block.Block;
@@ -39,12 +38,20 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Plant a (cooked) chicken on farmland and watch it grow. What happens after it has grown up is
- * decided by the {@link ChickenReward} strategy.
+ * Plant a (cooked) chicken on farmland and summon a chicken from it: a baby chicken rises out of
+ * the farmland, spins faster and faster inside a spiral of magic particles and then turns into an
+ * adult chicken with a burst. What happens afterwards is decided by the {@link ChickenReward}
+ * strategy.
  */
 public class ChickenPlantListener implements Listener {
 
-    static final int GROWTH_STEPS = 13;
+    /** Ticks between two animation steps. */
+    static final long STEP_TICKS = 2L;
+    /** Number of animation steps: 100 steps * 2 ticks = 10 seconds. */
+    static final int SUMMON_STEPS = 100;
+    /** Start and end height of the chicken relative to the top of the farmland. */
+    static final double START_HEIGHT = -0.3;
+    static final double HOVER_HEIGHT = 0.6;
 
     final TaskScheduler scheduler;
     final ChickenReward reward;
@@ -68,63 +75,111 @@ public class ChickenPlantListener implements Listener {
 
         interactEvent.setCancelled(true);
 
-        Location location = clickedBlock.getLocation().add(0.5, 1.0, 0.5);
-        World world = location.getWorld();
+        // Center of the block above the farmland
+        Location center = clickedBlock.getLocation().add(0.5, 1.0, 0.5);
+        World world = center.getWorld();
         Player player = interactEvent.getPlayer();
 
         if (player.getGameMode() != GameMode.CREATIVE) {
             item.setAmount(item.getAmount() - 1);
         }
 
-        world.spawnParticle(Particle.HAPPY_VILLAGER, location, 10, 0.3, 0.5, 0.3);
+        world.spawnParticle(Particle.HAPPY_VILLAGER, center, 10, 0.3, 0.5, 0.3);
+        world.playSound(center, Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 0.8f);
 
-        Chicken chicken = world.spawn(location.clone().add(0, -0.3, 0), Chicken.class, c -> {
+        Chicken chicken = world.spawn(center.clone().add(0, START_HEIGHT, 0), Chicken.class, c -> {
             c.setBaby();
             c.setAgeLock(true);
             c.setAI(false);
             c.setSilent(true);
             c.setInvulnerable(true);
             c.setGravity(false);
-            // Not saved while growing: if the chunk unloads, the growth task is retired and the
+            // Not saved while growing: if the chunk unloads, the summon task is retired and the
             // chicken would otherwise stay a floating, invulnerable baby forever
             c.setPersistent(false);
         });
 
-        // Wachsen simulieren
         // Runs on the chicken's region; the task retires automatically if the chicken is removed
         this.scheduler.runOnTimer(
-                chicken,
-                new Consumer<TaskHandle>() {
-                    int tick = 0;
-                    double offset = -0.3;
-
-                    @Override
-                    public void accept(TaskHandle handle) {
-                        if (tick >= GROWTH_STEPS) {
-                            handle.cancel();
-                            ChickenPlantListener.this.scheduler.runOnLater(
-                                    chicken, () -> growUp(chicken, clickedBlock, world), null, 2L);
-                            return;
-                        }
-
-                        offset += 0.01;
-                        chicken.teleportAsync(location.clone().add(0, offset, 0))
-                                .whenComplete((success, ex) -> {
-                                    if (ex != null) {
-                                        Message.send(player, "<red>An error occurred while trying to teleport!</red>");
-                                    }
-                                });
-                        tick++;
-                    }
-                },
-                null,
-                1L,
-                20L);
+                chicken, new SummonAnimation(chicken, center, clickedBlock), null, 1L, STEP_TICKS);
     }
 
-    void growUp(Chicken chicken, Block clickedBlock, World world) {
-        Location target = clickedBlock.getLocation().add(0, 1, 0);
-        chicken.teleportAsync(target).thenAccept(success -> {
+    /** One step per {@link #STEP_TICKS}: rise, spin and draw the particle spiral. */
+    final class SummonAnimation implements Consumer<TaskHandle> {
+        final Chicken chicken;
+        final Location center;
+        final Block clickedBlock;
+        final World world;
+
+        int step = 0;
+        float yaw = 0f;
+
+        SummonAnimation(Chicken chicken, Location center, Block clickedBlock) {
+            this.chicken = chicken;
+            this.center = center;
+            this.clickedBlock = clickedBlock;
+            this.world = center.getWorld();
+        }
+
+        @Override
+        public void accept(TaskHandle handle) {
+            if (this.step >= SUMMON_STEPS) {
+                handle.cancel();
+                summoned(this.chicken, this.center, this.clickedBlock, this.yaw);
+                return;
+            }
+
+            double progress = (double) this.step / SUMMON_STEPS; // 0 .. 1
+
+            // Rise slowly and spin faster and faster
+            double height = START_HEIGHT + (HOVER_HEIGHT - START_HEIGHT) * progress;
+            this.yaw = (this.yaw + 6f + 30f * (float) progress) % 360f;
+            Location position = this.center.clone().add(0, height, 0);
+            position.setYaw(this.yaw);
+            this.chicken.teleportAsync(position);
+
+            spiralParticles(position, progress);
+
+            // A chime every second with rising pitch, the summoning sound half way
+            if (this.step % 10 == 0) {
+                this.world.playSound(
+                        position, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.6f + 1.2f * (float) progress);
+            }
+            if (this.step == SUMMON_STEPS / 2) {
+                this.world.playSound(position, Sound.ENTITY_EVOKER_PREPARE_SUMMON, 1f, 1.2f);
+            }
+
+            this.step++;
+        }
+
+        /** Two strands of a spiral around the chicken that get tighter towards the end. */
+        void spiralParticles(Location position, double progress) {
+            double radius = 0.9 - 0.5 * progress;
+            double angle = this.step * 0.45;
+            double spiralHeight = (this.step % 20) / 20.0 * 1.4;
+
+            for (int strand = 0; strand < 2; strand++) {
+                double strandAngle = angle + strand * Math.PI;
+                Location point = position.clone()
+                        .add(Math.cos(strandAngle) * radius, spiralHeight, Math.sin(strandAngle) * radius);
+                this.world.spawnParticle(Particle.WITCH, point, 1, 0, 0, 0, 0);
+                this.world.spawnParticle(Particle.END_ROD, point, 1, 0, 0, 0, 0);
+            }
+
+            // Magic letters flying into the chicken, more and more towards the end
+            if (this.step % 4 == 0) {
+                int count = 4 + (int) (12 * progress);
+                this.world.spawnParticle(
+                        Particle.ENCHANT, position.clone().add(0, 0.6, 0), count, 0.6, 0.6, 0.6, 0.8);
+            }
+        }
+    }
+
+    /** End of the animation: land, grow up with a burst and grant the reward. */
+    void summoned(Chicken chicken, Location center, Block clickedBlock, float yaw) {
+        Location landing = center.clone();
+        landing.setYaw(yaw);
+        chicken.teleportAsync(landing).thenAccept(success -> {
             if (!chicken.isValid()) return;
             chicken.setAdult();
             chicken.setAgeLock(false);
@@ -133,9 +188,17 @@ public class ChickenPlantListener implements Listener {
             chicken.setInvulnerable(false);
             chicken.setGravity(true);
             chicken.setPersistent(true);
-            world.playSound(chicken.getLocation(), Sound.ENTITY_CHICKEN_AMBIENT, 1f, 1f);
+
+            World world = chicken.getWorld();
+            Location burst = chicken.getLocation().add(0, 0.5, 0);
+            world.spawnParticle(Particle.TOTEM_OF_UNDYING, burst, 40, 0.3, 0.5, 0.3, 0.4);
+            world.spawnParticle(Particle.CLOUD, burst, 15, 0.4, 0.3, 0.4, 0.02);
+            world.spawnParticle(Particle.END_ROD, burst, 20, 0.2, 0.2, 0.2, 0.15);
+            world.playSound(burst, Sound.ENTITY_EVOKER_CAST_SPELL, 1f, 1f);
+            world.playSound(burst, Sound.ENTITY_CHICKEN_AMBIENT, 1f, 1f);
 
             // Block changes / spawns run on the region owning the target
+            Location target = clickedBlock.getLocation().add(0, 1, 0);
             this.scheduler.runAt(target, () -> this.reward.grant(target));
         });
     }
