@@ -4,7 +4,9 @@ Im Spiel zeigt **`/cyberente help`** (kurz `/ce`) nur das, worauf du Zugriff has
 auf einen Befehl schreibt ihn in den Chat, der Hover zeigt die Benutzung. Darunter stehen die
 Themen dieser Seite zum Anklicken – Themen wie Flaggen, Schilder oder Auto nur mit der passenden
 Berechtigung. Die Themen heißen englisch wie die Befehle, die deutschen
-Namen (z. B. `flaggen`) gehen auch. Die Übersicht aller Befehle mit Berechtigungen steht in
+Namen (z. B. `flaggen`) gehen auch. Bedrock-Spieler (Geyser) bekommen die Hilfe als Formular:
+Knöpfe für die Befehlsliste und jedes Thema, ohne Klicks im Chat. Die Texte nennen deshalb
+Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen“). Die Übersicht aller Befehle mit Berechtigungen steht in
 [commands.md](commands.md).
 
 ## 🚩 Flaggen – `/cyberente help flags` (oder `flaggen`)
@@ -13,10 +15,10 @@ Namen (z. B. `flaggen`) gehen auch. Die Übersicht aller Befehle mit Berechtigun
 - Baue einen Fahnenmast: oben ein Zaun, eine Mauer, ein Eisengitter, eine Kette, ein Endstab oder ein
   Blitzableiter. Auch die Oberseite einer Säule aus vollen Blöcken oder die Seite einer Wand geht –
   jeweils mindestens 3 Blöcke hoch.
-- Rechtsklick mit dem Item auf die Spitze setzt die Flagge. Am Mast und auf der Säule hängt sie
-  rechts, mit **Shift** links; an der Wand ragt sie heraus.
+- Rechtsklick bzw. Benutzen mit dem Item auf die Spitze setzt die Flagge. Am Mast und auf der Säule
+  hängt sie rechts, beim **Schleichen** links; an der Wand ragt sie heraus.
 - Mit der Hand abschlagen oder `/flag remove` entfernt die Flagge, das Item bekommst du zurück.
-  Rechtsklick auf die Flagge zeigt Infos.
+  Rechtsklick bzw. Benutzen auf die Flagge zeigt Infos.
 - Größe: `klein`, `mittel`, `gross`, die Länge in Blöcken (z. B. `4`) oder Länge × Höhe (z. B. `4x2`).
 
 ## 🪧 Farbige Schilder – `/cyberente help signs` (oder `schilder`)
@@ -40,11 +42,11 @@ Namen (z. B. `flaggen`) gehen auch. Die Übersicht aller Befehle mit Berechtigun
 ## 🪑 Auf Treppen sitzen – `/cyberente help sit` (oder `sitzen`)
 
 - Stell ein Schild direkt neben eine Treppe (an eine der vier Seiten).
-- Rechtsklick auf die Treppe setzt dich hin, mit **Shift** stehst du wieder auf.
+- Rechtsklick bzw. Benutzen auf die Treppe setzt dich hin, mit **Schleichen** stehst du wieder auf.
 
 ## 🐔 Huhn beschwören – `/cyberente help chicken` (oder `huhn`)
 
-- Rechtsklick mit rohem oder gebratenem Hähnchen auf Ackerboden beschwört ein Huhn.
+- Rechtsklick bzw. Benutzen mit rohem oder gebratenem Hähnchen auf Ackerboden beschwört ein Huhn.
 - Ein Küken steigt aus dem Boden, dreht sich in einer Partikel-Spirale und wird nach 10 Sekunden zum
   Huhn.
 - Je nach Server-Einstellung gibt es eine Überraschung dazu.
@@ -64,11 +66,11 @@ Namen (z. B. `flaggen`) gehen auch. Die Übersicht aller Befehle mit Berechtigun
 ## 💀 Tod – `/cyberente help death` (oder `tod`)
 
 - Wenn du stirbst, erscheint ein Spielerkopf mit deinen Items und deiner XP.
-- Rechtsklick öffnet ihn; er ist vor Abbau und Explosionen geschützt.
+- Rechtsklick bzw. Benutzen öffnet ihn; er ist vor Abbau und Explosionen geschützt.
 - Unter der Todesmeldung steht ein frecher Spruch, `/deathmessages` schaltet ihn für deine Tode ab.
 - `/death` zeigt, wie oft du gestorben bist.
 
 ## 💬 Chat – `/cyberente help chat`
 
 - Farben und Styles im Chat: `<red>`, `<bold>`, `<gradient:red:blue>`, `<rainbow>` …
-- `@Name` pingt einen Spieler mit Sound, Links sind anklickbar.
+- `@Name` pingt einen Spieler mit Sound. Auf Java sind Links anklickbar.

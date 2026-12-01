@@ -43,6 +43,7 @@ import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.listeners.*;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
 import de.datenente.cyberente.listeners.chicken.RandomChickenReward;
+import de.datenente.cyberente.menu.HelpMenu;
 import de.datenente.cyberente.menu.MenuItem;
 import de.datenente.cyberente.menu.QuickActionsDatapack;
 import de.datenente.cyberente.menu.QuickMenu;
@@ -319,7 +320,8 @@ public final class CyberEnte extends JavaPlugin {
                 .registerEvents(new QuickMenuListener(this.taskScheduler, this.quickMenu, menuItem), this);
 
         // The help lists all commands above, so it is created last
-        commands.add(new CyberEnteCommand(commands, this.messages));
+        HelpMenu helpMenu = new HelpMenu(this.quickMenu, this.messages);
+        commands.add(new CyberEnteCommand(commands, helpMenu, this.bedrockPlayers, this.messages));
         // Brigadier: the client gets the whole command tree (Bedrock via Geyser as choice lists)
         getLifecycleManager()
                 .registerEventHandler(

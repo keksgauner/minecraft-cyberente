@@ -128,6 +128,8 @@
   "gamemode.name.survival": "Überleben",
   "gamemode.usage": "<red>Benutze {0}</red> <gray>(auch 0-3, s, c, a, sp)</gray>",
   "help.command": "<click:suggest_command:'/%command% '><hover:show_text:'{1}'><yellow>/%command%</yellow></hover></click> <gray>\u2013 {0}</gray>",
+  "help.dialog.command": "<yellow>/{0}</yellow> <gray>\u2013 {1}</gray>",
+  "help.dialog.commands": "Befehle",
   "help.header": "<gold><bold>CyberEnte \u2013 Hilfe</bold></gold>",
   "help.hover.aliases": "Alias: {0}",
   "help.hover.click": "Klick: Befehl vorschlagen",

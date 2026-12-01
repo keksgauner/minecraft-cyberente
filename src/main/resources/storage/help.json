@@ -8,12 +8,10 @@
       "lines": [
         "Flaggen-Item holen: <yellow>/flag item \\<design> [größe]</yellow>",
         "Alle Designs zeigt <yellow>/flag designs</yellow>.",
-        "Bau einen Fahnenmast: oben ein Zaun, eine Mauer, ein Gitter, eine Kette, ein Endstab",
-        "oder ein Blitzableiter. Säulen und Wände gehen auch (je mind. 3 Blöcke hoch).",
-        "Rechtsklick mit dem Item auf die Spitze setzt die Flagge \u2013 am Mast und auf der",
-        "Säule hängt sie rechts, mit <white>Shift</white> links.",
-        "Mit der Hand abschlagen oder <yellow>/flag remove</yellow> entfernt sie, das Item",
-        "bekommst du zurück. Rechtsklick auf die Flagge zeigt Infos.",
+        "Bau einen Fahnenmast: oben ein Zaun, eine Mauer, ein Gitter, eine Kette, ein Endstab oder ein Blitzableiter. Säulen und Wände gehen auch (je mind. 3 Blöcke hoch).",
+        "Rechtsklick bzw. Benutzen mit dem Item auf die Spitze setzt die Flagge \u2013 am Mast und auf der Säule hängt sie rechts, beim <white>Schleichen</white> links.",
+        "Mit der Hand abschlagen oder <yellow>/flag remove</yellow> entfernt sie, das Item bekommst du zurück.",
+        "Rechtsklick bzw. Benutzen auf die Flagge zeigt Infos.",
         "Größe: klein, mittel, gross, Länge in Blöcken (4) oder Länge \u00D7 Höhe (4x2)."
       ]
     },
@@ -51,7 +49,7 @@
       "title": "Auf Treppen sitzen",
       "lines": [
         "Stell ein Schild direkt neben eine Treppe (an eine der vier Seiten).",
-        "Rechtsklick auf die Treppe setzt dich hin, mit <white>Shift</white> stehst du auf."
+        "Rechtsklick bzw. Benutzen auf die Treppe setzt dich hin, mit <white>Schleichen</white> stehst du auf."
       ]
     },
     {
@@ -60,7 +58,7 @@
       "permission": null,
       "title": "Huhn beschwören",
       "lines": [
-        "Rechtsklick mit rohem oder gebratenem Hähnchen auf Ackerboden beschwört ein Huhn.",
+        "Rechtsklick bzw. Benutzen mit rohem oder gebratenem Hähnchen auf Ackerboden beschwört ein Huhn.",
         "Ein Küken steigt aus dem Boden und wird nach 10 Sekunden zum Huhn.",
         "Je nach Server-Einstellung gibt es eine Überraschung dazu."
       ]
@@ -81,8 +79,7 @@
       "permission": null,
       "title": "Welten",
       "lines": [
-        "Welten können eine Gruppe mit eigenem Inventar bilden. Wechselst du die Gruppe,",
-        "bekommst du das Inventar der neuen Gruppe.",
+        "Welten können eine Gruppe mit eigenem Inventar bilden. Wechselst du die Gruppe, bekommst du das Inventar der neuen Gruppe.",
         "Auf Mond und Mars gilt eigene Schwerkraft, dort bist du im Kreativmodus."
       ]
     },
@@ -93,7 +90,7 @@
       "title": "Tod",
       "lines": [
         "Wenn du stirbst, erscheint ein Spielerkopf mit deinen Items und deiner XP.",
-        "Rechtsklick öffnet ihn, er ist vor Abbau und Explosionen geschützt.",
+        "Rechtsklick bzw. Benutzen öffnet ihn, er ist vor Abbau und Explosionen geschützt.",
         "Unter der Todesmeldung steht ein frecher Spruch.",
         "<yellow>/deathmessages</yellow> schaltet ihn für deine Tode ab.",
         "<yellow>/death</yellow> zeigt, wie oft du gestorben bist."
@@ -106,7 +103,7 @@
       "title": "Chat",
       "lines": [
         "Farben und Styles im Chat: \\<red>, \\<bold>, \\<gradient:red:blue>, \\<rainbow> \u2026",
-        "<white>@Name</white> pingt einen Spieler mit Sound, Links sind anklickbar."
+        "<white>@Name</white> pingt einen Spieler mit Sound. Auf Java sind Links anklickbar."
       ]
     }
   ]

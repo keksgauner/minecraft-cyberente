@@ -143,3 +143,6 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   sobald der Stick um irgendeinen Wert ausgelenkt ist (keine Totzone). Für Lenkung per
   `Player#getCurrentInput()` unbrauchbar (das Auto lenkte ständig) – Bedrock-Fahrer lenken über
   die Blickrichtung (`Car#steerTowards`).
+- **Hilfe auf Bedrock:** Klick- und Hover-Events im Chat gibt es auf Bedrock nicht. Anleitungen
+  für Bedrock-Spieler als Dialog (`menu/HelpMenu`), Texte in `help.json` ohne Java-Tasten
+  (Schleichen statt Shift, „Rechtsklick bzw. Benutzen“).
