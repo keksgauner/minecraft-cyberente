@@ -66,7 +66,11 @@ public class FlagCommand extends Command {
     final TaskScheduler scheduler;
 
     public FlagCommand(FlagRegistry registry, FlagDesigns designs, FlagItem flagItem, TaskScheduler scheduler) {
-        super("flag", "Flaggen an Fahnenmasten", "/flag <item|give|remove|list|designs>", List.of("flagge"));
+        super(
+                "flag",
+                "Flaggen an Fahnenmasten",
+                "/flag <item|give|remove|list|designs>",
+                List.of("flagge", "flags"));
         this.setPermission(FlagListener.PERMISSION);
         this.registry = registry;
         this.designs = designs;

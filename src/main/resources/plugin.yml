@@ -49,7 +49,7 @@ permissions:
     description: Erlaubt /afk.
     default: true
   cyberente.flag:
-    description: Erlaubt /flag (/flagge) und das Setzen, Entfernen und Abholen von Flaggen-Items (/flag item).
+    description: Erlaubt /flag (/flagge, /flags) und das Setzen, Entfernen und Abholen von Flaggen-Items (/flag item).
     default: true
   cyberente.flag.give:
     description: Erlaubt /flag give - anderen Spielern Flaggen-Items geben.
