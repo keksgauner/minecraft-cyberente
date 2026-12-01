@@ -158,5 +158,5 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 
 - **Kontext:** Das Plugin war ein Bukkit-Plugin (`plugin.yml` mit `depend`/`softdepend`).
 - **Entscheidung (User):** Umstellung auf `paper-plugin.yml`. Abhängigkeiten stehen unter `dependencies.server`: CyberEnte-Extended Pflicht, NBTAPI, Floodgate und Geyser-Spigot optional – alle mit `load: BEFORE` und `join-classpath: true`, weil Paper-Plugins einen eigenen Classloader haben und sonst weder die Bibliotheken aus Extended noch die NBTAPI-Klassen noch (per Reflection in `platform/BedrockPlayers`) die Floodgate-/Geyser-API sehen. Permissions bleiben in der Datei; Befehle kommen weiter über Brigadier (ADR-021).
-- **Konsequenzen:** `build.gradle` setzt die Version in `paper-plugin.yml` ein. `depend`/`softdepend` gibt es dort nicht mehr. Live zu prüfen: Hibernate über Extended (Classloader), NBTAPI, Bedrock-Erkennung.
+- **Konsequenzen:** `build.gradle` setzt die Version in `paper-plugin.yml` ein. `depend`/`softdepend` gibt es dort nicht mehr. Hibernate (aus Extended) sieht die Klassen des Plugins nicht von selbst: `HibernateConnection` übergibt den Plugin-Classloader per `BootstrapServiceRegistryBuilder#applyClassLoader`, sonst „Unable to load class SQLPlayer“. Live zu prüfen: NBTAPI, Bedrock-Erkennung.
 - **Status:** akzeptiert

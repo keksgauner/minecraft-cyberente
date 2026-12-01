@@ -126,3 +126,6 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   Knopf ebenfalls aus) und Auswahl/Bestätigung ohne Eingaben bauen.
 - **Bukkit feuert Rechtsklicks in die Luft als bereits abgebrochen** (`PlayerInteractEvent`):
   kein `ignoreCancelled`, sondern `useItemInHand()` prüfen.
+- **Paper-Plugin + Hibernate aus Extended:** Hibernate findet die Entities nur, wenn es den
+  Classloader des Plugins bekommt (`HibernateConnection`, ADR-024). Gleiches gilt für jede
+  Bibliothek aus Extended, die Plugin-Klassen per Name lädt.
