@@ -5,7 +5,7 @@ hier eintragen, behobene wieder entfernen. Pfade relativ zu `src/main/java/de/da
 
 | Punkt | Details | Status |
 |---|---|---|
-| Nicht live getestet | Die CI baut und testet (Spotless, JUnit). Auf echtem Paper-, Folia- und Canvas-Server, mit Geyser und gegen MariaDB fehlt der Test – Checkliste in PR #10. | offen |
+| Teilweise live getestet | Version 3.0.0 läuft auf dem Server (Paper mit Geyser). Offen sind die restlichen Punkte der Checkliste in PR #10 sowie Folia und Canvas. | offen |
 | Connection-Pool | Hibernate läuft ohne Pool; der müsste über CyberEnte-Extended kommen. `hbm2ddl=update` ist gewollt (ADR-004). | offen |
 | Cheat-Sperre | `CheatBlockListener` nur mit `cheatBlockEnabled` (Standard aus): bricht jeden Spielmodus-Wechsel außer Survival ab und kollidiert mit Creative in Mond/Mars und `/gm`. | bewusst |
 | Home-Tab-Cache | Ist die DB beim Join nicht erreichbar, bleibt der Cache der Home-Namen bis zum nächsten Join oder `set`/`delete` leer. | offen |

@@ -3,13 +3,14 @@
 > Reihenfolge, Pläne und Stand: [docs/next-steps.md](docs/next-steps.md) · Fertige Funktionen:
 > [docs/features.md](docs/features.md) · Bekannte Probleme: [docs/findings.md](docs/findings.md)
 
-## 🧪 Testen (PR #10)
+## 🧪 Testen (Version 3.0.0)
 
-- [ ] Checkliste „Noch zu testen“ in der Beschreibung von PR #10
+- [ ] Restliche Punkte der Checkliste „Noch zu testen“ in der Beschreibung von PR #10
 - [ ] Befehle über Brigadier: Tab-Vervollständigung auf Java, Auswahllisten auf Bedrock (Geyser)
 - [ ] Bedrock mit Resource Pack v3.0.0: Fahrer im Auto sichtbar, Flaggen-Modell wehend (Mast, Säule, Wand, `4x2`)
 - [ ] Farbige Schilder erneut bearbeiten (Fake-Update + `openSign`), auch auf Bedrock
 - [ ] Paper, Folia, Canvas und gegen MariaDB
+- [ ] Schnellmenü `/menu` auf Java und Bedrock, Quick Actions nach Neustart, Menü-Item – [quick-menu.md](docs/concepts/quick-menu.md#noch-zu-prüfen-live)
 
 ## 🐣 Features
 

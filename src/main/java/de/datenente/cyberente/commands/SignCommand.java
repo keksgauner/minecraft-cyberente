@@ -77,7 +77,7 @@ public class SignCommand extends Command implements Listener, TreeCommand {
     static final int RANGE = 5;
     static final int LINES = 4;
     /** Raw input per line, generous for tags (the sign only shows about 15 characters). */
-    static final int MAX_LINE_LENGTH = 120;
+    public static final int MAX_LINE_LENGTH = 120;
 
     static final List<String> SUBCOMMANDS = List.of("1", "2", "3", "4", "gradient", "clear", "copy", "paste");
     static final List<String> COLOR_SUGGESTIONS = Stream.concat(
@@ -161,6 +161,28 @@ public class SignCommand extends Command implements Listener, TreeCommand {
         }
         return true;
     }
+
+    // region Quick menu
+    /** The raw lines (with codes) of the looked-at sign for editing, or null (with a message). */
+    public @Nullable List<String> editableLines(Player player) {
+        Sign sign = targetSign(player);
+        if (sign == null) return null;
+        return this.signColorListener.editableLines(sign, sign.getInteractableSideFor(player));
+    }
+
+    /** Sets all lines of the looked-at sign at once, with the same checks as {@code /sign <1-4>}. */
+    public void setLines(Player player, List<String> rawLines) {
+        Sign sign = targetSign(player);
+        if (sign == null) return;
+        for (String line : rawLines) {
+            if (line.length() > MAX_LINE_LENGTH) {
+                this.messages.send(player, "sign.line-too-long", MAX_LINE_LENGTH);
+                return;
+            }
+        }
+        apply(player, sign, sign.getInteractableSideFor(player), new ArrayList<>(rawLines), "sign.lines-set");
+    }
+    // endregion
 
     // region Sign helpers
     void usage(Player player) {

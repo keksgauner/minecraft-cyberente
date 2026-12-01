@@ -7,12 +7,28 @@ folia-supported: true
 
 load: STARTUP
 
-depend: [CyberEnte-Extended]
-softdepend: [NBTAPI, floodgate, Geyser-Spigot]
-
 website: https://cyberduckspace.de
 description: Ein maßgeschneidertes Minecraft Paper-Plugin für den privaten CyberEnte-Server.
 authors: [CyberEnte, KeksGauner]
+
+dependencies:
+  server:
+    CyberEnte-Extended:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    NBTAPI:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    floodgate:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    Geyser-Spigot:
+      load: BEFORE
+      required: false
+      join-classpath: true
 
 permissions:
   cyberente.chatimage:
@@ -87,6 +103,9 @@ permissions:
   cyberente.gamemode:
     description: Erlaubt /gm - eigenen Spielmodus oder den eines anderen Spielers ändern.
     default: op
+  cyberente.menu:
+    description: Erlaubt /menu (/m) - Schnellmenü mit Knöpfen für die wichtigsten Befehle (auch über die Quick Actions).
+    default: true
   cyberente.help:
     description: Erlaubt /cyberente help (/ce) - Befehle und Anleitungen zu den Funktionen anzeigen.
     default: true

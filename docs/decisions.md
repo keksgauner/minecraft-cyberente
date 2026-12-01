@@ -146,3 +146,17 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Entscheidung (User):** Jeder Text, den Spieler sehen, steht in `messages.json` (auch rote Hinweise, Actionbar, BossBar, Join/Leave, Item-Namen und Lore, Befehlsbeschreibungen); nur Log-Ausgaben bleiben im Code. Die Datei liegt in der Jar und wird von `plugins/CyberEnte/messages.json` überschrieben, fehlende Schlüssel werden dort ergänzt. Hilfe-Themen sind Teil des Plugins und kommen als `help.json` nur aus der Jar (Review-Kommentar: „JSON in der Jar, wie die Flaggen“, keine Config).
 - **Konsequenzen:** `Messages` wird wie andere Abhängigkeiten per Konstruktor weitergereicht (ADR-003). Neue Texte: Schlüssel im Code, Eintrag in `messages.json` – `MessagesTest` schlägt sonst fehl, ebenso bei nicht mehr benutzten Schlüsseln. Ablehnungsgründe von `/ci` tragen Schlüssel statt Text (`ImageRejectedException`).
 - **Status:** akzeptiert
+
+## ADR-023: Schnellmenü als Paper-Dialog, Quick Actions über ein Datapack
+
+- **Kontext:** Bedrock-Spieler erreichen Plugin-Befehle nur über den Chat; das Befehlsmenü unter dem Zahnrad im Bedrock-Chat baut der Client selbst und ist nicht änderbar. Seit 1.21.6 gibt es Dialoge, Geyser übersetzt sie in Bedrock-Formulare.
+- **Entscheidung (User):** `/menu` (Alias `/m`) zeigt einen Paper-Dialog, der bei jedem Öffnen gebaut wird (nur Knöpfe mit Permission). Knöpfe sind Server-Callbacks und führen die Befehle per `performCommand` aus. Für die Quick Actions schreibt das Plugin ein Datapack mit einem Dialog im Tag `minecraft:quick_actions`, dessen Knopf die Custom-Click-ID `cyberente:menu` sendet. Ein Bootstrapper, der den Dialog direkt in die Registry schreibt, wurde verworfen – viel Umbau für einen Knopf; das Datapack funktioniert. Zusätzlich öffnet ein Menü-Item (`/menu item`, eine leuchtende Uhr) das Menü per Rechtsklick.
+- **Konsequenzen:** Das Datapack wirkt erst nach einem Neustart (Datapacks werden vor den Plugins geladen); geänderte Texte schreibt das Plugin beim Start neu. Keine Floodgate-Forms nötig. Ob Geyser Callbacks und Eingaben vollständig übersetzt, muss live geprüft werden.
+- **Status:** akzeptiert
+
+## ADR-024: Paper-Plugin (`paper-plugin.yml`)
+
+- **Kontext:** Das Plugin war ein Bukkit-Plugin (`plugin.yml` mit `depend`/`softdepend`).
+- **Entscheidung (User):** Umstellung auf `paper-plugin.yml`. Abhängigkeiten stehen unter `dependencies.server`: CyberEnte-Extended Pflicht, NBTAPI, Floodgate und Geyser-Spigot optional – alle mit `load: BEFORE` und `join-classpath: true`, weil Paper-Plugins einen eigenen Classloader haben und sonst weder die Bibliotheken aus Extended noch die NBTAPI-Klassen noch (per Reflection in `platform/BedrockPlayers`) die Floodgate-/Geyser-API sehen. Permissions bleiben in der Datei; Befehle kommen weiter über Brigadier (ADR-021).
+- **Konsequenzen:** `build.gradle` setzt die Version in `paper-plugin.yml` ein. `depend`/`softdepend` gibt es dort nicht mehr. Hibernate (aus Extended) sieht die Klassen des Plugins nicht von selbst: `HibernateConnection` übergibt den Plugin-Classloader per `BootstrapServiceRegistryBuilder#applyClassLoader`, sonst „Unable to load class SQLPlayer“. Live zu prüfen: NBTAPI, Bedrock-Erkennung.
+- **Status:** akzeptiert

@@ -36,6 +36,8 @@ import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 import org.hibernate.boot.MetadataSources;
+import org.hibernate.boot.registry.BootstrapServiceRegistry;
+import org.hibernate.boot.registry.BootstrapServiceRegistryBuilder;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.cfg.JdbcSettings;
@@ -124,7 +126,13 @@ public class HibernateConnection {
 
         this.shutdownFactory();
         try {
-            final StandardServiceRegistryBuilder registryBuilder = new StandardServiceRegistryBuilder();
+            // Hibernate lives in CyberEnte-Extended and cannot see the classes of this Paper plugin (own
+            // classloader): hand it ours, so it finds the entities
+            final BootstrapServiceRegistry bootstrapRegistry = new BootstrapServiceRegistryBuilder()
+                    .applyClassLoader(HibernateConnection.class.getClassLoader())
+                    .build();
+            final StandardServiceRegistryBuilder registryBuilder =
+                    new StandardServiceRegistryBuilder(bootstrapRegistry);
             this.connectionSettings.forEach(registryBuilder::applySetting);
             this.serviceRegistry = registryBuilder.build();
 

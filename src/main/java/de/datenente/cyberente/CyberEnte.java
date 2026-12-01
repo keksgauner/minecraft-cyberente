@@ -43,6 +43,9 @@ import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.listeners.*;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
 import de.datenente.cyberente.listeners.chicken.RandomChickenReward;
+import de.datenente.cyberente.menu.MenuItem;
+import de.datenente.cyberente.menu.QuickActionsDatapack;
+import de.datenente.cyberente.menu.QuickMenu;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
@@ -64,6 +67,7 @@ import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.plugin.PluginManager;
@@ -101,6 +105,7 @@ public final class CyberEnte extends JavaPlugin {
     FlagRegistry flagRegistry;
     DeathMessages deathMessages;
     Messages messages;
+    QuickMenu quickMenu;
 
     StairSittingListener stairSittingListener;
     VehicleListener vehicleListener;
@@ -174,6 +179,7 @@ public final class CyberEnte extends JavaPlugin {
         this.dayNight.startDayNightCycleTask();
 
         this.taskScheduler.runGlobalLater(this.worldLoader::load, WORLD_LOAD_DELAY_TICKS);
+        this.taskScheduler.runGlobalLater(this::installQuickActions, WORLD_LOAD_DELAY_TICKS);
         this.flagRegistry.load();
     }
 
@@ -203,6 +209,16 @@ public final class CyberEnte extends JavaPlugin {
 
         // 4. Recipes
         safely("recipe reset", getServer()::resetRecipes);
+    }
+
+    /** Writes the quick actions datapack into the main world (async; active after the next restart). */
+    void installQuickActions() {
+        List<World> worlds = getServer().getWorlds();
+        if (worlds.isEmpty()) return;
+        String mainWorld = worlds.getFirst().getName();
+        Path datapacks =
+                getServer().getWorldContainer().toPath().resolve(mainWorld).resolve("datapacks");
+        this.taskScheduler.runAsync(() -> QuickActionsDatapack.install(datapacks, this.messages, getLogger()));
     }
 
     void safely(String step, Runnable runnable) {
@@ -298,6 +314,14 @@ public final class CyberEnte extends JavaPlugin {
         getServer().getPluginManager().registerEvents(signCommand, this);
         commands.add(
                 new FlagCommand(this.flagRegistry, this.flagDesigns, this.flagItem, this.taskScheduler, this.messages));
+
+        this.quickMenu = new QuickMenu(
+                this.taskScheduler, this.messages, this.databases.getHomeDatabase(), this.flagDesigns, signCommand);
+        MenuItem menuItem = new MenuItem(this, this.messages);
+        commands.add(new MenuCommand(this.quickMenu, menuItem, this.messages));
+        getServer()
+                .getPluginManager()
+                .registerEvents(new QuickMenuListener(this.taskScheduler, this.quickMenu, menuItem), this);
 
         // The help lists all commands above, so it is created last
         commands.add(new CyberEnteCommand(commands, this.messages));
