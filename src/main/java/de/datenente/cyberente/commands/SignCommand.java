@@ -91,11 +91,7 @@ public class SignCommand extends Command implements Listener, TreeCommand {
     final Messages messages;
 
     public SignCommand(SignColorListener signColorListener, Messages messages) {
-        super(
-                "sign",
-                messages.raw("command.sign.description"),
-                messages.raw("command.sign.usage"),
-                List.of("schild"));
+        super("sign", messages.raw("command.sign.description"), messages.raw("command.sign.usage"), List.of("schild"));
         this.setPermission(SignColorListener.PERMISSION);
         this.signColorListener = signColorListener;
         this.messages = messages;
@@ -135,9 +131,7 @@ public class SignCommand extends Command implements Listener, TreeCommand {
                 TextColor from = args.length == 3 ? color(args[1]) : null;
                 TextColor to = args.length == 3 ? color(args[2]) : null;
                 if (from == null || to == null) {
-                    this.messages.send(
-                            player,
-                            "sign.gradient-usage");
+                    this.messages.send(player, "sign.gradient-usage");
                     return true;
                 }
                 apply(

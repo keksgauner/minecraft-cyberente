@@ -81,11 +81,9 @@ public class InfoCommand extends Command implements TreeCommand {
             TaskScheduler scheduler,
             ServerPlatform platform,
             AFKDetector afkDetector,
-            BedrockPlayers bedrockPlayers, Messages messages) {
-        super(
-                "info",
-                messages.raw("command.info.description"),
-                messages.raw("command.info.usage"), List.of());
+            BedrockPlayers bedrockPlayers,
+            Messages messages) {
+        super("info", messages.raw("command.info.description"), messages.raw("command.info.usage"), List.of());
         this.setPermission("cyberente.info");
         this.plugin = plugin;
         this.databases = databases;
@@ -103,7 +101,8 @@ public class InfoCommand extends Command implements TreeCommand {
         if (args.length == 0) {
             serverInfo(sender);
         } else if (args.length == 1) {
-            if (!args[0].equalsIgnoreCase(sender.getName()) && PlayerStatsCommand.denyOthers(sender, this.messages)) return true;
+            boolean other = !args[0].equalsIgnoreCase(sender.getName());
+            if (other && PlayerStatsCommand.denyOthers(sender, this.messages)) return true;
             playerInfo(sender, args[0]);
         } else {
             this.messages.send(sender, "info.usage");
@@ -124,21 +123,9 @@ public class InfoCommand extends Command implements TreeCommand {
                 .countPlayers()
                 .whenComplete((known, error) -> reply(sender, () -> {
                     this.messages.send(
-                            sender,
-                            "info.server",
-                            this.plugin.getPluginMeta().getVersion(),
-                            this.platform.getName());
-                    this.messages.send(
-                            sender,
-                            "info.players",
-                            online,
-                            error == null ? known : "?");
-                    this.messages.send(
-                            sender,
-                            "info.server-state",
-                            tps,
-                            worlds,
-                            clock);
+                            sender, "info.server", this.plugin.getPluginMeta().getVersion(), this.platform.getName());
+                    this.messages.send(sender, "info.players", online, error == null ? known : "?");
+                    this.messages.send(sender, "info.server-state", tps, worlds, clock);
                 }));
     }
 
@@ -214,21 +201,12 @@ public class InfoCommand extends Command implements TreeCommand {
         if (online != null) {
             Instant join = player.getLastJoin();
             this.messages.send(
-                    sender,
-                    "info.online-since",
-                    join == null ? "?" : TimeFormat.duration(Duration.between(join, now)));
+                    sender, "info.online-since", join == null ? "?" : TimeFormat.duration(Duration.between(join, now)));
         } else if (player.getLastLeave() != null) {
-            this.messages.send(
-                    sender,
-                    "info.last-online",
-                    TimeFormat.agoWithDate(player.getLastLeave(), now));
+            this.messages.send(sender, "info.last-online", TimeFormat.agoWithDate(player.getLastLeave(), now));
         }
         this.messages.send(
-                sender,
-                "info.stats",
-                TimeFormat.minutes(player.getPlaytime()),
-                player.getDeaths(),
-                info.homes());
+                sender, "info.stats", TimeFormat.minutes(player.getPlaytime()), player.getDeaths(), info.homes());
 
         if (online == null) return;
         List<Component> details = new ArrayList<>();
@@ -241,11 +219,7 @@ public class InfoCommand extends Command implements TreeCommand {
         Location location = online.location();
         if (location != null && sender.hasPermission(LOCATION_PERMISSION)) {
             this.messages.send(
-                    sender,
-                    "info.position",
-                    location.getBlockX(),
-                    location.getBlockY(),
-                    location.getBlockZ());
+                    sender, "info.position", location.getBlockX(), location.getBlockY(), location.getBlockZ());
         }
     }
 

@@ -61,7 +61,8 @@ final class WorldManagement {
             StorageConfig storageConfig,
             ServerPlatform platform,
             TaskScheduler scheduler,
-            FlagRegistry flagRegistry, Messages messages) {
+            FlagRegistry flagRegistry,
+            Messages messages) {
         this.logger = logger;
         this.storageConfig = storageConfig;
         this.platform = platform;
@@ -114,8 +115,7 @@ final class WorldManagement {
                 this.reply(sender, () -> this.messages.send(sender, "worlds.created", world));
             } catch (RuntimeException ex) {
                 this.logger.log(Level.WARNING, "World " + world + " could not be generated", ex);
-                this.reply(
-                        sender, () -> this.messages.send(sender, "worlds.create-failed", world));
+                this.reply(sender, () -> this.messages.send(sender, "worlds.create-failed", world));
             }
         });
     }
@@ -129,9 +129,7 @@ final class WorldManagement {
                     if (error != null || !unloaded) {
                         if (error != null)
                             this.logger.log(Level.WARNING, "World " + world + " could not be unloaded", error);
-                        this.reply(
-                                sender,
-                                () -> this.messages.send(sender, "worlds.unload-failed", world));
+                        this.reply(sender, () -> this.messages.send(sender, "worlds.unload-failed", world));
                         return;
                     }
                     this.storageConfig.removeWorld(world);
@@ -142,10 +140,7 @@ final class WorldManagement {
     /** {@code /worlds delete}: only worlds registered via {@code /worlds generate} (storage.json). */
     void delete(CommandSender sender, String world) {
         if (this.storageConfig.getWorld(world) == null) {
-            this.messages.send(
-                    sender,
-                    "worlds.not-registered",
-                    world);
+            this.messages.send(sender, "worlds.not-registered", world);
             return;
         }
         deleteWorld(sender, world);
@@ -168,9 +163,7 @@ final class WorldManagement {
                     if (error != null || !deleted) {
                         if (error != null)
                             this.logger.log(Level.WARNING, "World " + world + " could not be deleted", error);
-                        this.reply(
-                                sender,
-                                () -> this.messages.send(sender, "worlds.delete-failed", world));
+                        this.reply(sender, () -> this.messages.send(sender, "worlds.delete-failed", world));
                         return;
                     }
                     this.storageConfig.removeWorld(world);
@@ -187,10 +180,7 @@ final class WorldManagement {
 
     boolean denyWorldManagement(CommandSender sender) {
         if (this.platform.supportsWorldManagement()) return false;
-        this.messages.send(
-                sender,
-                "worlds.unsupported",
-                this.platform.getName());
+        this.messages.send(sender, "worlds.unsupported", this.platform.getName());
         return true;
     }
 

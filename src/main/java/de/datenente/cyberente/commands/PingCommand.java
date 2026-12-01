@@ -40,10 +40,7 @@ public class PingCommand extends Command implements TreeCommand {
     final Messages messages;
 
     public PingCommand(Messages messages) {
-        super(
-                "ping",
-                messages.raw("command.ping.description"),
-                messages.raw("command.ping.usage"), List.of());
+        super("ping", messages.raw("command.ping.description"), messages.raw("command.ping.usage"), List.of());
         this.setPermission("cyberente.ping");
         this.messages = messages;
     }

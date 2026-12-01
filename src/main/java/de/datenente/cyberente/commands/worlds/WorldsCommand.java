@@ -61,11 +61,9 @@ public class WorldsCommand extends Command implements TreeCommand {
             StorageConfig storageConfig,
             ServerPlatform platform,
             TaskScheduler scheduler,
-            FlagRegistry flagRegistry, Messages messages) {
-        super(
-                "worlds",
-                messages.raw("command.worlds.description"),
-                messages.raw("command.worlds.usage"), List.of("w"));
+            FlagRegistry flagRegistry,
+            Messages messages) {
+        super("worlds", messages.raw("command.worlds.description"), messages.raw("command.worlds.usage"), List.of("w"));
         this.setPermission("cyberente.worlds");
         this.storageConfig = storageConfig;
         this.management = new WorldManagement(logger, storageConfig, platform, scheduler, flagRegistry, messages);

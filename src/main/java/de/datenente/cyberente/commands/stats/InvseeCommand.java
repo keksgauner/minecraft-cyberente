@@ -76,10 +76,7 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
     final Messages messages;
 
     public InvseeCommand(TaskScheduler scheduler, ServerPlatform platform, Messages messages) {
-        super(
-                "invsee",
-                messages.raw("command.invsee.description"),
-                messages.raw("command.invsee.usage"), List.of());
+        super("invsee", messages.raw("command.invsee.description"), messages.raw("command.invsee.usage"), List.of());
         this.setPermission("cyberente.invsee");
         this.scheduler = scheduler;
         this.platform = platform;
@@ -112,12 +109,7 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
             Inventory inventory = ender ? target.getEnderChest() : target.getInventory();
             viewer.openInventory(inventory);
             if (!modify) this.readOnly.put(viewer.getUniqueId(), inventory);
-            this.messages.send(
-                    viewer,
-                    modify
-                            ? "invsee.opened-modify"
-                            : "invsee.opened-view",
-                    target.getName());
+            this.messages.send(viewer, modify ? "invsee.opened-modify" : "invsee.opened-view", target.getName());
         }
         return true;
     }
@@ -151,10 +143,7 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
         for (int i = 0; i < contents.length && i < size; i++) snapshot.setItem(i, contents[i]);
         viewer.openInventory(snapshot);
         this.readOnly.put(viewer.getUniqueId(), snapshot);
-        this.messages.send(
-                viewer,
-                "invsee.snapshot",
-                name);
+        this.messages.send(viewer, "invsee.snapshot", name);
     }
 
     boolean isReadOnly(org.bukkit.entity.HumanEntity viewer, Inventory top) {

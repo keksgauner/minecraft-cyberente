@@ -111,10 +111,7 @@ public class FlagListener implements Listener {
         }
         Optional<FlagMount> mount = FlagMasts.mountFor(block, event.getBlockFace());
         if (mount.isEmpty()) {
-            this.messages.send(
-                    player,
-                    "flag.no-mount",
-                    FlagMasts.MIN_HEIGHT);
+            this.messages.send(player, "flag.no-mount", FlagMasts.MIN_HEIGHT);
             return;
         }
         Optional<FlagDesign> design = this.designs.get(itemData.get().design());
@@ -138,9 +135,7 @@ public class FlagListener implements Listener {
             case OCCUPIED -> this.messages.send(player, "flag.occupied");
             case CHUNK_FULL -> this.messages.send(player, "flag.chunk-full");
             case BLOCKED ->
-                this.messages.send(
-                        player,
-                        "flag.blocked");
+                this.messages.send(player, "flag.blocked");
             case NOT_LOADED ->
                 this.messages.send(player, "flag.not-loaded");
         }
@@ -196,10 +191,7 @@ public class FlagListener implements Listener {
         if (event.getHand() != EquipmentSlot.HAND) return;
         FlagData data = flag.get();
         String name = this.registry.design(data).map(FlagDesign::name).orElse(data.design());
-        String size = this.registry
-                .design(data)
-                .map(design -> FlagItem.sizeText(this.messages, design.width() * data.scale(), design.height() * data.scaleY()))
-                .orElse("?");
+        String size = this.registry.design(data).map(design -> sizeText(design, data)).orElse("?");
         this.messages.send(
                 event.getPlayer(),
                 "flag.info",
@@ -207,6 +199,10 @@ public class FlagListener implements Listener {
                 size,
                 data.createdByName(),
                 data.created() == null ? "?" : data.created().format(DATE_FORMAT));
+    }
+
+    String sizeText(FlagDesign design, FlagData data) {
+        return FlagItem.sizeText(this.messages, design.width() * data.scale(), design.height() * data.scaleY());
     }
     // endregion
 

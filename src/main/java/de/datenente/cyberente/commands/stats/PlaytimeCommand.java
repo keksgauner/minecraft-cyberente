@@ -73,11 +73,7 @@ public class PlaytimeCommand extends PlayerStatsCommand {
         for (int i = 0; i < players.size(); i++) {
             SQLPlayer player = players.get(i);
             this.messages.send(
-                    sender,
-                    "stats.top-entry",
-                    i + 1,
-                    player.getName(),
-                    TimeFormat.minutes(player.getPlaytime()));
+                    sender, "stats.top-entry", i + 1, player.getName(), TimeFormat.minutes(player.getPlaytime()));
         }
     }
 }

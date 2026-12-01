@@ -26,11 +26,13 @@ package de.datenente.cyberente.flags;
 import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -241,9 +243,11 @@ public final class FlagItem {
     // region Texts
     void describe(org.bukkit.inventory.meta.ItemMeta meta, String name, String size) {
         meta.displayName(this.messages.text("flag.item.name", name).decoration(TextDecoration.ITALIC, false));
-        meta.lore(this.messages.lines("flag.item.lore", size).stream()
-                .map(line -> line.decoration(TextDecoration.ITALIC, false))
-                .toList());
+        List<Component> lore = new ArrayList<>();
+        for (Component line : this.messages.lines("flag.item.lore", size)) {
+            lore.add(line.decoration(TextDecoration.ITALIC, false));
+        }
+        meta.lore(lore);
     }
 
     /** {@code 3 × 1,8 Blöcke} (text from messages.json) */

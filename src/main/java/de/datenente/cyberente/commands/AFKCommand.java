@@ -41,10 +41,7 @@ public class AFKCommand extends Command implements TreeCommand {
     final Messages messages;
 
     public AFKCommand(AFKDetector afkDetector, Messages messages) {
-        super(
-                "afk",
-                messages.raw("command.afk.description"),
-                messages.raw("command.afk.usage"), List.of());
+        super("afk", messages.raw("command.afk.description"), messages.raw("command.afk.usage"), List.of());
         this.setPermission("cyberente.afk");
         this.afkDetector = afkDetector;
         this.messages = messages;

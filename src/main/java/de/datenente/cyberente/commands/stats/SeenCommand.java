@@ -42,8 +42,7 @@ public class SeenCommand extends PlayerStatsCommand {
 
     final AFKDetector afkDetector;
 
-    public SeenCommand(
-            PlayerDatabase database, TaskScheduler scheduler, AFKDetector afkDetector, Messages messages) {
+    public SeenCommand(PlayerDatabase database, TaskScheduler scheduler, AFKDetector afkDetector, Messages messages) {
         super(
                 "seen",
                 messages.raw("command.seen.description"),

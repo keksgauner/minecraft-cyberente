@@ -76,7 +76,8 @@ public class ChatImageCommand extends Command {
         super(
                 "chatimage",
                 messages.raw("command.chatimage.description"),
-                messages.raw("command.chatimage.usage"), List.of("ci"));
+                messages.raw("command.chatimage.usage"),
+                List.of("ci"));
         this.setPermission(PERMISSION);
         this.logger = logger;
         this.scheduler = scheduler;
@@ -93,9 +94,7 @@ public class ChatImageCommand extends Command {
         }
 
         if (args.length != 1 && args.length != 3) {
-            this.messages.send(
-                    sender,
-                    "chatimage.usage");
+            this.messages.send(sender, "chatimage.usage");
             return true;
         }
 
@@ -112,11 +111,7 @@ public class ChatImageCommand extends Command {
                 return true;
             }
             if (playerWidth < 1 || playerWidth > MAX_WIDTH || playerHeight < 1 || playerHeight > MAX_HEIGHT) {
-                this.messages.send(
-                        sender,
-                        "chatimage.size-range",
-                        MAX_WIDTH,
-                        MAX_HEIGHT);
+                this.messages.send(sender, "chatimage.size-range", MAX_WIDTH, MAX_HEIGHT);
                 return true;
             }
         }

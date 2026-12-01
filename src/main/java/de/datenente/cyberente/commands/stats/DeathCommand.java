@@ -53,11 +53,7 @@ public class DeathCommand extends PlayerStatsCommand {
             this.messages.send(sender, "death.never", player.getName());
             return;
         }
-        this.messages.send(
-                sender,
-                "death.show",
-                player.getName(),
-                deaths);
+        this.messages.send(sender, "death.show", player.getName(), deaths);
     }
 
     @Override
@@ -75,12 +71,7 @@ public class DeathCommand extends PlayerStatsCommand {
         this.messages.send(sender, "death.top-header");
         for (int i = 0; i < players.size(); i++) {
             SQLPlayer player = players.get(i);
-            this.messages.send(
-                    sender,
-                    "stats.top-entry",
-                    i + 1,
-                    player.getName(),
-                    player.getDeaths());
+            this.messages.send(sender, "stats.top-entry", i + 1, player.getName(), player.getDeaths());
         }
     }
 }

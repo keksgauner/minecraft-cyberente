@@ -62,10 +62,7 @@ public class HomeCommand extends Command implements TreeCommand {
     final Messages messages;
 
     public HomeCommand(Databases databases, TaskScheduler scheduler, Messages messages) {
-        super(
-                "home",
-                messages.raw("command.home.description"),
-                messages.raw("command.home.usage"), List.of());
+        super("home", messages.raw("command.home.description"), messages.raw("command.home.usage"), List.of());
         this.setPermission("cyberente.home");
         this.databases = databases;
         this.scheduler = scheduler;
@@ -105,11 +102,7 @@ public class HomeCommand extends Command implements TreeCommand {
                                     "home.list",
                                     homes.size(),
                                     MAX_HOMES,
-                                    String.join(
-                                            ", ",
-                                            homes.stream()
-                                                    .map(SQLHome::getHomeName)
-                                                    .toList()));
+                                    String.join(", ", homes.stream().map(SQLHome::getHomeName).toList()));
                         }));
                 return true;
             }
@@ -140,10 +133,7 @@ public class HomeCommand extends Command implements TreeCommand {
 
                         World world = Bukkit.getWorld(sqlHome.getWorldName());
                         if (world == null) {
-                            this.messages.send(
-                                    player,
-                                    "home.world-not-loaded",
-                                    type);
+                            this.messages.send(player, "home.world-not-loaded", type);
                             return;
                         }
 
@@ -155,10 +145,7 @@ public class HomeCommand extends Command implements TreeCommand {
                                 sqlHome.getYaw(),
                                 sqlHome.getPitch());
                         player.teleportAsync(location);
-                        this.messages.send(
-                                player,
-                                "home.teleport",
-                                sqlHome.getHomeName());
+                        this.messages.send(player, "home.teleport", sqlHome.getHomeName());
                     }));
             return true;
         }
@@ -178,10 +165,7 @@ public class HomeCommand extends Command implements TreeCommand {
 
             if (type.equals("set")) {
                 if (RESERVED_NAMES.contains(homeName)) {
-                    this.messages.send(
-                            player,
-                            "home.reserved",
-                            homeName);
+                    this.messages.send(player, "home.reserved", homeName);
                     return true;
                 }
                 // Read the location here, on the player's thread
@@ -203,10 +187,7 @@ public class HomeCommand extends Command implements TreeCommand {
                                 return;
                             }
                             if (result == HomeDatabase.SetHomeResult.LIMIT_REACHED) {
-                                this.messages.send(
-                                        player,
-                                        "home.limit",
-                                        MAX_HOMES);
+                                this.messages.send(player, "home.limit", MAX_HOMES);
                                 return;
                             }
                             this.messages.send(player, "home.saved", homeName);
@@ -223,8 +204,7 @@ public class HomeCommand extends Command implements TreeCommand {
                                 return;
                             }
                             if (!deleted) {
-                                this.messages.send(
-                                        player, "home.not-found", homeName);
+                                this.messages.send(player, "home.not-found", homeName);
                                 return;
                             }
                             this.messages.send(player, "home.deleted", homeName);

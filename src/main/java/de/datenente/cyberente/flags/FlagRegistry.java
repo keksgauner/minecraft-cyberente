@@ -105,7 +105,8 @@ public final class FlagRegistry {
             FlagItem flagItem,
             BedrockFlagModel bedrock,
             int maxPerChunk,
-            int period, Messages messages) {
+            int period,
+            Messages messages) {
         this.logger = logger;
         this.scheduler = scheduler;
         this.database = database;
@@ -244,12 +245,7 @@ public final class FlagRegistry {
             if (error == null) return;
             // Not saved: it would be gone after a restart. Take it down again and give the item back.
             if (!remove(data.id(), true, false)) return;
-            this.scheduler.runOn(
-                    player,
-                    () -> this.messages.send(
-                            player,
-                            "flag.save-failed"),
-                    null);
+            this.scheduler.runOn(player, () -> this.messages.send(player, "flag.save-failed"), null);
         });
         return PlaceResult.PLACED;
     }

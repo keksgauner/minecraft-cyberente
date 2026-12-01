@@ -47,9 +47,7 @@ public class CheatBlockListener implements Listener {
         }
         gameModeChangeEvent.setCancelled(true);
         Player player = gameModeChangeEvent.getPlayer();
-        this.messages.broadcast(
-                "cheatblock.gamemode",
-                player.getName(), gameModeChangeEvent.getNewGameMode().name());
+        this.messages.broadcast("cheatblock.gamemode", player.getName(), gameModeChangeEvent.getNewGameMode().name());
         player.setGameMode(GameMode.SURVIVAL);
     }
 
@@ -63,9 +61,7 @@ public class CheatBlockListener implements Listener {
     public void onTeleport(PlayerTeleportEvent teleportEvent) {
         if (teleportEvent.getCause() == PlayerTeleportEvent.TeleportCause.COMMAND) {
             teleportEvent.setCancelled(true);
-            this.messages.broadcast(
-                    "cheatblock.teleport",
-                    teleportEvent.getPlayer().getName());
+            this.messages.broadcast("cheatblock.teleport", teleportEvent.getPlayer().getName());
         }
     }
 }

@@ -46,7 +46,8 @@ public class VehicleCommand extends Command implements TreeCommand {
         super(
                 "vehicle",
                 messages.raw("command.vehicle.description"),
-                messages.raw("command.vehicle.usage"), List.of("av", "auto"));
+                messages.raw("command.vehicle.usage"),
+                List.of("av", "auto"));
         this.setPermission("cyberente.vehicle");
         this.vehicleListener = vehicleListener;
         this.messages = messages;
@@ -71,10 +72,7 @@ public class VehicleCommand extends Command implements TreeCommand {
             return true;
         }
 
-        this.messages.send(
-                sender,
-                "vehicle.usage",
-                String.join(", ", VehicleListener.COLOR_NAMES));
+        this.messages.send(sender, "vehicle.usage", String.join(", ", VehicleListener.COLOR_NAMES));
         return true;
     }
 

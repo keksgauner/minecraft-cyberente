@@ -72,11 +72,13 @@ public class FlagCommand extends Command implements TreeCommand {
 
     final Messages messages;
 
-    public FlagCommand(FlagRegistry registry, FlagDesigns designs, FlagItem flagItem, TaskScheduler scheduler, Messages messages) {
+    public FlagCommand(
+            FlagRegistry registry, FlagDesigns designs, FlagItem flagItem, TaskScheduler scheduler, Messages messages) {
         super(
                 "flag",
                 messages.raw("command.flag.description"),
-                messages.raw("command.flag.usage"), List.of("flagge", "flags"));
+                messages.raw("command.flag.usage"),
+                List.of("flagge", "flags"));
         this.setPermission(FlagListener.PERMISSION);
         this.registry = registry;
         this.designs = designs;
@@ -106,9 +108,7 @@ public class FlagCommand extends Command implements TreeCommand {
 
     // region Subcommands
     void usage(CommandSender sender) {
-        this.messages.send(
-                sender,
-                "flag.usage");
+        this.messages.send(sender, "flag.usage");
     }
 
     /** {@code /flag item <design> [größe] [anzahl]} */
@@ -155,10 +155,7 @@ public class FlagCommand extends Command implements TreeCommand {
     ItemStack items(CommandSender sender, String[] args, int index) {
         Optional<FlagDesign> design = this.designs.get(args[index]);
         if (design.isEmpty()) {
-            this.messages.send(
-                    sender,
-                    "flag.unknown-design",
-                    String.join(", ", this.designs.ids()));
+            this.messages.send(sender, "flag.unknown-design", String.join(", ", this.designs.ids()));
             return null;
         }
         FlagItem.Scale scale = FlagItem.Scale.uniform(FlagItem.Size.DEFAULT.scale());
@@ -241,8 +238,7 @@ public class FlagCommand extends Command implements TreeCommand {
         for (FlagData data : flags.subList(0, Math.min(LIST_LIMIT, flags.size()))) {
             Optional<FlagDesign> design = this.registry.design(data);
             String name = design.map(FlagDesign::name).orElse(data.design());
-            String size = design.map(d -> FlagItem.sizeName(this.messages, data.scale(), data.scaleY(), d.width(), d.height()))
-                    .orElse("?");
+            String size = design.map(d -> sizeName(data, d)).orElse("?");
             this.messages.send(
                     player,
                     "flag.list-entry",
@@ -263,16 +259,15 @@ public class FlagCommand extends Command implements TreeCommand {
         return dx * dx + dy * dy + dz * dz;
     }
 
+    String sizeName(FlagData data, FlagDesign design) {
+        return FlagItem.sizeName(this.messages, data.scale(), data.scaleY(), design.width(), design.height());
+    }
+
     void designs(CommandSender sender) {
         this.messages.send(sender, "flag.designs-header");
         for (FlagDesign design : this.designs.all()) {
             this.messages.send(
-                    sender,
-                    "flag.designs-entry",
-                    design.id(),
-                    design.name(),
-                    design.width(),
-                    design.height());
+                    sender, "flag.designs-entry", design.id(), design.name(), design.width(), design.height());
         }
     }
     // endregion

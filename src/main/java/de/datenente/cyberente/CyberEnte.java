@@ -232,12 +232,14 @@ public final class CyberEnte extends JavaPlugin {
         PluginManager pluginManager = getServer().getPluginManager();
 
         this.stairSittingListener = new StairSittingListener(this, this.platform, this.taskScheduler);
-        this.vehicleListener = new VehicleListener(this, this.platform, this.taskScheduler, this.bedrockPlayers, this.messages);
+        this.vehicleListener =
+                new VehicleListener(this, this.platform, this.taskScheduler, this.bedrockPlayers, this.messages);
         this.deathSkullListener = new DeathSkullListener(this, this.messages);
 
         pluginManager.registerEvents(new ChatListener(this.taskScheduler, this.messages), this);
-        ChickenReward chickenReward =
-                this.storageConfig.isChickenRewardEnabled() ? new RandomChickenReward(this.messages) : ChickenReward.NONE;
+        ChickenReward chickenReward = this.storageConfig.isChickenRewardEnabled()
+                ? new RandomChickenReward(this.messages)
+                : ChickenReward.NONE;
         pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward), this);
         pluginManager.registerEvents(new DeathListener(this.databases, this.messages), this);
         pluginManager.registerEvents(this.deathSkullListener, this);
@@ -257,7 +259,8 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(new WorldChangeListener(this, this.storageConfig, this.messages), this);
         this.signColorListener = new SignColorListener(this, this.taskScheduler);
         pluginManager.registerEvents(this.signColorListener, this);
-        pluginManager.registerEvents(new FlagListener(this.flagRegistry, this.flagDesigns, this.flagItem, this.messages), this);
+        pluginManager.registerEvents(
+                new FlagListener(this.flagRegistry, this.flagDesigns, this.flagItem, this.messages), this);
     }
 
     void registerCommands() {
@@ -293,7 +296,8 @@ public final class CyberEnte extends JavaPlugin {
         SignCommand signCommand = new SignCommand(this.signColorListener, this.messages);
         commands.add(signCommand);
         getServer().getPluginManager().registerEvents(signCommand, this);
-        commands.add(new FlagCommand(this.flagRegistry, this.flagDesigns, this.flagItem, this.taskScheduler, this.messages));
+        commands.add(
+                new FlagCommand(this.flagRegistry, this.flagDesigns, this.flagItem, this.taskScheduler, this.messages));
 
         // The help lists all commands above, so it is created last
         commands.add(new CyberEnteCommand(commands, this.messages));

@@ -51,10 +51,7 @@ public class GameModeCommand extends Command implements TreeCommand {
     final Messages messages;
 
     public GameModeCommand(TaskScheduler scheduler, Messages messages) {
-        super(
-                "gm",
-                messages.raw("command.gm.description"),
-                messages.raw("command.gm.usage"), List.of());
+        super("gm", messages.raw("command.gm.description"), messages.raw("command.gm.usage"), List.of());
         this.setPermission("cyberente.gamemode");
         this.scheduler = scheduler;
         this.messages = messages;

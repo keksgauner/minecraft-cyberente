@@ -87,7 +87,11 @@ public class VehicleListener implements Listener {
     final Messages messages;
 
     public VehicleListener(
-            Plugin plugin, ServerPlatform platform, TaskScheduler scheduler, BedrockPlayers bedrockPlayers, Messages messages) {
+            Plugin plugin,
+            ServerPlatform platform,
+            TaskScheduler scheduler,
+            BedrockPlayers bedrockPlayers,
+            Messages messages) {
         this.plugin = plugin;
         this.platform = platform;
         this.scheduler = scheduler;

@@ -67,7 +67,8 @@ abstract class PlayerStatsCommand extends Command implements TreeCommand {
             List<String> aliases,
             String permission,
             PlayerDatabase database,
-            TaskScheduler scheduler, Messages messages) {
+            TaskScheduler scheduler,
+            Messages messages) {
         super(name, description, usage, aliases);
         this.setPermission(permission);
         this.database = database;

@@ -45,10 +45,7 @@ public class TrashCommand extends Command implements TreeCommand {
     final Messages messages;
 
     public TrashCommand(Messages messages) {
-        super(
-                "trash",
-                messages.raw("command.trash.description"),
-                messages.raw("command.trash.usage"), List.of());
+        super("trash", messages.raw("command.trash.description"), messages.raw("command.trash.usage"), List.of());
         this.setPermission("cyberente.trash");
         this.messages = messages;
     }

@@ -43,7 +43,8 @@ public class ClearChatCommand extends Command implements TreeCommand {
         super(
                 "clearchat",
                 messages.raw("command.clearchat.description"),
-                messages.raw("command.clearchat.usage"), List.of("cc"));
+                messages.raw("command.clearchat.usage"),
+                List.of("cc"));
         this.setPermission("cyberente.clearchat");
         this.messages = messages;
     }
