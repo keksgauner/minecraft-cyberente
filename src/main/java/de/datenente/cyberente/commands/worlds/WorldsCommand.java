@@ -168,7 +168,6 @@ public class WorldsCommand extends Command implements TreeCommand {
     public @NotNull List<String> tabComplete(
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
             throws IllegalArgumentException {
-        if (!this.testPermissionSilent(sender)) {
         if (!this.testPermissionSilent(sender) || args.length == 0) return List.of();
         // The word being typed; earlier words decide what fits there
         String typed = args[args.length - 1];
