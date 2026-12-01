@@ -136,6 +136,9 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
 - **Ping von Bedrock-Spielern:** `Player#getPing()` misst nur Geyser → Server (≈ 0, wenn Geyser
   auf dem Server läuft). Den echten Wert liefert `GeyserConnection#ping()`
   (`BedrockPlayers#ping`); Geyser meldet 0, wenn es ihn nicht kennt.
+- **Bedrock klickt nicht in die Luft:** Der Bedrock-Client schickt einen Rechtsklick in die Luft
+  nur bei Items mit eigener Benutzung (Essen, Werfen …), bei einer Uhr gar nichts. Der Linksklick
+  (Armschwung) kommt an und erscheint als `LEFT_CLICK_AIR` – das Menü-Item reagiert darauf.
 - **Bedrock-Bewegungstasten bei Touch/Controller:** Geyser setzt vorwärts/rückwärts/links/rechts,
   sobald der Stick um irgendeinen Wert ausgelenkt ist (keine Totzone). Für Lenkung per
   `Player#getCurrentInput()` unbrauchbar (das Auto lenkte ständig) – Bedrock-Fahrer lenken über
