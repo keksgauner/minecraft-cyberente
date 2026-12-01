@@ -35,8 +35,8 @@ import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code /cyberente [help|hilfe] [topic]}: lists the plugin commands the sender may use, or shows a short
- * guide for a feature without a command of its own ({@link HelpTopics}).
+ * {@code /cyberente [help|hilfe] [topic]}: lists the plugin commands and help topics the sender may use, or
+ * shows a short guide for a feature without a command of its own ({@link HelpTopics}).
  */
 public class CyberEnteCommand extends Command {
 
@@ -65,12 +65,13 @@ public class CyberEnteCommand extends Command {
         if (args.length == 0 || (args.length == 1 && isHelp(args[0]))) {
             sendOverview(sender);
         } else if (args.length == 2 && isHelp(args[0])) {
-            Optional<HelpTopics.Topic> topic = HelpTopics.find(args[1]);
+            Optional<HelpTopics.Topic> topic =
+                    HelpTopics.find(args[1]).filter(t -> t.visibleFor(sender::hasPermission));
             if (topic.isPresent()) {
                 sendTopic(sender, topic.get());
             } else {
                 Message.send(sender, "<red>Unbekanntes Thema: {0}</red>", args[1]);
-                sender.sendMessage(topicList());
+                sender.sendMessage(topicList(sender));
             }
         } else {
             Message.send(sender, "<red>Benutze {0}</red>", this.getUsage());
@@ -91,7 +92,7 @@ public class CyberEnteCommand extends Command {
                     command.getDescription(),
                     hover(command));
         }
-        sender.sendMessage(topicList());
+        sender.sendMessage(topicList(sender));
     }
 
     static void sendTopic(CommandSender sender, HelpTopics.Topic topic) {
@@ -109,10 +110,10 @@ public class CyberEnteCommand extends Command {
         return hover + "\nKlick: Befehl vorschlagen";
     }
 
-    /** Clickable list of the help topics. */
-    static Component topicList() {
+    /** Clickable list of the help topics the sender may see. */
+    static Component topicList(CommandSender sender) {
         Component line = Message.text("<gray>Themen (anklicken):</gray>");
-        for (HelpTopics.Topic topic : HelpTopics.TOPICS) {
+        for (HelpTopics.Topic topic : HelpTopics.visible(sender::hasPermission)) {
             // Topic names are fixed lower-case words, so they may go into the raw click argument
             line = line.append(Component.space())
                     .append(Message.text(
@@ -133,7 +134,9 @@ public class CyberEnteCommand extends Command {
             throws IllegalArgumentException {
         if (!this.testPermissionSilent(sender)) return List.of();
         if (args.length == 1) return Message.filter(List.of("help"), args[0]);
-        if (args.length == 2 && isHelp(args[0])) return Message.filter(HelpTopics.completions(), args[1]);
+        if (args.length == 2 && isHelp(args[0])) {
+            return Message.filter(HelpTopics.completions(sender::hasPermission), args[1]);
+        }
         return List.of();
     }
 }

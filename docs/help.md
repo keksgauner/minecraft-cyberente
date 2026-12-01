@@ -1,8 +1,9 @@
 # ❓ Hilfe für Spieler
 
-Im Spiel zeigt **`/cyberente help`** (kurz `/ce`) alle Befehle, die du benutzen darfst – ein Klick
+Im Spiel zeigt **`/cyberente help`** (kurz `/ce`) nur das, worauf du Zugriff hast: alle Befehle, die du benutzen darfst – ein Klick
 auf einen Befehl schreibt ihn in den Chat, der Hover zeigt die Benutzung. Darunter stehen die
-Themen dieser Seite zum Anklicken. Die Themen heißen englisch wie die Befehle, die deutschen
+Themen dieser Seite zum Anklicken – Themen wie Flaggen, Schilder oder Auto nur mit der passenden
+Berechtigung. Die Themen heißen englisch wie die Befehle, die deutschen
 Namen (z. B. `flaggen`) gehen auch. Die Übersicht aller Befehle mit Berechtigungen steht in
 [commands.md](commands.md).
 

@@ -41,7 +41,7 @@ prüfen.
 `commands/help/HelpTopics` (zusätzlich `chat`), Test `HelpTopicsTest` (gültiges MiniMessage, jedes
 Thema steht in `docs/help.md`). Die Befehlsliste baut `CyberEnte.registerCommands()` und registriert
 alle Befehle mit `CommandMap#registerAll`. Neue Themen in `HelpTopics` **und** `docs/help.md`
-eintragen. Themen heißen englisch (`flags`, `signs`, `car` …) mit deutschen Aliasen (`flaggen` …), wie bei den Befehlen. Ursprünglicher Plan:
+eintragen. Befehle und Themen werden nach Berechtigung gefiltert (`Topic#permission`, `null` = alle). Themen heißen englisch (`flags`, `signs`, `car` …) mit deutschen Aliasen (`flaggen` …), wie bei den Befehlen. Ursprünglicher Plan:
 
 - `commands/CyberEnteCommand`: `/cyberente [help|hilfe] [thema]`, Alias `/ce`. Ohne Argument
   bzw. mit `help` → Übersicht.
