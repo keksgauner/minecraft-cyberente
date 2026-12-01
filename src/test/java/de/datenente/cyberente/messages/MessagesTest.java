@@ -39,6 +39,7 @@ import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
@@ -53,13 +54,22 @@ class MessagesTest {
     static final List<String> DYNAMIC_PREFIXES = List.of("gamemode.name.");
 
     static boolean isKeyLiteral(String literal) {
-        return !literal.startsWith("cyberente.") && !literal.endsWith(".json") && !literal.endsWith(".dat");
+        if (literal.startsWith("cyberente.")) return false;
+        return !literal.endsWith(".json") && !literal.endsWith(".dat");
+    }
+
+    static boolean isDynamic(String key) {
+        for (String prefix : DYNAMIC_PREFIXES) {
+            if (key.startsWith(prefix)) return true;
+        }
+        return false;
     }
 
     static Set<String> keysInCode() throws IOException {
         Set<String> keys = new TreeSet<>();
         try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
-            for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+            for (Path file : (Iterable<Path>) files::iterator) {
+                if (!file.toString().endsWith(".java")) continue;
                 Matcher matcher = KEY_LITERAL.matcher(Files.readString(file, StandardCharsets.UTF_8));
                 while (matcher.find()) {
                     if (isKeyLiteral(matcher.group(1))) keys.add(matcher.group(1));
@@ -80,7 +90,7 @@ class MessagesTest {
         assertTrue(missing.isEmpty(), () -> "Fehlen in messages.json: " + missing);
         List<String> unused = new ArrayList<>();
         for (String key : messages.keys()) {
-            if (!inCode.contains(key) && DYNAMIC_PREFIXES.stream().noneMatch(key::startsWith)) unused.add(key);
+            if (!inCode.contains(key) && !isDynamic(key)) unused.add(key);
         }
         assertTrue(unused.isEmpty(), () -> "Nicht benutzt (entfernen): " + unused);
     }
@@ -102,15 +112,16 @@ class MessagesTest {
     @Test
     void placeholdersStayText() {
         Messages messages = Messages.bundled(LOGGER);
-        String text = PlainTextComponentSerializer.plainText()
-                .serialize(messages.text("home.saved", "<red>Haus</red>"));
+        Component component = messages.text("home.saved", "<red>Haus</red>");
+        String text = PlainTextComponentSerializer.plainText().serialize(component);
         assertEquals("Home <red>Haus</red> gespeichert.", text);
     }
 
     @Test
     void customFileOverridesAndGetsMissingKeys(@TempDir Path folder) throws IOException {
         Path file = folder.resolve("messages.json");
-        Files.writeString(file, "{\"home.saved\": \"Gemerkt: {0}\", \"gibt.es.nicht\": \"x\"}", StandardCharsets.UTF_8);
+        String json = "{\"home.saved\": \"Gemerkt: {0}\", \"gibt.es.nicht\": \"x\"}";
+        Files.writeString(file, json, StandardCharsets.UTF_8);
         Messages messages = new Messages(LOGGER, folder);
         messages.load();
         assertEquals("Gemerkt: {0}", messages.raw("home.saved"));

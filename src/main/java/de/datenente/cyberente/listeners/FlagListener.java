@@ -189,7 +189,8 @@ public class FlagListener implements Listener {
         if (event.getHand() != EquipmentSlot.HAND) return;
         FlagData data = flag.get();
         String name = this.registry.design(data).map(FlagDesign::name).orElse(data.design());
-        String size = this.registry.design(data).map(design -> sizeText(design, data)).orElse("?");
+        String size =
+                this.registry.design(data).map(design -> sizeText(design, data)).orElse("?");
         this.messages.send(
                 event.getPlayer(),
                 "flag.info",

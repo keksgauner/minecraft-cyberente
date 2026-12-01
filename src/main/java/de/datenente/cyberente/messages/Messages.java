@@ -138,7 +138,11 @@ public final class Messages {
             Files.createDirectories(this.file.getParent());
             Files.writeString(
                     this.file,
-                    new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root) + "\n",
+                    new GsonBuilder()
+                                    .setPrettyPrinting()
+                                    .disableHtmlEscaping()
+                                    .create()
+                                    .toJson(root) + "\n",
                     StandardCharsets.UTF_8);
         } catch (IOException ex) {
             this.logger.log(Level.WARNING, "Could not write " + this.file, ex);
@@ -172,7 +176,9 @@ public final class Messages {
     }
 
     public List<Component> lines(String key, Object... replacements) {
-        return rawLines(key).stream().map(line -> Message.text(line, replacements)).toList();
+        return rawLines(key).stream()
+                .map(line -> Message.text(line, replacements))
+                .toList();
     }
 
     public void send(CommandSender receiver, String key, Object... replacements) {

@@ -313,7 +313,8 @@ public class ChatImage {
     }
 
     static ImageRejectedException tooLarge() {
-        return new ImageRejectedException("chatimage.reject.file-size", MAX_DOWNLOAD_BYTES / (1024 * 1024));
+        long megabytes = MAX_DOWNLOAD_BYTES / (1024 * 1024);
+        return new ImageRejectedException("chatimage.reject.file-size", megabytes);
     }
     // endregion
 
