@@ -17,6 +17,7 @@
 | 🪑 Auf Treppen sitzen | Auf eine Treppe mit einem Schild daneben setzen | Rechtsklick auf Treppe | – |
 | 🍞 Rezepte | Eigene Brot- und Trank-Rezepte | Werkbank / Braustand | – |
 | 👋 Join-/Leave-Messages | Nachricht beim Betreten und Verlassen des Servers | automatisch | – |
+| 🚫 Cheat-Sperre | Blockiert Spielmodus-Wechsel (außer Survival), Gamerule-Änderungen und Teleports per Befehl für alle; Standard aus, kollidiert mit Mond/Mars-Kreativmodus und `/gm` | automatisch, wenn eingeschaltet | `cheatBlockEnabled` |
 | 📦 DropChest | Items in Kisten werfen | Item auf Kiste werfen | – |
 | 🌱 Replanter | Automatisches Nachpflanzen | Ernten | – |
 | 📊 Spieler-Statistik | Spielzeit, zuletzt gesehen und Tode werden in der Datenbank erfasst und angezeigt; Bestenlisten und Werte anderer für OPs; Inventare ansehen für OPs | `/seen`, `/playtime`, `/death`, `/info`, `/invsee` | – |

@@ -30,6 +30,7 @@ Welten, Welt-Gruppen und Feature-Schalter:
     "space": ["moon", "mars"]
   },
   "chickenRewardEnabled": true,
+  "cheatBlockEnabled": false,
   "deathMessagesEnabled": true,
   "flagMaxPerChunk": 8,
   "flagMaxDisplays": 128,
@@ -40,6 +41,7 @@ Welten, Welt-Gruppen und Feature-Schalter:
 - `worlds` – per `/worlds generate` angelegte Welten, werden beim Start geladen (nicht auf Folia).
 - `worldGroups` – Welten einer Gruppe teilen sich ein Inventar; Welten ohne Gruppe gehören zu `default`.
 - `chickenRewardEnabled` – Zufalls-Belohnung nach dem Wachsen eines gepflanzten Huhns (Standard `true`).
+- `cheatBlockEnabled` – Cheat-Sperre (Standard `false`): verhindert für alle Spieler Spielmodus-Wechsel außer zu Survival, Gamerule-Änderungen und Teleports per Befehl. Kollidiert mit dem Kreativmodus auf Mond/Mars und mit `/gm`, daher nur bei Bedarf einschalten.
 - `deathMessagesEnabled` – Todesnachrichten unter der Vanilla-Meldung (Standard `true`).
 - `flagMaxPerChunk` – höchstens so viele Flaggen pro Chunk (Standard `8`); ein Limit pro Spieler gibt es nicht.
 - `flagMaxDisplays` – Entwürfe, die mehr Block-Displays brauchen, werden beim Laden übersprungen (Standard `128`).

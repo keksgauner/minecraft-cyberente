@@ -56,6 +56,13 @@ public class StorageConfig extends JsonDocument<StorageObject> {
     }
 
     /**
+     * Cheat block (game modes, game rules, command teleports); off by default
+     */
+    public boolean isCheatBlockEnabled() {
+        return this.getStorage().isCheatBlockEnabled();
+    }
+
+    /**
      * Death messages
      */
     public boolean isDeathMessagesEnabled() {

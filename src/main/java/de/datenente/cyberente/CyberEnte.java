@@ -234,9 +234,11 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(this.deathSkullListener, this);
         pluginManager.registerEvents(new DeathMessageListener(this, this.deathMessages, this.storageConfig), this);
         pluginManager.registerEvents(new DropChestListener(), this);
-        // Disabled on purpose: it cancels every non-survival game mode change, which breaks the
-        // creative mode set by WorldChangeListener in moon/mars worlds, and it blocks all game rules.
-        // pluginManager.registerEvents(new CheatBlockListener(), this);
+        // Off by default (storage.json "cheatBlockEnabled"): it cancels every non-survival game mode
+        // change, which breaks the creative mode in moon/mars worlds and /gm, and blocks all game rules.
+        if (this.storageConfig.isCheatBlockEnabled()) {
+            pluginManager.registerEvents(new CheatBlockListener(), this);
+        }
         pluginManager.registerEvents(new JoinLeaveListener(), this);
         pluginManager.registerEvents(new PlayerSessionListener(this.databases, this.afkDetector, this.dayNight), this);
         pluginManager.registerEvents(new MoveListener(this.afkDetector), this);

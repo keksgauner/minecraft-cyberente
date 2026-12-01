@@ -41,6 +41,9 @@ public class StorageObject {
     // Random reward (rabbit, lightning, particles, loot structure) after a planted chicken has grown.
     // Missing in older storage.json files -> Gson keeps this default.
     boolean chickenRewardEnabled = true;
+    // Blocks game mode changes (except survival), game rule changes and command teleports for
+    // everyone. Off by default: it breaks the creative mode in moon/mars worlds and /gm.
+    boolean cheatBlockEnabled = false;
     // Funny death messages below the vanilla one (or instead, see death-messages.json)
     boolean deathMessagesEnabled = true;
     // Flags: technical limits (no limit per player). Changes need a restart.
