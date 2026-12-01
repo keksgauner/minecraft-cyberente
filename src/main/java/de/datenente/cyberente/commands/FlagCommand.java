@@ -165,7 +165,8 @@ public class FlagCommand extends Command implements TreeCommand {
         }
         FlagItem.Scale scale = FlagItem.Scale.uniform(FlagItem.Size.DEFAULT.scale());
         if (sizeText != null) {
-            Optional<FlagItem.Scale> parsed = FlagItem.size(sizeText, design.get().width(), design.get().height());
+            Optional<FlagItem.Scale> parsed =
+                    FlagItem.size(sizeText, design.get().width(), design.get().height());
             if (parsed.isEmpty()) {
                 this.messages.send(
                         sender,
@@ -297,7 +298,8 @@ public class FlagCommand extends Command implements TreeCommand {
 
         int designIndex = give ? 2 : 1;
         if (give && args.length == 2) {
-            return Message.filter(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), typed);
+            return Message.filter(
+                    Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), typed);
         }
         if (args.length == designIndex + 1) return Message.filter(this.designs.ids(), typed);
         if (args.length == designIndex + 2) return Message.filter(SIZE_SUGGESTIONS, typed);

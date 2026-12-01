@@ -55,8 +55,9 @@ public class WorldsCommand extends Command implements TreeCommand {
 
     static final List<String> ACTIONS = List.of("add", "remove");
 
-    static final List<String> ENVIRONMENTS =
-            Arrays.stream(World.Environment.values()).map(World.Environment::name).toList();
+    static final List<String> ENVIRONMENTS = Arrays.stream(World.Environment.values())
+            .map(World.Environment::name)
+            .toList();
 
     static final List<String> GENERATORS =
             Arrays.stream(CustomGenerator.values()).map(CustomGenerator::name).toList();
@@ -175,10 +176,13 @@ public class WorldsCommand extends Command implements TreeCommand {
 
         String subcommand = args[0].toLowerCase(Locale.ROOT);
         List<String> worlds = Bukkit.getWorlds().stream().map(World::getName).toList();
-        List<String> groups = this.storageConfig.getWorldGroups().keySet().stream().toList();
+        List<String> groups =
+                this.storageConfig.getWorldGroups().keySet().stream().toList();
         if (args.length == 2) {
             return switch (subcommand) {
-                case "delete" -> Message.filter(this.storageConfig.getWorlds().keySet().stream().toList(), typed);
+                case "delete" ->
+                    Message.filter(
+                            this.storageConfig.getWorlds().keySet().stream().toList(), typed);
                 case "tp", "generate", "remove", "forcedelete" -> Message.filter(worlds, typed);
                 case "groups" -> Message.filter(ACTIONS, typed);
                 case "group" -> Message.filter(groups, typed);
