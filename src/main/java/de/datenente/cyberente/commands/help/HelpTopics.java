@@ -25,17 +25,13 @@ package de.datenente.cyberente.commands.help;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import de.datenente.cyberente.utils.configuration.JsonFiles;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
@@ -47,7 +43,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class HelpTopics {
 
-    static final String RESOURCE = "/help.json";
+    static final String RESOURCE = "help.json";
 
     /**
      * One help topic: English lower-case name for the command, German aliases, the permission needed to see
@@ -72,25 +68,20 @@ public final class HelpTopics {
     private HelpTopics() {}
 
     static List<Topic> load() {
-        try (InputStream resource = HelpTopics.class.getResourceAsStream(RESOURCE)) {
-            if (resource == null) throw new IllegalStateException(RESOURCE + " is missing in the jar");
-            JsonObject root = JsonParser.parseReader(new InputStreamReader(resource, StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-            List<Topic> topics = new ArrayList<>();
-            for (JsonElement element : root.getAsJsonArray("topics")) {
-                JsonObject topic = element.getAsJsonObject();
-                JsonElement permission = topic.get("permission");
-                topics.add(new Topic(
-                        topic.get("name").getAsString(),
-                        strings(topic, "aliases"),
-                        permission == null || permission.isJsonNull() ? null : permission.getAsString(),
-                        topic.get("title").getAsString(),
-                        strings(topic, "lines")));
-            }
-            return List.copyOf(topics);
-        } catch (IOException ex) {
-            throw new UncheckedIOException("Could not read " + RESOURCE, ex);
+        JsonObject root = JsonFiles.resource(RESOURCE, Logger.getLogger(HelpTopics.class.getName()))
+                .orElseThrow(() -> new IllegalStateException(RESOURCE + " is missing or broken in the jar"));
+        List<Topic> topics = new ArrayList<>();
+        for (JsonElement element : root.getAsJsonArray("topics")) {
+            JsonObject topic = element.getAsJsonObject();
+            JsonElement permission = topic.get("permission");
+            topics.add(new Topic(
+                    topic.get("name").getAsString(),
+                    strings(topic, "aliases"),
+                    permission == null || permission.isJsonNull() ? null : permission.getAsString(),
+                    topic.get("title").getAsString(),
+                    strings(topic, "lines")));
         }
+        return List.copyOf(topics);
     }
 
     static List<String> strings(JsonObject object, String member) {

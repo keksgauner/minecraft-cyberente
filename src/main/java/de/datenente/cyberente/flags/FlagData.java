@@ -92,8 +92,9 @@ public record FlagData(
      * of the mast or pillar; for a wall the middle of the top edge of the clicked face.
      */
     public Location anchor(@Nullable World bukkitWorld) {
-        Location anchor = new Location(bukkitWorld, this.x + 0.5, this.y + 1.0, this.z + 0.5, 0f, 0f);
-        if (this.mount == FlagMount.WALL) anchor.add(directionX() * 0.5, 0, directionZ() * 0.5);
+        Location anchor =
+                new Location(bukkitWorld, this.x + BLOCK_CENTER, this.y + BLOCK_TOP, this.z + BLOCK_CENTER, 0f, 0f);
+        if (this.mount == FlagMount.WALL) anchor.add(directionX() * HALF_BLOCK, 0, directionZ() * HALF_BLOCK);
         return anchor;
     }
 
@@ -106,6 +107,15 @@ public record FlagData(
     public int directionZ() {
         return direction().getModZ();
     }
+
+    /** Offset from a block corner to the middle of the block (x and z). */
+    static final double BLOCK_CENTER = 0.5;
+
+    /** Offset from a block corner to its top face (y). */
+    static final double BLOCK_TOP = 1.0;
+
+    /** From the middle of a block to one of its side faces. */
+    static final double HALF_BLOCK = 0.5;
 
     /** Sampling step for {@link #clothBlocks}, in blocks. */
     static final double CLOTH_STEP = 0.125;

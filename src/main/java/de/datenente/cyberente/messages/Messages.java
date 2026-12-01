@@ -23,26 +23,19 @@
  */
 package de.datenente.cyberente.messages;
 
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import de.datenente.cyberente.utils.Message;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
+import de.datenente.cyberente.utils.configuration.JsonFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
+import java.util.Optional;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -79,25 +72,13 @@ public final class Messages {
     // region Loading
     public void load() {
         Map<String, List<String>> bundled = new LinkedHashMap<>();
-        try (InputStream resource = Messages.class.getResourceAsStream("/" + FILE_NAME)) {
-            if (resource != null) read(new InputStreamReader(resource, StandardCharsets.UTF_8), bundled);
-        } catch (IOException | JsonParseException | IllegalStateException ex) {
-            this.logger.log(Level.SEVERE, "Could not read the bundled " + FILE_NAME, ex);
-        }
+        JsonFiles.resource(FILE_NAME, this.logger).ifPresent(json -> read(json, bundled));
         Map<String, List<String>> merged = new LinkedHashMap<>(bundled);
         if (this.file != null) {
+            boolean exists = Files.exists(this.file);
+            Optional<JsonObject> json = JsonFiles.file(this.file, this.logger);
             Map<String, List<String>> custom = new LinkedHashMap<>();
-            boolean readable = true;
-            try {
-                if (Files.exists(this.file)) {
-                    try (Reader reader = Files.newBufferedReader(this.file, StandardCharsets.UTF_8)) {
-                        read(reader, custom);
-                    }
-                }
-            } catch (IOException | JsonParseException | IllegalStateException ex) {
-                readable = false;
-                this.logger.log(Level.WARNING, "Could not read " + this.file + ", using the bundled texts", ex);
-            }
+            json.ifPresent(root -> read(root, custom));
             custom.forEach((key, value) -> {
                 if (bundled.containsKey(key)) {
                     merged.put(key, value);
@@ -105,13 +86,14 @@ public final class Messages {
                     this.logger.warning("Unknown key '" + key + "' in " + this.file + " is ignored");
                 }
             });
+            // A broken file is left alone (the admin fixes it), a missing or incomplete one is completed
+            boolean readable = !exists || json.isPresent();
             if (readable && !custom.keySet().containsAll(bundled.keySet())) write(merged);
         }
         this.texts = Map.copyOf(merged);
     }
 
-    static void read(Reader reader, Map<String, List<String>> target) {
-        JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+    static void read(JsonObject root, Map<String, List<String>> target) {
         for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
             List<String> lines = new ArrayList<>();
             if (entry.getValue().isJsonArray()) {
@@ -134,19 +116,7 @@ public final class Messages {
                 root.add(key, array);
             }
         });
-        try {
-            Files.createDirectories(this.file.getParent());
-            Files.writeString(
-                    this.file,
-                    new GsonBuilder()
-                                    .setPrettyPrinting()
-                                    .disableHtmlEscaping()
-                                    .create()
-                                    .toJson(root) + "\n",
-                    StandardCharsets.UTF_8);
-        } catch (IOException ex) {
-            this.logger.log(Level.WARNING, "Could not write " + this.file, ex);
-        }
+        JsonFiles.write(this.file, root, this.logger);
     }
     // endregion
 

@@ -25,14 +25,7 @@ package de.datenente.cyberente.deathmessages;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import de.datenente.cyberente.utils.configuration.JsonFiles;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,7 +36,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -83,30 +75,16 @@ public final class DeathMessages {
     public void load() {
         Map<String, List<String>> loaded = new HashMap<>();
         Mode loadedMode = Mode.APPEND;
-        try (InputStream resource = DeathMessages.class.getResourceAsStream("/" + FILE_NAME)) {
-            if (resource != null) {
-                loadedMode = read(new InputStreamReader(resource, StandardCharsets.UTF_8), loaded, loadedMode);
-            }
-        } catch (IOException | JsonParseException | IllegalStateException ex) {
-            this.logger.log(Level.WARNING, "Could not read the bundled " + FILE_NAME, ex);
-        }
-        try {
-            if (Files.notExists(this.file)) {
-                Files.createDirectories(this.file.getParent());
-                Files.writeString(this.file, DEFAULT_FILE, StandardCharsets.UTF_8);
-            }
-            try (Reader reader = Files.newBufferedReader(this.file, StandardCharsets.UTF_8)) {
-                loadedMode = read(reader, loaded, loadedMode);
-            }
-        } catch (IOException | JsonParseException | IllegalStateException ex) {
-            this.logger.log(Level.WARNING, "Could not read " + this.file + ", using the bundled messages", ex);
-        }
+        Optional<JsonObject> bundled = JsonFiles.resource(FILE_NAME, this.logger);
+        if (bundled.isPresent()) loadedMode = read(bundled.get(), loaded, loadedMode);
+        JsonFiles.createIfMissing(this.file, DEFAULT_FILE, this.logger);
+        Optional<JsonObject> custom = JsonFiles.file(this.file, this.logger);
+        if (custom.isPresent()) loadedMode = read(custom.get(), loaded, loadedMode);
         this.messages = Map.copyOf(loaded);
         this.mode = loadedMode;
     }
 
-    Mode read(Reader reader, Map<String, List<String>> target, Mode current) {
-        JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+    Mode read(JsonObject root, Map<String, List<String>> target, Mode current) {
         Mode result = current;
         if (root.has("mode")) {
             try {

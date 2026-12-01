@@ -30,6 +30,7 @@ import de.datenente.cyberente.listeners.DeathMessageListener;
 import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
+import java.util.Locale;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -41,6 +42,11 @@ import org.jetbrains.annotations.NotNull;
 
 /** {@code /deathmessages [on|off]}: death messages for one's own deaths; without argument it toggles. */
 public class DeathMessagesCommand extends Command implements TreeCommand {
+
+    /** Words for {@code /deathmessages <choice>}; without a word the setting is toggled. */
+    static final List<String> ON = List.of("on", "an");
+
+    static final List<String> OFF = List.of("off", "aus");
 
     final NamespacedKey optOutKey;
 
@@ -67,12 +73,13 @@ public class DeathMessagesCommand extends Command implements TreeCommand {
         }
         PersistentDataContainer container = player.getPersistentDataContainer();
         boolean off = Boolean.TRUE.equals(container.get(this.optOutKey, PersistentDataType.BOOLEAN));
+        String choice = args.length == 1 ? args[0].toLowerCase(Locale.ROOT) : null;
         boolean enable;
         if (args.length == 0) {
             enable = off;
-        } else if (args.length == 1 && (args[0].equalsIgnoreCase("on") || args[0].equalsIgnoreCase("an"))) {
+        } else if (ON.contains(choice)) {
             enable = true;
-        } else if (args.length == 1 && (args[0].equalsIgnoreCase("off") || args[0].equalsIgnoreCase("aus"))) {
+        } else if (OFF.contains(choice)) {
             enable = false;
         } else {
             this.messages.send(player, "deathmessages.usage");
@@ -91,6 +98,7 @@ public class DeathMessagesCommand extends Command implements TreeCommand {
 
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
-        nodes.choices(root, List.of("on", "off", "an", "aus"), null);
+        nodes.choices(root, ON, null);
+        nodes.choices(root, OFF, null);
     }
 }

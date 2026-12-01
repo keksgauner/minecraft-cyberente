@@ -26,16 +26,9 @@ package de.datenente.cyberente.flags;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
+import de.datenente.cyberente.utils.configuration.JsonFiles;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -47,7 +40,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import org.bukkit.DyeColor;
@@ -95,29 +87,12 @@ public final class FlagDesigns {
     // region Loading and queries
     public void load() {
         Map<String, FlagDesign> loaded = new LinkedHashMap<>();
-        try (InputStream resource = FlagDesigns.class.getResourceAsStream("/" + FILE_NAME)) {
-            if (resource == null) {
-                this.logger.warning("Bundled " + FILE_NAME + " is missing.");
-            } else {
-                read(new InputStreamReader(resource, StandardCharsets.UTF_8), "bundled " + FILE_NAME, loaded);
-            }
-        } catch (IOException ex) {
-            this.logger.log(Level.WARNING, "Could not read the bundled " + FILE_NAME, ex);
-        }
+        JsonFiles.resource(FILE_NAME, this.logger).ifPresent(json -> read(json, "bundled " + FILE_NAME, loaded));
 
         Set<String> bundledIds = new HashSet<>(loaded.keySet());
         Map<String, FlagDesign> custom = new LinkedHashMap<>();
-        try {
-            if (Files.notExists(this.file)) {
-                Files.createDirectories(this.file.getParent());
-                Files.writeString(this.file, "{}\n", StandardCharsets.UTF_8);
-            }
-            try (Reader reader = Files.newBufferedReader(this.file, StandardCharsets.UTF_8)) {
-                read(reader, this.file.toString(), custom);
-            }
-        } catch (IOException ex) {
-            this.logger.log(Level.WARNING, "Could not read " + this.file, ex);
-        }
+        JsonFiles.createIfMissing(this.file, "{}\n", this.logger);
+        JsonFiles.file(this.file, this.logger).ifPresent(json -> read(json, this.file.toString(), custom));
         loaded.putAll(custom);
         bundledIds.removeAll(custom.keySet());
 
@@ -150,16 +125,7 @@ public final class FlagDesigns {
     // endregion
 
     // region Parsing
-    void read(Reader reader, String source, Map<String, FlagDesign> target) {
-        JsonObject root;
-        try {
-            JsonElement element = JsonParser.parseReader(reader);
-            if (element.isJsonNull()) return;
-            root = element.getAsJsonObject();
-        } catch (JsonParseException | IllegalStateException ex) {
-            this.logger.warning("Could not parse " + source + ": " + ex.getMessage());
-            return;
-        }
+    void read(JsonObject root, String source, Map<String, FlagDesign> target) {
         for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
             String id = entry.getKey().toLowerCase(Locale.ROOT);
             try {
