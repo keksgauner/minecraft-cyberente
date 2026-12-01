@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.flags;
 
+import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.util.Arrays;
@@ -30,8 +31,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -175,18 +174,21 @@ public final class FlagItem {
     // endregion
 
     // region Item data
-    public FlagItem(Plugin plugin) {
+    final Messages messages;
+
+    public FlagItem(Plugin plugin, Messages messages) {
         this.designKey = new NamespacedKey(plugin, "flag_design");
         this.scaleKey = new NamespacedKey(plugin, "flag_scale");
         this.scaleYKey = new NamespacedKey(plugin, "flag_scale_y");
         this.versionKey = new NamespacedKey(plugin, "flag_version");
+        this.messages = messages;
     }
 
     public ItemStack create(FlagDesign design, double scale, double scaleY, int amount) {
         ItemStack item = new ItemStack(design.bannerMaterial(), amount);
         item.editMeta(BannerMeta.class, meta -> {
             meta.setPatterns(design.bannerPatterns());
-            describe(meta, design.name(), sizeText(design.width() * scale, design.height() * scaleY));
+            describe(meta, design.name(), sizeText(this.messages, design.width() * scale, design.height() * scaleY));
             write(meta.getPersistentDataContainer(), design.id(), scale, scaleY);
         });
         // The banner patterns are the look, no need to list them in the tooltip
@@ -237,18 +239,16 @@ public final class FlagItem {
     // endregion
 
     // region Texts
-    static void describe(org.bukkit.inventory.meta.ItemMeta meta, String name, String size) {
-        meta.displayName(
-                Component.text("Flagge: " + name, NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
-        meta.lore(List.of(
-                Component.text("Größe: " + size, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
-                Component.text("Rechtsklick auf Mastspitze, Säule oder Wand", NamedTextColor.DARK_GRAY)
-                        .decoration(TextDecoration.ITALIC, false)));
+    void describe(org.bukkit.inventory.meta.ItemMeta meta, String name, String size) {
+        meta.displayName(this.messages.text("flag.item.name", name).decoration(TextDecoration.ITALIC, false));
+        meta.lore(this.messages.lines("flag.item.lore", size).stream()
+                .map(line -> line.decoration(TextDecoration.ITALIC, false))
+                .toList());
     }
 
-    /** {@code 3 × 1,8 Blöcke} */
-    public static String sizeText(double width, double height) {
-        return number(width) + " \u00D7 " + number(height) + " Blöcke";
+    /** {@code 3 × 1,8 Blöcke} (text from messages.json) */
+    public static String sizeText(Messages messages, double width, double height) {
+        return messages.raw("flag.size").replace("{0}", number(width)).replace("{1}", number(height));
     }
 
     public static String number(double value) {
@@ -265,17 +265,17 @@ public final class FlagItem {
      * Preset name for a scale, otherwise the length in blocks ({@code 4 Blöcke}); for a stretched
      * flag length × height ({@code 4 × 2 Blöcke}).
      */
-    public static String sizeName(double scale, double scaleY, int width, int height) {
-        if (isStretched(scale, scaleY)) return sizeText(width * scale, height * scaleY);
-        return sizeName(scale, width);
+    public static String sizeName(Messages messages, double scale, double scaleY, int width, int height) {
+        if (isStretched(scale, scaleY)) return sizeText(messages, width * scale, height * scaleY);
+        return sizeName(messages, scale, width);
     }
 
     /** Preset name for a scale, otherwise the length in blocks ({@code 4 Blöcke}). */
-    public static String sizeName(double scale, int width) {
+    public static String sizeName(Messages messages, double scale, int width) {
         for (Size size : Size.values()) {
             if (Math.abs(size.scale() - scale) < 1e-6) return size.label();
         }
-        return number(width * scale) + " Blöcke";
+        return messages.raw("flag.length").replace("{0}", number(width * scale));
     }
     // endregion
 }

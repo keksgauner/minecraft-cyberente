@@ -23,11 +23,11 @@
  */
 package de.datenente.cyberente.vehicles;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.CustomItem;
-import de.datenente.cyberente.utils.Message;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -118,14 +118,10 @@ public final class Car implements Consumer<TaskHandle> {
     static final double PASSENGER_HEIGHT = BABY_PIG_PASSENGER_HEIGHT * SEAT_SCALE;
 
     static final int HORN_COOLDOWN_TICKS = 15;
-    static final String CONTROLS = "<gray>Steuerung:</gray> <white>W</white> <gray>Gas,</gray>"
-            + " <white>S</white> <gray>Bremse/Rückwärts,</gray> <white>A/D</white> <gray>lenken,</gray>"
-            + " <white>Leertaste</white> <gray>hupen,</gray> <white>Shift</white> <gray>aussteigen.</gray>";
     static final int SPEEDOMETER_INTERVAL_TICKS = 4;
-    static final String SPEEDOMETER =
-            "<gray>Gang</gray> <yellow>{0}</yellow> <dark_gray>|</dark_gray> <white>{1} km/h</white>";
 
     final Pig seat;
+    final Messages messages;
     final List<BlockDisplay> parts;
     /** Item model namespace and prefix of the car items in the resource pack. */
     static final String ITEM_MODEL_PREFIX = "cyberente:car_";
@@ -146,8 +142,15 @@ public final class Car implements Consumer<TaskHandle> {
     double lastSpeed;
     volatile boolean removed;
 
-    Car(Pig seat, List<BlockDisplay> parts, ArmorStand bedrockBody, float yaw, Consumer<Car> onRemove) {
+    Car(
+            Pig seat,
+            List<BlockDisplay> parts,
+            ArmorStand bedrockBody,
+            float yaw,
+            Messages messages,
+            Consumer<Car> onRemove) {
         this.seat = seat;
+        this.messages = messages;
         this.parts = parts;
         this.bedrockBody = bedrockBody;
         this.yaw = yaw;
@@ -167,6 +170,7 @@ public final class Car implements Consumer<TaskHandle> {
             Plugin plugin,
             TaskScheduler scheduler,
             BedrockPlayers bedrockPlayers,
+            Messages messages,
             Consumer<Car> onRemove) {
         Location location = player.getLocation();
         float yaw = location.getYaw();
@@ -224,7 +228,7 @@ public final class Car implements Consumer<TaskHandle> {
         seat.addPassenger(bedrockBody);
         seat.addPassenger(player);
 
-        Car car = new Car(seat, parts, bedrockBody, yaw, onRemove);
+        Car car = new Car(seat, parts, bedrockBody, yaw, messages, onRemove);
 
         TaskHandle task = scheduler.runOnTimer(seat, car, car::remove, 1L, 1L);
         if (task == null) {
@@ -234,7 +238,7 @@ public final class Car implements Consumer<TaskHandle> {
         car.task = task;
 
         world.playSound(location, Sound.BLOCK_IRON_DOOR_CLOSE, 1f, 1.2f);
-        Message.send(player, CONTROLS);
+        messages.send(player, "vehicle.controls");
         return car;
     }
 
@@ -372,7 +376,7 @@ public final class Car implements Consumer<TaskHandle> {
     void speedometer(Player driver) {
         long kmh = Math.round(Math.abs(this.speed) * BLOCKS_PER_TICK_TO_KMH);
         String gear = this.speed < -STANDSTILL_SPEED ? "R" : this.speed > STANDSTILL_SPEED ? "D" : "N";
-        driver.sendActionBar(Message.text(SPEEDOMETER, gear, kmh));
+        driver.sendActionBar(this.messages.text("vehicle.speedometer", gear, kmh));
     }
 
     static float wrap(float yaw) {

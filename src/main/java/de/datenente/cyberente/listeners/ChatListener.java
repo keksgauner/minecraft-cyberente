@@ -23,8 +23,8 @@
  */
 package de.datenente.cyberente.listeners;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.PlayerFormatting;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import java.time.LocalTime;
@@ -57,8 +57,11 @@ public class ChatListener implements Listener {
 
     final TaskScheduler scheduler;
 
-    public ChatListener(TaskScheduler scheduler) {
+    final Messages messages;
+
+    public ChatListener(TaskScheduler scheduler, Messages messages) {
         this.scheduler = scheduler;
+        this.messages = messages;
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -81,9 +84,7 @@ public class ChatListener implements Listener {
         userMessage = linkMessage(userMessage);
         userMessage = pingMessage(userMessage);
 
-        Component finalMessage = Message.text(
-                "<hover:show_text:'<gold>{0}</gold>'><dark_green>{1}</dark_green></hover> <gray>></gray> {2}",
-                currentTime, player.getName(), userMessage);
+        Component finalMessage = this.messages.text("chat.format", currentTime, player.getName(), userMessage);
 
         // Same output for every viewer (and the console), no cancel + rebroadcast needed
         chatEvent.renderer((source, sourceDisplayName, message, viewer) -> finalMessage);
@@ -118,7 +119,7 @@ public class ChatListener implements Listener {
                     String url = match.group();
                     return Component.text(url, NamedTextColor.GREEN)
                             .clickEvent(ClickEvent.openUrl(url))
-                            .hoverEvent(HoverEvent.showText(Component.text("Link öffnen", NamedTextColor.GOLD)));
+                            .hoverEvent(HoverEvent.showText(this.messages.text("chat.link-hover")));
                 })
                 .build());
     }

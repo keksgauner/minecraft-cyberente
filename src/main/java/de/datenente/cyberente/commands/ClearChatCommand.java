@@ -26,6 +26,7 @@ package de.datenente.cyberente.commands;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import net.kyori.adventure.text.Component;
@@ -36,9 +37,15 @@ import org.jetbrains.annotations.NotNull;
 
 public class ClearChatCommand extends Command implements TreeCommand {
 
-    public ClearChatCommand() {
-        super("clearchat", "Löscht den Chat.", "/clearchat", List.of("cc"));
+    final Messages messages;
+
+    public ClearChatCommand(Messages messages) {
+        super(
+                "clearchat",
+                messages.raw("command.clearchat.description"),
+                messages.raw("command.clearchat.usage"), List.of("cc"));
         this.setPermission("cyberente.clearchat");
+        this.messages = messages;
     }
 
     @Override

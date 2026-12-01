@@ -26,7 +26,7 @@ package de.datenente.cyberente.listeners;
 import de.datenente.cyberente.configuration.FileConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.configuration.mappings.PlayerInventoryObject;
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import de.datenente.cyberente.utils.worlds.generators.MarsGenerator;
 import de.datenente.cyberente.utils.worlds.generators.MoonGenerator;
@@ -49,9 +49,12 @@ public class WorldChangeListener implements Listener {
     final Plugin plugin;
     final StorageConfig storageConfig;
 
-    public WorldChangeListener(Plugin plugin, StorageConfig storageConfig) {
+    final Messages messages;
+
+    public WorldChangeListener(Plugin plugin, StorageConfig storageConfig, Messages messages) {
         this.plugin = plugin;
         this.storageConfig = storageConfig;
+        this.messages = messages;
     }
 
     @EventHandler
@@ -101,7 +104,7 @@ public class WorldChangeListener implements Listener {
                             Level.WARNING,
                             "Inventory of " + player.getName() + " for world group " + loadKey + " could not be read",
                             ex);
-            Message.send(player, "<red>Das Inventar konnte nicht geladen werden!</red>");
+            this.messages.send(player, "common.inventory-load-failed");
             return;
         }
         inventory.setContents(contents);
@@ -128,7 +131,7 @@ public class WorldChangeListener implements Listener {
             player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, PotionEffect.INFINITE_DURATION, 2));
             player.setGameMode(GameMode.CREATIVE);
 
-            Message.send(player, "Erfolgreich in <rainbow> moon </rainbow> teleportiert!");
+            this.messages.send(player, "worlds.welcome-moon");
             return;
         }
 
@@ -137,7 +140,7 @@ public class WorldChangeListener implements Listener {
             player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, PotionEffect.INFINITE_DURATION, 1));
             player.setGameMode(GameMode.CREATIVE);
 
-            Message.send(player, "Erfolgreich in <rainbow> mars </rainbow> teleportiert!");
+            this.messages.send(player, "worlds.welcome-mars");
             return;
         }
     }

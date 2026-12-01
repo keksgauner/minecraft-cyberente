@@ -24,7 +24,7 @@
 package de.datenente.cyberente.listeners;
 
 import de.datenente.cyberente.hibernate.Databases;
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -36,8 +36,11 @@ public class DeathListener implements Listener {
 
     final Databases databases;
 
-    public DeathListener(Databases databases) {
+    final Messages messages;
+
+    public DeathListener(Databases databases, Messages messages) {
         this.databases = databases;
+        this.messages = messages;
     }
 
     @EventHandler
@@ -45,9 +48,9 @@ public class DeathListener implements Listener {
         Player player = deathEvent.getEntity();
         Location deathLocation = player.getLocation();
 
-        Message.send(
+        this.messages.send(
                 player,
-                "<gray>Du bist bei <white>X: {0} Y: {1} Z: {2} <gray>gestorben.",
+                "death.location",
                 deathLocation.getBlockX(),
                 deathLocation.getBlockY(),
                 deathLocation.getBlockZ());

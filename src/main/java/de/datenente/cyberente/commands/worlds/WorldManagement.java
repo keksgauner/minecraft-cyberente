@@ -25,9 +25,9 @@ package de.datenente.cyberente.commands.worlds;
 
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.flags.FlagRegistry;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
 import de.datenente.cyberente.utils.worlds.WorldUnloader;
@@ -54,33 +54,36 @@ final class WorldManagement {
     final TaskScheduler scheduler;
     final FlagRegistry flagRegistry;
 
+    final Messages messages;
+
     WorldManagement(
             Logger logger,
             StorageConfig storageConfig,
             ServerPlatform platform,
             TaskScheduler scheduler,
-            FlagRegistry flagRegistry) {
+            FlagRegistry flagRegistry, Messages messages) {
         this.logger = logger;
         this.storageConfig = storageConfig;
         this.platform = platform;
         this.scheduler = scheduler;
         this.flagRegistry = flagRegistry;
+        this.messages = messages;
     }
 
     void teleport(CommandSender sender, String world) {
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
+            this.messages.send(sender, "common.player-only");
             return;
         }
         World target = Bukkit.getWorld(world);
         if (target == null) {
-            Message.send(sender, "<red>Die Welt {0} gibt es nicht.</red>", world);
+            this.messages.send(sender, "worlds.unknown", world);
             return;
         }
         player.teleportAsync(target.getSpawnLocation()).whenComplete((success, error) -> {
             if (error == null && Boolean.TRUE.equals(success)) return;
             if (error != null) this.logger.log(Level.WARNING, "Teleport to world " + world + " failed", error);
-            this.reply(player, () -> Message.send(player, "<red>Der Teleport ist fehlgeschlagen.</red>"));
+            this.reply(player, () -> this.messages.send(player, "worlds.teleport-failed"));
         });
     }
 
@@ -89,30 +92,30 @@ final class WorldManagement {
         try {
             environment = World.Environment.valueOf(environmentName.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            Message.send(sender, "<red>Unbekannte Umgebung {0}.</red>", environmentName);
+            this.messages.send(sender, "worlds.unknown-environment", environmentName);
             return;
         }
         CustomGenerator generator;
         try {
             generator = CustomGenerator.valueOf(generatorName.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            Message.send(sender, "<red>Unbekannter Generator {0}.</red>", generatorName);
+            this.messages.send(sender, "worlds.unknown-generator", generatorName);
             return;
         }
         // An existing world is fine: generate also imports existing world folders
         if (denyWorldManagement(sender) || denyInvalidWorldName(sender, world)) return;
 
-        Message.send(sender, "Welt {0} wird erstellt \u2026", world);
+        this.messages.send(sender, "worlds.creating", world);
         // World creation must run on the global region (Canvas: global tick thread)
         this.scheduler.runGlobal(() -> {
             try {
                 CustomWorldCreator.createWorld(world, environment, generator);
                 this.storageConfig.setWorld(world, environment, generator);
-                this.reply(sender, () -> Message.send(sender, "<green>Welt {0} wurde erstellt.</green>", world));
+                this.reply(sender, () -> this.messages.send(sender, "worlds.created", world));
             } catch (RuntimeException ex) {
                 this.logger.log(Level.WARNING, "World " + world + " could not be generated", ex);
                 this.reply(
-                        sender, () -> Message.send(sender, "<red>Welt {0} konnte nicht erstellt werden.</red>", world));
+                        sender, () -> this.messages.send(sender, "worlds.create-failed", world));
             }
         });
     }
@@ -120,28 +123,28 @@ final class WorldManagement {
     /** Unloads the world (saving it) and removes it from storage.json; the folder stays. */
     void remove(CommandSender sender, String world) {
         if (denyWorldManagement(sender)) return;
-        Message.send(sender, "Welt {0} wird entladen \u2026", world);
-        CustomWorldCreator.unloadWorld(world, true, this.scheduler, this.worldUnloader())
+        this.messages.send(sender, "worlds.unloading", world);
+        CustomWorldCreator.unloadWorld(world, true, this.scheduler, this.worldUnloader(), this::teleportFailed)
                 .whenComplete((unloaded, error) -> this.scheduler.runGlobal(() -> {
                     if (error != null || !unloaded) {
                         if (error != null)
                             this.logger.log(Level.WARNING, "World " + world + " could not be unloaded", error);
                         this.reply(
                                 sender,
-                                () -> Message.send(sender, "<red>Welt {0} konnte nicht entladen werden.</red>", world));
+                                () -> this.messages.send(sender, "worlds.unload-failed", world));
                         return;
                     }
                     this.storageConfig.removeWorld(world);
-                    this.reply(sender, () -> Message.send(sender, "<green>Welt {0} wurde entfernt.</green>", world));
+                    this.reply(sender, () -> this.messages.send(sender, "worlds.removed", world));
                 }));
     }
 
     /** {@code /worlds delete}: only worlds registered via {@code /worlds generate} (storage.json). */
     void delete(CommandSender sender, String world) {
         if (this.storageConfig.getWorld(world) == null) {
-            Message.send(
+            this.messages.send(
                     sender,
-                    "<red>{0} ist keine registrierte Welt.</red> <gray>Andere Welten löscht /worlds forcedelete.</gray>",
+                    "worlds.not-registered",
                     world);
             return;
         }
@@ -151,7 +154,7 @@ final class WorldManagement {
     /** {@code /worlds forcedelete}: any world folder (imported, vanilla …), separate permission. */
     void forceDelete(CommandSender sender, String world) {
         if (!sender.hasPermission(FORCE_DELETE_PERMISSION)) {
-            Message.send(sender, "<red>Du darfst keine nicht registrierten Welten löschen.</red>");
+            this.messages.send(sender, "worlds.forcedelete-denied");
             return;
         }
         deleteWorld(sender, world);
@@ -159,34 +162,34 @@ final class WorldManagement {
 
     void deleteWorld(CommandSender sender, String world) {
         if (denyWorldManagement(sender) || denyInvalidWorldName(sender, world)) return;
-        Message.send(sender, "Welt {0} wird gelöscht \u2026", world);
-        CustomWorldCreator.deleteWorld(world, this.scheduler, this.worldUnloader())
+        this.messages.send(sender, "worlds.deleting", world);
+        CustomWorldCreator.deleteWorld(world, this.scheduler, this.worldUnloader(), this::teleportFailed)
                 .whenComplete((deleted, error) -> this.scheduler.runGlobal(() -> {
                     if (error != null || !deleted) {
                         if (error != null)
                             this.logger.log(Level.WARNING, "World " + world + " could not be deleted", error);
                         this.reply(
                                 sender,
-                                () -> Message.send(sender, "<red>Welt {0} konnte nicht gelöscht werden.</red>", world));
+                                () -> this.messages.send(sender, "worlds.delete-failed", world));
                         return;
                     }
                     this.storageConfig.removeWorld(world);
                     this.flagRegistry.removeWorld(world);
-                    this.reply(sender, () -> Message.send(sender, "<green>Welt {0} wurde gelöscht.</green>", world));
+                    this.reply(sender, () -> this.messages.send(sender, "worlds.deleted", world));
                 }));
     }
 
     boolean denyInvalidWorldName(CommandSender sender, String world) {
         if (CustomWorldCreator.isValidWorldName(world)) return false;
-        Message.send(sender, "<red>Ungültiger Weltname.</red> <gray>Erlaubt: a-z, 0-9, _ und -</gray>");
+        this.messages.send(sender, "worlds.invalid-name");
         return true;
     }
 
     boolean denyWorldManagement(CommandSender sender) {
         if (this.platform.supportsWorldManagement()) return false;
-        Message.send(
+        this.messages.send(
                 sender,
-                "<red>Welten erstellen, entladen und löschen geht auf {0} nicht.</red>",
+                "worlds.unsupported",
                 this.platform.getName());
         return true;
     }
@@ -203,5 +206,10 @@ final class WorldManagement {
         } else {
             this.scheduler.runGlobal(task);
         }
+    }
+
+    /** Players that could not be moved out of a world before unloading; answered on their own thread. */
+    void teleportFailed(Player player) {
+        this.scheduler.runOn(player, () -> this.messages.send(player, "worlds.teleport-failed"), null);
     }
 }

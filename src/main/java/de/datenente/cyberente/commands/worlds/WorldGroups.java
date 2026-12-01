@@ -24,7 +24,7 @@
 package de.datenente.cyberente.commands.worlds;
 
 import de.datenente.cyberente.configuration.StorageConfig;
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -40,71 +40,74 @@ final class WorldGroups {
 
     final StorageConfig storageConfig;
 
-    WorldGroups(StorageConfig storageConfig) {
+    final Messages messages;
+
+    WorldGroups(StorageConfig storageConfig, Messages messages) {
         this.storageConfig = storageConfig;
+        this.messages = messages;
     }
 
     void listWorlds(CommandSender sender) {
         String worlds = Bukkit.getWorlds().stream().map(World::getName).collect(Collectors.joining(", "));
-        Message.send(sender, "<gold>Welten:</gold> <gray>{0}</gray>", worlds);
+        this.messages.send(sender, "worlds.list", worlds);
     }
 
     void listGroups(CommandSender sender) {
         Map<String, List<String>> groups = this.storageConfig.getWorldGroups();
         if (groups.isEmpty()) {
-            Message.send(sender, "<gray>Es gibt keine Welten-Gruppen.</gray>");
+            this.messages.send(sender, "worlds.groups-none");
             return;
         }
-        Message.send(sender, "<gold>Welten-Gruppen:</gold>");
+        this.messages.send(sender, "worlds.groups-header");
         groups.forEach((group, worlds) -> {
             String list = String.join(", ", worlds);
-            Message.send(sender, "<gray>\u00B7 {0}: {1}</gray>", group, list);
+            this.messages.send(sender, "worlds.groups-entry", group, list);
         });
     }
 
     /** {@code /worlds groups add <gruppe>} */
     void addGroup(CommandSender sender, String group) {
         if (this.storageConfig.hasWorldGroup(group)) {
-            Message.send(sender, "<red>Die Welten-Gruppe {0} gibt es schon.</red>", group);
+            this.messages.send(sender, "worlds.group-exists", group);
             return;
         }
         this.storageConfig.addWorldGroup(group);
-        Message.send(sender, "<green>Welten-Gruppe {0} angelegt.</green>", group);
+        this.messages.send(sender, "worlds.group-created", group);
     }
 
     /** {@code /worlds groups remove <gruppe>} */
     void removeGroup(CommandSender sender, String group) {
         if (!this.storageConfig.hasWorldGroup(group)) {
-            Message.send(sender, "<red>Die Welten-Gruppe {0} gibt es nicht.</red>", group);
+            this.messages.send(sender, "worlds.group-missing", group);
             return;
         }
         this.storageConfig.removeWorldGroup(group);
-        Message.send(sender, "<green>Welten-Gruppe {0} gelöscht.</green>", group);
+        this.messages.send(sender, "worlds.group-deleted", group);
     }
 
     /** {@code /worlds group <gruppe> add <welt>}: creates the group if it does not exist yet. */
     void addWorld(CommandSender sender, String group, String world) {
         String current = this.storageConfig.getWorldGroupKey(world);
         if (current != null) {
-            Message.send(sender, "<red>Die Welt {0} ist schon in der Gruppe {1}.</red>", world, current);
+            this.messages.send(sender, "worlds.group-already", world, current);
             return;
         }
         this.storageConfig.addWorldGroup(group, world);
-        Message.send(sender, "<green>Welt {0} zur Gruppe {1} hinzugefügt.</green>", world, group);
+        this.messages.send(sender, "worlds.group-added", world, group);
     }
 
     /** {@code /worlds group <gruppe> remove <welt>} */
     void removeWorld(CommandSender sender, String group, String world) {
         List<String> worlds = this.storageConfig.getWorldGroup(group);
         if (worlds == null) {
-            Message.send(sender, "<red>Die Welten-Gruppe {0} gibt es nicht.</red>", group);
+            this.messages.send(sender, "worlds.group-missing", group);
             return;
         }
         if (!worlds.contains(world)) {
-            Message.send(sender, "<red>Die Welt {0} ist nicht in der Gruppe {1}.</red>", world, group);
+            this.messages.send(sender, "worlds.group-not-member", world, group);
             return;
         }
         this.storageConfig.removeWorldGroup(group, world);
-        Message.send(sender, "<green>Welt {0} aus der Gruppe {1} entfernt.</green>", world, group);
+        this.messages.send(sender, "worlds.group-removed", world, group);
     }
 }

@@ -26,8 +26,8 @@ package de.datenente.cyberente.commands;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
@@ -48,10 +48,16 @@ public class GameModeCommand extends Command implements TreeCommand {
 
     final TaskScheduler scheduler;
 
-    public GameModeCommand(TaskScheduler scheduler) {
-        super("gm", "Spielmodus ändern", "/gm <survival|creative|adventure|spectator> [spieler]", List.of());
+    final Messages messages;
+
+    public GameModeCommand(TaskScheduler scheduler, Messages messages) {
+        super(
+                "gm",
+                messages.raw("command.gm.description"),
+                messages.raw("command.gm.usage"), List.of());
         this.setPermission("cyberente.gamemode");
         this.scheduler = scheduler;
+        this.messages = messages;
     }
 
     @Override
@@ -60,7 +66,7 @@ public class GameModeCommand extends Command implements TreeCommand {
         if (!this.testPermission(sender)) return true;
         GameMode mode = args.length == 1 || args.length == 2 ? parse(args[0]) : null;
         if (mode == null) {
-            Message.send(sender, "<red>Benutze {0}</red> <gray>(auch 0-3, s, c, a, sp)</gray>", this.getUsage());
+            this.messages.send(sender, "gamemode.usage", this.getUsage());
             return true;
         }
 
@@ -68,13 +74,13 @@ public class GameModeCommand extends Command implements TreeCommand {
         if (args.length == 2) {
             target = Bukkit.getPlayerExact(args[1]);
             if (target == null) {
-                Message.send(sender, "<red>Der Spieler {0} ist nicht online.</red>", args[1]);
+                this.messages.send(sender, "common.player-offline", args[1]);
                 return true;
             }
         } else if (sender instanceof Player player) {
             target = player;
         } else {
-            Message.send(sender, "<red>Von der Konsole: {0}</red>", "/gm <modus> <spieler>");
+            this.messages.send(sender, "gamemode.console");
             return true;
         }
 
@@ -84,21 +90,21 @@ public class GameModeCommand extends Command implements TreeCommand {
                 target,
                 () -> {
                     target.setGameMode(mode);
-                    Message.send(target, "<green>Dein Spielmodus ist jetzt {0}.</green>", name);
+                    this.messages.send(target, "gamemode.changed", name);
                     if (!target.equals(sender)) {
-                        reply(sender, "<green>Spielmodus von {0} ist jetzt {1}.</green>", target.getName(), name);
+                        reply(sender, "gamemode.changed-other", target.getName(), name);
                     }
                 },
-                () -> reply(sender, "<red>Der Spieler {0} ist nicht mehr online.</red>", target.getName()));
+                () -> reply(sender, "common.player-left", target.getName()));
         return true;
     }
 
     /** Answers the sender in its own thread (a player belongs to its own region on Folia). */
-    void reply(CommandSender sender, String message, Object... replacements) {
+    void reply(CommandSender sender, String key, Object... replacements) {
         if (sender instanceof Player player) {
-            this.scheduler.runOn(player, () -> Message.send(player, message, replacements), null);
+            this.scheduler.runOn(player, () -> this.messages.send(player, key, replacements), null);
         } else {
-            Message.send(sender, message, replacements);
+            this.messages.send(sender, key, replacements);
         }
     }
 
@@ -113,13 +119,8 @@ public class GameModeCommand extends Command implements TreeCommand {
         };
     }
 
-    static String displayName(GameMode mode) {
-        return switch (mode) {
-            case SURVIVAL -> "Überleben";
-            case CREATIVE -> "Kreativ";
-            case ADVENTURE -> "Abenteuer";
-            case SPECTATOR -> "Zuschauer";
-        };
+    String displayName(GameMode mode) {
+        return this.messages.raw("gamemode.name." + mode.name().toLowerCase(Locale.ROOT));
     }
 
     @Override

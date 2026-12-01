@@ -27,6 +27,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.listeners.SignColorListener;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.PlayerFormatting;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -87,14 +88,17 @@ public class SignCommand extends Command implements Listener, TreeCommand {
     /** Copied raw lines per player, until they quit. */
     final Map<UUID, List<String>> clipboard = new ConcurrentHashMap<>();
 
-    public SignCommand(SignColorListener signColorListener) {
+    final Messages messages;
+
+    public SignCommand(SignColorListener signColorListener, Messages messages) {
         super(
                 "sign",
-                "Schilder farbig gestalten",
-                "/sign <1-4> <text> | gradient <farbe1> <farbe2> | clear | copy | paste",
+                messages.raw("command.sign.description"),
+                messages.raw("command.sign.usage"),
                 List.of("schild"));
         this.setPermission(SignColorListener.PERMISSION);
         this.signColorListener = signColorListener;
+        this.messages = messages;
     }
 
     @Override
@@ -102,7 +106,7 @@ public class SignCommand extends Command implements Listener, TreeCommand {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
+            this.messages.send(sender, "common.player-only");
             return true;
         }
         if (args.length == 0) {
@@ -121,19 +125,19 @@ public class SignCommand extends Command implements Listener, TreeCommand {
             case "1", "2", "3", "4" -> {
                 String text = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
                 if (text.length() > MAX_LINE_LENGTH) {
-                    Message.send(player, "<red>Die Zeile ist zu lang (max. {0} Zeichen).</red>", MAX_LINE_LENGTH);
+                    this.messages.send(player, "sign.line-too-long", MAX_LINE_LENGTH);
                     return true;
                 }
                 lines.set(Integer.parseInt(type) - 1, text);
-                apply(player, sign, side, lines, "<green>Zeile {0} gesetzt.</green>", type);
+                apply(player, sign, side, lines, "sign.line-set", type);
             }
             case "gradient" -> {
                 TextColor from = args.length == 3 ? color(args[1]) : null;
                 TextColor to = args.length == 3 ? color(args[2]) : null;
                 if (from == null || to == null) {
-                    Message.send(
+                    this.messages.send(
                             player,
-                            "<red>Benutze /sign gradient <farbe1> <farbe2></red> <gray>(Farbname oder #rrggbb)</gray>");
+                            "sign.gradient-usage");
                     return true;
                 }
                 apply(
@@ -141,25 +145,25 @@ public class SignCommand extends Command implements Listener, TreeCommand {
                         sign,
                         side,
                         gradient(plainLines(sign, side), from, to),
-                        "<green>Verlauf gesetzt.</green>");
+                        "sign.gradient-set");
             }
             case "clear" -> {
                 List<String> plain = plainLines(sign, side).stream()
                         .map(PlayerFormatting::escape)
                         .toList();
-                apply(player, sign, side, plain, "<green>Formatierung entfernt.</green>");
+                apply(player, sign, side, plain, "sign.cleared");
             }
             case "copy" -> {
                 this.clipboard.put(player.getUniqueId(), List.copyOf(lines));
-                Message.send(player, "<green>Schild kopiert.</green> <gray>Einfügen mit /sign paste</gray>");
+                this.messages.send(player, "sign.copied");
             }
             case "paste" -> {
                 List<String> copied = this.clipboard.get(player.getUniqueId());
                 if (copied == null) {
-                    Message.send(player, "<red>Du hast noch kein Schild kopiert (/sign copy).</red>");
+                    this.messages.send(player, "sign.nothing-copied");
                     return true;
                 }
-                apply(player, sign, side, new ArrayList<>(copied), "<green>Schild eingefügt.</green>");
+                apply(player, sign, side, new ArrayList<>(copied), "sign.pasted");
             }
             default -> usage(player);
         }
@@ -167,21 +171,19 @@ public class SignCommand extends Command implements Listener, TreeCommand {
     }
 
     // region Sign helpers
-    static void usage(Player player) {
-        Message.send(player, "<gold>Nutzung:</gold> <gray>(schau dabei auf ein Schild)</gray>");
-        Message.send(player, "<gray>/sign <1-4> <text> \u00B7 /sign gradient <farbe1> <farbe2></gray>");
-        Message.send(player, "<gray>/sign clear \u00B7 /sign copy \u00B7 /sign paste</gray>");
+    void usage(Player player) {
+        this.messages.send(player, "sign.usage");
     }
 
     /** The sign the player looks at, or null (with a message). Waxed signs cannot be changed. */
-    static @Nullable Sign targetSign(Player player) {
+    @Nullable Sign targetSign(Player player) {
         Block block = player.getTargetBlockExact(RANGE);
         if (block == null || !(block.getState() instanceof Sign sign)) {
-            Message.send(player, "<red>Schau auf ein Schild (max. {0} Blöcke entfernt).</red>", RANGE);
+            this.messages.send(player, "sign.look-at", RANGE);
             return null;
         }
         if (sign.isWaxed()) {
-            Message.send(player, "<red>Dieses Schild ist gewachst und kann nicht geändert werden.</red>");
+            this.messages.send(player, "sign.waxed");
             return null;
         }
         return sign;
@@ -191,14 +193,14 @@ public class SignCommand extends Command implements Listener, TreeCommand {
      * Fires a {@link SignChangeEvent} with the raw lines (formatted by {@link SignColorListener})
      * and writes the result into the sign.
      */
-    void apply(Player player, Sign sign, Side side, List<String> rawLines, String success, Object... args) {
+    void apply(Player player, Sign sign, Side side, List<String> rawLines, String successKey, Object... args) {
         List<Component> lines = new ArrayList<>(LINES);
         for (int i = 0; i < LINES; i++) lines.add(Component.text(i < rawLines.size() ? rawLines.get(i) : ""));
 
         Block block = sign.getBlock();
         SignChangeEvent event = new SignChangeEvent(block, player, lines, side);
         if (!event.callEvent()) {
-            Message.send(player, "<red>Du darfst dieses Schild nicht ändern.</red>");
+            this.messages.send(player, "sign.not-allowed");
             return;
         }
         // Fresh state: the listener stored the raw input in the sign in the meantime
@@ -209,7 +211,7 @@ public class SignCommand extends Command implements Listener, TreeCommand {
             signSide.line(i, line == null ? Component.empty() : line);
         }
         current.update();
-        Message.send(player, success, args);
+        this.messages.send(player, successKey, args);
     }
 
     static List<String> plainLines(Sign sign, Side side) {

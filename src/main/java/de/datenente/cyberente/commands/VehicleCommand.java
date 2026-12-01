@@ -27,7 +27,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.listeners.VehicleListener;
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
@@ -40,10 +40,16 @@ public class VehicleCommand extends Command implements TreeCommand {
 
     final VehicleListener vehicleListener;
 
-    public VehicleCommand(VehicleListener vehicleListener) {
-        super("vehicle", "Fahre mit dem Auto", "/vehicle [farbe]", List.of("av", "auto"));
+    final Messages messages;
+
+    public VehicleCommand(VehicleListener vehicleListener, Messages messages) {
+        super(
+                "vehicle",
+                messages.raw("command.vehicle.description"),
+                messages.raw("command.vehicle.usage"), List.of("av", "auto"));
         this.setPermission("cyberente.vehicle");
         this.vehicleListener = vehicleListener;
+        this.messages = messages;
     }
 
     @Override
@@ -52,7 +58,7 @@ public class VehicleCommand extends Command implements TreeCommand {
         if (!this.testPermission(sender)) return true;
 
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
+            this.messages.send(sender, "common.player-only");
             return true;
         }
 
@@ -65,9 +71,9 @@ public class VehicleCommand extends Command implements TreeCommand {
             return true;
         }
 
-        Message.send(
+        this.messages.send(
                 sender,
-                "<red>Benutze /vehicle [farbe]</red> <gray>(kurz: /av, /auto) Farben: {0}</gray>",
+                "vehicle.usage",
                 String.join(", ", VehicleListener.COLOR_NAMES));
         return true;
     }

@@ -28,12 +28,12 @@ import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.special.AFKDetector;
 import de.datenente.cyberente.special.DayNight;
-import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.PlayerLookup;
 import de.datenente.cyberente.utils.TimeFormat;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -44,6 +44,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.Command;
@@ -71,14 +73,19 @@ public class InfoCommand extends Command implements TreeCommand {
     final AFKDetector afkDetector;
     final BedrockPlayers bedrockPlayers;
 
+    final Messages messages;
+
     public InfoCommand(
             Plugin plugin,
             Databases databases,
             TaskScheduler scheduler,
             ServerPlatform platform,
             AFKDetector afkDetector,
-            BedrockPlayers bedrockPlayers) {
-        super("info", "Infos über den Server oder einen Spieler", "/info [spieler]", List.of());
+            BedrockPlayers bedrockPlayers, Messages messages) {
+        super(
+                "info",
+                messages.raw("command.info.description"),
+                messages.raw("command.info.usage"), List.of());
         this.setPermission("cyberente.info");
         this.plugin = plugin;
         this.databases = databases;
@@ -86,6 +93,7 @@ public class InfoCommand extends Command implements TreeCommand {
         this.platform = platform;
         this.afkDetector = afkDetector;
         this.bedrockPlayers = bedrockPlayers;
+        this.messages = messages;
     }
 
     @Override
@@ -95,10 +103,10 @@ public class InfoCommand extends Command implements TreeCommand {
         if (args.length == 0) {
             serverInfo(sender);
         } else if (args.length == 1) {
-            if (!args[0].equalsIgnoreCase(sender.getName()) && PlayerStatsCommand.denyOthers(sender)) return true;
+            if (!args[0].equalsIgnoreCase(sender.getName()) && PlayerStatsCommand.denyOthers(sender, this.messages)) return true;
             playerInfo(sender, args[0]);
         } else {
-            Message.send(sender, "<red>Benutze /info [spieler]</red>");
+            this.messages.send(sender, "info.usage");
         }
         return true;
     }
@@ -115,19 +123,19 @@ public class InfoCommand extends Command implements TreeCommand {
                 .getPlayerDatabase()
                 .countPlayers()
                 .whenComplete((known, error) -> reply(sender, () -> {
-                    Message.send(
+                    this.messages.send(
                             sender,
-                            "<gold>CyberEnte</gold> <gray>{0} auf {1}</gray>",
+                            "info.server",
                             this.plugin.getPluginMeta().getVersion(),
                             this.platform.getName());
-                    Message.send(
+                    this.messages.send(
                             sender,
-                            "<gray>Spieler online:</gray> <white>{0}</white> <dark_gray>/</dark_gray> <gray>bekannt:</gray> <white>{1}</white>",
+                            "info.players",
                             online,
                             error == null ? known : "?");
-                    Message.send(
+                    this.messages.send(
                             sender,
-                            "<gray>TPS:</gray> <white>{0}</white> <dark_gray>\u00B7</dark_gray> <gray>Welten:</gray> <white>{1}</white> <dark_gray>\u00B7</dark_gray> <gray>Uhrzeit:</gray> <white>{2} Uhr</white>",
+                            "info.server-state",
                             tps,
                             worlds,
                             clock);
@@ -165,9 +173,9 @@ public class InfoCommand extends Command implements TreeCommand {
                 })
                 .whenComplete((info, error) -> reply(sender, () -> {
                     if (error != null) {
-                        Message.send(sender, PlayerStatsCommand.DATABASE_ERROR);
+                        this.messages.send(sender, "common.database-unavailable");
                     } else if (info == null) {
-                        Message.send(sender, "<red>{0} war noch nie auf dem Server.</red>", name);
+                        this.messages.send(sender, "stats.never-joined", name);
                     } else {
                         showPlayer(sender, info);
                     }
@@ -197,43 +205,44 @@ public class InfoCommand extends Command implements TreeCommand {
         Instant now = Instant.now();
         OnlineState online = info.online();
 
-        Message.send(
+        this.messages.send(
                 sender,
-                "<gold>{0}</gold> {1}",
+                "info.player-header",
                 player.getName(),
-                online == null ? Message.text("<gray>(offline)</gray>") : Message.text("<green>(online)</green>"));
-        Message.send(sender, "<gray>Erster Besuch:</gray> <white>{0}</white>", TimeFormat.date(player.getFirstJoin()));
+                online == null ? this.messages.text("info.offline") : this.messages.text("info.online"));
+        this.messages.send(sender, "info.first-join", TimeFormat.date(player.getFirstJoin()));
         if (online != null) {
             Instant join = player.getLastJoin();
-            Message.send(
+            this.messages.send(
                     sender,
-                    "<gray>Online seit:</gray> <white>{0}</white>",
+                    "info.online-since",
                     join == null ? "?" : TimeFormat.duration(Duration.between(join, now)));
         } else if (player.getLastLeave() != null) {
-            Message.send(
+            this.messages.send(
                     sender,
-                    "<gray>Zuletzt online:</gray> <white>{0}</white>",
+                    "info.last-online",
                     TimeFormat.agoWithDate(player.getLastLeave(), now));
         }
-        Message.send(
+        this.messages.send(
                 sender,
-                "<gray>Spielzeit:</gray> <white>{0}</white> <dark_gray>\u00B7</dark_gray> <gray>Tode:</gray> <white>{1}</white> <dark_gray>\u00B7</dark_gray> <gray>Homes:</gray> <white>{2}</white>",
+                "info.stats",
                 TimeFormat.minutes(player.getPlaytime()),
                 player.getDeaths(),
                 info.homes());
 
         if (online == null) return;
-        List<String> details = new ArrayList<>();
-        details.add("Welt " + online.world());
-        details.add(online.ping() + " ms");
-        details.add(online.bedrock() ? "Bedrock" : "Java");
-        if (online.afk()) details.add("AFK");
-        Message.send(sender, "<gray>{0}</gray>", String.join(" \u00B7 ", details));
+        List<Component> details = new ArrayList<>();
+        details.add(this.messages.text("info.detail.world", online.world()));
+        details.add(this.messages.text("info.detail.ping", online.ping()));
+        details.add(this.messages.text(online.bedrock() ? "info.detail.bedrock" : "info.detail.java"));
+        if (online.afk()) details.add(this.messages.text("info.detail.afk"));
+        Component separator = this.messages.text("info.detail.separator");
+        this.messages.send(sender, "info.details", Component.join(JoinConfiguration.separator(separator), details));
         Location location = online.location();
         if (location != null && sender.hasPermission(LOCATION_PERMISSION)) {
-            Message.send(
+            this.messages.send(
                     sender,
-                    "<gray>Position:</gray> <white>{0} {1} {2}</white>",
+                    "info.position",
                     location.getBlockX(),
                     location.getBlockY(),
                     location.getBlockZ());

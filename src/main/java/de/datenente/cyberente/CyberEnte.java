@@ -43,6 +43,7 @@ import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.listeners.*;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
 import de.datenente.cyberente.listeners.chicken.RandomChickenReward;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.recipes.BreadRecipe;
@@ -99,6 +100,7 @@ public final class CyberEnte extends JavaPlugin {
     FlagItem flagItem;
     FlagRegistry flagRegistry;
     DeathMessages deathMessages;
+    Messages messages;
 
     StairSittingListener stairSittingListener;
     VehicleListener vehicleListener;
@@ -127,6 +129,9 @@ public final class CyberEnte extends JavaPlugin {
         // Configuration
         this.mySQLConfig = new MySQLConfig(logger, dataDirectory);
         this.storageConfig = new StorageConfig(logger, dataDirectory);
+        // All texts players see (messages.json); needed by almost everything below
+        this.messages = new Messages(logger, dataDirectory);
+        this.messages.load();
 
         // Hibernate
         this.databases = new Databases(logger, this.mySQLConfig, this.taskScheduler);
@@ -134,8 +139,8 @@ public final class CyberEnte extends JavaPlugin {
         this.databases.startDatabaseConnectTask();
 
         // Features
-        this.afkDetector = new AFKDetector(this.taskScheduler, this.platform);
-        this.dayNight = new DayNight(this.taskScheduler);
+        this.afkDetector = new AFKDetector(this.taskScheduler, this.platform, this.messages);
+        this.dayNight = new DayNight(this.taskScheduler, this.messages);
         this.playTime = new PlayTime(logger, this.taskScheduler, this.databases);
         this.worldLoader = new WorldLoader(logger, this.platform, this.storageConfig);
         this.bedrockPlayers = new BedrockPlayers(logger);
@@ -143,7 +148,7 @@ public final class CyberEnte extends JavaPlugin {
         // Flags
         this.flagDesigns = new FlagDesigns(logger, dataDirectory, this.storageConfig.getFlagMaxDisplays());
         this.flagDesigns.load();
-        this.flagItem = new FlagItem(this);
+        this.flagItem = new FlagItem(this, this.messages);
         this.flagRegistry = new FlagRegistry(
                 logger,
                 this.taskScheduler,
@@ -152,7 +157,8 @@ public final class CyberEnte extends JavaPlugin {
                 this.flagItem,
                 new BedrockFlagModel(this, this.bedrockPlayers),
                 this.storageConfig.getFlagMaxPerChunk(),
-                this.storageConfig.getFlagUpdatePeriod());
+                this.storageConfig.getFlagUpdatePeriod(),
+                this.messages);
 
         this.deathMessages = new DeathMessages(logger, dataDirectory);
         this.deathMessages.load();
@@ -161,8 +167,8 @@ public final class CyberEnte extends JavaPlugin {
         registerCommands();
 
         // Special Features
-        BreadRecipe.register(this);
-        PotionRecipe.register(this);
+        BreadRecipe.register(this, this.messages);
+        PotionRecipe.register(this, this.messages);
         this.playTime.startPlayTimeTask();
         this.afkDetector.startAFKCheckTask();
         this.dayNight.startDayNightCycleTask();
@@ -226,65 +232,71 @@ public final class CyberEnte extends JavaPlugin {
         PluginManager pluginManager = getServer().getPluginManager();
 
         this.stairSittingListener = new StairSittingListener(this, this.platform, this.taskScheduler);
-        this.vehicleListener = new VehicleListener(this, this.platform, this.taskScheduler, this.bedrockPlayers);
-        this.deathSkullListener = new DeathSkullListener(this);
+        this.vehicleListener = new VehicleListener(this, this.platform, this.taskScheduler, this.bedrockPlayers, this.messages);
+        this.deathSkullListener = new DeathSkullListener(this, this.messages);
 
-        pluginManager.registerEvents(new ChatListener(this.taskScheduler), this);
+        pluginManager.registerEvents(new ChatListener(this.taskScheduler, this.messages), this);
         ChickenReward chickenReward =
-                this.storageConfig.isChickenRewardEnabled() ? new RandomChickenReward() : ChickenReward.NONE;
+                this.storageConfig.isChickenRewardEnabled() ? new RandomChickenReward(this.messages) : ChickenReward.NONE;
         pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward), this);
-        pluginManager.registerEvents(new DeathListener(this.databases), this);
+        pluginManager.registerEvents(new DeathListener(this.databases, this.messages), this);
         pluginManager.registerEvents(this.deathSkullListener, this);
         pluginManager.registerEvents(new DeathMessageListener(this, this.deathMessages, this.storageConfig), this);
         pluginManager.registerEvents(new DropChestListener(), this);
         // Off by default (storage.json "cheatBlockEnabled"): it cancels every non-survival game mode
         // change, which breaks the creative mode in moon/mars worlds and /gm, and blocks all game rules.
         if (this.storageConfig.isCheatBlockEnabled()) {
-            pluginManager.registerEvents(new CheatBlockListener(), this);
+            pluginManager.registerEvents(new CheatBlockListener(this.messages), this);
         }
-        pluginManager.registerEvents(new JoinLeaveListener(), this);
+        pluginManager.registerEvents(new JoinLeaveListener(this.messages), this);
         pluginManager.registerEvents(new PlayerSessionListener(this.databases, this.afkDetector, this.dayNight), this);
         pluginManager.registerEvents(new MoveListener(this.afkDetector), this);
         pluginManager.registerEvents(new ReplantListener(), this);
         pluginManager.registerEvents(this.stairSittingListener, this);
         pluginManager.registerEvents(this.vehicleListener, this);
-        pluginManager.registerEvents(new WorldChangeListener(this, this.storageConfig), this);
+        pluginManager.registerEvents(new WorldChangeListener(this, this.storageConfig, this.messages), this);
         this.signColorListener = new SignColorListener(this, this.taskScheduler);
         pluginManager.registerEvents(this.signColorListener, this);
-        pluginManager.registerEvents(new FlagListener(this.flagRegistry, this.flagDesigns, this.flagItem), this);
+        pluginManager.registerEvents(new FlagListener(this.flagRegistry, this.flagDesigns, this.flagItem, this.messages), this);
     }
 
     void registerCommands() {
         List<Command> commands = new ArrayList<>();
 
-        commands.add(new PingCommand());
-        commands.add(new ClearChatCommand());
-        commands.add(new ChatImageCommand(getLogger(), this.taskScheduler));
-        commands.add(new VehicleCommand(this.vehicleListener));
+        commands.add(new PingCommand(this.messages));
+        commands.add(new ClearChatCommand(this.messages));
+        commands.add(new ChatImageCommand(getLogger(), this.taskScheduler, this.messages));
+        commands.add(new VehicleCommand(this.vehicleListener, this.messages));
         commands.add(new WorldsCommand(
-                getLogger(), this.storageConfig, this.platform, this.taskScheduler, this.flagRegistry));
-        commands.add(new TrashCommand());
-        commands.add(new GameModeCommand(this.taskScheduler));
-        commands.add(new AFKCommand(this.afkDetector));
-        commands.add(new HomeCommand(this.databases, this.taskScheduler));
+                getLogger(), this.storageConfig, this.platform, this.taskScheduler, this.flagRegistry, this.messages));
+        commands.add(new TrashCommand(this.messages));
+        commands.add(new GameModeCommand(this.taskScheduler, this.messages));
+        commands.add(new AFKCommand(this.afkDetector, this.messages));
+        commands.add(new HomeCommand(this.databases, this.taskScheduler, this.messages));
         PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
-        commands.add(new SeenCommand(playerDatabase, this.taskScheduler, this.afkDetector));
-        commands.add(new PlaytimeCommand(playerDatabase, this.taskScheduler));
-        commands.add(new DeathCommand(playerDatabase, this.taskScheduler));
+        commands.add(new SeenCommand(playerDatabase, this.taskScheduler, this.afkDetector, this.messages));
+        commands.add(new PlaytimeCommand(playerDatabase, this.taskScheduler, this.messages));
+        commands.add(new DeathCommand(playerDatabase, this.taskScheduler, this.messages));
         commands.add(new InfoCommand(
-                this, this.databases, this.taskScheduler, this.platform, this.afkDetector, this.bedrockPlayers));
-        commands.add(new DeathMessagesCommand(this));
-        InvseeCommand invseeCommand = new InvseeCommand(this.taskScheduler, this.platform);
+                this,
+                this.databases,
+                this.taskScheduler,
+                this.platform,
+                this.afkDetector,
+                this.bedrockPlayers,
+                this.messages));
+        commands.add(new DeathMessagesCommand(this, this.messages));
+        InvseeCommand invseeCommand = new InvseeCommand(this.taskScheduler, this.platform, this.messages);
         commands.add(invseeCommand);
         getServer().getPluginManager().registerEvents(invseeCommand, this);
 
-        SignCommand signCommand = new SignCommand(this.signColorListener);
+        SignCommand signCommand = new SignCommand(this.signColorListener, this.messages);
         commands.add(signCommand);
         getServer().getPluginManager().registerEvents(signCommand, this);
-        commands.add(new FlagCommand(this.flagRegistry, this.flagDesigns, this.flagItem, this.taskScheduler));
+        commands.add(new FlagCommand(this.flagRegistry, this.flagDesigns, this.flagItem, this.taskScheduler, this.messages));
 
         // The help lists all commands above, so it is created last
-        commands.add(new CyberEnteCommand(commands));
+        commands.add(new CyberEnteCommand(commands, this.messages));
         // Brigadier: the client gets the whole command tree (Bedrock via Geyser as choice lists)
         getLifecycleManager()
                 .registerEventHandler(

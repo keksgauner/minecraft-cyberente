@@ -26,9 +26,9 @@ package de.datenente.cyberente.commands.stats;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Map;
@@ -73,11 +73,17 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
     /** Viewer → inventory they may only look at. */
     final Map<UUID, Inventory> readOnly = new ConcurrentHashMap<>();
 
-    public InvseeCommand(TaskScheduler scheduler, ServerPlatform platform) {
-        super("invsee", "Zeigt das Inventar eines Spielers", "/invsee <spieler> [ender]", List.of());
+    final Messages messages;
+
+    public InvseeCommand(TaskScheduler scheduler, ServerPlatform platform, Messages messages) {
+        super(
+                "invsee",
+                messages.raw("command.invsee.description"),
+                messages.raw("command.invsee.usage"), List.of());
         this.setPermission("cyberente.invsee");
         this.scheduler = scheduler;
         this.platform = platform;
+        this.messages = messages;
     }
 
     @Override
@@ -85,16 +91,16 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (!(sender instanceof Player viewer)) {
-            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
+            this.messages.send(sender, "common.player-only");
             return true;
         }
         if (args.length < 1 || args.length > 2 || (args.length == 2 && !args[1].equalsIgnoreCase("ender"))) {
-            Message.send(viewer, "<red>Benutze /invsee <spieler> [ender]</red>");
+            this.messages.send(viewer, "invsee.usage");
             return true;
         }
         Player target = Bukkit.getPlayerExact(args[0]);
         if (target == null) {
-            Message.send(viewer, "<red>{0} ist nicht online.</red>", args[0]);
+            this.messages.send(viewer, "common.player-offline", args[0]);
             return true;
         }
         boolean ender = args.length == 2;
@@ -106,11 +112,11 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
             Inventory inventory = ender ? target.getEnderChest() : target.getInventory();
             viewer.openInventory(inventory);
             if (!modify) this.readOnly.put(viewer.getUniqueId(), inventory);
-            Message.send(
+            this.messages.send(
                     viewer,
                     modify
-                            ? "<gray>Inventar von {0} \u2013 du kannst es bearbeiten.</gray>"
-                            : "<gray>Inventar von {0} \u2013 nur ansehen.</gray>",
+                            ? "invsee.opened-modify"
+                            : "invsee.opened-view",
                     target.getName());
         }
         return true;
@@ -132,8 +138,8 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
                     this.scheduler.runOn(viewer, () -> showSnapshot(viewer, name, ender, copy), null);
                 },
                 () -> this.scheduler.runOn(
-                        viewer, () -> Message.send(viewer, "<red>{0} ist nicht mehr online.</red>", name), null));
-        if (handle == null) Message.send(viewer, "<red>{0} ist nicht mehr online.</red>", name);
+                        viewer, () -> this.messages.send(viewer, "common.player-left", name), null));
+        if (handle == null) this.messages.send(viewer, "common.player-left", name);
     }
 
     void showSnapshot(Player viewer, String name, boolean ender, ItemStack[] contents) {
@@ -141,15 +147,13 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
         Inventory snapshot = Bukkit.createInventory(
                 null,
                 size,
-                Message.text(
-                        ender ? "<dark_gray>Endertruhe von {0}</dark_gray>" : "<dark_gray>Inventar von {0}</dark_gray>",
-                        name));
+                this.messages.text(ender ? "invsee.title-ender" : "invsee.title", name));
         for (int i = 0; i < contents.length && i < size; i++) snapshot.setItem(i, contents[i]);
         viewer.openInventory(snapshot);
         this.readOnly.put(viewer.getUniqueId(), snapshot);
-        Message.send(
+        this.messages.send(
                 viewer,
-                "<gray>Schnappschuss von {0} \u2013 nur ansehen, zum Aktualisieren den Befehl erneut ausführen.</gray>",
+                "invsee.snapshot",
                 name);
     }
 

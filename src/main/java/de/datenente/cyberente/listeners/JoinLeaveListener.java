@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.listeners;
 
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import net.kyori.adventure.text.Component;
@@ -37,22 +37,24 @@ import org.bukkit.event.player.PlayerQuitEvent;
 public class JoinLeaveListener implements Listener {
 
     static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
-    static final String TEMPLATE =
-            "<dark_gray>[</dark_gray>{0}<dark_gray>]</dark_gray> <hover:show_text:'<gold>{1}</gold>'><color:#ADF3FD>{2}</color></hover>";
-    static final Component JOIN_SIGN = Message.text("<green>+</green>");
-    static final Component LEAVE_SIGN = Message.text("<dark_red>-</dark_red>");
+
+    final Messages messages;
+
+    public JoinLeaveListener(Messages messages) {
+        this.messages = messages;
+    }
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent joinEvent) {
-        joinEvent.joinMessage(message(JOIN_SIGN, joinEvent.getPlayer()));
+        joinEvent.joinMessage(message("joinleave.join", joinEvent.getPlayer()));
     }
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent quitEvent) {
-        quitEvent.quitMessage(message(LEAVE_SIGN, quitEvent.getPlayer()));
+        quitEvent.quitMessage(message("joinleave.leave", quitEvent.getPlayer()));
     }
 
-    static Component message(Component sign, Player player) {
-        return Message.text(TEMPLATE, sign, LocalTime.now().format(TIME_FORMAT), player.getName());
+    Component message(String key, Player player) {
+        return this.messages.text(key, LocalTime.now().format(TIME_FORMAT), player.getName());
     }
 }

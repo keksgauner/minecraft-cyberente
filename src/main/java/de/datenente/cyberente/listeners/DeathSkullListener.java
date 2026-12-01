@@ -25,8 +25,8 @@ package de.datenente.cyberente.listeners;
 
 import de.datenente.cyberente.configuration.FileConfig;
 import de.datenente.cyberente.configuration.mappings.PlayerInventoryObject;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.utils.Experience;
-import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.io.IOException;
@@ -35,7 +35,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -75,8 +74,11 @@ public class DeathSkullListener implements Listener {
 
     record OpenedDeathInventory(Block block, Inventory inventory) {}
 
-    public DeathSkullListener(Plugin plugin) {
+    final Messages messages;
+
+    public DeathSkullListener(Plugin plugin, Messages messages) {
         this.plugin = plugin;
+        this.messages = messages;
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -146,7 +148,7 @@ public class DeathSkullListener implements Listener {
         Player player = interactEvent.getPlayer();
         PlayerInventoryObject deathSkull = FileConfig.getDeathSkull(this.plugin, skullLocation);
         if (deathSkull == null) {
-            Message.send(player, "<red>Es ist kein Inventar vorhanden!</red>");
+            this.messages.send(player, "deathskull.empty");
             return;
         }
         ItemStack[] contents;
@@ -154,12 +156,12 @@ public class DeathSkullListener implements Listener {
             contents = NbtInventory.itemStackArrayFromBase64(deathSkull.getBase64());
         } catch (IOException ex) {
             this.plugin.getLogger().log(Level.WARNING, "Death skull at " + skullLocation + " could not be read", ex);
-            Message.send(player, "<red>Das Inventar konnte nicht geladen werden!</red>");
+            this.messages.send(player, "common.inventory-load-failed");
             return;
         }
         if (contents == null) return;
 
-        Inventory deathInventory = Bukkit.createInventory(null, INVENTORY_SIZE, Component.text("Letzte Items"));
+        Inventory deathInventory = Bukkit.createInventory(null, INVENTORY_SIZE, this.messages.text("deathskull.title"));
         for (ItemStack item : contents) {
             if (item == null) continue;
             deathInventory.addItem(item);

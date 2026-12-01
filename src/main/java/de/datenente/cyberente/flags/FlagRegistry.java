@@ -24,9 +24,9 @@
 package de.datenente.cyberente.flags;
 
 import de.datenente.cyberente.hibernate.database.FlagDatabase;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -95,6 +95,8 @@ public final class FlagRegistry {
     final Set<String> warnedDesigns = ConcurrentHashMap.newKeySet();
     volatile boolean loaded;
 
+    final Messages messages;
+
     public FlagRegistry(
             Logger logger,
             TaskScheduler scheduler,
@@ -103,7 +105,7 @@ public final class FlagRegistry {
             FlagItem flagItem,
             BedrockFlagModel bedrock,
             int maxPerChunk,
-            int period) {
+            int period, Messages messages) {
         this.logger = logger;
         this.scheduler = scheduler;
         this.database = database;
@@ -112,6 +114,7 @@ public final class FlagRegistry {
         this.bedrock = bedrock;
         this.maxPerChunk = maxPerChunk;
         this.period = period;
+        this.messages = messages;
     }
 
     // region Loading
@@ -243,9 +246,9 @@ public final class FlagRegistry {
             if (!remove(data.id(), true, false)) return;
             this.scheduler.runOn(
                     player,
-                    () -> Message.send(
+                    () -> this.messages.send(
                             player,
-                            "<red>Die Flagge konnte nicht gespeichert werden (Datenbank nicht erreichbar).</red>"),
+                            "flag.save-failed"),
                     null);
         });
         return PlaceResult.PLACED;

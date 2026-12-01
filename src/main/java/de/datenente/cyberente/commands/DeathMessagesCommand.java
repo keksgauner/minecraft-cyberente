@@ -27,7 +27,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.listeners.DeathMessageListener;
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import org.bukkit.NamespacedKey;
@@ -44,14 +44,17 @@ public class DeathMessagesCommand extends Command implements TreeCommand {
 
     final NamespacedKey optOutKey;
 
-    public DeathMessagesCommand(Plugin plugin) {
+    final Messages messages;
+
+    public DeathMessagesCommand(Plugin plugin, Messages messages) {
         super(
                 "deathmessages",
-                "Todesnachrichten für die eigenen Tode an- oder abschalten",
-                "/deathmessages [on|off]",
+                messages.raw("command.deathmessages.description"),
+                messages.raw("command.deathmessages.usage"),
                 List.of("todesnachrichten"));
         this.setPermission("cyberente.deathmessages");
         this.optOutKey = DeathMessageListener.optOutKey(plugin);
+        this.messages = messages;
     }
 
     @Override
@@ -59,7 +62,7 @@ public class DeathMessagesCommand extends Command implements TreeCommand {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
+            this.messages.send(sender, "common.player-only");
             return true;
         }
         PersistentDataContainer container = player.getPersistentDataContainer();
@@ -72,16 +75,16 @@ public class DeathMessagesCommand extends Command implements TreeCommand {
         } else if (args.length == 1 && (args[0].equalsIgnoreCase("off") || args[0].equalsIgnoreCase("aus"))) {
             enable = false;
         } else {
-            Message.send(player, "<red>Benutze /deathmessages [on|off]</red>");
+            this.messages.send(player, "deathmessages.usage");
             return true;
         }
 
         if (enable) {
             container.remove(this.optOutKey);
-            Message.send(player, "<green>Todesnachrichten für deine Tode sind an.</green>");
+            this.messages.send(player, "deathmessages.on");
         } else {
             container.set(this.optOutKey, PersistentDataType.BOOLEAN, true);
-            Message.send(player, "<gray>Todesnachrichten für deine Tode sind aus.</gray>");
+            this.messages.send(player, "deathmessages.off");
         }
         return true;
     }

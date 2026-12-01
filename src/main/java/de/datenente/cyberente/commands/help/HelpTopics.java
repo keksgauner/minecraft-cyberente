@@ -23,6 +23,15 @@
  */
 package de.datenente.cyberente.commands.help;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -32,10 +41,13 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Short player guides for features without a command of their own, shown by {@code /cyberente help <topic>}.
- * The lines are fixed MiniMessage strings (no player input); literal angle brackets are escaped with a
- * backslash. {@code docs/help.md} holds the same topics for reading outside the game.
+ * The topics come from {@code help.json} in the jar (not a config): fixed MiniMessage lines without player
+ * input; literal angle brackets are escaped with a backslash. {@code docs/help.md} holds the same topics for
+ * reading outside the game.
  */
 public final class HelpTopics {
+
+    static final String RESOURCE = "/help.json";
 
     /**
      * One help topic: English lower-case name for the command, German aliases, the permission needed to see
@@ -55,104 +67,46 @@ public final class HelpTopics {
         }
     }
 
-    public static final List<Topic> TOPICS = List.of(
-            topic(
-                    "flags",
-                    List.of("flaggen"),
-                    "cyberente.flag",
-                    "Flaggen",
-                    "Flaggen-Item holen: <yellow>/flag item \\<design> [größe]</yellow>",
-                    "Alle Designs zeigt <yellow>/flag designs</yellow>.",
-                    "Bau einen Fahnenmast: oben ein Zaun, eine Mauer, ein Gitter, eine Kette, ein Endstab",
-                    "oder ein Blitzableiter. Säulen und Wände gehen auch (je mind. 3 Blöcke hoch).",
-                    "Rechtsklick mit dem Item auf die Spitze setzt die Flagge \u2013 am Mast und auf der",
-                    "Säule hängt sie rechts, mit <white>Shift</white> links.",
-                    "Mit der Hand abschlagen oder <yellow>/flag remove</yellow> entfernt sie, das Item",
-                    "bekommst du zurück. Rechtsklick auf die Flagge zeigt Infos.",
-                    "Größe: klein, mittel, gross, Länge in Blöcken (4) oder Länge \u00D7 Höhe (4x2)."),
-            topic(
-                    "signs",
-                    List.of("schilder"),
-                    "cyberente.sign.color",
-                    "Farbige Schilder",
-                    "Beim Beschriften gehen &-Codes (&c, &l, &#ff8800) und Style-Tags wie \\<red>.",
-                    "<yellow>/sign \\<1-4> \\<text></yellow> setzt eine ganze Zeile, ohne Breitenlimit.",
-                    "<yellow>/sign gradient \\<farbe1> \\<farbe2></yellow> legt einen Verlauf über alle Zeilen.",
-                    "<yellow>/sign clear</yellow> entfernt die Formatierung, der Text bleibt.",
-                    "<yellow>/sign copy</yellow> und <yellow>/sign paste</yellow> übertragen ein Schild.",
-                    "Das Schild darf höchstens 5 Blöcke entfernt und nicht gewachst sein."),
-            topic(
-                    "car",
-                    List.of("auto"),
-                    "cyberente.vehicle",
-                    "Auto fahren",
-                    "<yellow>/vehicle [farbe]</yellow> (oder <yellow>/auto</yellow>) setzt dich in ein Auto.",
-                    "<white>W</white> gibt Gas, <white>S</white> bremst bzw. fährt rückwärts.",
-                    "<white>A</white> und <white>D</white> lenken, <white>Leertaste</white> hupt.",
-                    "<white>Shift</white> steigt aus \u2013 dann verschwindet das Auto.",
-                    "Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar."),
-            topic(
-                    "sit",
-                    List.of("sitzen"),
-                    null,
-                    "Auf Treppen sitzen",
-                    "Stell ein Schild direkt neben eine Treppe (an eine der vier Seiten).",
-                    "Rechtsklick auf die Treppe setzt dich hin, mit <white>Shift</white> stehst du auf."),
-            topic(
-                    "chicken",
-                    List.of("huhn"),
-                    null,
-                    "Huhn beschwören",
-                    "Rechtsklick mit rohem oder gebratenem Hähnchen auf Ackerboden beschwört ein Huhn.",
-                    "Ein Küken steigt aus dem Boden und wird nach 10 Sekunden zum Huhn.",
-                    "Je nach Server-Einstellung gibt es eine Überraschung dazu."),
-            topic(
-                    "dropchest",
-                    List.of(),
-                    null,
-                    "DropChest",
-                    "Schau eine Truhe an (bis 10 Blöcke entfernt) und wirf ein Item weg.",
-                    "Es landet direkt in der Truhe, was nicht hineinpasst, fällt auf den Boden."),
-            topic(
-                    "worlds",
-                    List.of("welten"),
-                    null,
-                    "Welten",
-                    "Welten können eine Gruppe mit eigenem Inventar bilden. Wechselst du die Gruppe,",
-                    "bekommst du das Inventar der neuen Gruppe.",
-                    "Auf Mond und Mars gilt eigene Schwerkraft, dort bist du im Kreativmodus."),
-            topic(
-                    "death",
-                    List.of("tod"),
-                    null,
-                    "Tod",
-                    "Wenn du stirbst, erscheint ein Spielerkopf mit deinen Items und deiner XP.",
-                    "Rechtsklick öffnet ihn, er ist vor Abbau und Explosionen geschützt.",
-                    "Unter der Todesmeldung steht ein frecher Spruch.",
-                    "<yellow>/deathmessages</yellow> schaltet ihn für deine Tode ab.",
-                    "<yellow>/death</yellow> zeigt, wie oft du gestorben bist."),
-            topic(
-                    "chat",
-                    List.of(),
-                    null,
-                    "Chat",
-                    "Farben und Styles im Chat: \\<red>, \\<bold>, \\<gradient:red:blue>, \\<rainbow> \u2026",
-                    "<white>@Name</white> pingt einen Spieler mit Sound, Links sind anklickbar."));
+    public static final List<Topic> TOPICS = load();
 
     private HelpTopics() {}
 
-    static Topic topic(String name, List<String> aliases, @Nullable String permission, String title, String... lines) {
-        return new Topic(name, aliases, permission, title, List.of(lines));
+    static List<Topic> load() {
+        try (InputStream resource = HelpTopics.class.getResourceAsStream(RESOURCE)) {
+            if (resource == null) throw new IllegalStateException(RESOURCE + " is missing in the jar");
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(resource, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+            List<Topic> topics = new ArrayList<>();
+            for (JsonElement element : root.getAsJsonArray("topics")) {
+                JsonObject topic = element.getAsJsonObject();
+                JsonElement permission = topic.get("permission");
+                topics.add(new Topic(
+                        topic.get("name").getAsString(),
+                        strings(topic, "aliases"),
+                        permission == null || permission.isJsonNull() ? null : permission.getAsString(),
+                        topic.get("title").getAsString(),
+                        strings(topic, "lines")));
+            }
+            return List.copyOf(topics);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Could not read " + RESOURCE, ex);
+        }
     }
 
-    /** The topics a sender with these permissions may see, in display order. */
-    public static List<Topic> visible(Predicate<String> hasPermission) {
-        return TOPICS.stream().filter(topic -> topic.visibleFor(hasPermission)).toList();
+    static List<String> strings(JsonObject object, String member) {
+        List<String> values = new ArrayList<>();
+        object.getAsJsonArray(member).forEach(value -> values.add(value.getAsString()));
+        return List.copyOf(values);
     }
 
     /** All topic names in display order. */
     public static List<String> names() {
         return TOPICS.stream().map(Topic::name).toList();
+    }
+
+    /** The topics a sender with these permissions may see, in display order. */
+    public static List<Topic> visible(Predicate<String> hasPermission) {
+        return TOPICS.stream().filter(topic -> topic.visibleFor(hasPermission)).toList();
     }
 
     /** The topic with this name or alias, ignoring case. */

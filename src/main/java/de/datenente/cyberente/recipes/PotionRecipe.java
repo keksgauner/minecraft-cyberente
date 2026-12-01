@@ -23,8 +23,10 @@
  */
 package de.datenente.cyberente.recipes;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.utils.CustomItem;
 import de.datenente.cyberente.utils.CustomShapedRecipe;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -34,8 +36,8 @@ import org.bukkit.potion.PotionType;
 
 public class PotionRecipe {
 
-    public static void register(Plugin plugin) {
-        ItemStack colaPotion = createItem("cola potion", "cyberente:cola_potion", 1);
+    public static void register(Plugin plugin, Messages messages) {
+        ItemStack colaPotion = createItem(messages.text("item.cola-potion"), "cyberente:cola_potion", 1);
         CustomShapedRecipe.of()
                 .key("cola_potion")
                 .shape(" S ", " P ", "   ")
@@ -49,9 +51,9 @@ public class PotionRecipe {
                 .register(plugin);
     }
 
-    static ItemStack createItem(String name, String itemModel, int customModelData) {
+    static ItemStack createItem(Component name, String itemModel, int customModelData) {
         CustomItem customItem = CustomItem.of(Material.POTION);
-        customItem.displayName("<gold>" + name);
+        customItem.displayName(name);
         customItem.itemModel(itemModel);
         customItem.customModelData(customModelData);
         customItem.addCustomPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 10, 2), false);

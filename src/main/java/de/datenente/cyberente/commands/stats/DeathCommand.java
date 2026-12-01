@@ -25,8 +25,8 @@ package de.datenente.cyberente.commands.stats;
 
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.command.CommandSender;
@@ -34,27 +34,28 @@ import org.bukkit.command.CommandSender;
 /** {@code /death [spieler|top]}: how often a player died. */
 public class DeathCommand extends PlayerStatsCommand {
 
-    public DeathCommand(PlayerDatabase database, TaskScheduler scheduler) {
+    public DeathCommand(PlayerDatabase database, TaskScheduler scheduler, Messages messages) {
         super(
                 "death",
-                "Zeigt, wie oft ein Spieler gestorben ist",
-                "/death [spieler|top]",
+                messages.raw("command.death.description"),
+                messages.raw("command.death.usage"),
                 List.of("tode", "deaths"),
                 "cyberente.death",
                 database,
-                scheduler);
+                scheduler,
+                messages);
     }
 
     @Override
     void show(CommandSender sender, SQLPlayer player) {
         long deaths = player.getDeaths();
         if (deaths == 0) {
-            Message.send(sender, "<yellow>{0}</yellow> <gray>ist noch nie gestorben.</gray>", player.getName());
+            this.messages.send(sender, "death.never", player.getName());
             return;
         }
-        Message.send(
+        this.messages.send(
                 sender,
-                "<yellow>{0}</yellow> <gray>ist</gray> <white>{1}-mal</white> <gray>gestorben.</gray>",
+                "death.show",
                 player.getName(),
                 deaths);
     }
@@ -71,12 +72,12 @@ public class DeathCommand extends PlayerStatsCommand {
 
     @Override
     void showTop(CommandSender sender, List<SQLPlayer> players) {
-        Message.send(sender, "<gold>Meiste Tode:</gold>");
+        this.messages.send(sender, "death.top-header");
         for (int i = 0; i < players.size(); i++) {
             SQLPlayer player = players.get(i);
-            Message.send(
+            this.messages.send(
                     sender,
-                    "<gray>{0}.</gray> <yellow>{1}</yellow> <gray>\u2013</gray> <white>{2}</white>",
+                    "stats.top-entry",
                     i + 1,
                     player.getName(),
                     player.getDeaths());

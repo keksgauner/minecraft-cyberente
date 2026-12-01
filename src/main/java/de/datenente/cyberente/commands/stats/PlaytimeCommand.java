@@ -25,8 +25,8 @@ package de.datenente.cyberente.commands.stats;
 
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.TimeFormat;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -35,22 +35,23 @@ import org.bukkit.command.CommandSender;
 /** {@code /playtime [spieler|top]}: playtime, counted every minute by {@code PlayTime}. */
 public class PlaytimeCommand extends PlayerStatsCommand {
 
-    public PlaytimeCommand(PlayerDatabase database, TaskScheduler scheduler) {
+    public PlaytimeCommand(PlayerDatabase database, TaskScheduler scheduler, Messages messages) {
         super(
                 "playtime",
-                "Zeigt die Spielzeit",
-                "/playtime [spieler|top]",
+                messages.raw("command.playtime.description"),
+                messages.raw("command.playtime.usage"),
                 List.of("spielzeit"),
                 "cyberente.playtime",
                 database,
-                scheduler);
+                scheduler,
+                messages);
     }
 
     @Override
     void show(CommandSender sender, SQLPlayer player) {
-        Message.send(
+        this.messages.send(
                 sender,
-                "<yellow>{0}</yellow> <gray>hat</gray> <white>{1}</white> <gray>gespielt.</gray> <dark_gray>(Erster Besuch: {2})</dark_gray>",
+                "playtime.show",
                 player.getName(),
                 TimeFormat.minutes(player.getPlaytime()),
                 TimeFormat.date(player.getFirstJoin()));
@@ -68,12 +69,12 @@ public class PlaytimeCommand extends PlayerStatsCommand {
 
     @Override
     void showTop(CommandSender sender, List<SQLPlayer> players) {
-        Message.send(sender, "<gold>Meiste Spielzeit:</gold>");
+        this.messages.send(sender, "playtime.top-header");
         for (int i = 0; i < players.size(); i++) {
             SQLPlayer player = players.get(i);
-            Message.send(
+            this.messages.send(
                     sender,
-                    "<gray>{0}.</gray> <yellow>{1}</yellow> <gray>\u2013</gray> <white>{2}</white>",
+                    "stats.top-entry",
                     i + 1,
                     player.getName(),
                     TimeFormat.minutes(player.getPlaytime()));

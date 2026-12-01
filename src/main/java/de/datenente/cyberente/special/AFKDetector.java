@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.special;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -57,9 +58,12 @@ public class AFKDetector {
 
     TaskHandle checkTask;
 
-    public AFKDetector(TaskScheduler scheduler, ServerPlatform platform) {
+    final Messages messages;
+
+    public AFKDetector(TaskScheduler scheduler, ServerPlatform platform, Messages messages) {
         this.scheduler = scheduler;
         this.platform = platform;
+        this.messages = messages;
     }
 
     /**
@@ -129,12 +133,12 @@ public class AFKDetector {
 
         // AFK Message & Info
         if (status) {
-            Message.broadcast("<gray>{0} ist jetzt AFK.", player.getName());
+            this.messages.broadcast("afk.on", player.getName());
 
             updateTeam(player);
             return;
         }
-        Message.broadcast("<gray>{0} ist nicht mehr AFK.", player.getName());
+        this.messages.broadcast("afk.off", player.getName());
 
         updateTeam(player);
     }
@@ -147,7 +151,7 @@ public class AFKDetector {
         Team team = scoreboard.getTeam(TEAM_NAME);
         if (team == null) {
             team = scoreboard.registerNewTeam(TEAM_NAME);
-            team.prefix(Message.text("[AFK] "));
+            team.prefix(this.messages.text("afk.prefix"));
             team.color(NamedTextColor.GRAY);
         }
         return team;

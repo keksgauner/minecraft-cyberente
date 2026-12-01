@@ -23,9 +23,9 @@
  */
 package de.datenente.cyberente.commands;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.ChatImage;
-import de.datenente.cyberente.utils.Message;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.List;
@@ -60,7 +60,6 @@ public class ChatImageCommand extends Command {
     static final int DEFAULT_PLAYER_HEIGHT = 20;
     static final int DEFAULT_CONSOLE_WIDTH = 50;
     static final int DEFAULT_CONSOLE_HEIGHT = 30;
-    static final String LOAD_ERROR = "<red>Das Bild konnte nicht geladen werden!</red>";
 
     final Logger logger;
     final TaskScheduler scheduler;
@@ -71,11 +70,17 @@ public class ChatImageCommand extends Command {
     /** Players with an image download in flight, at most one each. */
     final Set<UUID> inFlight = ConcurrentHashMap.newKeySet();
 
-    public ChatImageCommand(Logger logger, TaskScheduler scheduler) {
-        super("chatimage", "Sende im Chat ein Bild.", "/ci <url> [breite höhe]", List.of("ci"));
+    final Messages messages;
+
+    public ChatImageCommand(Logger logger, TaskScheduler scheduler, Messages messages) {
+        super(
+                "chatimage",
+                messages.raw("command.chatimage.description"),
+                messages.raw("command.chatimage.usage"), List.of("ci"));
         this.setPermission(PERMISSION);
         this.logger = logger;
         this.scheduler = scheduler;
+        this.messages = messages;
     }
 
     @Override
@@ -83,14 +88,14 @@ public class ChatImageCommand extends Command {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
 
         if (!sender.hasPermission(PERMISSION)) {
-            Message.send(sender, "<red>Dazu hast du keine Berechtigung!</red>");
+            this.messages.send(sender, "common.no-permission");
             return true;
         }
 
         if (args.length != 1 && args.length != 3) {
-            Message.send(
+            this.messages.send(
                     sender,
-                    "<red>Bitte gib eine URL an!</red> <green>Beispiel: /ci https://example.com/image.png breite höhe</green>");
+                    "chatimage.usage");
             return true;
         }
 
@@ -103,13 +108,13 @@ public class ChatImageCommand extends Command {
                 playerWidth = consoleWidth = Integer.parseInt(args[1]);
                 playerHeight = consoleHeight = Integer.parseInt(args[2]);
             } catch (NumberFormatException ex) {
-                Message.send(sender, "<red>Die Breite und Höhe müssen Zahlen sein!</red>");
+                this.messages.send(sender, "chatimage.size-not-number");
                 return true;
             }
             if (playerWidth < 1 || playerWidth > MAX_WIDTH || playerHeight < 1 || playerHeight > MAX_HEIGHT) {
-                Message.send(
+                this.messages.send(
                         sender,
-                        "<red>Die Breite muss zwischen 1 und {0}, die Höhe zwischen 1 und {1} liegen!</red>",
+                        "chatimage.size-range",
                         MAX_WIDTH,
                         MAX_HEIGHT);
                 return true;
@@ -133,11 +138,11 @@ public class ChatImageCommand extends Command {
                 consoleLines =
                         toConsole ? ChatImage.componentList(image, finalConsoleWidth, finalConsoleHeight) : List.of();
             } catch (ChatImage.ImageRejectedException ex) {
-                this.reply(sender, () -> Message.send(sender, "<red>{0}</red>", ex.getMessage()));
+                this.reply(sender, () -> this.messages.send(sender, ex.key(), ex.replacements()));
                 return;
             } catch (IOException | RuntimeException ex) {
                 this.logger.log(Level.WARNING, "Image cannot be loaded: " + url, ex);
-                this.reply(sender, () -> Message.send(sender, LOAD_ERROR));
+                this.reply(sender, () -> this.messages.send(sender, "chatimage.load-failed"));
                 return;
             } finally {
                 if (playerId != null) this.inFlight.remove(playerId);
@@ -166,12 +171,12 @@ public class ChatImageCommand extends Command {
         if (!bypass && last != null) {
             long remaining = COOLDOWN_NANOS - (now - last);
             long seconds = Math.max(1, (remaining + 999_999_999L) / 1_000_000_000L); // round up
-            Message.send(sender, "<red>Bitte warte noch {0} Sekunden.</red>", seconds);
+            this.messages.send(sender, "chatimage.cooldown", seconds);
             return false;
         }
 
         if (!this.inFlight.add(playerId)) { // the guard applies to bypassing players too
-            Message.send(sender, "<red>Dein letztes Bild wird noch geladen!</red>");
+            this.messages.send(sender, "chatimage.in-flight");
             return false;
         }
         if (!bypass) this.lastUse.put(playerId, now);

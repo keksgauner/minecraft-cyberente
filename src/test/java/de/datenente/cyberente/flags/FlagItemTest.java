@@ -26,9 +26,13 @@ package de.datenente.cyberente.flags;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.datenente.cyberente.messages.Messages;
+import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 
 class FlagItemTest {
+
+    static final Messages MESSAGES = Messages.bundled(Logger.getLogger("test"));
 
     @Test
     void presets() {
@@ -81,11 +85,11 @@ class FlagItemTest {
 
     @Test
     void sizeNames() {
-        assertEquals("mittel", FlagItem.sizeName(0.2, 15));
-        assertEquals("4 Blöcke", FlagItem.sizeName(4.0 / 15, 15));
-        assertEquals("2,5 Blöcke", FlagItem.sizeName(0.25, 10));
-        assertEquals("3 \u00D7 1,8 Blöcke", FlagItem.sizeText(3, 1.8));
-        assertEquals("mittel", FlagItem.sizeName(0.2, 0.2, 15, 9));
-        assertEquals("4 \u00D7 2 Blöcke", FlagItem.sizeName(0.25, 0.2, 16, 10));
+        assertEquals("mittel", FlagItem.sizeName(MESSAGES, 0.2, 15));
+        assertEquals("4 Blöcke", FlagItem.sizeName(MESSAGES, 4.0 / 15, 15));
+        assertEquals("2,5 Blöcke", FlagItem.sizeName(MESSAGES, 0.25, 10));
+        assertEquals("3 \u00D7 1,8 Blöcke", FlagItem.sizeText(MESSAGES, 3, 1.8));
+        assertEquals("mittel", FlagItem.sizeName(MESSAGES, 0.2, 0.2, 15, 9));
+        assertEquals("4 \u00D7 2 Blöcke", FlagItem.sizeName(MESSAGES, 0.25, 0.2, 16, 10));
     }
 }

@@ -31,7 +31,7 @@ import de.datenente.cyberente.flags.FlagItem;
 import de.datenente.cyberente.flags.FlagMasts;
 import de.datenente.cyberente.flags.FlagMount;
 import de.datenente.cyberente.flags.FlagRegistry;
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.time.format.DateTimeFormatter;
@@ -76,10 +76,13 @@ public class FlagListener implements Listener {
     final FlagDesigns designs;
     final FlagItem flagItem;
 
-    public FlagListener(FlagRegistry registry, FlagDesigns designs, FlagItem flagItem) {
+    final Messages messages;
+
+    public FlagListener(FlagRegistry registry, FlagDesigns designs, FlagItem flagItem, Messages messages) {
         this.registry = registry;
         this.designs = designs;
         this.flagItem = flagItem;
+        this.messages = messages;
     }
 
     // region Placing
@@ -103,22 +106,20 @@ public class FlagListener implements Listener {
 
         Player player = event.getPlayer();
         if (!player.hasPermission(PERMISSION)) {
-            Message.send(player, "<red>Du darfst keine Flaggen setzen.</red>");
+            this.messages.send(player, "flag.not-allowed");
             return;
         }
         Optional<FlagMount> mount = FlagMasts.mountFor(block, event.getBlockFace());
         if (mount.isEmpty()) {
-            Message.send(
+            this.messages.send(
                     player,
-                    "<red>Hier kann keine Flagge hängen.</red> <gray>Spitze eines Fahnenmasts (Zaun, Mauer, Gitter,"
-                            + " Kette, Endstab, Blitzableiter), oben auf einer Säule oder seitlich an einer Wand"
-                            + " (je mind. {0} volle Blöcke hoch)</gray>",
+                    "flag.no-mount",
                     FlagMasts.MIN_HEIGHT);
             return;
         }
         Optional<FlagDesign> design = this.designs.get(itemData.get().design());
         if (design.isEmpty()) {
-            Message.send(player, "<red>Diese Flagge gibt es nicht mehr.</red>");
+            this.messages.send(player, "flag.design-gone");
             return;
         }
 
@@ -134,14 +135,14 @@ public class FlagListener implements Listener {
                 consumeOne(player, hand);
                 block.getWorld().playSound(block.getLocation().add(0.5, 1, 0.5), Sound.BLOCK_WOOL_PLACE, 1f, 1f);
             }
-            case OCCUPIED -> Message.send(player, "<red>An diesem Block hängt schon eine Flagge.</red>");
-            case CHUNK_FULL -> Message.send(player, "<red>In diesem Chunk hängen schon zu viele Flaggen.</red>");
+            case OCCUPIED -> this.messages.send(player, "flag.occupied");
+            case CHUNK_FULL -> this.messages.send(player, "flag.chunk-full");
             case BLOCKED ->
-                Message.send(
+                this.messages.send(
                         player,
-                        "<red>Hier ist kein Platz: die Flagge würde in Blöcken hängen.</red> <gray>Andere Seite (Shift), kleinere Größe oder höher hängen.</gray>");
+                        "flag.blocked");
             case NOT_LOADED ->
-                Message.send(player, "<red>Die Flaggen werden noch geladen, versuche es gleich noch einmal.</red>");
+                this.messages.send(player, "flag.not-loaded");
         }
     }
 
@@ -197,11 +198,11 @@ public class FlagListener implements Listener {
         String name = this.registry.design(data).map(FlagDesign::name).orElse(data.design());
         String size = this.registry
                 .design(data)
-                .map(design -> FlagItem.sizeText(design.width() * data.scale(), design.height() * data.scaleY()))
+                .map(design -> FlagItem.sizeText(this.messages, design.width() * data.scale(), design.height() * data.scaleY()))
                 .orElse("?");
-        Message.send(
+        this.messages.send(
                 event.getPlayer(),
-                "<gold>Flagge: {0}</gold> <gray>\u00B7 {1} \u00B7 gesetzt von {2} am {3}</gray>",
+                "flag.info",
                 name,
                 size,
                 data.createdByName(),

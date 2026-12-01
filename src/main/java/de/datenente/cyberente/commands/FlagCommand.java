@@ -32,6 +32,7 @@ import de.datenente.cyberente.flags.FlagDesigns;
 import de.datenente.cyberente.flags.FlagItem;
 import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.listeners.FlagListener;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -69,13 +70,19 @@ public class FlagCommand extends Command implements TreeCommand {
     final FlagItem flagItem;
     final TaskScheduler scheduler;
 
-    public FlagCommand(FlagRegistry registry, FlagDesigns designs, FlagItem flagItem, TaskScheduler scheduler) {
-        super("flag", "Flaggen an Fahnenmasten", "/flag <item|give|remove|list|designs>", List.of("flagge", "flags"));
+    final Messages messages;
+
+    public FlagCommand(FlagRegistry registry, FlagDesigns designs, FlagItem flagItem, TaskScheduler scheduler, Messages messages) {
+        super(
+                "flag",
+                messages.raw("command.flag.description"),
+                messages.raw("command.flag.usage"), List.of("flagge", "flags"));
         this.setPermission(FlagListener.PERMISSION);
         this.registry = registry;
         this.designs = designs;
         this.flagItem = flagItem;
         this.scheduler = scheduler;
+        this.messages = messages;
     }
 
     @Override
@@ -99,41 +106,41 @@ public class FlagCommand extends Command implements TreeCommand {
 
     // region Subcommands
     void usage(CommandSender sender) {
-        Message.send(
+        this.messages.send(
                 sender,
-                "<gray>/flag item <design> [größe] [anzahl] \u00B7 /flag give <spieler> <design> [größe] [anzahl] \u00B7 /flag remove \u00B7 /flag list \u00B7 /flag designs</gray>");
+                "flag.usage");
     }
 
     /** {@code /flag item <design> [größe] [anzahl]} */
     void item(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Benutze /flag give <spieler> \u2026 in der Konsole.</red>");
+            this.messages.send(sender, "flag.console");
             return;
         }
         if (args.length < 2) {
-            Message.send(sender, "<red>Benutze /flag item <design> [größe] [anzahl]</red>");
+            this.messages.send(sender, "flag.item-usage");
             return;
         }
         ItemStack items = items(sender, args, 1);
         if (items == null) return;
         int amount = items.getAmount(); // addItem may change the stack
         handOut(player, items);
-        Message.send(player, "<green>Du hast {0}\u00D7 die Flagge bekommen.</green>", amount);
+        this.messages.send(player, "flag.received", amount);
     }
 
     /** {@code /flag give <spieler> <design> [größe] [anzahl]} */
     void give(CommandSender sender, String[] args) {
         if (!sender.hasPermission(GIVE_PERMISSION)) {
-            Message.send(sender, "<red>Dazu hast du keine Berechtigung.</red>");
+            this.messages.send(sender, "common.no-permission");
             return;
         }
         if (args.length < 3) {
-            Message.send(sender, "<red>Benutze /flag give <spieler> <design> [größe] [anzahl]</red>");
+            this.messages.send(sender, "flag.give-usage");
             return;
         }
         Player target = Bukkit.getPlayerExact(args[1]);
         if (target == null) {
-            Message.send(sender, "<red>{0} ist nicht online.</red>", args[1]);
+            this.messages.send(sender, "common.player-offline", args[1]);
             return;
         }
         ItemStack items = items(sender, args, 2);
@@ -141,16 +148,16 @@ public class FlagCommand extends Command implements TreeCommand {
         int amount = items.getAmount(); // addItem may change the stack
         // Folia: the target may be on another region
         this.scheduler.runOn(target, () -> handOut(target, items), null);
-        Message.send(sender, "<green>{0} hat {1}\u00D7 die Flagge bekommen.</green>", target.getName(), amount);
+        this.messages.send(sender, "flag.given", target.getName(), amount);
     }
 
     /** Parses {@code <design> [größe] [anzahl]} starting at {@code index}; sends an error and returns null if invalid. */
     ItemStack items(CommandSender sender, String[] args, int index) {
         Optional<FlagDesign> design = this.designs.get(args[index]);
         if (design.isEmpty()) {
-            Message.send(
+            this.messages.send(
                     sender,
-                    "<red>Unbekannte Flagge.</red> <gray>Verfügbar: {0}</gray>",
+                    "flag.unknown-design",
                     String.join(", ", this.designs.ids()));
             return null;
         }
@@ -159,10 +166,9 @@ public class FlagCommand extends Command implements TreeCommand {
             Optional<FlagItem.Scale> parsed = FlagItem.size(
                     args[index + 1], design.get().width(), design.get().height());
             if (parsed.isEmpty()) {
-                Message.send(
+                this.messages.send(
                         sender,
-                        "<red>Unbekannte Größe.</red> <gray>{0}, die Länge in Blöcken ({1}\u2013{2}) oder Länge x Höhe"
-                                + " (z. B. 4x2, Höhe {3}\u2013{4})</gray>",
+                        "flag.unknown-size",
                         String.join(", ", FlagItem.Size.NAMES),
                         (int) FlagItem.MIN_LENGTH,
                         (int) FlagItem.MAX_LENGTH,
@@ -180,7 +186,7 @@ public class FlagCommand extends Command implements TreeCommand {
                 amount = -1;
             }
             if (amount < 1 || amount > MAX_AMOUNT) {
-                Message.send(sender, "<red>Die Anzahl muss zwischen 1 und {0} liegen.</red>", MAX_AMOUNT);
+                this.messages.send(sender, "flag.amount", MAX_AMOUNT);
                 return null;
             }
         }
@@ -198,7 +204,7 @@ public class FlagCommand extends Command implements TreeCommand {
     /** {@code /flag remove}: the flag the player looks at (hitbox or mast). */
     void remove(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
+            this.messages.send(sender, "common.player-only");
             return;
         }
         Optional<FlagData> flag = Optional.empty();
@@ -209,18 +215,18 @@ public class FlagCommand extends Command implements TreeCommand {
             if (block != null) flag = this.registry.atMast(block);
         }
         if (flag.isEmpty()) {
-            Message.send(player, "<red>Schau auf eine Flagge oder ihren Mast.</red>");
+            this.messages.send(player, "flag.look-at");
             return;
         }
         if (this.registry.remove(flag.get().id(), true, true)) {
-            Message.send(player, "<green>Flagge entfernt.</green>");
+            this.messages.send(player, "flag.removed");
         }
     }
 
     /** {@code /flag list}: flags in the player's world, nearest first; the console gets a count per world. */
     void list(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "Flaggen: {0}", this.registry.all().size());
+            this.messages.send(sender, "flag.count", this.registry.all().size());
             return;
         }
         Location location = player.getLocation();
@@ -228,18 +234,18 @@ public class FlagCommand extends Command implements TreeCommand {
                 .sorted(Comparator.comparingDouble(data -> distanceSquared(location, data)))
                 .toList();
         if (flags.isEmpty()) {
-            Message.send(player, "<gray>In dieser Welt hängen keine Flaggen.</gray>");
+            this.messages.send(player, "flag.none-in-world");
             return;
         }
-        Message.send(player, "<gold>Flaggen in dieser Welt: {0}</gold>", flags.size());
+        this.messages.send(player, "flag.list-header", flags.size());
         for (FlagData data : flags.subList(0, Math.min(LIST_LIMIT, flags.size()))) {
             Optional<FlagDesign> design = this.registry.design(data);
             String name = design.map(FlagDesign::name).orElse(data.design());
-            String size = design.map(d -> FlagItem.sizeName(data.scale(), data.scaleY(), d.width(), d.height()))
+            String size = design.map(d -> FlagItem.sizeName(this.messages, data.scale(), data.scaleY(), d.width(), d.height()))
                     .orElse("?");
-            Message.send(
+            this.messages.send(
                     player,
-                    "<gray>\u00B7 {0} ({1}) bei {2} {3} {4}, {5} Blöcke entfernt \u2013 {6}</gray>",
+                    "flag.list-entry",
                     name,
                     size,
                     data.x(),
@@ -258,11 +264,11 @@ public class FlagCommand extends Command implements TreeCommand {
     }
 
     void designs(CommandSender sender) {
-        Message.send(sender, "<gold>Flaggen:</gold>");
+        this.messages.send(sender, "flag.designs-header");
         for (FlagDesign design : this.designs.all()) {
-            Message.send(
+            this.messages.send(
                     sender,
-                    "<gray>\u00B7 {0} \u2013 {1} ({2} \u00D7 {3} Pixel)</gray>",
+                    "flag.designs-entry",
                     design.id(),
                     design.name(),
                     design.width(),

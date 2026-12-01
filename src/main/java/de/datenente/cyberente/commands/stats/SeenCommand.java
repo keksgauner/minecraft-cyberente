@@ -25,14 +25,15 @@ package de.datenente.cyberente.commands.stats;
 
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.special.AFKDetector;
-import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.TimeFormat;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 
@@ -41,15 +42,17 @@ public class SeenCommand extends PlayerStatsCommand {
 
     final AFKDetector afkDetector;
 
-    public SeenCommand(PlayerDatabase database, TaskScheduler scheduler, AFKDetector afkDetector) {
+    public SeenCommand(
+            PlayerDatabase database, TaskScheduler scheduler, AFKDetector afkDetector, Messages messages) {
         super(
                 "seen",
-                "Zeigt, wann ein Spieler zuletzt online war",
-                "/seen [spieler]",
+                messages.raw("command.seen.description"),
+                messages.raw("command.seen.usage"),
                 List.of("zuletzt"),
                 "cyberente.seen",
                 database,
-                scheduler);
+                scheduler,
+                messages);
         this.afkDetector = afkDetector;
     }
 
@@ -62,26 +65,26 @@ public class SeenCommand extends PlayerStatsCommand {
 
         if (Bukkit.getPlayer(uuid) != null) {
             String since = lastJoin == null ? "?" : TimeFormat.duration(Duration.between(lastJoin, now));
-            Message.send(
+            this.messages.send(
                     sender,
-                    "<green>{0}</green> <gray>ist gerade online (seit {1}){2}</gray>",
+                    "seen.online",
                     player.getName(),
                     since,
-                    this.afkDetector.status(uuid) ? " \u2013 AFK" : "");
+                    this.afkDetector.status(uuid) ? this.messages.text("seen.afk-suffix") : Component.empty());
             return;
         }
         if (lastJoin == null && lastLeave == null) {
-            Message.send(sender, "<gray>Für {0} ist kein Zeitpunkt gespeichert.</gray>", player.getName());
+            this.messages.send(sender, "seen.unknown", player.getName());
             return;
         }
         // Crash: the quit was not saved, the last known time is the join
         boolean unknown = lastLeave == null || (lastJoin != null && lastLeave.isBefore(lastJoin));
         Instant last = unknown ? lastJoin : lastLeave;
-        Message.send(
+        this.messages.send(
                 sender,
-                "<yellow>{0}</yellow> <gray>war zuletzt {1} online{2}</gray>",
+                "seen.last",
                 player.getName(),
                 TimeFormat.agoWithDate(last, now),
-                unknown ? " (genauer Zeitpunkt unbekannt)" : "");
+                unknown ? this.messages.text("seen.unknown-suffix") : Component.empty());
     }
 }

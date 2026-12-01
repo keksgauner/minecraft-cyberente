@@ -23,10 +23,10 @@
  */
 package de.datenente.cyberente.listeners;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.vehicles.Car;
 import java.util.List;
 import java.util.Locale;
@@ -84,12 +84,15 @@ public class VehicleListener implements Listener {
      */
     final Map<UUID, Car> cars = new ConcurrentHashMap<>();
 
+    final Messages messages;
+
     public VehicleListener(
-            Plugin plugin, ServerPlatform platform, TaskScheduler scheduler, BedrockPlayers bedrockPlayers) {
+            Plugin plugin, ServerPlatform platform, TaskScheduler scheduler, BedrockPlayers bedrockPlayers, Messages messages) {
         this.plugin = plugin;
         this.platform = platform;
         this.scheduler = scheduler;
         this.bedrockPlayers = bedrockPlayers;
+        this.messages = messages;
     }
 
     /** Removes all cars (plugin disable). */
@@ -113,11 +116,11 @@ public class VehicleListener implements Listener {
      */
     public void spawnCar(Player player, String colorName) {
         if (player.isInsideVehicle()) {
-            Message.send(player, "<red>Du sitzt schon in einem Fahrzeug!</red>");
+            this.messages.send(player, "vehicle.already-riding");
             return;
         }
         Material body = COLORS.getOrDefault(colorName.toLowerCase(Locale.ROOT), COLORS.get(DEFAULT_COLOR));
-        Car car = Car.spawn(player, body, this.plugin, this.scheduler, this.bedrockPlayers, removed -> {
+        Car car = Car.spawn(player, body, this.plugin, this.scheduler, this.bedrockPlayers, this.messages, removed -> {
             this.cars.remove(removed.getSeat().getUniqueId());
             this.cars.remove(removed.getBedrockBody().getUniqueId());
         });

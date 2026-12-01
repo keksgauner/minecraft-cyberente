@@ -28,6 +28,7 @@ import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.flags.FlagRegistry;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
@@ -53,17 +54,23 @@ public class WorldsCommand extends Command implements TreeCommand {
     final WorldGroups groups;
     final StorageConfig storageConfig;
 
+    final Messages messages;
+
     public WorldsCommand(
             Logger logger,
             StorageConfig storageConfig,
             ServerPlatform platform,
             TaskScheduler scheduler,
-            FlagRegistry flagRegistry) {
-        super("worlds", "Welten verwalten", "/worlds", List.of("w"));
+            FlagRegistry flagRegistry, Messages messages) {
+        super(
+                "worlds",
+                messages.raw("command.worlds.description"),
+                messages.raw("command.worlds.usage"), List.of("w"));
         this.setPermission("cyberente.worlds");
         this.storageConfig = storageConfig;
-        this.management = new WorldManagement(logger, storageConfig, platform, scheduler, flagRegistry);
-        this.groups = new WorldGroups(storageConfig);
+        this.management = new WorldManagement(logger, storageConfig, platform, scheduler, flagRegistry, messages);
+        this.groups = new WorldGroups(storageConfig, messages);
+        this.messages = messages;
     }
 
     @Override
@@ -138,13 +145,8 @@ public class WorldsCommand extends Command implements TreeCommand {
         return true;
     }
 
-    static void usage(CommandSender sender) {
-        Message.send(sender, "<gold>Nutzung:</gold>");
-        Message.send(sender, "<gray>/worlds list \u00B7 /worlds groups</gray>");
-        Message.send(sender, "<gray>/worlds <tp|remove|delete|forcedelete> <welt></gray>");
-        Message.send(sender, "<gray>/worlds generate <welt> <environment> <generator></gray>");
-        Message.send(sender, "<gray>/worlds groups <add|remove> <gruppe></gray>");
-        Message.send(sender, "<gray>/worlds group <gruppe> <add|remove> <welt></gray>");
+    void usage(CommandSender sender) {
+        this.messages.send(sender, "worlds.usage");
     }
 
     @Override

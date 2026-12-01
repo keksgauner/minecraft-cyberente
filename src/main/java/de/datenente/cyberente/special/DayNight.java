@@ -23,9 +23,9 @@
  */
 package de.datenente.cyberente.special;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import java.util.Locale;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -56,18 +56,17 @@ public class DayNight {
     /** The bar is updated once a second. */
     static final long UPDATE_TICKS = TICKS_PER_SECOND;
 
-    static final String DAY_TITLE =
-            "<gold>\u2600</gold> <yellow>{0} Uhr</yellow> <dark_gray>\u00B7</dark_gray> <gray>Nacht in</gray> <white>{1}</white>";
-    static final String NIGHT_TITLE =
-            "<aqua>\u263E</aqua> <light_purple>{0} Uhr</light_purple> <dark_gray>\u00B7</dark_gray> <gray>Tag in</gray> <white>{1}</white>";
 
     volatile BossBar bossBar;
     TaskHandle cycleTask;
 
     final TaskScheduler scheduler;
 
-    public DayNight(TaskScheduler scheduler) {
+    final Messages messages;
+
+    public DayNight(TaskScheduler scheduler, Messages messages) {
         this.scheduler = scheduler;
+        this.messages = messages;
     }
 
     public void startDayNightCycleTask() {
@@ -93,7 +92,7 @@ public class DayNight {
         long phaseEnd = day ? NIGHT_START : DAY_LENGTH;
         long remainingTicks = phaseEnd - time;
 
-        bar.name(Message.text(day ? DAY_TITLE : NIGHT_TITLE, clock(time), countdown(remainingTicks)));
+        bar.name(this.messages.text(day ? "daynight.day" : "daynight.night", clock(time), countdown(remainingTicks)));
         bar.progress(Math.clamp((float) remainingTicks / NIGHT_START, 0f, 1f));
         bar.color(day ? BossBar.Color.YELLOW : BossBar.Color.PURPLE);
     }

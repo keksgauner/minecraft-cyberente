@@ -27,6 +27,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.commands.help.HelpTopics;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.utils.Message;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Comparator;
@@ -45,21 +46,29 @@ import org.jetbrains.annotations.NotNull;
 public class CyberEnteCommand extends Command implements TreeCommand {
 
     static final List<String> HELP = List.of("help", "hilfe");
+    /** Tokens in messages.json for fixed names inside click arguments (placeholders do not work there). */
+    static final String COMMAND_TOKEN = "%command%";
+
+    static final String TOPIC_TOKEN = "%topic%";
+    static final String LINE_TOKEN = "%line%";
 
     final List<Command> commands;
+
+    final Messages messages;
 
     /**
      * @param commands the other plugin commands, as registered in {@code CyberEnte#registerCommands}
      */
-    public CyberEnteCommand(List<Command> commands) {
+    public CyberEnteCommand(List<Command> commands, Messages messages) {
         super(
                 "cyberente",
-                "Hilfe zu den Befehlen und Funktionen des Servers",
-                "/cyberente help [thema]",
+                messages.raw("command.cyberente.description"),
+                messages.raw("command.cyberente.usage"),
                 List.of("ce"));
         this.setPermission("cyberente.help");
         this.commands =
                 commands.stream().sorted(Comparator.comparing(Command::getName)).toList();
+        this.messages = messages;
     }
 
     @Override
@@ -74,56 +83,52 @@ public class CyberEnteCommand extends Command implements TreeCommand {
             if (topic.isPresent()) {
                 sendTopic(sender, topic.get());
             } else {
-                Message.send(sender, "<red>Unbekanntes Thema: {0}</red>", args[1]);
+                this.messages.send(sender, "help.unknown-topic", args[1]);
                 sender.sendMessage(topicList(sender));
             }
         } else {
-            Message.send(sender, "<red>Benutze {0}</red>", this.getUsage());
+            this.messages.send(sender, "common.usage", this.getUsage());
         }
         return true;
     }
 
     void sendOverview(CommandSender sender) {
-        Message.send(sender, "<gold><bold>CyberEnte \u2013 Hilfe</bold></gold>");
+        this.messages.send(sender, "help.header");
         for (Command command : this.commands) {
             if (!command.testPermissionSilent(sender)) continue;
             // The name is a fixed command name, so it may go into the raw click argument
-            String name = command.getName();
-            Message.send(
-                    sender,
-                    "<click:suggest_command:'/" + name + " '><hover:show_text:'{1}'><yellow>/" + name
-                            + "</yellow></hover></click> <gray>\u2013 {0}</gray>",
-                    command.getDescription(),
-                    hover(command));
+            String template = this.messages.raw("help.command").replace(COMMAND_TOKEN, command.getName());
+            sender.sendMessage(Message.text(template, command.getDescription(), hover(command)));
         }
         sender.sendMessage(topicList(sender));
     }
 
-    static void sendTopic(CommandSender sender, HelpTopics.Topic topic) {
-        Message.send(sender, "<gold><bold>{0}</bold></gold>", topic.title());
+    void sendTopic(CommandSender sender, HelpTopics.Topic topic) {
+        this.messages.send(sender, "help.topic-title", topic.title());
+        // Help lines are fixed texts from help.json, no player input
+        String template = this.messages.raw("help.topic-line");
         for (String line : topic.lines()) {
-            Message.send(sender, "<gray>" + line + "</gray>");
+            sender.sendMessage(Message.text(template.replace(LINE_TOKEN, line)));
         }
     }
 
-    static String hover(Command command) {
-        String hover = "Benutzung: " + command.getUsage();
+    Component hover(Command command) {
+        Component hover = this.messages.text("help.hover.usage", command.getUsage());
         if (!command.getAliases().isEmpty()) {
-            hover += "\nAlias: /" + String.join(", /", command.getAliases());
+            hover = hover.appendNewline()
+                    .append(this.messages.text("help.hover.aliases", "/" + String.join(", /", command.getAliases())));
         }
-        return hover + "\nKlick: Befehl vorschlagen";
+        return hover.appendNewline().append(this.messages.text("help.hover.click"));
     }
 
     /** Clickable list of the help topics the sender may see. */
-    static Component topicList(CommandSender sender) {
-        Component line = Message.text("<gray>Themen (anklicken):</gray>");
+    Component topicList(CommandSender sender) {
+        Component line = this.messages.text("help.topics");
+        String template = this.messages.raw("help.topic-link");
         for (HelpTopics.Topic topic : HelpTopics.visible(sender::hasPermission)) {
             // Topic names are fixed lower-case words, so they may go into the raw click argument
             line = line.append(Component.space())
-                    .append(Message.text(
-                            "<click:run_command:'/cyberente help " + topic.name() + "'><hover:show_text:'{0}'><aqua>"
-                                    + topic.name() + "</aqua></hover></click>",
-                            topic.title()));
+                    .append(Message.text(template.replace(TOPIC_TOKEN, topic.name()), topic.title()));
         }
         return line;
     }

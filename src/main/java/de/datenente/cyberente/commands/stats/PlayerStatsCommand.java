@@ -28,8 +28,8 @@ import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.PlayerLookup;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
@@ -53,12 +53,12 @@ import org.jetbrains.annotations.NotNull;
 abstract class PlayerStatsCommand extends Command implements TreeCommand {
 
     static final String OTHERS_PERMISSION = "cyberente.stats.others";
-    static final String DATABASE_ERROR =
-            "<red>Die Datenbank ist gerade nicht erreichbar, versuche es später noch einmal.</red>";
     static final int TOP_LIMIT = 10;
 
     final PlayerDatabase database;
     final TaskScheduler scheduler;
+
+    final Messages messages;
 
     PlayerStatsCommand(
             String name,
@@ -67,11 +67,12 @@ abstract class PlayerStatsCommand extends Command implements TreeCommand {
             List<String> aliases,
             String permission,
             PlayerDatabase database,
-            TaskScheduler scheduler) {
+            TaskScheduler scheduler, Messages messages) {
         super(name, description, usage, aliases);
         this.setPermission(permission);
         this.database = database;
         this.scheduler = scheduler;
+        this.messages = messages;
     }
 
     /** Shows the values of one player. Runs on the sender's thread. */
@@ -95,18 +96,18 @@ abstract class PlayerStatsCommand extends Command implements TreeCommand {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (args.length > 1) {
-            Message.send(sender, "<red>Benutze {0}</red>", this.getUsage());
+            this.messages.send(sender, "common.usage", this.getUsage());
             return true;
         }
 
         if (args.length == 1 && args[0].equalsIgnoreCase("top") && hasTop()) {
-            if (denyOthers(sender)) return true;
+            if (denyOthers(sender, this.messages)) return true;
             loadTop()
                     .whenComplete((players, error) -> reply(sender, () -> {
                         if (error != null) {
-                            Message.send(sender, DATABASE_ERROR);
+                            this.messages.send(sender, "common.database-unavailable");
                         } else if (players.isEmpty()) {
-                            Message.send(sender, "<gray>Noch keine Einträge.</gray>");
+                            this.messages.send(sender, "stats.no-entries");
                         } else {
                             showTop(sender, players);
                         }
@@ -120,20 +121,20 @@ abstract class PlayerStatsCommand extends Command implements TreeCommand {
         } else if (sender instanceof Player player) {
             name = player.getName();
         } else {
-            Message.send(sender, "<red>Benutze {0}</red>", this.getUsage());
+            this.messages.send(sender, "common.usage", this.getUsage());
             return true;
         }
-        if (!name.equalsIgnoreCase(sender.getName()) && denyOthers(sender)) return true;
+        if (!name.equalsIgnoreCase(sender.getName()) && denyOthers(sender, this.messages)) return true;
 
         PlayerLookup.find(this.database, name)
                 .whenComplete((found, error) -> reply(sender, () -> {
                     if (error != null) {
-                        Message.send(sender, DATABASE_ERROR);
+                        this.messages.send(sender, "common.database-unavailable");
                         return;
                     }
                     Optional<SQLPlayer> player = found;
                     if (player.isEmpty()) {
-                        Message.send(sender, "<red>{0} war noch nie auf dem Server.</red>", name);
+                        this.messages.send(sender, "stats.never-joined", name);
                         return;
                     }
                     show(sender, player.get());
@@ -141,9 +142,9 @@ abstract class PlayerStatsCommand extends Command implements TreeCommand {
         return true;
     }
 
-    static boolean denyOthers(CommandSender sender) {
+    static boolean denyOthers(CommandSender sender, Messages messages) {
         if (sender.hasPermission(OTHERS_PERMISSION)) return false;
-        Message.send(sender, "<red>Du kannst nur deine eigenen Werte sehen.</red>");
+        messages.send(sender, "stats.own-only");
         return true;
     }
 

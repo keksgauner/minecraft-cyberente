@@ -29,8 +29,6 @@ import net.kyori.adventure.text.ComponentLike;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import org.bukkit.Bukkit;
-import org.bukkit.command.CommandSender;
 
 public class Message {
 
@@ -67,44 +65,6 @@ public class Message {
                     : Placeholder.unparsed(key, String.valueOf(replacements[i]));
         }
         return MiniMessage.miniMessage().deserialize(message, resolvers);
-    }
-
-    /**
-     * Send a message to the sender
-     * @param sender the sender
-     * @param message the message
-     */
-    public static void send(CommandSender sender, String message) {
-        sender.sendMessage(text(message));
-    }
-
-    /**
-     * Send a message to the sender with replacements
-     * {0} = {0}, {1} = {1}, ...
-     * @param sender the sender
-     * @param message the message
-     * @param replacements the replacements
-     */
-    public static void send(CommandSender sender, String message, Object... replacements) {
-        sender.sendMessage(text(message, replacements));
-    }
-
-    /**
-     * Send a message to all players
-     * @param message the message
-     */
-    public static void broadcast(String message) {
-        Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(text(message)));
-    }
-
-    /**
-     * Send a message to all players with replacements
-     * {0} = {0}, {1} = {1}, ...
-     * @param message the message
-     * @param replacements the replacements
-     */
-    public static void broadcast(String message, Object... replacements) {
-        Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(text(message, replacements)));
     }
 
     public static List<String> filter(List<String> list, String filter) {

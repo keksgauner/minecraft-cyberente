@@ -26,7 +26,7 @@ package de.datenente.cyberente.commands;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import org.bukkit.Bukkit;
@@ -42,9 +42,15 @@ public class TrashCommand extends Command implements TreeCommand {
     /** A double chest. */
     static final int SIZE = 9 * 6;
 
-    public TrashCommand() {
-        super("trash", "Öffnet einen Mülleimer", "/trash", List.of());
+    final Messages messages;
+
+    public TrashCommand(Messages messages) {
+        super(
+                "trash",
+                messages.raw("command.trash.description"),
+                messages.raw("command.trash.usage"), List.of());
         this.setPermission("cyberente.trash");
+        this.messages = messages;
     }
 
     @Override
@@ -52,12 +58,12 @@ public class TrashCommand extends Command implements TreeCommand {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (sender instanceof Player player) {
-            Inventory inventory = Bukkit.createInventory(null, SIZE, Message.text("<dark_gray>Mülleimer</dark_gray>"));
+            Inventory inventory = Bukkit.createInventory(null, SIZE, this.messages.text("trash.title"));
             player.openInventory(inventory);
             player.playSound(player.getLocation(), Sound.BLOCK_CHEST_OPEN, 1, 1);
             return true;
         }
-        Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
+        this.messages.send(sender, "common.player-only");
 
         return true;
     }
