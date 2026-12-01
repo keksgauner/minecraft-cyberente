@@ -132,3 +132,10 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Entscheidung:** Die Kategorie kommt aus `DamageSource#getDamageType` (Registry-Schlüssel), nicht aus der veralteten `DamageCause`; Reihenfolge Spieler → Weltraum → Umgebung → Mob → `generic`. Namen werden als Platzhalter eingesetzt, nie als MiniMessage geparst. Opt-out pro Spieler im PDC, ohne DB-Feld.
 - **Konsequenzen:** Neue Schadenstypen späterer Versionen landen in `generic`, bis sie in `DeathCategory` eingetragen sind.
 - **Status:** akzeptiert
+
+## ADR-021: Befehle über Paper-Brigadier statt CommandMap
+
+- **Kontext:** Bedrock-Clients können den Server nicht nach Tab-Vorschlägen fragen; Geyser übersetzt nur den Befehlsbaum, den der Server beim Join schickt. Bukkit-Befehle stehen darin nur als `/befehl <args: text>`, Farben, Designs oder Spielmodi fehlten auf Bedrock.
+- **Entscheidung (User: Umbau in PR #10):** Alle Befehle werden in `CyberEnte.registerCommands()` über `LifecycleEvents.COMMANDS` mit Paper's Brigadier-API registriert (`commands/brigadier/BrigadierCommands`). Die Befehlsklassen bleiben `org.bukkit.command.Command` mit ihrer Logik; `Nodes` baut die Knoten, und jeder Knoten ruft `execute` mit den getippten Wörtern auf. Befehle mit festen Werten implementieren `TreeCommand` und beschreiben ihren Baum (Literale = Auswahllisten auf Bedrock, `player` = Spielerauswahl). Ohne `TreeCommand` gibt es ein Freitext-Argument, dessen Vorschläge aus `tabComplete` kommen. Berechtigungen stehen im Baum (`requires`), Spieler sehen nur, was sie benutzen dürfen.
+- **Konsequenzen:** Unbekannte Literale lehnt Brigadier mit der Vanilla-Meldung ab, bevor die eigene Nutzungs-Meldung kommt. Werte, die nur beim Start feststehen (Flaggen-Designs), stehen im Baum; der Baum wird bei Neustart bzw. `/reload` neu gebaut. Neue Befehle: Klasse wie bisher, in `registerCommands()` in die Liste, bei festen Werten `TreeCommand` implementieren. `NodesTest` prüft die Übersetzung (auch Aliase und `/execute run`).
+- **Status:** akzeptiert

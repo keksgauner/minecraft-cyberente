@@ -23,12 +23,16 @@
  */
 package de.datenente.cyberente.commands.worlds;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -43,7 +47,7 @@ import org.jetbrains.annotations.NotNull;
  * {@code /worlds}: only parses the arguments and hands over to {@link WorldManagement} (the worlds
  * themselves) and {@link WorldGroups} (listing, world groups).
  */
-public class WorldsCommand extends Command {
+public class WorldsCommand extends Command implements TreeCommand {
 
     final WorldManagement management;
     final WorldGroups groups;
@@ -210,5 +214,14 @@ public class WorldsCommand extends Command {
         }
 
         return List.of();
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        for (String subcommand : List.of("tp", "generate", "remove", "delete", "list", "groups", "group")) {
+            root.then(nodes.literal(subcommand).then(nodes.rest("argumente")));
+        }
+        root.then(nodes.literal("forcedelete", WorldManagement.FORCE_DELETE_PERMISSION)
+                .then(nodes.rest("argumente")));
     }
 }

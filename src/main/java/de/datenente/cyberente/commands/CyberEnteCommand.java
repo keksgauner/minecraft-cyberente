@@ -23,8 +23,12 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.commands.help.HelpTopics;
 import de.datenente.cyberente.utils.Message;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -38,7 +42,7 @@ import org.jetbrains.annotations.NotNull;
  * {@code /cyberente [help|hilfe] [topic]}: lists the plugin commands and help topics the sender may use, or
  * shows a short guide for a feature without a command of its own ({@link HelpTopics}).
  */
-public class CyberEnteCommand extends Command {
+public class CyberEnteCommand extends Command implements TreeCommand {
 
     static final List<String> HELP = List.of("help", "hilfe");
 
@@ -138,5 +142,19 @@ public class CyberEnteCommand extends Command {
             return Message.filter(HelpTopics.completions(sender::hasPermission), args[1]);
         }
         return List.of();
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        for (String help : HELP) {
+            LiteralArgumentBuilder<CommandSourceStack> literal = nodes.literal(help);
+            for (HelpTopics.Topic topic : HelpTopics.TOPICS) {
+                for (String key : topic.keys()) {
+                    literal.then(nodes.literal(key)
+                            .requires(source -> topic.visibleFor(source.getSender()::hasPermission)));
+                }
+            }
+            root.then(literal);
+        }
     }
 }

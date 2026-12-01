@@ -23,8 +23,12 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
 import org.bukkit.Bukkit;
@@ -37,9 +41,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
 /** {@code /gm <mode> [player]}: changes the game mode of oneself or another online player. */
-public class GameModeCommand extends Command {
+public class GameModeCommand extends Command implements TreeCommand {
 
     static final List<String> MODES = List.of("survival", "creative", "adventure", "spectator");
+    /** Everything {@link #parse} understands, as choices for the command tree. */
+    static final List<String> INPUTS =
+            List.of("survival", "creative", "adventure", "spectator", "s", "c", "a", "sp", "0", "1", "2", "3");
 
     final TaskScheduler scheduler;
 
@@ -129,5 +136,10 @@ public class GameModeCommand extends Command {
             return Message.filter(names, args[1]);
         }
         return List.of();
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        nodes.choices(root, INPUTS, nodes.player("spieler"));
     }
 }

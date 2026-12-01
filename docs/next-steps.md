@@ -40,7 +40,7 @@ prüfen.
 **Umgesetzt** (01.12.2026, in PR #10): `commands/CyberEnteCommand`, Themen in
 `commands/help/HelpTopics` (zusätzlich `chat`), Test `HelpTopicsTest` (gültiges MiniMessage, jedes
 Thema steht in `docs/help.md`). Die Befehlsliste baut `CyberEnte.registerCommands()` und registriert
-alle Befehle mit `CommandMap#registerAll`. Neue Themen in `HelpTopics` **und** `docs/help.md`
+alle Befehle über Paper-Brigadier (ADR-021). Neue Themen in `HelpTopics` **und** `docs/help.md`
 eintragen. Befehle und Themen werden nach Berechtigung gefiltert (`Topic#permission`, `null` = alle). Themen heißen englisch (`flags`, `signs`, `car` …) mit deutschen Aliasen (`flaggen` …), wie bei den Befehlen. Ursprünglicher Plan:
 
 - `commands/CyberEnteCommand`: `/cyberente [help|hilfe] [thema]`, Alias `/ce`. Ohne Argument
@@ -126,6 +126,7 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   Ein Thema pro Commit; jeden Commit bauen können (bei Bedarf in einem `git worktree` prüfen).
 - **PRs:** Die `gh`-CLI ist nicht installiert. PRs über die GitHub-API anlegen bzw. ändern;
   das Token liefert `git credential fill` (derselbe Zugang wie `git push`), nie ausgeben.
+- **Befehle** werden über Paper-Brigadier registriert (ADR-021): neue Befehle in `registerCommands()` in die Liste, bei festen Werten `TreeCommand` implementieren (Bedrock zeigt Literale als Auswahl).
 - **Befehlsnamen:** Hauptbefehle englisch, Kurzformen und Aliase dürfen deutsch sein (Wunsch des Users).
 - **Meldungen** an Spieler auf Deutsch über `Message.send`/`Message.text`, Spieler-Eingaben
   und Namen nur als Platzhalter (keine MiniMessage-Injection). Logs auf Englisch.

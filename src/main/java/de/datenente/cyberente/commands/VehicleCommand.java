@@ -23,8 +23,12 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.listeners.VehicleListener;
 import de.datenente.cyberente.utils.Message;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
 import org.bukkit.command.Command;
@@ -32,7 +36,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-public class VehicleCommand extends Command {
+public class VehicleCommand extends Command implements TreeCommand {
 
     final VehicleListener vehicleListener;
 
@@ -76,5 +80,10 @@ public class VehicleCommand extends Command {
             return Message.filter(VehicleListener.COLOR_NAMES, args[0]);
         }
         return List.of();
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        nodes.choices(root, VehicleListener.COLOR_NAMES, null);
     }
 }

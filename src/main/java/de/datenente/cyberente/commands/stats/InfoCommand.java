@@ -23,6 +23,9 @@
  */
 package de.datenente.cyberente.commands.stats;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
 import de.datenente.cyberente.platform.BedrockPlayers;
@@ -33,6 +36,7 @@ import de.datenente.cyberente.special.DayNight;
 import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.PlayerLookup;
 import de.datenente.cyberente.utils.TimeFormat;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -50,7 +54,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
 /** {@code /info}: server info; {@code /info <spieler>}: player info (others need stats.others). */
-public class InfoCommand extends Command {
+public class InfoCommand extends Command implements TreeCommand {
 
     static final String LOCATION_PERMISSION = "cyberente.info.location";
 
@@ -256,5 +260,11 @@ public class InfoCommand extends Command {
         }
         return Message.filter(
                 Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[0]);
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        root.then(nodes.player("spieler")
+                .requires(source -> source.getSender().hasPermission(PlayerStatsCommand.OTHERS_PERMISSION)));
     }
 }

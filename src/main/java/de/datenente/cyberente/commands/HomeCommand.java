@@ -23,11 +23,15 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.database.HomeDatabase;
 import de.datenente.cyberente.hibernate.mappings.SQLHome;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -45,7 +49,7 @@ import org.jetbrains.annotations.NotNull;
  * Database work runs async on the DB executor; every callback hops back to the player's entity
  * scheduler before touching the Bukkit API (messages, teleport).
  */
-public class HomeCommand extends Command {
+public class HomeCommand extends Command implements TreeCommand {
     static final int MAX_HOMES = 3;
     static final String DATABASE_ERROR =
             "<red>Die Datenbank ist gerade nicht erreichbar. Bitte versuche es später erneut.</red>";
@@ -273,5 +277,13 @@ public class HomeCommand extends Command {
         }
 
         return List.of();
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        root.then(nodes.literal("set").then(nodes.rest("name")));
+        root.then(nodes.literal("delete").then(nodes.rest("name")));
+        root.then(nodes.literal("list"));
+        root.then(nodes.rest("name"));
     }
 }

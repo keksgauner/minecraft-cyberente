@@ -23,7 +23,11 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.utils.Message;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -31,7 +35,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-public class PingCommand extends Command {
+public class PingCommand extends Command implements TreeCommand {
 
     public PingCommand() {
         super("ping", "Zeigt den Ping von Spielern.", "/ping [spieler]", List.of());
@@ -76,5 +80,10 @@ public class PingCommand extends Command {
         }
 
         return List.of();
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        root.then(nodes.player("spieler"));
     }
 }

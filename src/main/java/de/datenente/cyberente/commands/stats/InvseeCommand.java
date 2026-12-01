@@ -23,9 +23,13 @@
  */
 package de.datenente.cyberente.commands.stats;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -57,7 +61,7 @@ import org.jetbrains.annotations.NotNull;
  *
  * Offline players are not supported (would need the player data file).
  */
-public class InvseeCommand extends Command implements Listener {
+public class InvseeCommand extends Command implements Listener, TreeCommand {
 
     static final String MODIFY_PERMISSION = "cyberente.invsee.modify";
     /** Player inventory: 36 storage slots + 4 armor + off hand, rounded up to full rows. */
@@ -186,5 +190,10 @@ public class InvseeCommand extends Command implements Listener {
         }
         if (args.length == 2) return Message.filter(List.of("ender"), args[1]);
         return List.of();
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        root.then(nodes.player("spieler").then(nodes.literal("ender")));
     }
 }

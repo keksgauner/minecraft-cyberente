@@ -23,8 +23,12 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.listeners.DeathMessageListener;
 import de.datenente.cyberente.utils.Message;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
@@ -36,7 +40,7 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 
 /** {@code /deathmessages [on|off]}: death messages for one's own deaths; without argument it toggles. */
-public class DeathMessagesCommand extends Command {
+public class DeathMessagesCommand extends Command implements TreeCommand {
 
     final NamespacedKey optOutKey;
 
@@ -88,5 +92,10 @@ public class DeathMessagesCommand extends Command {
             throws IllegalArgumentException {
         if (args.length == 1 && this.testPermissionSilent(sender)) return Message.filter(List.of("on", "off"), args[0]);
         return List.of();
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        nodes.choices(root, List.of("on", "off", "an", "aus"), null);
     }
 }

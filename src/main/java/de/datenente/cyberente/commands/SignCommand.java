@@ -23,9 +23,13 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.listeners.SignColorListener;
 import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.PlayerFormatting;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -66,7 +70,7 @@ import org.jspecify.annotations.Nullable;
  * Every change fires its own {@link SignChangeEvent} first: protection plugins can cancel it, and
  * {@link SignColorListener} formats the lines and stores the raw input like for typed text.
  */
-public class SignCommand extends Command implements Listener {
+public class SignCommand extends Command implements Listener, TreeCommand {
 
     static final int RANGE = 5;
     static final int LINES = 4;
@@ -259,5 +263,12 @@ public class SignCommand extends Command implements Listener {
             return Message.filter(COLOR_SUGGESTIONS, args[args.length - 1]);
         }
         return List.of();
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        nodes.choices(root, List.of("1", "2", "3", "4"), nodes.rest("text"));
+        root.then(nodes.literal("gradient").then(nodes.rest("farben")));
+        nodes.choices(root, List.of("clear", "copy", "paste"), null);
     }
 }

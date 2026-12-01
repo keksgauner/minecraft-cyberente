@@ -23,6 +23,9 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.flags.FlagData;
 import de.datenente.cyberente.flags.FlagDesign;
 import de.datenente.cyberente.flags.FlagDesigns;
@@ -31,6 +34,7 @@ import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.listeners.FlagListener;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -49,7 +53,7 @@ import org.jetbrains.annotations.NotNull;
  * {@code /flag item|give|remove|list|designs}. Flags are placed with the flag item (right click on
  * the top of a mast), this command only hands out items and manages placed flags.
  */
-public class FlagCommand extends Command {
+public class FlagCommand extends Command implements TreeCommand {
 
     static final String GIVE_PERMISSION = "cyberente.flag.give";
     static final int MAX_AMOUNT = 64;
@@ -288,5 +292,14 @@ public class FlagCommand extends Command {
         if (args.length == designIndex + 1) return Message.filter(this.designs.ids(), args[designIndex]);
         if (args.length == designIndex + 2) return Message.filter(SIZE_SUGGESTIONS, args[designIndex + 1]);
         return List.of();
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        List<String> ids = this.designs.ids();
+        root.then(nodes.choices(nodes.literal("item"), ids, nodes.rest("groesse")));
+        root.then(nodes.literal("give", GIVE_PERMISSION)
+                .then(nodes.choices(nodes.player("spieler"), ids, nodes.rest("groesse"))));
+        nodes.choices(root, List.of("remove", "list", "designs"), null);
     }
 }

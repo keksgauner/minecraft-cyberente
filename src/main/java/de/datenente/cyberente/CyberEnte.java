@@ -24,6 +24,7 @@
 package de.datenente.cyberente;
 
 import de.datenente.cyberente.commands.*;
+import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.commands.stats.DeathCommand;
 import de.datenente.cyberente.commands.stats.InfoCommand;
 import de.datenente.cyberente.commands.stats.InvseeCommand;
@@ -53,6 +54,7 @@ import de.datenente.cyberente.special.DayNight;
 import de.datenente.cyberente.special.PlayTime;
 import de.datenente.cyberente.special.WorldLoader;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -278,6 +280,9 @@ public final class CyberEnte extends JavaPlugin {
 
         // The help lists all commands above, so it is created last
         commands.add(new CyberEnteCommand(commands));
-        getServer().getCommandMap().registerAll("cyberente", commands);
+        // Brigadier: the client gets the whole command tree (Bedrock via Geyser as choice lists)
+        getLifecycleManager()
+                .registerEventHandler(
+                        LifecycleEvents.COMMANDS, event -> BrigadierCommands.register(event.registrar(), commands));
     }
 }

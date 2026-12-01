@@ -44,6 +44,11 @@ public final class HelpTopics {
     public record Topic(
             String name, List<String> aliases, @Nullable String permission, String title, List<String> lines) {
 
+        /** Name and aliases, everything {@code /cyberente help <topic>} accepts. */
+        public List<String> keys() {
+            return Stream.concat(Stream.of(this.name), this.aliases.stream()).toList();
+        }
+
         /** Whether a sender with these permissions may see the topic. */
         public boolean visibleFor(Predicate<String> hasPermission) {
             return this.permission == null || hasPermission.test(this.permission);
@@ -152,9 +157,7 @@ public final class HelpTopics {
 
     /** Names and aliases of the visible topics for tab completion. */
     public static List<String> completions(Predicate<String> hasPermission) {
-        return visible(hasPermission).stream()
-                .flatMap(topic -> Stream.concat(Stream.of(topic.name()), topic.aliases().stream()))
-                .toList();
+        return visible(hasPermission).stream().flatMap(topic -> topic.keys().stream()).toList();
     }
 
     /** The topic with this name or alias, ignoring case. */

@@ -128,7 +128,7 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 3. `Databases` → `openDatabaseConnection()` → `startDatabaseConnectTask()`
 4. `AFKDetector`, `DayNight`, `PlayTime`, `WorldLoader`, `BedrockPlayers` erzeugen
 5. Flaggen: `FlagDesigns.load()`, `FlagItem`, `FlagRegistry`; Todesnachrichten: `DeathMessages.load()`
-6. `registerListeners()`, `registerCommands()`
+6. `registerListeners()`, `registerCommands()` (Befehle über Paper-Brigadier im Lifecycle-Event `COMMANDS`, siehe ADR-021)
 7. Rezepte (`BreadRecipe`, `PotionRecipe`)
 8. Timer starten: PlayTime, AFK-Check, DayNight
 9. `runGlobalLater(worldLoader::load, WORLD_LOAD_DELAY_TICKS)` (auf Folia übersprungen), `flagRegistry.load()` (async aus der DB, wiederholt bei DB-Ausfall)
