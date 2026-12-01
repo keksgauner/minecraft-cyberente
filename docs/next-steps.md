@@ -120,3 +120,9 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   werden (`JsonDocument`).
 - Im selben Arbeitsverzeichnis wurde parallel gearbeitet (Commits, Branch-Wechsel). Vor
   Commits `git status` und `git log` prüfen.
+- **Dialoge auf Bedrock (Geyser):** Ohne Eingabefelder werden die Knöpfe echte Knöpfe. Mit
+  Eingaben **und** mehreren Knöpfen macht Geyser daraus ein Formular mit einem Auswahlfeld
+  „Aktion“ – unhandlich. Eingaben daher mit nur einem Knopf (Typ *notice*, Schließen löst den
+  Knopf ebenfalls aus) und Auswahl/Bestätigung ohne Eingaben bauen.
+- **Bukkit feuert Rechtsklicks in die Luft als bereits abgebrochen** (`PlayerInteractEvent`):
+  kein `ignoreCancelled`, sondern `useItemInHand()` prüfen.

@@ -35,8 +35,12 @@ Jeder sieht nur Knöpfe für Befehle, die er benutzen darf (wie `/cyberente help
   `scheduler.runOn(player, () -> player.performCommand(befehl))` aus.
 - **Untermenüs** für Befehle mit Argumenten:
   - **Auto:** Farbwahl (12 Knöpfe) → `/vehicle <farbe>`
-  - **Homes:** Liste der Homes (aus dem Cache, keine DB im Dialog-Aufbau) + „Home setzen oder
-    löschen“ mit Texteingabe (Name wird wie bei `/home set` geprüft)
+  - **Homes:** ein Knopf pro Home (teleportiert; Liste aus dem Cache, keine DB im Dialog-Aufbau),
+    „Neues Home hier setzen“ und „Home löschen“. Setzen: Namensfeld mit einem einzigen Knopf
+    (Dialog-Typ *notice*; Schließen ohne Namen = zurück, Name wird wie bei `/home set` geprüft).
+    Löschen: ein Knopf pro Home, dann Rückfrage (Typ *confirmation*) – nur Klicks, auch auf Bedrock.
+    Grund: Geyser zeigt einen Dialog mit Eingaben **und** mehreren Knöpfen als Formular mit einem
+    Auswahlfeld „Aktion“ statt Knöpfen; ohne Eingaben werden es echte Knöpfe.
   - **Schild:** vier Texteingaben, vorbelegt mit dem aktuellen Text des angeschauten Schilds
     samt `&`-Codes → „Speichern“ setzt alle Zeilen auf einmal (`SignCommand#setLines`); Knöpfe für `gradient` (zwei
     Farbauswahlen), `clear`, `copy`, `paste`. Schaut der Spieler auf kein Schild, Hinweis statt Dialog.
