@@ -80,6 +80,7 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   Spotless-Abweichungen als Diff im Log (`gh api …/actions/jobs/<id>/logs`).
 - **Hilfe:** neue Themen in `commands/help/HelpTopics` **und** `docs/help.md` (Test prüft beides),
   Thema mit Permission, wenn es nur für manche gilt.
+- **Gliederung:** größere Klassen mit IntelliJ-Regionen (`// region Name` … `// endregion`), keine `// ----`-Trennkommentare.
 - **Befehle** werden über Paper-Brigadier registriert (ADR-021): neue Befehle in `registerCommands()` in die Liste, bei festen Werten `TreeCommand` implementieren (Bedrock zeigt Literale als Auswahl).
 - **Befehlsnamen:** Hauptbefehle englisch, Kurzformen und Aliase dürfen deutsch sein (Wunsch des Users).
 - **Meldungen** an Spieler auf Deutsch über `Message.send`/`Message.text`, Spieler-Eingaben

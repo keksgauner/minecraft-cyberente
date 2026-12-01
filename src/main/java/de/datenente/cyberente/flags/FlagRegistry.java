@@ -114,9 +114,7 @@ public final class FlagRegistry {
         this.period = period;
     }
 
-    // ---------------------------------------------------------------- loading
-
-    // region Loading and queries
+    // region Loading
     /** Loads all flags from the database and spawns those in loaded chunks. Retries while the database is down. */
     public void load() {
         this.database.loadAll().whenComplete((list, error) -> {
@@ -136,9 +134,9 @@ public final class FlagRegistry {
     public boolean isLoaded() {
         return this.loaded;
     }
+    // endregion
 
-    // ---------------------------------------------------------------- queries
-
+    // region Queries
     public Optional<FlagData> atMast(Block block) {
         UUID id = this.byMast.get(FlagData.BlockKey.of(block));
         return id == null ? Optional.empty() : Optional.ofNullable(this.flags.get(id));
@@ -185,8 +183,6 @@ public final class FlagRegistry {
                 .map(design -> this.flagItem.create(design, data.scale(), data.scaleY(), 1))
                 .orElseGet(() -> this.flagItem.createUnknown(data.design(), data.scale(), data.scaleY()));
     }
-
-    // ---------------------------------------------------------------- place and remove
     // endregion
 
     // region Place and remove
@@ -305,11 +301,9 @@ public final class FlagRegistry {
             if (count > 0) this.logger.info("Deleted " + count + " flags of world " + world + ".");
         });
     }
-
-    // ---------------------------------------------------------------- spawning
     // endregion
 
-    // region Spawning and animation
+    // region Spawning
     /** A chunk was loaded: spawn its flags (a tick later, not during the load itself). */
     public void onChunkLoad(Chunk chunk) {
         Set<UUID> ids = this.byChunk.get(new FlagData.ChunkKey(chunk.getWorld().getName(), chunk.getX(), chunk.getZ()));
@@ -431,11 +425,9 @@ public final class FlagRegistry {
         if (stand == null || this.spawned.get(model.data.id()) != model) return;
         for (Player player : Bukkit.getOnlinePlayers()) this.bedrock.show(player, stand);
     }
-
-    // ---------------------------------------------------------------- helpers
     // endregion
 
-    // region Index and helpers
+    // region Helpers
     void index(FlagData data) {
         this.flags.put(data.id(), data);
         this.byMast.put(data.mast(), data.id());

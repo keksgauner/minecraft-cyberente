@@ -82,9 +82,7 @@ public class FlagListener implements Listener {
         this.flagItem = flagItem;
     }
 
-    // ---------------------------------------------------------------- placing
-
-    // region Placing and breaking
+    // region Placing
     /**
      * Right click with a flag item. Always cancelled, so the item is never placed as a normal
      * banner (or washed in a cauldron …). HIGH: protection plugins have denied the click by now.
@@ -158,9 +156,9 @@ public class FlagListener implements Listener {
     public void onBlockPlace(BlockPlaceEvent event) {
         if (this.flagItem.isFlag(event.getItemInHand())) event.setCancelled(true);
     }
+    // endregion
 
-    // ---------------------------------------------------------------- hitbox
-
+    // region Hitbox
     /**
      * Left click on the hitbox breaks the flag, like a banner. Paper fires this event already
      * cancelled for entities that cannot be attacked (such as interactions), so cancelled events
@@ -209,11 +207,9 @@ public class FlagListener implements Listener {
                 data.createdByName(),
                 data.created() == null ? "?" : data.created().format(DATE_FORMAT));
     }
-
-    // ---------------------------------------------------------------- mast
     // endregion
 
-    // region Mast protection
+    // region Mast
     /** MONITOR: protection plugins decide first whether the block may be broken. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
@@ -259,8 +255,6 @@ public class FlagListener implements Listener {
         }
         return false;
     }
-
-    // ---------------------------------------------------------------- crafting
     // endregion
 
     // region Crafting
@@ -286,8 +280,6 @@ public class FlagListener implements Listener {
             }
         }
     }
-
-    // ---------------------------------------------------------------- chunks
     // endregion
 
     // region Chunks

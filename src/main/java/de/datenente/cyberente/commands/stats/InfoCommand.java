@@ -103,8 +103,7 @@ public class InfoCommand extends Command implements TreeCommand {
         return true;
     }
 
-    // ---------------------------------------------------------------- server
-
+    // region Server
     void serverInfo(CommandSender sender) {
         // Read on the sender's thread now, the player count comes from the database
         String tps = tps(sender);
@@ -149,9 +148,9 @@ public class InfoCommand extends Command implements TreeCommand {
                 ? "\u2013"
                 : String.format(Locale.GERMANY, "%.1f", Math.min(20.0, tps[0]));
     }
+    // endregion
 
-    // ---------------------------------------------------------------- player
-
+    // region Player
     void playerInfo(CommandSender sender, String name) {
         PlayerLookup.find(this.databases.getPlayerDatabase(), name)
                 .thenCompose(found -> {
@@ -255,4 +254,5 @@ public class InfoCommand extends Command implements TreeCommand {
         root.then(nodes.player("spieler")
                 .requires(source -> source.getSender().hasPermission(PlayerStatsCommand.OTHERS_PERMISSION)));
     }
+    // endregion
 }
