@@ -248,7 +248,7 @@
   "menu.sign.copy": "Kopieren",
   "menu.sign.from": "Von",
   "menu.sign.gradient": "Farbverlauf",
-  "menu.sign.hint": "<gray>Text mit &-Codes und Style-Tags wie im Chat. Gilt für das Schild, das du anschaust.</gray>",
+  "menu.sign.hint": "<gray>Farben und Styles wie im Chat: &-Codes (<white>&c</white>, <white>&l</white>, <white>&#ff8800</white>) und MiniMessage (<white>\\<red></white>, <white>\\<#ff8800></white>, <white>\\<bold></white>, <white>\\<gradient:red:blue></white>, <white>\\<rainbow></white>), auch gemischt. Gilt für das Schild, das du anschaust.</gray>",
   "menu.sign.line": "Zeile {0}",
   "menu.sign.paste": "Einfügen",
   "menu.sign.save": "Speichern",

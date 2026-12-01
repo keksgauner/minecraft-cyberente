@@ -291,11 +291,17 @@ public final class QuickMenu {
                     .initial(i < lines.size() ? fit(lines.get(i)) : "")
                     .build());
         }
+        // Every button but paste takes over the typed text first: on Bedrock the buttons are a choice
+        // in the same form as the inputs, the text would otherwise be lost
         List<ActionButton> buttons = List.of(
                 button(this.messages.text("menu.sign.save"), this::saveSign),
-                button(this.messages.text("menu.sign.gradient"), (clicker, view) -> gradientMenu(clicker)),
-                button(this.messages.text("menu.sign.clear"), (clicker, view) -> run(clicker, "sign clear")),
-                button(this.messages.text("menu.sign.copy"), (clicker, view) -> run(clicker, "sign copy")),
+                button(
+                        this.messages.text("menu.sign.gradient"),
+                        (clicker, view) -> gradientMenu(clicker, typedLines(view))),
+                button(
+                        this.messages.text("menu.sign.clear"),
+                        (clicker, view) -> typedThen(clicker, view, "sign clear")),
+                button(this.messages.text("menu.sign.copy"), (clicker, view) -> typedThen(clicker, view, "sign copy")),
                 button(this.messages.text("menu.sign.paste"), (clicker, view) -> run(clicker, "sign paste")));
         List<DialogBody> body = List.of(DialogBody.plainMessage(this.messages.text("menu.sign.hint")));
         showSubmenu(player, "menu.sign.title", body, inputs, buttons, COLUMNS);
@@ -307,15 +313,26 @@ public final class QuickMenu {
     }
 
     void saveSign(Player player, DialogResponseView view) {
+        this.signCommand.setLines(player, typedLines(view));
+    }
+
+    /** The four sign lines as typed in the sign menu. */
+    static List<String> typedLines(DialogResponseView view) {
         List<String> lines = new ArrayList<>(SIGN_LINES);
         for (int i = 0; i < SIGN_LINES; i++) {
             String line = view.getText("line" + i);
             lines.add(line == null ? "" : line);
         }
-        this.signCommand.setLines(player, lines);
+        return lines;
     }
 
-    void gradientMenu(Player player) {
+    /** Writes the typed lines to the sign, then runs the command on it. */
+    void typedThen(Player player, DialogResponseView view, String command) {
+        if (this.signCommand.prepareLines(player, typedLines(view))) run(player, command);
+    }
+
+    /** @param lines the text typed in the sign menu, the gradient goes over it */
+    void gradientMenu(Player player, List<String> lines) {
         List<String> colors = NamedTextColor.NAMES.keys().stream().sorted().toList();
         List<DialogInput> inputs = List.of(
                 colorInput("from", this.messages.text("menu.sign.from"), colors),
@@ -324,7 +341,7 @@ public final class QuickMenu {
             String from = view.getText("from");
             String to = view.getText("to");
             if (from == null || to == null) return;
-            run(clicker, "sign gradient " + from + " " + to);
+            if (this.signCommand.prepareLines(clicker, lines)) run(clicker, "sign gradient " + from + " " + to);
         }));
         showSubmenu(player, "menu.sign.gradient", List.of(), inputs, buttons, COLUMNS);
     }

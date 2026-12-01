@@ -41,9 +41,13 @@ Jeder sieht nur Knöpfe für Befehle, die er benutzen darf (wie `/cyberente help
     Löschen: ein Knopf pro Home, dann Rückfrage (Typ *confirmation*) – nur Klicks, auch auf Bedrock.
     Grund: Geyser zeigt einen Dialog mit Eingaben **und** mehreren Knöpfen als Formular mit einem
     Auswahlfeld „Aktion“ statt Knöpfen; ohne Eingaben werden es echte Knöpfe.
-  - **Schild:** vier Texteingaben, vorbelegt mit dem aktuellen Text des angeschauten Schilds
-    samt `&`-Codes → „Speichern“ setzt alle Zeilen auf einmal (`SignCommand#setLines`); Knöpfe für `gradient` (zwei
-    Farbauswahlen), `clear`, `copy`, `paste`. Schaut der Spieler auf kein Schild, Hinweis statt Dialog.
+  - **Schild:** Hinweis mit den möglichen Formaten (`&`-Codes inkl. `&#rrggbb`, MiniMessage), vier
+    Texteingaben, vorbelegt mit dem aktuellen Text des angeschauten Schilds samt `&`-Codes →
+    „Speichern“ setzt alle Zeilen auf einmal (`SignCommand#setLines`); Knöpfe für `gradient` (zwei
+    Farbauswahlen), `clear`, `copy`, `paste`. `gradient`, `clear` und `copy` übernehmen vorher den
+    eingegebenen Text (`SignCommand#prepareLines`) – auf Bedrock sind die Knöpfe eine Auswahl im
+    selben Formular, der Text ginge sonst verloren. Schaut der Spieler auf kein Schild, Hinweis
+    statt Dialog.
   - **Flagge:** Auswahl Design (Dropdown aller Designs), Größe (`klein`/`mittel`/`gross`) und
     Anzahl → `/flag item …`; Knöpfe `remove` und `list`.
   - **Statistiken:** `/playtime`, `/death`, `/seen`, `/info` für sich selbst.
