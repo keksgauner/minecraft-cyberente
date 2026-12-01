@@ -85,7 +85,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 
 ## ADR-014: Namensregeln für Homes und Welten
 
-- **Entscheidung:** Homes `[\p{L}\p{N}_-]{1,32}`, reservierte Namen `set`/`delete`/`list` abgelehnt (`91388e0`); Welten `[a-z0-9_-]{1,64}`, Ordner muss im World-Container liegen (`95c84d4`).
+- **Entscheidung:** Homes `[\p{L}\p{N}_-]{1,32}`, reservierte Namen `set`/`delete`/`list` abgelehnt (`91388e0`); Welten `[a-z0-9_-]{1,64}`. Gelöscht wird nur ein echter Weltordner: seit 26.1 `<hauptwelt>/dimensions/<namespace>/<schlüssel>/` (Welten per Name liegen unter `minecraft/<name>`, die Vanilla-Dimensionen `overworld`, `the_nether`, `the_end` sind geschützt), sonst ein alter Ordner mit `level.dat` direkt im World-Container. Pfade werden vorher aufgelöst (keine Symlinks nach draußen); geprüft in `CustomWorldCreator#isDeletableWorldFolder`.
 - **Konsequenzen:** Bestehende Homes mit anderen Zeichen sind per `/home` nicht mehr erreichbar und müssen bei Bedarf direkt in der DB umbenannt/gelöscht werden.
 - **Status:** akzeptiert (Regel gilt überall)
 

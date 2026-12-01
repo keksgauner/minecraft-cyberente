@@ -123,7 +123,7 @@ Die Hilfe-Themen (`/cyberente help <thema>`) stehen in `help.json` in der Jar (`
 
 ## Datapack `cyberente-menu`
 
-Das Plugin schreibt beim Start ein kleines Datapack nach `<hauptwelt>/datapacks/cyberente-menu/`.
+Das Plugin schreibt beim Start ein kleines Datapack nach `<hauptwelt>/datapacks/cyberente-menu/` (Hauptwelt = Level-Ordner des Servers, `Server#getLevelDirectory`).
 Es trägt einen Dialog in die Quick Actions ein (`minecraft:quick_actions`): Java-Spieler öffnen ihn
 mit der Quick-Actions-Taste (Optionen → Steuerung → Tastenbelegung), Bedrock-Spieler mit
 `/geyser quickactions`. Sein Knopf „Menü öffnen“ öffnet `/menu`.

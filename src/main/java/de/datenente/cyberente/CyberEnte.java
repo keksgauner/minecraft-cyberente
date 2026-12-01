@@ -67,7 +67,6 @@ import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
-import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.plugin.PluginManager;
@@ -213,11 +212,7 @@ public final class CyberEnte extends JavaPlugin {
 
     /** Writes the quick actions datapack into the main world (async; active after the next restart). */
     void installQuickActions() {
-        List<World> worlds = getServer().getWorlds();
-        if (worlds.isEmpty()) return;
-        String mainWorld = worlds.getFirst().getName();
-        Path datapacks =
-                getServer().getWorldContainer().toPath().resolve(mainWorld).resolve("datapacks");
+        Path datapacks = getServer().getLevelDirectory().resolve("datapacks");
         this.taskScheduler.runAsync(() -> QuickActionsDatapack.install(datapacks, this.messages, getLogger()));
     }
 

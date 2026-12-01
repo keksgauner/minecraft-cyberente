@@ -129,3 +129,7 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
 - **Paper-Plugin + Hibernate aus Extended:** Hibernate findet die Entities nur, wenn es den
   Classloader des Plugins bekommt (`HibernateConnection`, ADR-024). Gleiches gilt für jede
   Bibliothek aus Extended, die Plugin-Klassen per Name lädt.
+- **Weltordner seit Paper 26.1:** Welten liegen nicht mehr als eigene Ordner im Server-Ordner,
+  sondern unter `<hauptwelt>/dimensions/<namespace>/<schlüssel>/` – ohne eigene `level.dat`.
+  Pfade immer über die API holen (`World#getWorldPath`, `Server#getLevelDirectory`), nicht aus
+  World-Container + Name zusammensetzen.
