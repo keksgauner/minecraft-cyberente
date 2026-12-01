@@ -37,7 +37,7 @@ public class VehicleCommand extends Command {
     final VehicleListener vehicleListener;
 
     public VehicleCommand(VehicleListener vehicleListener) {
-        super("vehicle", "Fahre mit dem Auto", "/vehicle [farbe]", List.of("av"));
+        super("vehicle", "Fahre mit dem Auto", "/vehicle [farbe]", List.of("av", "auto"));
         this.setPermission("cyberente.vehicle");
         this.vehicleListener = vehicleListener;
     }
@@ -63,7 +63,7 @@ public class VehicleCommand extends Command {
 
         Message.send(
                 sender,
-                "<red>Benutze /vehicle [farbe]</red> <gray>(kurz: /av) Farben: {0}</gray>",
+                "<red>Benutze /vehicle [farbe]</red> <gray>(kurz: /av, /auto) Farben: {0}</gray>",
                 String.join(", ", VehicleListener.COLOR_NAMES));
         return true;
     }

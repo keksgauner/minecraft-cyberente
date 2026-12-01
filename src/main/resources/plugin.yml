@@ -25,7 +25,7 @@ permissions:
     description: Erlaubt /clearchat (/cc) - leert den Chat für alle Spieler.
     default: op
   cyberente.vehicle:
-    description: Erlaubt /vehicle (/av) - spawnt ein Auto.
+    description: Erlaubt /vehicle (/av, /auto) - spawnt ein Auto.
     default: true
   cyberente.chat.advanced:
     description: Voller MiniMessage-Tag-Satz im Chat (click, hover, insertion ...). Ohne Permission-Plugin = OPs.
@@ -84,6 +84,9 @@ permissions:
   cyberente.deathmessages:
     description: Erlaubt /deathmessages (/todesnachrichten) - Todesnachrichten für die eigenen Tode an- oder abschalten.
     default: true
+  cyberente.gamemode:
+    description: Erlaubt /gm - eigenen Spielmodus oder den eines anderen Spielers ändern.
+    default: op
   cyberente.help:
     description: Erlaubt /cyberente help (/ce) - Befehle und Anleitungen zu den Funktionen anzeigen.
     default: true

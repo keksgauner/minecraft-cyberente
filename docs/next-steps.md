@@ -41,7 +41,7 @@ prüfen.
 `commands/help/HelpTopics` (zusätzlich `chat`), Test `HelpTopicsTest` (gültiges MiniMessage, jedes
 Thema steht in `docs/help.md`). Die Befehlsliste baut `CyberEnte.registerCommands()` und registriert
 alle Befehle mit `CommandMap#registerAll`. Neue Themen in `HelpTopics` **und** `docs/help.md`
-eintragen. Ursprünglicher Plan:
+eintragen. Themen heißen englisch (`flags`, `signs`, `car` …) mit deutschen Aliasen (`flaggen` …), wie bei den Befehlen. Ursprünglicher Plan:
 
 - `commands/CyberEnteCommand`: `/cyberente [help|hilfe] [thema]`, Alias `/ce`. Ohne Argument
   bzw. mit `help` → Übersicht.
@@ -126,6 +126,7 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   Ein Thema pro Commit; jeden Commit bauen können (bei Bedarf in einem `git worktree` prüfen).
 - **PRs:** Die `gh`-CLI ist nicht installiert. PRs über die GitHub-API anlegen bzw. ändern;
   das Token liefert `git credential fill` (derselbe Zugang wie `git push`), nie ausgeben.
+- **Befehlsnamen:** Hauptbefehle englisch, Kurzformen und Aliase dürfen deutsch sein (Wunsch des Users).
 - **Meldungen** an Spieler auf Deutsch über `Message.send`/`Message.text`, Spieler-Eingaben
   und Namen nur als Platzhalter (keine MiniMessage-Injection). Logs auf Englisch.
 - **Sonderzeichen** (Symbole wie `\u2588` für `/ci`, `\u00B7`, `\u2013`, Glyphen) in

@@ -257,6 +257,7 @@ public final class CyberEnte extends JavaPlugin {
         commands.add(new WorldsCommand(
                 getLogger(), this.storageConfig, this.platform, this.taskScheduler, this.flagRegistry));
         commands.add(new TrashCommand());
+        commands.add(new GameModeCommand(this.taskScheduler));
         commands.add(new AFKCommand(this.afkDetector));
         commands.add(new HomeCommand(this.databases, this.taskScheduler));
         PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();

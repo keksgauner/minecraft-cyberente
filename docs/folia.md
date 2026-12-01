@@ -89,3 +89,5 @@ Danach `./gradlew runFolia`. Abhängigkeiten (CyberEnte-Extended, NBTAPI) müsse
 | `/invsee` | kein Live-Inventar über Regionen hinweg: Schnappschuss im Thread des Ziels, Anzeige nur lesend |
 | Todesnachrichten | `PlayerDeathEvent` im Thread des Sterbenden, kein Scheduler nötig |
 | Tag/Nacht-BossBar | Adventure-BossBar, Aktualisierung im Global-Region-Timer |
+| `/gm` | Spielmodus per `runOn(target)`, Antwort an einen Spieler per `runOn(sender)` |
+| `/cyberente help` | nur Chat-Ausgabe, kein Scheduler nötig |
