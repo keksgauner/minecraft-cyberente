@@ -76,6 +76,7 @@ public class ChatImage {
     public static class ImageRejectedException extends IOException {
         /** Key in messages.json for the player. */
         final String key;
+
         final Object[] replacements;
 
         public ImageRejectedException(String key, Object... replacements) {
