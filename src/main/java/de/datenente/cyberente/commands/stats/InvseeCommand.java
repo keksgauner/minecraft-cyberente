@@ -37,6 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -145,7 +146,7 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
         this.messages.send(viewer, "invsee.snapshot", name);
     }
 
-    boolean isReadOnly(org.bukkit.entity.HumanEntity viewer, Inventory top) {
+    boolean isReadOnly(HumanEntity viewer, Inventory top) {
         Inventory inventory = this.readOnly.get(viewer.getUniqueId());
         // equals: Bukkit may wrap the same inventory in different objects
         return inventory != null && inventory.equals(top);
