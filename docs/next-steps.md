@@ -9,7 +9,7 @@ Auf die Frage „Was sind die nächsten Punkte?“ gilt diese Liste, in dieser R
 Punkte entfernen und den Stand anpassen.
 
 1. **Version 3.0.0 fertig testen** – offene Testpunkte in [TODO.md](../TODO.md); Resource Pack
-   `v3.0.1` taggen (Release) und auf dem Server tauschen.
+   `v3.0.2` taggen (Release) und auf dem Server tauschen.
 2. **Schnellmenü fertig testen** – `/menu` öffnet auf Bedrock; offen: Untermenüs, Quick Actions
    (Datapack, Neustart nötig), Menü-Item, Umstellung auf `paper-plugin.yml` (ADR-024); Prüfpunkte im [Konzept](concepts/quick-menu.md#noch-zu-prüfen-live) und in PR #11.
 3. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
@@ -21,7 +21,7 @@ Punkte entfernen und den Stand anpassen.
 | Was | Wo | Status |
 |---|---|---|
 | Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
-| Resource Pack 3.0.1: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen, hellere Flaggen auf Bedrock | `master` | Tag `v3.0.1` fehlt noch (Bedrock lädt das Pack nur bei neuer Version neu) |
+| Resource Pack 3.0.2: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen, hellere, leicht leuchtende Flaggen auf Bedrock | `master` | Tag `v3.0.2` fehlt noch (Bedrock lädt das Pack nur bei neuer Version neu) |
 | Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml` | `next-steps-1` (PR #11) | umgesetzt; `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 

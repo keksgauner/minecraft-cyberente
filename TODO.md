@@ -7,7 +7,7 @@
 
 - [ ] Restliche Punkte der Checkliste „Noch zu testen“ in der Beschreibung von PR #10
 - [ ] Befehle über Brigadier: Tab-Vervollständigung auf Java, Auswahllisten auf Bedrock (Geyser)
-- [ ] Bedrock mit Resource Pack v3.0.1: Fahrer im Auto sichtbar, Flaggen in hellen Farben (Farbstoff- statt Beton-Farben), Flaggen-Modell wehend (Mast, Säule, Wand, `4x2`)
+- [ ] Bedrock mit Resource Pack v3.0.2: Fahrer im Auto sichtbar, Flaggen hell genug (Farbstoff-Farben, leichtes Eigenleuchten – nachts nicht zu grell?), Flaggen-Modell wehend (Mast, Säule, Wand, `4x2`)
 - [ ] Farbige Schilder erneut bearbeiten (Fake-Update + `openSign`), auch auf Bedrock
 - [ ] Paper, Folia, Canvas und gegen MariaDB
 - [ ] Schnellmenü `/menu` auf Java und Bedrock, Quick Actions nach Neustart, Menü-Item – [quick-menu.md](docs/concepts/quick-menu.md#noch-zu-prüfen-live)
