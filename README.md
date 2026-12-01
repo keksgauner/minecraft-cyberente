@@ -51,7 +51,7 @@ Den Entwicklungsstand findest du in der Datei: [📄 TODO](TODO.md)
 ## ⚙️ Konfiguration
 
 Alle Dateien liegen in `plugins/CyberEnte/` und werden beim ersten Start mit Standardwerten per JSON angelegt.
-Details zu `mysql.json`, `storage.json` und eigenen Welten in der `bukkit.yml`: [📄 Konfiguration](docs/configuration.md)
+Details zu `mysql.json`, `storage.json`, `messages.json` (alle Spielertexte) und eigenen Welten in der `bukkit.yml`: [📄 Konfiguration](docs/configuration.md)
 
 ---
 

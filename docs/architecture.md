@@ -10,6 +10,7 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  ├─ scheduler/TaskScheduler           Strategy-Interface für alle Tasks
  │    └─ PaperFoliaTaskScheduler      eine Implementierung für beide Plattformen
  ├─ MySQLConfig, StorageConfig        JSON-Configs (mysql.json, storage.json)
+ ├─ messages/Messages                 alle Spielertexte aus messages.json (Jar + Plugin-Ordner)
  ├─ hibernate/Databases               HibernateConnection + eigener DB-Executor + Watchdog
  │    ├─ PlayerDatabase               async Repository (SQLPlayer) + Bestenlisten
  │    ├─ HomeDatabase                 async Repository (SQLHome) + Home-Namen-Cache
@@ -107,7 +108,7 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 
 - Registriert über Paper-Brigadier im Lifecycle-Event `COMMANDS` (`commands/brigadier/BrigadierCommands`, ADR-021). Die Befehlsklassen sind weiter `org.bukkit.command.Command` mit `execute`; `Nodes` baut die Knoten, jeder ruft `execute` mit den getippten Wörtern auf.
 - Feste Werte (Farben, Modi, Designs, Unterbefehle) beschreibt ein Befehl als `TreeCommand` – Java zeigt sie beim Tippen, Bedrock (Geyser) als Auswahlliste. Freitext (`Nodes#rest`) holt Vorschläge aus `tabComplete`; Befehle ohne eigenen Baum bekommen nur Freitext.
-- Berechtigungen stehen im Baum (`requires`); `/cyberente help` (`CyberEnteCommand`, Themen in `help/HelpTopics`) listet ebenfalls nur, worauf der Spieler Zugriff hat.
+- Berechtigungen stehen im Baum (`requires`); `/cyberente help` (`CyberEnteCommand`, Themen aus `help.json` über `help/HelpTopics`) listet ebenfalls nur, worauf der Spieler Zugriff hat.
 
 ## Spieler-Befehle (`commands/stats/`)
 
@@ -122,7 +123,9 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 
 ## Chat & Nachrichten
 
-- `utils/Message.text(template, args…)` setzt Werte als MiniMessage-Placeholder ein (`Placeholder.unparsed`, Components per `Placeholder.component`) → keine Injection über Namen/Eingaben.
+- **Texte:** Spieler sehen nur Texte aus `messages.json` (ADR-022). `messages/Messages` (per Konstruktor weitergereicht) liefert `send`, `text`, `lines`, `broadcast`, `raw` zu einem Schlüssel; fehlende Schlüssel zeigen den Schlüssel selbst und landen im Log. `MessagesTest` prüft: jeder Schlüssel im Code existiert, jeder Schlüssel der Datei wird benutzt (dynamische Präfixe wie `gamemode.name.` im Test eingetragen), alles ist gültiges MiniMessage.
+- `utils/Message.text(template, args…)` ist der Formatierer dahinter: Werte als MiniMessage-Placeholder (`Placeholder.unparsed`, Components per `Placeholder.component`) → keine Injection über Namen/Eingaben. Feste Namen in Click-Argumenten (dort gehen keine Platzhalter) über Tokens wie `%command%` (siehe `CyberEnteCommand`).
+- JSON aus Jar und Plugin-Ordner liest `utils/configuration/JsonFiles` (`flags.json`, `death-messages.json`, `messages.json`, `help.json`).
 - `ChatListener` nutzt `AsyncChatEvent.renderer(…)` statt Cancel + Rebroadcast. Spieler-MiniMessage: Style-Tags für alle (`STYLE_MINI_MESSAGE`), voller Tag-Satz mit `cyberente.chat.advanced` (= OPs, `ADVANCED_MINI_MESSAGE`), siehe ADR-011. Beide Parser liegen in `utils/PlayerFormatting` und werden auch von Schildern genutzt.
 - `SignColorListener`: `&`-Codes (`utils/LegacyCodes`) + Style-Tags auf Schildern, Rohtext im PDC für erneutes Bearbeiten (ADR-018). Ping-Sound über `runOn(player, …)`.
 

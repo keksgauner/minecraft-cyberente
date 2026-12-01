@@ -86,7 +86,11 @@ public final class JsonFiles {
 
     /** Writes pretty-printed JSON (UTF-8, without HTML escaping). */
     public static void write(Path file, JsonElement json, Logger logger) {
-        String text = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(json);
+        String text = new GsonBuilder()
+                .setPrettyPrinting()
+                .disableHtmlEscaping()
+                .create()
+                .toJson(json);
         try {
             Files.createDirectories(file.getParent());
             Files.writeString(file, text + "\n", StandardCharsets.UTF_8);

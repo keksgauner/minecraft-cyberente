@@ -96,6 +96,31 @@ Eigene Todesnachrichten. Eine Kategorie hier ersetzt die mitgelieferte, `mode` g
 - Platzhalter: `{player}`, `{killer}` (Mob oder Spieler), `{world}`. MiniMessage-Farben sind erlaubt.
 - Änderungen brauchen einen Neustart.
 
+## `messages.json`
+
+Alle Texte, die Spieler sehen: Chat-Meldungen (auch Hinweise in Rot), Actionbar (Tacho), BossBar
+(Tag/Nacht), Join/Leave, Chat-Format, Item-Namen und Lore, Inventar-Titel, Beschreibungen und
+Nutzung der Befehle. Nur Log-Ausgaben stehen im Code.
+
+```json
+{
+  "home.saved": "<green>Home <yellow>{0}</yellow> gespeichert.</green>",
+  "home.usage": ["<red>Nutzung:</red> <green>/home \\<name></green>", "…"]
+}
+```
+
+- Beim Start wird die mitgelieferte Datei gelesen und mit `plugins/CyberEnte/messages.json`
+  überschrieben. Fehlende Schlüssel schreibt das Plugin dort hinein (neue Texte nach einem Update
+  erscheinen so zum Anpassen); unbekannte Schlüssel werden ignoriert (Log-Warnung). Ist die Datei
+  kaputt, bleibt sie unverändert und es gelten die mitgelieferten Texte.
+- Werte sind MiniMessage, eine Liste ergibt mehrere Zeilen. `{0}`, `{1}` … sind Platzhalter und werden
+  nie als MiniMessage gelesen. Spitze Klammern als Text mit `\\<` schreiben.
+- `command.<name>.usage` ist reiner Text (Hover in `/cyberente help`).
+- Änderungen brauchen einen Neustart.
+
+Die Hilfe-Themen (`/cyberente help <thema>`) stehen in `help.json` in der Jar – keine Config,
+Änderungen gehören ins Repo (dazu `docs/help.md`).
+
 ## Eigene Welten in der `bukkit.yml`
 
 Wenn eine eigene (Custom) Welt verwendet wird, muss die `bukkit.yml` entsprechend angepasst werden.

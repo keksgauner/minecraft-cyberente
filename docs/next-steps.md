@@ -8,8 +8,8 @@ fortgesetzt werden. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 Auf die Frage „Was sind die nächsten Punkte?“ gilt diese Liste, in dieser Reihenfolge. Erledigte
 Punkte entfernen und den Stand anpassen.
 
-1. **PR #10 live testen und mergen** – Checkliste in der PR-Beschreibung, dazu Resource-Pack-PR #8
-   (v3.0.0) mergen und releasen.
+1. **PR #10 live testen und mergen** – Checkliste in der PR-Beschreibung; Resource Pack `v3.0.0`
+   taggen (Release).
 2. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
 3. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
 4. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
@@ -18,8 +18,8 @@ Punkte entfernen und den Stand anpassen.
 
 | Was | Wo | Status |
 |---|---|---|
-| PR #10: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Aufräumen | `fix/open-points-7` | offen, CI grün, wartet auf Live-Test |
-| Resource Pack PR #8: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen, Version 3.0.0 | `feat/better-textures` (Pack-Repo) | offen, CI grün |
+| PR #10 (Version 3.0.0): Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, alle Spielertexte in `messages.json`, Hilfe in `help.json`, IntelliJ-Regionen, Review-Kommentare, Aufräumen | `fix/open-points-7` | offen, wartet auf Live-Test |
+| Resource Pack 3.0.0: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen | `master` (PR #8) | gemergt, Tag `v3.0.0` fehlt noch |
 | Zufallsrezepte-Welt | – | nicht angefangen (der alte lokale Branch `wip/random-recipes` wurde nie gepusht und wird nicht gebraucht) |
 
 ## Plan: Zufallsrezepte-Welt
@@ -78,13 +78,16 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   das Token liefert `git credential fill` (derselbe Zugang wie `git push`), nie ausgeben.
 - **CI ist der Maßstab:** Läuft Gradle lokal nicht (z. B. ohne Netz), zeigt der CI-Lauf die
   Spotless-Abweichungen als Diff im Log (`gh api …/actions/jobs/<id>/logs`).
-- **Hilfe:** neue Themen in `commands/help/HelpTopics` **und** `docs/help.md` (Test prüft beides),
+- **Hilfe:** neue Themen in `src/main/resources/help.json` **und** `docs/help.md` (Test prüft beides),
   Thema mit Permission, wenn es nur für manche gilt.
 - **Gliederung:** größere Klassen mit IntelliJ-Regionen (`// region Name` … `// endregion`), keine `// ----`-Trennkommentare.
 - **Befehle** werden über Paper-Brigadier registriert (ADR-021): neue Befehle in `registerCommands()` in die Liste, bei festen Werten `TreeCommand` implementieren (Bedrock zeigt Literale als Auswahl).
 - **Befehlsnamen:** Hauptbefehle englisch, Kurzformen und Aliase dürfen deutsch sein (Wunsch des Users).
-- **Meldungen** an Spieler auf Deutsch über `Message.send`/`Message.text`, Spieler-Eingaben
-  und Namen nur als Platzhalter (keine MiniMessage-Injection). Logs auf Englisch.
+- **Texte** für Spieler nie im Code: Schlüssel in `src/main/resources/messages.json` (Deutsch,
+  MiniMessage), im Code `this.messages.send(spieler, "bereich.name", werte…)` (ADR-022).
+  Spieler-Eingaben und Namen nur als Platzhalter `{0}` (keine MiniMessage-Injection). Logs auf
+  Englisch und im Code. `MessagesTest` prüft fehlende und unbenutzte Schlüssel.
+- **JSON aus Jar/Plugin-Ordner** über `utils/configuration/JsonFiles`, keine eigenen Lader.
 - **Sonderzeichen** (Symbole wie `\u2588` für `/ci`, `\u00B7`, `\u2013`, Glyphen) in
   String-/Char-Literalen und JSON-Ressourcen immer als Unicode-Escape schreiben, nie direkt –
   so bleibt der Code sichtbar und geht beim Kopieren nicht verloren. Umlaute und Kommentare
