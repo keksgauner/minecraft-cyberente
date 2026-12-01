@@ -79,6 +79,7 @@ public class ChatImage {
         }
     }
 
+    // region Sending
     /**
      * Send the head image to the player. Blocking (downloads the avatar), call async.
      * @param player the player
@@ -134,7 +135,9 @@ public class ChatImage {
         graphics2D.dispose();
         return resizedImage;
     }
+    // endregion
 
+    // region Download and validation
     /**
      * Download and decode an image. Blocking, call async.
      * @param imageUrl the image URL (http or https, public host only)
@@ -300,7 +303,9 @@ public class ChatImage {
         return new ImageRejectedException(
                 "Das Bild darf maximal " + (MAX_DOWNLOAD_BYTES / (1024 * 1024)) + " MB groß sein.");
     }
+    // endregion
 
+    // region Conversion
     /**
      * Get the image from the input stream
      * @param inputStream the input stream
@@ -395,4 +400,5 @@ public class ChatImage {
         int blue = c & 0xFF;
         return new Color(red, green, blue);
     }
+    // endregion
 }

@@ -116,6 +116,7 @@ public final class FlagRegistry {
 
     // ---------------------------------------------------------------- loading
 
+    // region Loading and queries
     /** Loads all flags from the database and spawns those in loaded chunks. Retries while the database is down. */
     public void load() {
         this.database.loadAll().whenComplete((list, error) -> {
@@ -186,7 +187,9 @@ public final class FlagRegistry {
     }
 
     // ---------------------------------------------------------------- place and remove
+    // endregion
 
+    // region Place and remove
     /**
      * Whether the cloth at rest only hangs in passable blocks (air, plants, torches ...). Mast blocks
      * count as free for flags on a mast: the cloth hangs right next to the thin mast, inside its
@@ -304,7 +307,9 @@ public final class FlagRegistry {
     }
 
     // ---------------------------------------------------------------- spawning
+    // endregion
 
+    // region Spawning and animation
     /** A chunk was loaded: spawn its flags (a tick later, not during the load itself). */
     public void onChunkLoad(Chunk chunk) {
         Set<UUID> ids = this.byChunk.get(new FlagData.ChunkKey(chunk.getWorld().getName(), chunk.getX(), chunk.getZ()));
@@ -428,7 +433,9 @@ public final class FlagRegistry {
     }
 
     // ---------------------------------------------------------------- helpers
+    // endregion
 
+    // region Index and helpers
     void index(FlagData data) {
         this.flags.put(data.id(), data);
         this.byMast.put(data.mast(), data.id());
@@ -468,4 +475,5 @@ public final class FlagRegistry {
             this.scheduler.runAt(location, task);
         }
     }
+    // endregion
 }

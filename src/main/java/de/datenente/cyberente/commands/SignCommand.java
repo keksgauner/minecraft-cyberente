@@ -166,6 +166,7 @@ public class SignCommand extends Command implements Listener, TreeCommand {
         return true;
     }
 
+    // region Sign helpers
     static void usage(Player player) {
         Message.send(player, "<gold>Nutzung:</gold> <gray>(schau dabei auf ein Schild)</gray>");
         Message.send(player, "<gray>/sign <1-4> <text> \u00B7 /sign gradient <farbe1> <farbe2></gray>");
@@ -247,12 +248,16 @@ public class SignCommand extends Command implements Listener, TreeCommand {
         if (name.startsWith("#")) return TextColor.fromHexString(name);
         return NamedTextColor.NAMES.value(name);
     }
+    // endregion
 
+    // region Events
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         this.clipboard.remove(event.getPlayer().getUniqueId());
     }
+    // endregion
 
+    // region Command tree and suggestions
     @Override
     public @NotNull List<String> tabComplete(
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
@@ -271,4 +276,5 @@ public class SignCommand extends Command implements Listener, TreeCommand {
         root.then(nodes.literal("gradient").then(nodes.rest("farben")));
         nodes.choices(root, List.of("clear", "copy", "paste"), null);
     }
+    // endregion
 }

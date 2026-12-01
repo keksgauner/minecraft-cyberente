@@ -92,6 +92,7 @@ public final class FlagDesigns {
         this.maxDisplays = maxDisplays;
     }
 
+    // region Loading and queries
     public void load() {
         Map<String, FlagDesign> loaded = new LinkedHashMap<>();
         try (InputStream resource = FlagDesigns.class.getResourceAsStream("/" + FILE_NAME)) {
@@ -146,7 +147,9 @@ public final class FlagDesigns {
     public List<String> ids() {
         return all().stream().map(FlagDesign::id).toList();
     }
+    // endregion
 
+    // region Parsing
     void read(Reader reader, String source, Map<String, FlagDesign> target) {
         JsonObject root;
         try {
@@ -273,4 +276,5 @@ public final class FlagDesigns {
         if (type == null) throw new IllegalArgumentException("'" + name + "' is not a banner pattern");
         return type;
     }
+    // endregion
 }

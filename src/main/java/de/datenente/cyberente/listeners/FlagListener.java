@@ -84,6 +84,7 @@ public class FlagListener implements Listener {
 
     // ---------------------------------------------------------------- placing
 
+    // region Placing and breaking
     /**
      * Right click with a flag item. Always cancelled, so the item is never placed as a normal
      * banner (or washed in a cauldron …). HIGH: protection plugins have denied the click by now.
@@ -210,7 +211,9 @@ public class FlagListener implements Listener {
     }
 
     // ---------------------------------------------------------------- mast
+    // endregion
 
+    // region Mast protection
     /** MONITOR: protection plugins decide first whether the block may be broken. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
@@ -258,7 +261,9 @@ public class FlagListener implements Listener {
     }
 
     // ---------------------------------------------------------------- crafting
+    // endregion
 
+    // region Crafting
     /** Flag items are no crafting ingredient (shield, banner copy …). */
     @EventHandler
     public void onPrepareCraft(PrepareItemCraftEvent event) {
@@ -283,7 +288,9 @@ public class FlagListener implements Listener {
     }
 
     // ---------------------------------------------------------------- chunks
+    // endregion
 
+    // region Chunks
     @EventHandler(priority = EventPriority.MONITOR)
     public void onChunkLoad(ChunkLoadEvent event) {
         this.registry.onChunkLoad(event.getChunk());
@@ -293,4 +300,5 @@ public class FlagListener implements Listener {
     public void onPlayerChunkLoad(PlayerChunkLoadEvent event) {
         this.registry.onPlayerChunkLoad(event.getPlayer(), event.getChunk());
     }
+    // endregion
 }

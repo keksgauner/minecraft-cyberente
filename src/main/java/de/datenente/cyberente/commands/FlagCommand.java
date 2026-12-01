@@ -97,6 +97,7 @@ public class FlagCommand extends Command implements TreeCommand {
         return true;
     }
 
+    // region Subcommands
     void usage(CommandSender sender) {
         Message.send(
                 sender,
@@ -268,7 +269,9 @@ public class FlagCommand extends Command implements TreeCommand {
                     design.height());
         }
     }
+    // endregion
 
+    // region Command tree and suggestions
     @Override
     public @NotNull List<String> tabComplete(
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
@@ -302,4 +305,5 @@ public class FlagCommand extends Command implements TreeCommand {
                 .then(nodes.choices(nodes.player("spieler"), ids, nodes.rest("groesse"))));
         nodes.choices(root, List.of("remove", "list", "designs"), null);
     }
+    // endregion
 }

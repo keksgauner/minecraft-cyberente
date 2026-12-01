@@ -154,6 +154,7 @@ public final class Car implements Consumer<TaskHandle> {
         this.onRemove = onRemove;
     }
 
+    // region Spawning
     /**
      * Spawns a car at the player's position, facing the player's direction, and seats the player.
      *
@@ -254,7 +255,9 @@ public final class Car implements Consumer<TaskHandle> {
     public ArmorStand getBedrockBody() {
         return this.bedrockBody;
     }
+    // endregion
 
+    // region Driving
     @Override
     public void accept(TaskHandle handle) {
         if (this.removed || !this.seat.isValid()) {
@@ -348,7 +351,9 @@ public final class Car implements Consumer<TaskHandle> {
         this.lastLocation = now;
         this.lastSpeed = this.speed;
     }
+    // endregion
 
+    // region Effects
     void honk() {
         if (this.hornCooldown > 0) return;
         this.hornCooldown = HORN_COOLDOWN_TICKS;
@@ -376,7 +381,9 @@ public final class Car implements Consumer<TaskHandle> {
         if (wrapped < -180f) wrapped += 360f;
         return wrapped;
     }
+    // endregion
 
+    // region Removal
     /**
      * Removes the car: stops the task, removes the displays and the seat. The driver is ejected.
      * Must run on the car's region (Folia) or the main thread (Paper). Safe to call more than once.
@@ -395,4 +402,5 @@ public final class Car implements Consumer<TaskHandle> {
         }
         this.onRemove.accept(this);
     }
+    // endregion
 }

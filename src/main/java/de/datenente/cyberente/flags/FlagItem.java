@@ -110,6 +110,7 @@ public final class FlagItem {
 
     static final int VERSION = 1;
 
+    // region Size input
     /**
      * Blocks per pixel for a size input: a preset ({@code klein}, {@code mittel}, {@code groß}) or
      * the length of the flag in blocks ({@code 4}, {@code 2,5}, {@code 2.5}), from
@@ -171,7 +172,9 @@ public final class FlagItem {
     final NamespacedKey scaleYKey;
 
     final NamespacedKey versionKey;
+    // endregion
 
+    // region Item data
     public FlagItem(Plugin plugin) {
         this.designKey = new NamespacedKey(plugin, "flag_design");
         this.scaleKey = new NamespacedKey(plugin, "flag_scale");
@@ -231,7 +234,9 @@ public final class FlagItem {
         }
         container.set(this.versionKey, PersistentDataType.INTEGER, VERSION);
     }
+    // endregion
 
+    // region Texts
     static void describe(org.bukkit.inventory.meta.ItemMeta meta, String name, String size) {
         meta.displayName(
                 Component.text("Flagge: " + name, NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
@@ -272,4 +277,5 @@ public final class FlagItem {
         }
         return number(width * scale) + " Blöcke";
     }
+    // endregion
 }

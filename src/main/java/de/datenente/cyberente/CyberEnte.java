@@ -105,6 +105,7 @@ public final class CyberEnte extends JavaPlugin {
     DeathSkullListener deathSkullListener;
     SignColorListener signColorListener;
 
+    // region Lifecycle
     @Override
     public void onLoad() {
         getLogger().info("Plugin CyberEnte wird geladen!");
@@ -218,7 +219,9 @@ public final class CyberEnte extends JavaPlugin {
         }
         return generator.getChunkGenerator();
     }
+    // endregion
 
+    // region Registration
     void registerListeners() {
         PluginManager pluginManager = getServer().getPluginManager();
 
@@ -287,4 +290,5 @@ public final class CyberEnte extends JavaPlugin {
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS, event -> BrigadierCommands.register(event.registrar(), commands));
     }
+    // endregion
 }
