@@ -105,8 +105,8 @@ public class InvseeCommand extends Command implements Listener {
             Message.send(
                     viewer,
                     modify
-                            ? "<gray>Inventar von {0} – du kannst es bearbeiten.</gray>"
-                            : "<gray>Inventar von {0} – nur ansehen.</gray>",
+                            ? "<gray>Inventar von {0} \u2013 du kannst es bearbeiten.</gray>"
+                            : "<gray>Inventar von {0} \u2013 nur ansehen.</gray>",
                     target.getName());
         }
         return true;
@@ -145,7 +145,7 @@ public class InvseeCommand extends Command implements Listener {
         this.readOnly.put(viewer.getUniqueId(), snapshot);
         Message.send(
                 viewer,
-                "<gray>Schnappschuss von {0} – nur ansehen, zum Aktualisieren den Befehl erneut ausführen.</gray>",
+                "<gray>Schnappschuss von {0} \u2013 nur ansehen, zum Aktualisieren den Befehl erneut ausführen.</gray>",
                 name);
     }
 

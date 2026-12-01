@@ -321,7 +321,7 @@ public class ChatImage {
      * @return the list of components
      */
     public static List<Component> componentList(Image image, int width) {
-        return componentList(image, '█', width);
+        return componentList(image, '\u2588', width);
     }
 
     /**

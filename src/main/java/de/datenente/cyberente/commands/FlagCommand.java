@@ -96,13 +96,13 @@ public class FlagCommand extends Command {
     void usage(CommandSender sender) {
         Message.send(
                 sender,
-                "<gray>/flag item <design> [größe] [anzahl] · /flag give <spieler> <design> [größe] [anzahl] · /flag remove · /flag list · /flag designs</gray>");
+                "<gray>/flag item <design> [größe] [anzahl] \u00B7 /flag give <spieler> <design> [größe] [anzahl] \u00B7 /flag remove \u00B7 /flag list \u00B7 /flag designs</gray>");
     }
 
     /** {@code /flag item <design> [größe] [anzahl]} */
     void item(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Benutze /flag give <spieler> … in der Konsole.</red>");
+            Message.send(sender, "<red>Benutze /flag give <spieler> \u2026 in der Konsole.</red>");
             return;
         }
         if (args.length < 2) {
@@ -113,7 +113,7 @@ public class FlagCommand extends Command {
         if (items == null) return;
         int amount = items.getAmount(); // addItem may change the stack
         handOut(player, items);
-        Message.send(player, "<green>Du hast {0}× die Flagge bekommen.</green>", amount);
+        Message.send(player, "<green>Du hast {0}\u00D7 die Flagge bekommen.</green>", amount);
     }
 
     /** {@code /flag give <spieler> <design> [größe] [anzahl]} */
@@ -136,7 +136,7 @@ public class FlagCommand extends Command {
         int amount = items.getAmount(); // addItem may change the stack
         // Folia: the target may be on another region
         this.scheduler.runOn(target, () -> handOut(target, items), null);
-        Message.send(sender, "<green>{0} hat {1}× die Flagge bekommen.</green>", target.getName(), amount);
+        Message.send(sender, "<green>{0} hat {1}\u00D7 die Flagge bekommen.</green>", target.getName(), amount);
     }
 
     /** Parses {@code <design> [größe] [anzahl]} starting at {@code index}; sends an error and returns null if invalid. */
@@ -156,8 +156,8 @@ public class FlagCommand extends Command {
             if (parsed.isEmpty()) {
                 Message.send(
                         sender,
-                        "<red>Unbekannte Größe.</red> <gray>{0}, die Länge in Blöcken ({1}–{2}) oder Länge x Höhe"
-                                + " (z. B. 4x2, Höhe {3}–{4})</gray>",
+                        "<red>Unbekannte Größe.</red> <gray>{0}, die Länge in Blöcken ({1}\u2013{2}) oder Länge x Höhe"
+                                + " (z. B. 4x2, Höhe {3}\u2013{4})</gray>",
                         String.join(", ", FlagItem.Size.NAMES),
                         (int) FlagItem.MIN_LENGTH,
                         (int) FlagItem.MAX_LENGTH,
@@ -234,7 +234,7 @@ public class FlagCommand extends Command {
                     .orElse("?");
             Message.send(
                     player,
-                    "<gray>· {0} ({1}) bei {2} {3} {4}, {5} Blöcke entfernt – {6}</gray>",
+                    "<gray>\u00B7 {0} ({1}) bei {2} {3} {4}, {5} Blöcke entfernt \u2013 {6}</gray>",
                     name,
                     size,
                     data.x(),
@@ -257,7 +257,7 @@ public class FlagCommand extends Command {
         for (FlagDesign design : this.designs.all()) {
             Message.send(
                     sender,
-                    "<gray>· {0} – {1} ({2} × {3} Pixel)</gray>",
+                    "<gray>\u00B7 {0} \u2013 {1} ({2} \u00D7 {3} Pixel)</gray>",
                     design.id(),
                     design.name(),
                     design.width(),

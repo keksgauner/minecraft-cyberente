@@ -67,7 +67,7 @@ public class SeenCommand extends PlayerStatsCommand {
                     "<green>{0}</green> <gray>ist gerade online (seit {1}){2}</gray>",
                     player.getName(),
                     since,
-                    this.afkDetector.status(uuid) ? " – AFK" : "");
+                    this.afkDetector.status(uuid) ? " \u2013 AFK" : "");
             return;
         }
         if (lastJoin == null && lastLeave == null) {

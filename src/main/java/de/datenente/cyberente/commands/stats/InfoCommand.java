@@ -124,7 +124,7 @@ public class InfoCommand extends Command {
                             error == null ? known : "?");
                     Message.send(
                             sender,
-                            "<gray>TPS:</gray> <white>{0}</white> <dark_gray>·</dark_gray> <gray>Welten:</gray> <white>{1}</white> <dark_gray>·</dark_gray> <gray>Uhrzeit:</gray> <white>{2} Uhr</white>",
+                            "<gray>TPS:</gray> <white>{0}</white> <dark_gray>\u00B7</dark_gray> <gray>Welten:</gray> <white>{1}</white> <dark_gray>\u00B7</dark_gray> <gray>Uhrzeit:</gray> <white>{2} Uhr</white>",
                             tps,
                             worlds,
                             clock);
@@ -139,9 +139,11 @@ public class InfoCommand extends Command {
         } else if (sender instanceof Player player) {
             tps = Bukkit.getRegionTPS(player.getLocation());
         } else {
-            return "–";
+            return "\u2013";
         }
-        return tps == null || tps.length == 0 ? "–" : String.format(Locale.GERMANY, "%.1f", Math.min(20.0, tps[0]));
+        return tps == null || tps.length == 0
+                ? "\u2013"
+                : String.format(Locale.GERMANY, "%.1f", Math.min(20.0, tps[0]));
     }
 
     // ---------------------------------------------------------------- player
@@ -212,7 +214,7 @@ public class InfoCommand extends Command {
         }
         Message.send(
                 sender,
-                "<gray>Spielzeit:</gray> <white>{0}</white> <dark_gray>·</dark_gray> <gray>Tode:</gray> <white>{1}</white> <dark_gray>·</dark_gray> <gray>Homes:</gray> <white>{2}</white>",
+                "<gray>Spielzeit:</gray> <white>{0}</white> <dark_gray>\u00B7</dark_gray> <gray>Tode:</gray> <white>{1}</white> <dark_gray>\u00B7</dark_gray> <gray>Homes:</gray> <white>{2}</white>",
                 TimeFormat.minutes(player.getPlaytime()),
                 player.getDeaths(),
                 info.homes());
@@ -223,7 +225,7 @@ public class InfoCommand extends Command {
         details.add(online.ping() + " ms");
         details.add(online.bedrock() ? "Bedrock" : "Java");
         if (online.afk()) details.add("AFK");
-        Message.send(sender, "<gray>{0}</gray>", String.join(" · ", details));
+        Message.send(sender, "<gray>{0}</gray>", String.join(" \u00B7 ", details));
         Location location = online.location();
         if (location != null && sender.hasPermission(LOCATION_PERMISSION)) {
             Message.send(

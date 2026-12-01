@@ -42,7 +42,7 @@ public class CheatBlockListener implements Listener {
         gameModeChangeEvent.setCancelled(true);
         Player player = gameModeChangeEvent.getPlayer();
         Message.broadcast(
-                "<red>{0} wollte in den {1}-Modus wechseln – wurde erfolgreich blockiert.</red>",
+                "<red>{0} wollte in den {1}-Modus wechseln \u2013 wurde erfolgreich blockiert.</red>",
                 player.getName(), gameModeChangeEvent.getNewGameMode().name());
         player.setGameMode(GameMode.SURVIVAL);
     }

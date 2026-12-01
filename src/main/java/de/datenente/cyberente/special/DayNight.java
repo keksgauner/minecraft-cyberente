@@ -57,9 +57,9 @@ public class DayNight {
     static final long UPDATE_TICKS = TICKS_PER_SECOND;
 
     static final String DAY_TITLE =
-            "<gold>☀</gold> <yellow>{0} Uhr</yellow> <dark_gray>·</dark_gray> <gray>Nacht in</gray> <white>{1}</white>";
+            "<gold>\u2600</gold> <yellow>{0} Uhr</yellow> <dark_gray>\u00B7</dark_gray> <gray>Nacht in</gray> <white>{1}</white>";
     static final String NIGHT_TITLE =
-            "<aqua>☾</aqua> <light_purple>{0} Uhr</light_purple> <dark_gray>·</dark_gray> <gray>Tag in</gray> <white>{1}</white>";
+            "<aqua>\u263E</aqua> <light_purple>{0} Uhr</light_purple> <dark_gray>\u00B7</dark_gray> <gray>Tag in</gray> <white>{1}</white>";
 
     volatile BossBar bossBar;
     TaskHandle cycleTask;

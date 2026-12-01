@@ -202,7 +202,7 @@ public class FlagListener implements Listener {
                 .orElse("?");
         Message.send(
                 event.getPlayer(),
-                "<gold>Flagge: {0}</gold> <gray>· {1} · gesetzt von {2} am {3}</gray>",
+                "<gold>Flagge: {0}</gold> <gray>\u00B7 {1} \u00B7 gesetzt von {2} am {3}</gray>",
                 name,
                 size,
                 data.createdByName(),

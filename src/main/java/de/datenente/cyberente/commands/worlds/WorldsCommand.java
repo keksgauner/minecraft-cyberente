@@ -136,7 +136,7 @@ public class WorldsCommand extends Command {
 
     static void usage(CommandSender sender) {
         Message.send(sender, "<gold>Nutzung:</gold>");
-        Message.send(sender, "<gray>/worlds list · /worlds groups</gray>");
+        Message.send(sender, "<gray>/worlds list \u00B7 /worlds groups</gray>");
         Message.send(sender, "<gray>/worlds <tp|remove|delete|forcedelete> <welt></gray>");
         Message.send(sender, "<gray>/worlds generate <welt> <environment> <generator></gray>");
         Message.send(sender, "<gray>/worlds groups <add|remove> <gruppe></gray>");

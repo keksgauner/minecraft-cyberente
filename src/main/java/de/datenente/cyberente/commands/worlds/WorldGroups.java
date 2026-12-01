@@ -56,8 +56,10 @@ final class WorldGroups {
             return;
         }
         Message.send(sender, "<gold>Welten-Gruppen:</gold>");
-        groups.forEach(
-                (group, worlds) -> Message.send(sender, "<gray>· {0}: {1}</gray>", group, String.join(", ", worlds)));
+        groups.forEach((group, worlds) -> {
+            String list = String.join(", ", worlds);
+            Message.send(sender, "<gray>\u00B7 {0}: {1}</gray>", group, list);
+        });
     }
 
     /** {@code /worlds groups add <gruppe>} */

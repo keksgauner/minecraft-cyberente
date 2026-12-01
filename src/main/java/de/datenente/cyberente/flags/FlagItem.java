@@ -137,7 +137,7 @@ public final class FlagItem {
      * @param height rows (pixels from top to bottom) of the design
      */
     public static Optional<Scale> size(String input, int width, int height) {
-        String[] parts = input.toLowerCase(Locale.ROOT).split("[x×*]", -1);
+        String[] parts = input.toLowerCase(Locale.ROOT).split("[x\u00D7*]", -1);
         if (parts.length == 1) {
             OptionalDouble scale = scale(input, width);
             return scale.isPresent() ? Optional.of(Scale.uniform(scale.getAsDouble())) : Optional.empty();
@@ -243,7 +243,7 @@ public final class FlagItem {
 
     /** {@code 3 × 1,8 Blöcke} */
     public static String sizeText(double width, double height) {
-        return number(width) + " × " + number(height) + " Blöcke";
+        return number(width) + " \u00D7 " + number(height) + " Blöcke";
     }
 
     public static String number(double value) {

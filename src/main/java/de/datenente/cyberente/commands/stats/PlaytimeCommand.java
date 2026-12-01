@@ -73,7 +73,7 @@ public class PlaytimeCommand extends PlayerStatsCommand {
             SQLPlayer player = players.get(i);
             Message.send(
                     sender,
-                    "<gray>{0}.</gray> <yellow>{1}</yellow> <gray>–</gray> <white>{2}</white>",
+                    "<gray>{0}.</gray> <yellow>{1}</yellow> <gray>\u2013</gray> <white>{2}</white>",
                     i + 1,
                     player.getName(),
                     TimeFormat.minutes(player.getPlaytime()));

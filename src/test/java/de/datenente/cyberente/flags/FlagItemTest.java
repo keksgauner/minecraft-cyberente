@@ -57,7 +57,7 @@ class FlagItemTest {
         FlagItem.Scale scale = FlagItem.size("4x2", 16, 10).orElseThrow();
         assertEquals(4.0 / 16, scale.x(), 1e-9);
         assertEquals(2.0 / 10, scale.y(), 1e-9);
-        FlagItem.Scale comma = FlagItem.size("2,5×1,5", 10, 6).orElseThrow();
+        FlagItem.Scale comma = FlagItem.size("2,5\u00D71,5", 10, 6).orElseThrow();
         assertEquals(0.25, comma.x(), 1e-9);
         assertEquals(0.25, comma.y(), 1e-9);
         assertEquals(FlagItem.size("4X2", 16, 10), FlagItem.size("4 x 2", 16, 10));
@@ -84,8 +84,8 @@ class FlagItemTest {
         assertEquals("mittel", FlagItem.sizeName(0.2, 15));
         assertEquals("4 Blöcke", FlagItem.sizeName(4.0 / 15, 15));
         assertEquals("2,5 Blöcke", FlagItem.sizeName(0.25, 10));
-        assertEquals("3 × 1,8 Blöcke", FlagItem.sizeText(3, 1.8));
+        assertEquals("3 \u00D7 1,8 Blöcke", FlagItem.sizeText(3, 1.8));
         assertEquals("mittel", FlagItem.sizeName(0.2, 0.2, 15, 9));
-        assertEquals("4 × 2 Blöcke", FlagItem.sizeName(0.25, 0.2, 16, 10));
+        assertEquals("4 \u00D7 2 Blöcke", FlagItem.sizeName(0.25, 0.2, 16, 10));
     }
 }

@@ -28,13 +28,13 @@
       "{player} wollte die Fische besuchen und ist geblieben.",
       "{player} hat das Luftholen ausgelassen.",
       "{player} hätte einen Taucherhelm gebraucht.",
-      "Blubb. – {player}"
+      "Blubb. \u2013 {player}"
     ],
     "explosion": [
       "{player} hat den Knall zu nah gehört.",
       "{player} ist in alle Richtungen gleichzeitig gegangen.",
       "{player} wollte sich das Feuerwerk von innen ansehen.",
-      "Ssssss… {player} hat es gehört, aber zu spät.",
+      "Ssssss\u2026 {player} hat es gehört, aber zu spät.",
       "{player} hat einen neuen Krater gebaut."
     ],
     "mob": [
@@ -43,7 +43,7 @@
       "{player} wollte mit {killer} kuscheln.",
       "{killer} hat {player} gezeigt, wer hier wohnt.",
       "{player} hat {killer} unterschätzt.",
-      "{player} wurde von {killer} zum Abendessen eingeladen – als Hauptgang."
+      "{player} wurde von {killer} zum Abendessen eingeladen \u2013 als Hauptgang."
     ],
     "player": [
       "{killer} hat {player} gezeigt, wo der Hammer hängt.",
@@ -80,7 +80,7 @@
       "{player} hat den Raumanzug für optional gehalten.",
       "Houston, {player} hat ein Problem.",
       "{player} ist jetzt ein Teil der Sterne.",
-      "{player} wollte auf dem Mond spazieren gehen – ohne Luft.",
+      "{player} wollte auf dem Mond spazieren gehen \u2013 ohne Luft.",
       "Ein kleiner Schritt für {player}, ein großer Fall für die Menschheit."
     ],
     "generic": [

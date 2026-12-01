@@ -102,7 +102,7 @@ final class WorldManagement {
         // An existing world is fine: generate also imports existing world folders
         if (denyWorldManagement(sender) || denyInvalidWorldName(sender, world)) return;
 
-        Message.send(sender, "Welt {0} wird erstellt …", world);
+        Message.send(sender, "Welt {0} wird erstellt \u2026", world);
         // World creation must run on the global region (Canvas: global tick thread)
         this.scheduler.runGlobal(() -> {
             try {
@@ -120,7 +120,7 @@ final class WorldManagement {
     /** Unloads the world (saving it) and removes it from storage.json; the folder stays. */
     void remove(CommandSender sender, String world) {
         if (denyWorldManagement(sender)) return;
-        Message.send(sender, "Welt {0} wird entladen …", world);
+        Message.send(sender, "Welt {0} wird entladen \u2026", world);
         CustomWorldCreator.unloadWorld(world, true, this.scheduler, this.worldUnloader())
                 .whenComplete((unloaded, error) -> this.scheduler.runGlobal(() -> {
                     if (error != null || !unloaded) {
@@ -159,7 +159,7 @@ final class WorldManagement {
 
     void deleteWorld(CommandSender sender, String world) {
         if (denyWorldManagement(sender) || denyInvalidWorldName(sender, world)) return;
-        Message.send(sender, "Welt {0} wird gelöscht …", world);
+        Message.send(sender, "Welt {0} wird gelöscht \u2026", world);
         CustomWorldCreator.deleteWorld(world, this.scheduler, this.worldUnloader())
                 .whenComplete((deleted, error) -> this.scheduler.runGlobal(() -> {
                     if (error != null || !deleted) {

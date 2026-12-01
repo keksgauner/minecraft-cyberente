@@ -124,6 +124,10 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   das Token liefert `git credential fill` (derselbe Zugang wie `git push`), nie ausgeben.
 - **Meldungen** an Spieler auf Deutsch über `Message.send`/`Message.text`, Spieler-Eingaben
   und Namen nur als Platzhalter (keine MiniMessage-Injection). Logs auf Englisch.
+- **Sonderzeichen** (Symbole wie `\u2588` für `/ci`, `\u00B7`, `\u2013`, Glyphen) in
+  String-/Char-Literalen und JSON-Ressourcen immer als Unicode-Escape schreiben, nie direkt –
+  so bleibt der Code sichtbar und geht beim Kopieren nicht verloren. Umlaute und Kommentare
+  dürfen bleiben. `SourceCharactersTest` prüft das.
 - **Folia:** Regeln in [folia.md](folia.md). Welt- und Entity-Zugriffe nur im Thread der
   Region bzw. Entity (`runAt`, `runOn`), DB nur asynchron (ADR-004), Antwort an den Spieler per
   `runOn(player)`.

@@ -164,8 +164,8 @@ public class SignCommand extends Command implements Listener {
 
     static void usage(Player player) {
         Message.send(player, "<gold>Nutzung:</gold> <gray>(schau dabei auf ein Schild)</gray>");
-        Message.send(player, "<gray>/sign <1-4> <text> · /sign gradient <farbe1> <farbe2></gray>");
-        Message.send(player, "<gray>/sign clear · /sign copy · /sign paste</gray>");
+        Message.send(player, "<gray>/sign <1-4> <text> \u00B7 /sign gradient <farbe1> <farbe2></gray>");
+        Message.send(player, "<gray>/sign clear \u00B7 /sign copy \u00B7 /sign paste</gray>");
     }
 
     /** The sign the player looks at, or null (with a message). Waxed signs cannot be changed. */
