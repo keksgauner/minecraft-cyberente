@@ -52,9 +52,12 @@ public class DropChestListener implements Listener {
         Chest chest = (Chest) block.getState();
         Inventory inventory = chest.getBlockInventory();
 
-        HashMap<Integer, ItemStack> addedItem = inventory.addItem(item.getItemStack());
-        if (addedItem.isEmpty()) {
+        // Only what did not fit stays on the ground; keeping the full stack would duplicate the rest
+        HashMap<Integer, ItemStack> leftover = inventory.addItem(item.getItemStack());
+        if (leftover.isEmpty()) {
             item.remove();
+        } else {
+            item.setItemStack(leftover.values().iterator().next());
         }
     }
 }

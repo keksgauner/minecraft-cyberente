@@ -103,6 +103,7 @@ Details siehe [decisions.md](decisions.md).
 | Loot-Schwert hatte `Enchantment.POWER` (Bogen) statt `SHARPNESS` | `listeners/chicken/RandomChickenReward.java` | behoben (Co-Review PR #7) |
 | Wachsendes Huhn blieb nach Chunk-Unload als schwebendes, unverwundbares Baby stehen; bis zum Ende des Wachsens nicht persistent | `listeners/ChickenPlantListener.java` | behoben (Co-Review PR #7) |
 | `/home set` / `/home delete` ohne Namen meldeten „Home set wurde nicht gefunden“ statt der Nutzung | `commands/HomeCommand.java` | behoben (Co-Review PR #7) |
+| DropChest duplizierte Items: Passte nur ein Teil des Stapels in die Truhe, blieb trotzdem der ganze Stapel liegen; jetzt liegt nur der Rest am Boden | `listeners/DropChestListener.java` | behoben (fix/open-points-7) |
 
 ## Offene Punkte / Risiken
 
