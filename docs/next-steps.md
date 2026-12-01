@@ -8,18 +8,21 @@ fortgesetzt werden. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 Auf die Frage „Was sind die nächsten Punkte?“ gilt diese Liste, in dieser Reihenfolge. Erledigte
 Punkte entfernen und den Stand anpassen.
 
-1. **PR #10 live testen und mergen** – Checkliste in der PR-Beschreibung; Resource Pack `v3.0.0`
-   taggen (Release).
-2. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
-3. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-4. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
+1. **Version 3.0.0 fertig testen** – offene Testpunkte in [TODO.md](../TODO.md); Resource Pack
+   `v3.0.0` taggen (Release), falls noch nicht geschehen.
+2. **Schnellmenü** (Quick Actions für Java und Bedrock) – [Konzept](concepts/quick-menu.md),
+   Entscheidungen des Users offen.
+3. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
+4. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
+5. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
 
 ## Stand
 
 | Was | Wo | Status |
 |---|---|---|
-| PR #10 (Version 3.0.0): Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, alle Spielertexte in `messages.json`, Hilfe in `help.json`, IntelliJ-Regionen, Review-Kommentare, Aufräumen | `fix/open-points-7` | offen, wartet auf Live-Test |
+| Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
 | Resource Pack 3.0.0: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen | `master` (PR #8) | gemergt, Tag `v3.0.0` fehlt noch |
+| Schnellmenü | `next-steps-1` | Konzept, Entscheidungen offen |
 | Zufallsrezepte-Welt | – | nicht angefangen (der alte lokale Branch `wip/random-recipes` wurde nie gepusht und wird nicht gebraucht) |
 
 ## Plan: Zufallsrezepte-Welt
@@ -67,8 +70,8 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
 
 ## Arbeitsweise im Repo
 
-- **Branches:** Arbeit für PR #10 auf `fix/open-points-7` (der User will alles in diesem PR);
-  neue größere Themen nach Absprache auf eigenem Branch.
+- **Branches:** aktuelle Arbeit auf `next-steps-1`; neue größere Themen nach Absprache auf
+  eigenem Branch.
 - **Build:** `./gradlew build` führt `spotlessApply` und die JUnit-Tests aus. Reine Logik
   (ohne Server) bekommt Tests unter `src/test/java`; `folia-api` ist im Test-Classpath.
 - **Commits:** GPG-signiert (`commit.gpgsign=true`). Läuft die Passphrase-Abfrage ab, schlägt

@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: `fix/open-points-7` (PR #10). Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
+Stand: Version 3.0.0 (`master`). Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Überblick
 

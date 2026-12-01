@@ -29,6 +29,7 @@
 | [concepts/colored-signs.md](concepts/colored-signs.md) | Farbig auf Schildern schreiben, `/sign` | umgesetzt |
 | [concepts/player-commands.md](concepts/player-commands.md) | `/seen`, `/playtime`, `/death`, `/info`, `/invsee` | umgesetzt |
 | [concepts/death-messages.md](concepts/death-messages.md) | Zufällige Todesnachrichten | umgesetzt |
+| [concepts/quick-menu.md](concepts/quick-menu.md) | Schnellmenü (Dialog) für Java und Bedrock | Konzept, Entscheidungen offen |
 | [concepts/random-recipes.md](concepts/random-recipes.md) | Welt mit vertauschten Rezepten | geplant (Plan in next-steps.md) |
 | [concepts/info-world.md](concepts/info-world.md) | Hub-Welt mit Wegpunkten und Infotafeln | zurückgestellt |
 
