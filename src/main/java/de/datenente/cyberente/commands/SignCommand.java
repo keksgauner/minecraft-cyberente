@@ -134,12 +134,7 @@ public class SignCommand extends Command implements Listener, TreeCommand {
                     this.messages.send(player, "sign.gradient-usage");
                     return true;
                 }
-                apply(
-                        player,
-                        sign,
-                        side,
-                        gradient(plainLines(sign, side), from, to),
-                        "sign.gradient-set");
+                apply(player, sign, side, gradient(plainLines(sign, side), from, to), "sign.gradient-set");
             }
             case "clear" -> {
                 List<String> plain = plainLines(sign, side).stream()

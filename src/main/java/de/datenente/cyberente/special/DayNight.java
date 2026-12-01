@@ -56,7 +56,6 @@ public class DayNight {
     /** The bar is updated once a second. */
     static final long UPDATE_TICKS = TICKS_PER_SECOND;
 
-
     volatile BossBar bossBar;
     TaskHandle cycleTask;
 

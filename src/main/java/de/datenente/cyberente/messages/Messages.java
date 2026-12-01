@@ -172,9 +172,7 @@ public final class Messages {
     }
 
     public List<Component> lines(String key, Object... replacements) {
-        return rawLines(key).stream()
-                .map(line -> Message.text(line, replacements))
-                .toList();
+        return rawLines(key).stream().map(line -> Message.text(line, replacements)).toList();
     }
 
     public void send(CommandSender receiver, String key, Object... replacements) {

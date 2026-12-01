@@ -115,8 +115,7 @@ public class CustomWorldCreator {
         // never e.g. "plugins", "logs" or "config"
         if (!isWorldFolder(worldFolder)) return CompletableFuture.completedFuture(false);
         boolean loaded = Bukkit.getWorld(worldName) != null;
-        CompletableFuture<Boolean> unloaded =
-                loaded
+        CompletableFuture<Boolean> unloaded = loaded
                 ? unloadWorld(worldName, false, scheduler, unloader, teleportFailed)
                 : CompletableFuture.completedFuture(true);
 

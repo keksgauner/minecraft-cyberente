@@ -134,10 +134,8 @@ public class FlagListener implements Listener {
             }
             case OCCUPIED -> this.messages.send(player, "flag.occupied");
             case CHUNK_FULL -> this.messages.send(player, "flag.chunk-full");
-            case BLOCKED ->
-                this.messages.send(player, "flag.blocked");
-            case NOT_LOADED ->
-                this.messages.send(player, "flag.not-loaded");
+            case BLOCKED -> this.messages.send(player, "flag.blocked");
+            case NOT_LOADED -> this.messages.send(player, "flag.not-loaded");
         }
     }
 

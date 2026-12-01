@@ -53,9 +53,7 @@ class MessagesTest {
     static final List<String> DYNAMIC_PREFIXES = List.of("gamemode.name.");
 
     static boolean isKeyLiteral(String literal) {
-        return !literal.startsWith("cyberente.")
-                && !literal.endsWith(".json")
-                && !literal.endsWith(".dat");
+        return !literal.startsWith("cyberente.") && !literal.endsWith(".json") && !literal.endsWith(".dat");
     }
 
     static Set<String> keysInCode() throws IOException {

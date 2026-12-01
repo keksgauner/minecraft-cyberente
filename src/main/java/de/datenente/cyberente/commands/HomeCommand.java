@@ -102,7 +102,11 @@ public class HomeCommand extends Command implements TreeCommand {
                                     "home.list",
                                     homes.size(),
                                     MAX_HOMES,
-                                    String.join(", ", homes.stream().map(SQLHome::getHomeName).toList()));
+                                    String.join(
+                                            ", ",
+                                            homes.stream()
+                                                    .map(SQLHome::getHomeName)
+                                                    .toList()));
                         }));
                 return true;
             }

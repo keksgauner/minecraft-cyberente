@@ -129,17 +129,14 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
                     }
                     this.scheduler.runOn(viewer, () -> showSnapshot(viewer, name, ender, copy), null);
                 },
-                () -> this.scheduler.runOn(
-                        viewer, () -> this.messages.send(viewer, "common.player-left", name), null));
+                () -> this.scheduler.runOn(viewer, () -> this.messages.send(viewer, "common.player-left", name), null));
         if (handle == null) this.messages.send(viewer, "common.player-left", name);
     }
 
     void showSnapshot(Player viewer, String name, boolean ender, ItemStack[] contents) {
         int size = ender ? 27 : SNAPSHOT_SIZE;
         Inventory snapshot = Bukkit.createInventory(
-                null,
-                size,
-                this.messages.text(ender ? "invsee.title-ender" : "invsee.title", name));
+                null, size, this.messages.text(ender ? "invsee.title-ender" : "invsee.title", name));
         for (int i = 0; i < contents.length && i < size; i++) snapshot.setItem(i, contents[i]);
         viewer.openInventory(snapshot);
         this.readOnly.put(viewer.getUniqueId(), snapshot);
