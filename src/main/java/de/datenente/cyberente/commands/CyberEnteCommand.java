@@ -54,7 +54,8 @@ public class CyberEnteCommand extends Command {
                 "/cyberente help [thema]",
                 List.of("ce"));
         this.setPermission("cyberente.help");
-        this.commands = commands.stream().sorted(Comparator.comparing(Command::getName)).toList();
+        this.commands =
+                commands.stream().sorted(Comparator.comparing(Command::getName)).toList();
     }
 
     @Override
@@ -115,8 +116,8 @@ public class CyberEnteCommand extends Command {
             // Topic names are fixed lower-case words, so they may go into the raw click argument
             line = line.append(Component.space())
                     .append(Message.text(
-                            "<click:run_command:'/cyberente help " + topic.name()
-                                    + "'><hover:show_text:'{0}'><aqua>" + topic.name() + "</aqua></hover></click>",
+                            "<click:run_command:'/cyberente help " + topic.name() + "'><hover:show_text:'{0}'><aqua>"
+                                    + topic.name() + "</aqua></hover></click>",
                             topic.title()));
         }
         return line;
