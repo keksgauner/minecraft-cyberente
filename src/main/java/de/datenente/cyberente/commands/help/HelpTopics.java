@@ -155,11 +155,6 @@ public final class HelpTopics {
         return TOPICS.stream().map(Topic::name).toList();
     }
 
-    /** Names and aliases of the visible topics for tab completion. */
-    public static List<String> completions(Predicate<String> hasPermission) {
-        return visible(hasPermission).stream().flatMap(topic -> topic.keys().stream()).toList();
-    }
-
     /** The topic with this name or alias, ignoring case. */
     public static Optional<Topic> find(String name) {
         String key = name.toLowerCase(Locale.ROOT);

@@ -42,6 +42,10 @@ class NodesTest {
 
     String captured;
 
+    static LiteralArgumentBuilder<Object> literal(String name) {
+        return LiteralArgumentBuilder.literal(name);
+    }
+
     int capture(CommandContext<Object> context) {
         this.captured = String.join("|", Nodes.arguments(Nodes.afterLabel(context, context.getInput(), LABELS)));
         return 1;
@@ -49,16 +53,16 @@ class NodesTest {
 
     String run(String input) throws CommandSyntaxException {
         CommandDispatcher<Object> dispatcher = new CommandDispatcher<>();
-        LiteralCommandNode<Object> root = dispatcher.register(LiteralArgumentBuilder.<Object>literal("vehicle")
+        RequiredArgumentBuilder<Object, String> text =
+                RequiredArgumentBuilder.argument("text", StringArgumentType.greedyString());
+        LiteralArgumentBuilder<Object> say = literal("say").then(text.executes(this::capture));
+        LiteralCommandNode<Object> root = dispatcher.register(literal("vehicle")
                 .executes(this::capture)
-                .then(LiteralArgumentBuilder.<Object>literal("red").executes(this::capture))
-                .then(LiteralArgumentBuilder.<Object>literal("say")
-                        .then(RequiredArgumentBuilder.<Object, String>argument("text", StringArgumentType.greedyString())
-                                .executes(this::capture))));
+                .then(literal("red").executes(this::capture))
+                .then(say));
         // Alias as redirect and a vanilla-like /execute run
-        dispatcher.register(LiteralArgumentBuilder.<Object>literal("av").redirect(root));
-        dispatcher.register(LiteralArgumentBuilder.<Object>literal("execute")
-                .then(LiteralArgumentBuilder.<Object>literal("run").redirect(dispatcher.getRoot())));
+        dispatcher.register(literal("av").redirect(root));
+        dispatcher.register(literal("execute").then(literal("run").redirect(dispatcher.getRoot())));
         this.captured = null;
         dispatcher.execute(input, new Object());
         return this.captured;

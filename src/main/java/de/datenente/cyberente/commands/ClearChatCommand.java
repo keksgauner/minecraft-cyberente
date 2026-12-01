@@ -53,13 +53,6 @@ public class ClearChatCommand extends Command implements TreeCommand {
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-        return List.of();
-    }
-
-    @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         // No arguments
     }

@@ -133,25 +133,13 @@ public class CyberEnteCommand extends Command implements TreeCommand {
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-        if (!this.testPermissionSilent(sender)) return List.of();
-        if (args.length == 1) return Message.filter(List.of("help"), args[0]);
-        if (args.length == 2 && isHelp(args[0])) {
-            return Message.filter(HelpTopics.completions(sender::hasPermission), args[1]);
-        }
-        return List.of();
-    }
-
-    @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         for (String help : HELP) {
             LiteralArgumentBuilder<CommandSourceStack> literal = nodes.literal(help);
             for (HelpTopics.Topic topic : HelpTopics.TOPICS) {
                 for (String key : topic.keys()) {
-                    literal.then(nodes.literal(key)
-                            .requires(source -> topic.visibleFor(source.getSender()::hasPermission)));
+                    literal.then(
+                            nodes.literal(key).requires(source -> topic.visibleFor(source.getSender()::hasPermission)));
                 }
             }
             root.then(literal);

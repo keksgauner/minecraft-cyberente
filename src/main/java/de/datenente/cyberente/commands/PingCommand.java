@@ -70,19 +70,6 @@ public class PingCommand extends Command implements TreeCommand {
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-
-        if (args.length == 1) {
-            return Message.filter(
-                    Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[0]);
-        }
-
-        return List.of();
-    }
-
-    @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         root.then(nodes.player("spieler"));
     }

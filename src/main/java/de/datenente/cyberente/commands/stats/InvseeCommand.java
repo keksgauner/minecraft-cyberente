@@ -180,19 +180,6 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-        if (!this.testPermissionSilent(sender)) return List.of();
-        if (args.length == 1) {
-            return Message.filter(
-                    Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[0]);
-        }
-        if (args.length == 2) return Message.filter(List.of("ender"), args[1]);
-        return List.of();
-    }
-
-    @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         root.then(nodes.player("spieler").then(nodes.literal("ender")));
     }

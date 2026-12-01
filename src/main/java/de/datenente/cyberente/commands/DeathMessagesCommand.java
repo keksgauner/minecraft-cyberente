@@ -87,14 +87,6 @@ public class DeathMessagesCommand extends Command implements TreeCommand {
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-        if (args.length == 1 && this.testPermissionSilent(sender)) return Message.filter(List.of("on", "off"), args[0]);
-        return List.of();
-    }
-
-    @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         nodes.choices(root, List.of("on", "off", "an", "aus"), null);
     }

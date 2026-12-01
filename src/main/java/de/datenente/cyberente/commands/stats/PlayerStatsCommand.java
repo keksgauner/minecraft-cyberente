@@ -32,11 +32,9 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.PlayerLookup;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -159,24 +157,9 @@ abstract class PlayerStatsCommand extends Command implements TreeCommand {
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-        if (args.length != 1 || !this.testPermissionSilent(sender) || !sender.hasPermission(OTHERS_PERMISSION)) {
-            return List.of();
-        }
-        // Online players only: tab completion runs synchronously, no database query here
-        List<String> suggestions = new ArrayList<>();
-        if (hasTop()) suggestions.add("top");
-        Bukkit.getOnlinePlayers().forEach(player -> suggestions.add(player.getName()));
-        return Message.filter(suggestions, args[0]);
-    }
-
-    @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         // Other players and the top list need the extra permission, so only show them with it
         if (hasTop()) root.then(nodes.literal("top", OTHERS_PERMISSION));
-        root.then(nodes.player("spieler")
-                .requires(source -> source.getSender().hasPermission(OTHERS_PERMISSION)));
+        root.then(nodes.player("spieler").requires(source -> source.getSender().hasPermission(OTHERS_PERMISSION)));
     }
 }

@@ -63,7 +63,7 @@ class HelpTopicsTest {
     void findIgnoresCase() {
         assertEquals("flags", HelpTopics.find("Flags").orElseThrow().name());
         assertEquals("flags", HelpTopics.find("Flaggen").orElseThrow().name());
-        assertTrue(HelpTopics.completions(permission -> true).containsAll(List.of("car", "auto")));
+        assertEquals(List.of("car", "auto"), HelpTopics.find("auto").orElseThrow().keys());
         assertTrue(HelpTopics.find("gibtsnicht").isEmpty());
     }
 
@@ -76,7 +76,6 @@ class HelpTopicsTest {
         assertFalse(withoutPermissions.contains("flags"));
         assertFalse(withoutPermissions.contains("car"));
         assertTrue(withoutPermissions.contains("sit"));
-        assertFalse(HelpTopics.completions(permission -> false).contains("flaggen"));
     }
 
     @Test

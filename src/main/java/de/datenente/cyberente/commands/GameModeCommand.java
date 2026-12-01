@@ -35,7 +35,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
@@ -43,7 +42,6 @@ import org.jspecify.annotations.Nullable;
 /** {@code /gm <mode> [player]}: changes the game mode of oneself or another online player. */
 public class GameModeCommand extends Command implements TreeCommand {
 
-    static final List<String> MODES = List.of("survival", "creative", "adventure", "spectator");
     /** Everything {@link #parse} understands, as choices for the command tree. */
     static final List<String> INPUTS =
             List.of("survival", "creative", "adventure", "spectator", "s", "c", "a", "sp", "0", "1", "2", "3");
@@ -122,20 +120,6 @@ public class GameModeCommand extends Command implements TreeCommand {
             case ADVENTURE -> "Abenteuer";
             case SPECTATOR -> "Zuschauer";
         };
-    }
-
-    @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-        if (!this.testPermissionSilent(sender)) return List.of();
-        if (args.length == 1) return Message.filter(MODES, args[0]);
-        if (args.length == 2) {
-            List<String> names =
-                    Bukkit.getOnlinePlayers().stream().map(HumanEntity::getName).toList();
-            return Message.filter(names, args[1]);
-        }
-        return List.of();
     }
 
     @Override

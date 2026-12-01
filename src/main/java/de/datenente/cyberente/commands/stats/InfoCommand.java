@@ -251,18 +251,6 @@ public class InfoCommand extends Command implements TreeCommand {
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-        if (args.length != 1 || !this.testPermissionSilent(sender)) return List.of();
-        if (!sender.hasPermission(PlayerStatsCommand.OTHERS_PERMISSION)) {
-            return Message.filter(List.of(sender.getName()), args[0]);
-        }
-        return Message.filter(
-                Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[0]);
-    }
-
-    @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         root.then(nodes.player("spieler")
                 .requires(source -> source.getSender().hasPermission(PlayerStatsCommand.OTHERS_PERMISSION)));

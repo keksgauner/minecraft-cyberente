@@ -144,7 +144,8 @@ public final class Nodes {
             for (ParsedCommandNode<?> parsed : current.getNodes()) {
                 if (parsed.getNode() instanceof LiteralCommandNode<?> literal
                         && labels.contains(literal.getLiteral().toLowerCase(Locale.ROOT))) {
-                    return input.substring(Math.min(input.length(), parsed.getRange().getEnd()));
+                    return input.substring(
+                            Math.min(input.length(), parsed.getRange().getEnd()));
                 }
             }
         }
