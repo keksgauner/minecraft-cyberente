@@ -10,8 +10,8 @@ Punkte entfernen und den Stand anpassen.
 
 1. **Version 3.0.0 fertig testen** – offene Testpunkte in [TODO.md](../TODO.md); Resource Pack
    `v3.0.0` taggen (Release), falls noch nicht geschehen.
-2. **Schnellmenü** (Quick Actions für Java und Bedrock) – [Konzept](concepts/quick-menu.md),
-   Entscheidungen des Users offen.
+2. **Schnellmenü** `/menu` (Dialog für Java und Bedrock) – [Konzept](concepts/quick-menu.md),
+   entschieden: erst Phase 1, dann Datapack für Quick Actions.
 3. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
 4. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
 5. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
@@ -22,7 +22,7 @@ Punkte entfernen und den Stand anpassen.
 |---|---|---|
 | Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
 | Resource Pack 3.0.0: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen | `master` (PR #8) | gemergt, Tag `v3.0.0` fehlt noch |
-| Schnellmenü | `next-steps-1` | Konzept, Entscheidungen offen |
+| Schnellmenü `/menu` | `next-steps-1` | entschieden, nicht angefangen |
 | Zufallsrezepte-Welt | – | nicht angefangen (der alte lokale Branch `wip/random-recipes` wurde nie gepusht und wird nicht gebraucht) |
 
 ## Plan: Zufallsrezepte-Welt

@@ -1,6 +1,6 @@
 # Konzept: Schnellmenü für Java und Bedrock (Quick Actions)
 
-Status: **Konzept** – offene Entscheidungen unten. Pfade relativ zu
+Status: **entschieden, nicht umgesetzt** (Entscheidungen unten). Pfade relativ zu
 `src/main/java/de/datenente/cyberente/`.
 
 ## Ausgangslage
@@ -36,11 +36,19 @@ Jeder sieht nur Knöpfe für Befehle, die er benutzen darf (wie `/cyberente help
   das Plugin prüft die Permission beim Klick erneut. Der Callback führt den Befehl per
   `scheduler.runOn(player, () -> player.performCommand(befehl))` aus.
 - **Untermenüs** für Befehle mit Argumenten:
-  - Auto: Farbwahl (12 Knöpfe) → `/vehicle <farbe>`
-  - Homes: Liste der Homes (aus dem Cache, keine DB im Dialog-Aufbau) + „Home setzen“ mit
+  - **Auto:** Farbwahl (12 Knöpfe) → `/vehicle <farbe>`
+  - **Homes:** Liste der Homes (aus dem Cache, keine DB im Dialog-Aufbau) + „Home setzen“ mit
     Texteingabe (Name wird wie bei `/home set` geprüft)
-  - OP: Spielmodus (4 Knöpfe) → `/gm <modus>`
-  - Befehle mit Freitext (`/sign`, `/ci`) bleiben im Chat.
+  - **Schild:** vier Texteingaben, vorbelegt mit dem aktuellen Text des angeschauten Schilds
+    samt `&`-Codes → je geänderte Zeile `/sign <n> <text>`; Knöpfe für `gradient` (zwei
+    Eingaben), `clear`, `copy`, `paste`. Schaut der Spieler auf kein Schild, Hinweis statt Dialog.
+  - **Flagge:** Auswahl Design (Dropdown aller Designs), Größe (`klein`/`mittel`/`gross`) und
+    Anzahl → `/flag item …`; Knöpfe `remove` und `list`.
+  - **Statistiken:** `/playtime`, `/death`, `/seen`, `/info` für sich selbst.
+  - **OP:** Spielmodus (4 Knöpfe) → `/gm <modus>`; Welten (Liste) → `/worlds tp <welt>`.
+  - `/ci` bleibt im Chat.
+- Eingaben aus Dialogen laufen über denselben Befehl wie im Chat, also durch dieselbe
+  Prüfung (keine MiniMessage-Injection, Längen, Permissions).
 - **Bedrock:** Geyser zeigt den Dialog als Formular. Zusätzlich kann `/menu` auf Bedrock über den
   Chat-Befehl oder die Geyser-Befehlsvorschläge erreicht werden.
 
@@ -58,7 +66,7 @@ nur, wenn der Dialog in der Registry steht:
   als `run_command`. Der Quick-Actions-Eintrag könnte aber nur einen Knopf „Menü öffnen“ → `/menu`
   enthalten, der Rest bleibt dynamisch aus Phase 1.
 
-Empfehlung: Phase 1 bauen und live testen; danach Variante b mit nur einem Knopf.
+Reihenfolge: Phase 1 bauen und live testen, danach Variante b.
 
 ## Folia
 
@@ -67,17 +75,21 @@ Empfehlung: Phase 1 bauen und live testen; danach Variante b mit nur einem Knopf
   `runOn(player, …)` weitergeben, keine Welt-API direkt im Callback.
 - Callbacks nach `onDisable` nicht mehr ausführen (`closed`-Flag bzw. Scheduler gestoppt).
 
-## Offene Entscheidungen (User)
+## Entscheidungen (User, 2026-12-01)
 
-1. **Name:** `/menu` mit Alias `/m`? (Umlaute gehen als Brigadier-Literal schlecht.)
-2. **Inhalt:** Welche Befehle kommen ins Hauptmenü? Vorschlag: Auto, Homes, AFK, Mülleimer,
-   Todesnachrichten an/aus, Hilfe; für OPs zusätzlich Spielmodus und Welten.
-3. **Phase 2:** Datapack mit einem Knopf (b), Umbau auf `paper-plugin.yml` (a) oder gar nicht?
-4. **Bedrock-Zugang ohne Chat:** reicht `/menu`, oder soll z. B. ein Item (Kompass) in der Hand
-   das Menü öffnen?
+1. **Name:** `/menu`, Alias `/m`, Permission `cyberente.menu` (`true`).
+2. **Inhalt:** Auto, Homes, AFK, Mülleimer, Todesnachrichten an/aus, Hilfe, Statistiken,
+   Schild, Flagge; für OPs zusätzlich Spielmodus und Welten. Jeder Knopf nur mit der Permission
+   des Befehls.
+3. **Phase 2:** Variante b (Datapack mit einem Knopf „Menü öffnen“); Variante a nur, wenn sich
+   b als nicht machbar herausstellt.
+4. **Kein Menü-Item**, der Befehl reicht.
 
 ## Noch zu prüfen
 
 - Welche Geyser-Version Dialoge vollständig übersetzt (Callbacks, Texteingaben) – auf dem Server
   mit der installierten Version testen.
 - Wie Geyser `customClick` behandelt (Paper-Callbacks laufen über `minecraft:custom`-Aktionen).
+- Phase 2: Ob das Plugin das Datapack beim Start selbst nach `<welt>/datapacks/` schreiben kann
+  (Datapacks werden beim Serverstart vor den Plugins geladen → wirkt evtl. erst nach dem
+  nächsten Neustart) oder ob es als Datei im Release mitgeliefert wird.
