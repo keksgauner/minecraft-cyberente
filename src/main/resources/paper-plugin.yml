@@ -11,9 +11,6 @@ website: https://cyberduckspace.de
 description: Ein maßgeschneidertes Minecraft Paper-Plugin für den privaten CyberEnte-Server.
 authors: [CyberEnte, KeksGauner]
 
-# Paper plugins have their own classloader: join-classpath gives access to the classes of a
-# dependency (Extended: Hibernate & Co., NBTAPI: inventory serialization, Floodgate/Geyser:
-# Bedrock detection via reflection in platform/BedrockPlayers).
 dependencies:
   server:
     CyberEnte-Extended:
