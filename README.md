@@ -27,15 +27,15 @@ Den Entwicklungsstand findest du in der Datei: [📄 TODO](TODO.md)
 
 ## ✅ Voraussetzungen
 
-- ☕ **Java 25** oder höher
-- 📄 **Paper** (primäre Plattform, API-Version `26.2`)
-- 🧵 **Folia / Canvas** – unterstützt (`folia-supported: true`), aber mit Einschränkungen (siehe [docs/folia.md](docs/folia.md)):
-  - **Folia:** Welten erstellen/entladen/löschen (`/worlds generate|remove|delete`, Laden der Welten aus `storage.json`) ist deaktiviert, ebenso das AFK-Scoreboard-Team (kein AFK-Prefix; AFK-Status und Broadcast funktionieren). `/worlds tp` geht.
-  - **Canvas** (Folia-Fork): Welten-Verwaltung funktioniert (Entladen über `unloadWorldAsync`), nur das AFK-Scoreboard-Team bleibt deaktiviert.
-  - Auf echten Folia-/Canvas-Servern noch nicht getestet.
-- 🔌 **[CyberEnte-Extended](https://github.com/keksgauner/minecraft-cyberente-extended)** – Pflicht (in der `paper-plugin.yml` `required: true`), liefert die Bibliotheken (u. a. Hibernate) zur Laufzeit
-- 🏷️ **[NBTAPI](https://www.spigotmc.org/resources/nbt-api.7939/)** – in der `paper-plugin.yml` nur optional eingetragen, wird aber für die Inventar-Serialisierung (Death-Skull, Welt-Inventare) direkt benutzt. **Praktisch Pflicht** – ohne NBTAPI schlagen Death-Skull und Inventarwechsel zwischen Welt-Gruppen fehl.
-- 🗄️ **MariaDB** (oder MySQL) – Verbindung über `jdbc:mariadb://`
+Das brauchst du, damit das Plugin läuft:
+
+- ☕ **Java 25** oder neuer
+- 📄 **Ein Paper-Server** für Minecraft 26.2
+- 🔌 **[CyberEnte-Extended](https://github.com/keksgauner/minecraft-cyberente-extended)** – ein zweites Plugin, ohne das CyberEnte nicht startet
+- 🏷️ **[NBTAPI](https://www.spigotmc.org/resources/nbt-api.7939/)** – ebenfalls installieren, sonst gehen die Totenköpfe und das Wechseln der Inventare zwischen Welten nicht
+- 🗄️ **Eine MariaDB- oder MySQL-Datenbank** – dort werden zum Beispiel Homes und Spielzeiten gespeichert
+
+Folia und Canvas gehen auch, aber nicht alles: Welten erstellen oder löschen geht dort zum Teil nicht, und neben AFK-Spielern steht kein AFK-Zeichen. Genaueres steht in [docs/folia.md](docs/folia.md).
 
 ---
 
