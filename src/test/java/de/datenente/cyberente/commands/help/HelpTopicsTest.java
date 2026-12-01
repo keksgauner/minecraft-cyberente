@@ -70,8 +70,9 @@ class HelpTopicsTest {
     @Test
     void topicsNeedTheirPermission() {
         assertTrue(HelpTopics.names().containsAll(List.of("flags", "car", "sit")));
-        List<String> withoutPermissions =
-                HelpTopics.visible(permission -> false).stream().map(HelpTopics.Topic::name).toList();
+        List<String> withoutPermissions = HelpTopics.visible(permission -> false).stream()
+                .map(HelpTopics.Topic::name)
+                .toList();
         assertFalse(withoutPermissions.contains("flags"));
         assertFalse(withoutPermissions.contains("car"));
         assertTrue(withoutPermissions.contains("sit"));

@@ -136,8 +136,7 @@ public final class HelpTopics {
 
     private HelpTopics() {}
 
-    static Topic topic(
-            String name, List<String> aliases, @Nullable String permission, String title, String... lines) {
+    static Topic topic(String name, List<String> aliases, @Nullable String permission, String title, String... lines) {
         return new Topic(name, aliases, permission, title, List.of(lines));
     }
 
