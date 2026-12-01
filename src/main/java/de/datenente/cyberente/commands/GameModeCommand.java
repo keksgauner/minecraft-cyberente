@@ -124,7 +124,8 @@ public class GameModeCommand extends Command {
         if (!this.testPermissionSilent(sender)) return List.of();
         if (args.length == 1) return Message.filter(MODES, args[0]);
         if (args.length == 2) {
-            List<String> names = Bukkit.getOnlinePlayers().stream().map(HumanEntity::getName).toList();
+            List<String> names =
+                    Bukkit.getOnlinePlayers().stream().map(HumanEntity::getName).toList();
             return Message.filter(names, args[1]);
         }
         return List.of();

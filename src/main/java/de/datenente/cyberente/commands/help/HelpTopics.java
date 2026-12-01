@@ -137,6 +137,8 @@ public final class HelpTopics {
     /** The topic with this name or alias, ignoring case. */
     public static Optional<Topic> find(String name) {
         String key = name.toLowerCase(Locale.ROOT);
-        return TOPICS.stream().filter(topic -> topic.name().equals(key) || topic.aliases().contains(key)).findFirst();
+        return TOPICS.stream()
+                .filter(topic -> topic.name().equals(key) || topic.aliases().contains(key))
+                .findFirst();
     }
 }
