@@ -11,8 +11,8 @@
 
 ## 📦 Funktionen
 
-Homes, Death-Skull, Chicken anbauen, AFK, Tag/Nacht-Anzeige, Chat-Formatierung, farbige Schilder, wehende Flaggen, eigene Welten, Fahrzeuge, Spieler-Statistiken, Todesnachrichten und mehr.
-Die vollständige Übersicht findest du in der Datei: [📄 Funktionen](docs/features.md)
+Komfort- und Spaß-Funktionen für den CyberEnte-Server – von Homes über eigene Welten bis zu Fahrzeugen und Flaggen.
+Die Übersicht findest du in der Datei: [📄 Funktionen](docs/features.md)
 
 Den Entwicklungsstand findest du in der Datei: [📄 TODO](TODO.md)
 
@@ -50,8 +50,8 @@ Den Entwicklungsstand findest du in der Datei: [📄 TODO](TODO.md)
 
 ## ⚙️ Konfiguration
 
-Alle Dateien liegen in `plugins/CyberEnte/` und werden beim ersten Start mit Standardwerten per JSON angelegt.
-Details zu `mysql.json`, `storage.json`, `messages.json` (alle Spielertexte) und eigenen Welten in der `bukkit.yml`: [📄 Konfiguration](docs/configuration.md)
+Die Einstellungen liegen als JSON in `plugins/CyberEnte/` und werden beim ersten Start angelegt.
+Details findest du in der Datei: [📄 Konfiguration](docs/configuration.md)
 
 ---
 
