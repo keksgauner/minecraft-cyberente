@@ -121,6 +121,19 @@ Nutzung der Befehle. Nur Log-Ausgaben stehen im Code.
 Die Hilfe-Themen (`/cyberente help <thema>`) stehen in `help.json` in der Jar (`src/main/resources/storage/`) – keine Config,
 Änderungen gehören ins Repo (dazu `docs/help.md`).
 
+## Datapack `cyberente-menu`
+
+Das Plugin schreibt beim Start ein kleines Datapack nach `<hauptwelt>/datapacks/cyberente-menu/`.
+Es trägt einen Dialog in die Quick Actions ein (`minecraft:quick_actions`): Java-Spieler öffnen ihn
+mit der Quick-Actions-Taste (Optionen → Steuerung → Tastenbelegung), Bedrock-Spieler mit
+`/geyser quickactions`. Sein Knopf „Menü öffnen“ öffnet `/menu`.
+
+- Texte kommen aus `messages.json` (`menu.quick.*`). Weichen die Dateien ab (neu, Texte geändert),
+  schreibt das Plugin sie neu und meldet es im Log. Datapacks lädt der Server beim Start: Ein neues
+  oder geändertes Pack wirkt erst **nach dem nächsten Neustart**.
+- Abschalten: `/datapack disable "file/cyberente-menu"`. Das Plugin schreibt die Dateien weiter,
+  das Pack bleibt aber deaktiviert.
+
 ## Eigene Welten in der `bukkit.yml`
 
 Wenn eine eigene (Custom) Welt verwendet wird, muss die `bukkit.yml` entsprechend angepasst werden.

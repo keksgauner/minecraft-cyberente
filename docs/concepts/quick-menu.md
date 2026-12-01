@@ -1,6 +1,6 @@
 # Konzept: Schnellmenü für Java und Bedrock (Quick Actions)
 
-Status: **entschieden, nicht umgesetzt** (Entscheidungen unten). Pfade relativ zu
+Status: **umgesetzt** (Phase 1 und 2), noch nicht live getestet. Technik: ADR-023. Pfade relativ zu
 `src/main/java/de/datenente/cyberente/`.
 
 ## Ausgangslage
@@ -24,24 +24,22 @@ Jeder sieht nur Knöpfe für Befehle, die er benutzen darf (wie `/cyberente help
 
 ### Phase 1: Befehl `/menu`
 
-- **`commands/MenuCommand`** öffnet per `player.showDialog(dialog)` einen Dialog vom Typ
+- **`commands/MenuCommand`** öffnet über `menu/QuickMenu` per `player.showDialog(dialog)` einen Dialog vom Typ
   *multi action* (Knopfliste, Spalten einstellbar). Der Dialog wird **pro Aufruf** mit
   `Dialog.create(…)` gebaut – kein Registry-Eintrag, daher kein Bootstrap nötig.
-- **Knöpfe** stehen in einer JSON-Ressource `src/main/resources/storage/menu.json` (wie
-  `help.json`, nur in der Jar), je Eintrag: `name`, `command` (ohne `/`), `permission`, Text-Schlüssel
-  für Beschriftung und Tooltip in `messages.json` (ADR-022). Ein Test prüft wie `HelpTopicsTest`,
-  dass jeder Befehl existiert und jeder Schlüssel da ist.
+- **Knöpfe** stehen als Enum `QuickMenu.Entry` im Code (Text-Schlüssel + Permission), die Texte
+  in `messages.json` (ADR-022). `QuickMenuTest` prüft, dass jede Permission in `plugin.yml` steht.
 - **Aktion:** Knöpfe lösen einen Server-Callback aus (`DialogAction.customClick` mit
   `ClickCallback`), nicht `run_command` – so fragt der Client nicht nach („Befehl ausführen?“), und
   das Plugin prüft die Permission beim Klick erneut. Der Callback führt den Befehl per
   `scheduler.runOn(player, () -> player.performCommand(befehl))` aus.
 - **Untermenüs** für Befehle mit Argumenten:
   - **Auto:** Farbwahl (12 Knöpfe) → `/vehicle <farbe>`
-  - **Homes:** Liste der Homes (aus dem Cache, keine DB im Dialog-Aufbau) + „Home setzen“ mit
-    Texteingabe (Name wird wie bei `/home set` geprüft)
+  - **Homes:** Liste der Homes (aus dem Cache, keine DB im Dialog-Aufbau) + „Home setzen oder
+    löschen“ mit Texteingabe (Name wird wie bei `/home set` geprüft)
   - **Schild:** vier Texteingaben, vorbelegt mit dem aktuellen Text des angeschauten Schilds
-    samt `&`-Codes → je geänderte Zeile `/sign <n> <text>`; Knöpfe für `gradient` (zwei
-    Eingaben), `clear`, `copy`, `paste`. Schaut der Spieler auf kein Schild, Hinweis statt Dialog.
+    samt `&`-Codes → „Speichern“ setzt alle Zeilen auf einmal (`SignCommand#setLines`); Knöpfe für `gradient` (zwei
+    Farbauswahlen), `clear`, `copy`, `paste`. Schaut der Spieler auf kein Schild, Hinweis statt Dialog.
   - **Flagge:** Auswahl Design (Dropdown aller Designs), Größe (`klein`/`mittel`/`gross`) und
     Anzahl → `/flag item …`; Knöpfe `remove` und `list`.
   - **Statistiken:** `/playtime`, `/death`, `/seen`, `/info` für sich selbst.
@@ -52,28 +50,24 @@ Jeder sieht nur Knöpfe für Befehle, die er benutzen darf (wie `/cyberente help
 - **Bedrock:** Geyser zeigt den Dialog als Formular. Zusätzlich kann `/menu` auf Bedrock über den
   Chat-Befehl oder die Geyser-Befehlsvorschläge erreicht werden.
 
-### Phase 2 (optional): echte Quick Actions
+### Phase 2: Quick Actions
 
 Damit das Menü auf Java über die **Quick-Actions-Taste** und auf Bedrock über
-`/geyser quickactions` aufgeht, muss es im Dialog-Tag `minecraft:quick_actions` stehen. Das geht
-nur, wenn der Dialog in der Registry steht:
+`/geyser quickactions` aufgeht, muss ein Dialog im Dialog-Tag `minecraft:quick_actions` stehen,
+also in der Registry.
 
-- **a) Bootstrap:** Registry-Einträge gehen nur in der Bootstrap-Phase. Dafür braucht das Plugin
-  `paper-plugin.yml` statt `plugin.yml` – großer Umbau (eigener Classloader, `depend` auf
-  CyberEnte-Extended muss mit `join-classpath` laufen, Permissions/Befehle anders). Eigenes ADR.
-- **b) Datapack:** Ein Datapack mit `data/cyberente/dialog/menu.json` und
-  `data/minecraft/tags/dialog/quick_actions.json`. Statisch: keine Permission-Filterung, Knöpfe nur
-  als `run_command`. Der Quick-Actions-Eintrag könnte aber nur einen Knopf „Menü öffnen“ → `/menu`
-  enthalten, der Rest bleibt dynamisch aus Phase 1.
-
-Reihenfolge: Phase 1 bauen und live testen, danach Variante b.
+Umgesetzt mit einem **Datapack** (`menu/QuickActionsDatapack`), das das Plugin beim Start nach
+`<hauptwelt>/datapacks/cyberente-menu/` schreibt: ein `notice`-Dialog mit einem Knopf „Menü
+öffnen“, der die Custom-Click-ID `cyberente:menu` sendet; `listeners/QuickMenuListener` öffnet dann
+das Menü. Wirkt nach dem nächsten Neustart. Verworfen: Umbau auf `paper-plugin.yml` mit Bootstrap
+(ADR-023).
 
 ## Folia
 
 - `showDialog` ist Spieler-Arbeit → aus dem Befehl heraus (läuft im Thread des Spielers) direkt.
 - In welchem Thread `ClickCallback` auf Folia läuft, ist nicht dokumentiert → immer per
   `runOn(player, …)` weitergeben, keine Welt-API direkt im Callback.
-- Callbacks nach `onDisable` nicht mehr ausführen (`closed`-Flag bzw. Scheduler gestoppt).
+- Nach `onDisable` lehnt der gestoppte Scheduler die `runOn`-Aufrufe der Callbacks ab.
 
 ## Entscheidungen (User, 2026-12-01)
 
@@ -85,11 +79,9 @@ Reihenfolge: Phase 1 bauen und live testen, danach Variante b.
    b als nicht machbar herausstellt.
 4. **Kein Menü-Item**, der Befehl reicht.
 
-## Noch zu prüfen
+## Noch zu prüfen (live)
 
-- Welche Geyser-Version Dialoge vollständig übersetzt (Callbacks, Texteingaben) – auf dem Server
-  mit der installierten Version testen.
-- Wie Geyser `customClick` behandelt (Paper-Callbacks laufen über `minecraft:custom`-Aktionen).
-- Phase 2: Ob das Plugin das Datapack beim Start selbst nach `<welt>/datapacks/` schreiben kann
-  (Datapacks werden beim Serverstart vor den Plugins geladen → wirkt evtl. erst nach dem
-  nächsten Neustart) oder ob es als Datei im Release mitgeliefert wird.
+- Geyser: Formulare für Knöpfe, Texteingaben, Auswahllisten und Schieberegler; Callbacks kommen an.
+- Quick Actions: Datapack nach dem Neustart aktiv (`/datapack list`), Java-Taste und
+  `/geyser quickactions` öffnen den Dialog, „Menü öffnen“ öffnet `/menu`.
+- Folia: Knöpfe und Untermenüs ohne Fehler im Log.

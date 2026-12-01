@@ -72,6 +72,9 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 | `/info <spieler>` | Daten des Ziels per `runOn(target)`, Antwort per `runOn(sender)`; TPS = Region des Fragenden | `commands/stats/InfoCommand` |
 | `/invsee` | Schnappschuss im Thread des Ziels, Anzeige nur lesend (kein Live-Inventar über Regionen) | `commands/stats/InvseeCommand` |
 | `/gm` | Spielmodus per `runOn(target)`, Antwort an einen Spieler per `runOn(sender)` | `commands/GameModeCommand` |
+| Schnellmenü `/menu` | Dialog im Thread des Spielers gebaut; Knopf-Callbacks (Thread nicht dokumentiert) per `runOn(player)`, dort `performCommand` | `menu/QuickMenu` |
+| Quick Actions (Klick im Datapack-Dialog) | `PlayerCustomClickEvent` → `runOn(player)` | `listeners/QuickMenuListener` |
+| Datapack `cyberente-menu` schreiben | `runGlobalLater(…, 2)` liest den Weltnamen, Datei-IO per `runAsync` | `CyberEnte`, `menu/QuickActionsDatapack` |
 | Todesnachrichten, `/cyberente help`, Befehle allgemein | im Thread des Spielers (Event bzw. Befehl), kein Scheduler nötig | – |
 
 ## Auf Folia testen

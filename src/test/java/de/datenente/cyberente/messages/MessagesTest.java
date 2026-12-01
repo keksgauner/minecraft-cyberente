@@ -50,12 +50,12 @@ class MessagesTest {
     static final Logger LOGGER = Logger.getLogger(MessagesTest.class.getName());
     /** String literals that look like message keys. */
     static final Pattern KEY_LITERAL = Pattern.compile("\"([a-z][a-z0-9-]*(?:\\.[a-z0-9-]+)+)\"");
-    /** Keys that are built in code ({@code "gamemode.name." + mode}). */
-    static final List<String> DYNAMIC_PREFIXES = List.of("gamemode.name.");
+    /** Keys that are built in code ({@code "gamemode.name." + mode}, {@code "menu.color." + color}). */
+    static final List<String> DYNAMIC_PREFIXES = List.of("gamemode.name.", "menu.color.");
 
     static boolean isKeyLiteral(String literal) {
         if (literal.startsWith("cyberente.")) return false;
-        return !literal.endsWith(".json") && !literal.endsWith(".dat");
+        return !literal.endsWith(".json") && !literal.endsWith(".dat") && !literal.endsWith(".mcmeta");
     }
 
     static boolean isDynamic(String key) {

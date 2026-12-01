@@ -10,10 +10,10 @@
 - [ ] Bedrock mit Resource Pack v3.0.0: Fahrer im Auto sichtbar, Flaggen-Modell wehend (Mast, Säule, Wand, `4x2`)
 - [ ] Farbige Schilder erneut bearbeiten (Fake-Update + `openSign`), auch auf Bedrock
 - [ ] Paper, Folia, Canvas und gegen MariaDB
+- [ ] Schnellmenü `/menu` auf Java und Bedrock, Quick Actions nach Neustart – [quick-menu.md](docs/concepts/quick-menu.md#noch-zu-prüfen-live)
 
 ## 🐣 Features
 
-- [ ] **Schnellmenü** – Dialog mit Knöpfen für Java und Bedrock (Quick Actions) – Konzept: [quick-menu.md](docs/concepts/quick-menu.md)
 - [ ] **Zufallsrezepte-Welt** – Plan in [next-steps.md](docs/next-steps.md#plan-zufallsrezepte-welt), Konzept: [random-recipes.md](docs/concepts/random-recipes.md)
 - [ ] **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item
 - [ ] **Auto, Java** – Item-Model auf einem `ItemDisplay` statt 16 Block-Displays (Modell ist im Pack)

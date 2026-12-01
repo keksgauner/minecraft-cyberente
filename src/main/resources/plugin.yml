@@ -87,6 +87,9 @@ permissions:
   cyberente.gamemode:
     description: Erlaubt /gm - eigenen Spielmodus oder den eines anderen Spielers ändern.
     default: op
+  cyberente.menu:
+    description: Erlaubt /menu (/m) - Schnellmenü mit Knöpfen für die wichtigsten Befehle (auch über die Quick Actions).
+    default: true
   cyberente.help:
     description: Erlaubt /cyberente help (/ce) - Befehle und Anleitungen zu den Funktionen anzeigen.
     default: true

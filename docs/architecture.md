@@ -18,6 +18,7 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  ├─ special/  AFKDetector, DayNight, PlayTime, WorldLoader
  ├─ flags/    FlagDesigns, FlagItem, FlagRegistry (+ Modell, Welle, Bedrock-Modell)
  ├─ deathmessages/ DeathMessages, DeathCategory
+ ├─ menu/     QuickMenu (Dialoge für /menu), QuickActionsDatapack
  └─ listeners/*, commands/* (+ commands/stats, commands/worlds)   Abhängigkeiten per Konstruktor
 ```
 
@@ -120,6 +121,12 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 ## Todesnachrichten (`deathmessages/`)
 
 - `DeathCategory` (Schadenstyp → Kategorie), `DeathMessages` (lädt `death-messages.json`, nie zweimal derselbe Spruch), `listeners/DeathMessageListener`, `commands/DeathMessagesCommand` (Opt-out im PDC des Spielers).
+
+## Schnellmenü (`menu/`)
+
+- `QuickMenu` baut bei jedem Öffnen Paper-Dialoge (`Dialog.create`, kein Registry-Eintrag) mit Knöpfen, die nur mit der Permission ihres Befehls erscheinen. Knöpfe sind Server-Callbacks (`DialogAction.customClick`, einmal nutzbar, 10 Minuten gültig); sie führen den Befehl per `performCommand` im Thread des Spielers aus, Eingaben laufen so durch dieselben Prüfungen wie im Chat. Ausnahme Schild: `SignCommand#setLines` setzt alle Zeilen auf einmal.
+- `QuickActionsDatapack` schreibt ein Datapack mit einem Dialog im Tag `minecraft:quick_actions`; dessen Knopf sendet die Custom-Click-ID `cyberente:menu`, `listeners/QuickMenuListener` öffnet dann das Menü (ADR-023).
+- Bedrock: Geyser übersetzt Dialoge in Formulare, kein Floodgate-Code nötig.
 
 ## Chat & Nachrichten
 

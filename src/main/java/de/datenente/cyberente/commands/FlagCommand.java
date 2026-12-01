@@ -57,7 +57,9 @@ import org.jetbrains.annotations.NotNull;
 public class FlagCommand extends Command implements TreeCommand {
 
     static final String GIVE_PERMISSION = "cyberente.flag.give";
-    static final int MAX_AMOUNT = 64;
+    /** Most flag items per command (one stack). */
+    public static final int MAX_AMOUNT = 64;
+
     static final int TARGET_RANGE = 5;
     static final int LIST_LIMIT = 10;
     /** Presets, a few lengths in blocks and a few length × height sizes. */
