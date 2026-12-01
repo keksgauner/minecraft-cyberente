@@ -33,8 +33,8 @@ Den Entwicklungsstand findest du in der Datei: [📄 TODO](TODO.md)
   - **Folia:** Welten erstellen/entladen/löschen (`/worlds generate|remove|delete`, Laden der Welten aus `storage.json`) ist deaktiviert, ebenso das AFK-Scoreboard-Team (kein AFK-Prefix; AFK-Status und Broadcast funktionieren). `/worlds tp` geht.
   - **Canvas** (Folia-Fork): Welten-Verwaltung funktioniert (Entladen über `unloadWorldAsync`), nur das AFK-Scoreboard-Team bleibt deaktiviert.
   - Auf echten Folia-/Canvas-Servern noch nicht getestet.
-- 🔌 **[CyberEnte-Extended](https://github.com/keksgauner/minecraft-cyberente-extended)** – Pflicht (`depend`), liefert die Bibliotheken (u. a. Hibernate) zur Laufzeit
-- 🏷️ **[NBTAPI](https://www.spigotmc.org/resources/nbt-api.7939/)** – in der `plugin.yml` nur als `softdepend` eingetragen, wird aber für die Inventar-Serialisierung (Death-Skull, Welt-Inventare) direkt benutzt. **Praktisch Pflicht** – ohne NBTAPI schlagen Death-Skull und Inventarwechsel zwischen Welt-Gruppen fehl.
+- 🔌 **[CyberEnte-Extended](https://github.com/keksgauner/minecraft-cyberente-extended)** – Pflicht (in der `paper-plugin.yml` `required: true`), liefert die Bibliotheken (u. a. Hibernate) zur Laufzeit
+- 🏷️ **[NBTAPI](https://www.spigotmc.org/resources/nbt-api.7939/)** – in der `paper-plugin.yml` nur optional eingetragen, wird aber für die Inventar-Serialisierung (Death-Skull, Welt-Inventare) direkt benutzt. **Praktisch Pflicht** – ohne NBTAPI schlagen Death-Skull und Inventarwechsel zwischen Welt-Gruppen fehl.
 - 🗄️ **MariaDB** (oder MySQL) – Verbindung über `jdbc:mariadb://`
 
 ---

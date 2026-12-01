@@ -44,13 +44,13 @@ class QuickMenuTest {
 
     @Test
     void everyPermissionIsDeclared() throws IOException {
-        String pluginYml = Files.readString(Path.of("src/main/resources/plugin.yml"), StandardCharsets.UTF_8);
+        String pluginYml = Files.readString(Path.of("src/main/resources/paper-plugin.yml"), StandardCharsets.UTF_8);
         List<String> permissions = new ArrayList<>();
         permissions.add(QuickMenu.PERMISSION);
         for (QuickMenu.Entry entry : QuickMenu.Entry.values()) permissions.add(entry.permission());
         for (QuickMenu.Stat stat : QuickMenu.STATS) permissions.add(stat.permission());
         for (String permission : permissions) {
-            assertTrue(pluginYml.contains("  " + permission + ":"), () -> "Fehlt in plugin.yml: " + permission);
+            assertTrue(pluginYml.contains("  " + permission + ":"), () -> "Fehlt in paper-plugin.yml: " + permission);
         }
     }
 

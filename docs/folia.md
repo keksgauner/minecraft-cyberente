@@ -1,6 +1,6 @@
 # Paper & Folia – Regeln
 
-CyberEnte wird gegen `dev.folia:folia-api` kompiliert und deklariert `folia-supported: true` in `plugin.yml`. Damit muss **jeder** Code auf beiden Plattformen korrekt sein.
+CyberEnte wird gegen `dev.folia:folia-api` kompiliert und deklariert `folia-supported: true` in `paper-plugin.yml`. Damit muss **jeder** Code auf beiden Plattformen korrekt sein.
 
 ## Grundprinzip
 

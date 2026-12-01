@@ -28,7 +28,7 @@ Jeder sieht nur Knöpfe für Befehle, die er benutzen darf (wie `/cyberente help
   *multi action* (Knopfliste, Spalten einstellbar). Der Dialog wird **pro Aufruf** mit
   `Dialog.create(…)` gebaut – kein Registry-Eintrag, daher kein Bootstrap nötig.
 - **Knöpfe** stehen als Enum `QuickMenu.Entry` im Code (Text-Schlüssel + Permission), die Texte
-  in `messages.json` (ADR-022). `QuickMenuTest` prüft, dass jede Permission in `plugin.yml` steht.
+  in `messages.json` (ADR-022). `QuickMenuTest` prüft, dass jede Permission in `paper-plugin.yml` steht.
 - **Aktion:** Knöpfe lösen einen Server-Callback aus (`DialogAction.customClick` mit
   `ClickCallback`), nicht `run_command` – so fragt der Client nicht nach („Befehl ausführen?“), und
   das Plugin prüft die Permission beim Klick erneut. Der Callback führt den Befehl per
@@ -59,8 +59,8 @@ also in der Registry.
 Umgesetzt mit einem **Datapack** (`menu/QuickActionsDatapack`), das das Plugin beim Start nach
 `<hauptwelt>/datapacks/cyberente-menu/` schreibt: ein `notice`-Dialog mit einem Knopf „Menü
 öffnen“, der die Custom-Click-ID `cyberente:menu` sendet; `listeners/QuickMenuListener` öffnet dann
-das Menü. Wirkt nach dem nächsten Neustart. Verworfen: Umbau auf `paper-plugin.yml` mit Bootstrap
-(ADR-023).
+das Menü. Wirkt nach dem nächsten Neustart. Verworfen: Bootstrapper, der den Dialog direkt in die
+Registry schreibt (ADR-023).
 
 ## Folia
 

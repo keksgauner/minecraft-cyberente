@@ -41,7 +41,7 @@ import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
  * with {@code /geyser quickactions}. Its button sends the custom click {@link QuickMenu#OPEN_ACTION},
  * {@code QuickMenuListener} then opens the quick menu.
  *
- * <p>Dialogs in the registry need a bootstrapper ({@code paper-plugin.yml}); a datapack does not.
+ * <p>Dialogs in the registry need a bootstrapper; a datapack does not.
  * Texts come from messages.json, so the files are written again when they change. Datapacks are
  * loaded on server start: a new or changed pack is active after the next restart.
  */

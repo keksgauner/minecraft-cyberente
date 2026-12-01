@@ -7,12 +7,31 @@ folia-supported: true
 
 load: STARTUP
 
-depend: [CyberEnte-Extended]
-softdepend: [NBTAPI, floodgate, Geyser-Spigot]
-
 website: https://cyberduckspace.de
 description: Ein maßgeschneidertes Minecraft Paper-Plugin für den privaten CyberEnte-Server.
 authors: [CyberEnte, KeksGauner]
+
+# Paper plugins have their own classloader: join-classpath gives access to the classes of a
+# dependency (Extended: Hibernate & Co., NBTAPI: inventory serialization, Floodgate/Geyser:
+# Bedrock detection via reflection in platform/BedrockPlayers).
+dependencies:
+  server:
+    CyberEnte-Extended:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    NBTAPI:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    floodgate:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    Geyser-Spigot:
+      load: BEFORE
+      required: false
+      join-classpath: true
 
 permissions:
   cyberente.chatimage:
