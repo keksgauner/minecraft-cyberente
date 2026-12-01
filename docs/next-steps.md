@@ -22,7 +22,7 @@ Punkte entfernen und den Stand anpassen.
 |---|---|---|
 | Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
 | Resource Pack 3.0.0: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen | `master` (PR #8) | gemergt, Tag `v3.0.0` fehlt noch |
-| Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml` | `next-steps-1` (PR #11) | umgesetzt; `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
+| Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml` | `next-steps-1` (PR #11) | umgesetzt; `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
