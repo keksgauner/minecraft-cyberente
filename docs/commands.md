@@ -18,7 +18,7 @@ Auf dem Server gibt es **kein Permission-Plugin** – `default: op` bedeutet dah
 | `/invsee <spieler> [ender]` | – | Inventar bzw. Endertruhe eines Online-Spielers ansehen; Paper live, Folia als Schnappschuss | `cyberente.invsee` | OP |
 | `/deathmessages [on\|off]` | `/todesnachrichten` | Lustige Todesnachrichten für die eigenen Tode an- oder abschalten (ohne Argument umschalten) | `cyberente.deathmessages` | alle |
 | `/afk` | – | AFK-Modus umschalten | `cyberente.afk` | alle |
-| `/ping [spieler]` | – | Zeigt den eigenen Ping oder den eines Spielers | `cyberente.ping` | alle |
+| `/ping [spieler]` | – | Zeigt den eigenen Ping oder den eines Spielers; bei Bedrock-Spielern samt der Strecke vom Bedrock-Gerät zu Geyser (Geyser-API, nur wenn Geyser auf diesem Server läuft) | `cyberente.ping` | alle |
 | `/trash` | – | Öffnet einen Mülleimer | `cyberente.trash` | alle |
 | `/vehicle [farbe]` | `/av`, `/auto` | Spawnt ein Auto und setzt dich hinein (Farben: rot, blau, hellblau, gruen, gelb, orange, lila, pink, schwarz, weiss, grau, tuerkis) | `cyberente.vehicle` | alle |
 | `/flag item <design> [größe] [anzahl]` | `/flagge`, `/flags` | Gibt dir Flaggen-Items. Größe: `klein`, `mittel` (Standard), `gross`, die Länge in Blöcken (1–8, z. B. `4` oder `2,5`, die Höhe folgt dem Seitenverhältnis) oder Länge × Höhe in Blöcken (z. B. `4x2`, Höhe 0,5–6, das Bild wird gestreckt). Weitere Unterbefehle: `remove` (angeschaute Flagge entfernen, Item droppt), `list` (Flaggen in der Welt), `designs` (verfügbare Flaggen) | `cyberente.flag` | alle |

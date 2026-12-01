@@ -27,6 +27,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
@@ -52,11 +53,15 @@ import org.jspecify.annotations.Nullable;
  * <p>Linked accounts and Geyser with {@code auth-type: online} have normal Java UUIDs, so the UUID
  * alone is not enough. The APIs are resolved lazily on first use (Floodgate and Geyser load after
  * this plugin, {@code load: STARTUP}); if none is found, the lookup is retried after a while.
+ *
+ * <p>Also knows the real ping of Bedrock players: {@link Player#getPing()} only measures Geyser to
+ * this server (about 0 if Geyser runs here), the Geyser API knows the Bedrock client to Geyser.
  */
 public final class BedrockPlayers {
 
     static final String FLOODGATE_API = "org.geysermc.floodgate.api.FloodgateApi";
     static final String GEYSER_API = "org.geysermc.geyser.api.GeyserApi";
+    static final String GEYSER_CONNECTION = "org.geysermc.geyser.api.connection.GeyserConnection";
     static final String GEYSER_BRAND = "Geyser";
     /** Without any API found, look again after this time (an API may still be loading). */
     static final long RETRY_NANOS = TimeUnit.MINUTES.toNanos(1);
@@ -64,6 +69,13 @@ public final class BedrockPlayers {
     final Logger logger;
     volatile @Nullable List<Predicate<UUID>> apis;
     volatile long resolvedAt;
+
+    /** {@code GeyserApi.api()}, {@code connectionByUuid(UUID)} and {@code GeyserConnection#ping()}. */
+    record GeyserPing(Object api, Method connectionByUuid, Method ping) {}
+
+    volatile @Nullable GeyserPing geyserPing;
+    volatile long pingResolvedAt;
+    volatile boolean pingTried;
 
     public BedrockPlayers(Logger logger) {
         this.logger = logger;
@@ -119,6 +131,65 @@ public final class BedrockPlayers {
                 + ".");
         return List.copyOf(found);
     }
+
+    // region Ping
+    /**
+     * The ping a player really has: for Bedrock players Bedrock client to Geyser plus Geyser to this
+     * server, otherwise {@link Player#getPing()}. Call on the player's thread.
+     */
+    public int ping(Player player) {
+        int serverPing = player.getPing();
+        if (!isBedrock(player)) return serverPing;
+        return combinedPing(serverPing, bedrockPing(player.getUniqueId()));
+    }
+
+    /**
+     * Geyser reports 0 when it does not know the ping (not logged in yet, or a transport without
+     * a measured round trip); then only the server ping is known.
+     */
+    static int combinedPing(int serverPing, OptionalInt bedrockPing) {
+        if (bedrockPing.isEmpty() || bedrockPing.getAsInt() <= 0) return serverPing;
+        return bedrockPing.getAsInt() + Math.max(0, serverPing);
+    }
+
+    /** Ping Bedrock client to Geyser, empty if Geyser does not run on this server. */
+    OptionalInt bedrockPing(UUID uuid) {
+        GeyserPing access = geyserPing();
+        if (access == null) return OptionalInt.empty();
+        try {
+            Object connection = access.connectionByUuid().invoke(access.api(), uuid);
+            if (connection == null) return OptionalInt.empty();
+            return OptionalInt.of((Integer) access.ping().invoke(connection));
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            this.logger.log(Level.FINE, "Geyser ping failed for " + uuid, ex);
+            return OptionalInt.empty();
+        }
+    }
+
+    @Nullable GeyserPing geyserPing() {
+        GeyserPing current = this.geyserPing;
+        if (current != null) return current;
+        if (this.pingTried && System.nanoTime() - this.pingResolvedAt < RETRY_NANOS) return null;
+        this.pingTried = true;
+        this.pingResolvedAt = System.nanoTime();
+        try {
+            ClassLoader loader = BedrockPlayers.class.getClassLoader();
+            Class<?> apiClass = Class.forName(GEYSER_API, true, loader);
+            Object api = apiClass.getMethod("api").invoke(null);
+            if (api == null) return null;
+            Method connectionByUuid = apiClass.getMethod("connectionByUuid", UUID.class);
+            Method ping = Class.forName(GEYSER_CONNECTION, true, loader).getMethod("ping");
+            current = new GeyserPing(api, connectionByUuid, ping);
+            this.geyserPing = current;
+            return current;
+        } catch (ClassNotFoundException ex) {
+            return null;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
+            this.logger.log(Level.WARNING, "Could not use the Geyser API for pings: " + ex, ex);
+            return null;
+        }
+    }
+    // endregion
 
     /** {@code Api.instanceMethod().checkMethod(UUID)}, or null if the API is not available. */
     @Nullable Predicate<UUID> api(String className, String instanceMethod, String checkMethod) {

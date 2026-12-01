@@ -27,6 +27,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.platform.BedrockPlayers;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import org.bukkit.Bukkit;
@@ -35,13 +36,16 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
+/** {@code /ping [spieler]}: for Bedrock players including the way from the Bedrock client to Geyser. */
 public class PingCommand extends Command implements TreeCommand {
 
+    final BedrockPlayers bedrockPlayers;
     final Messages messages;
 
-    public PingCommand(Messages messages) {
+    public PingCommand(BedrockPlayers bedrockPlayers, Messages messages) {
         super("ping", messages.raw("command.ping.description"), messages.raw("command.ping.usage"), List.of());
         this.setPermission("cyberente.ping");
+        this.bedrockPlayers = bedrockPlayers;
         this.messages = messages;
     }
 
@@ -50,7 +54,7 @@ public class PingCommand extends Command implements TreeCommand {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (sender instanceof Player player && args.length == 0) {
-            this.messages.send(player, "ping.own", player.getPing());
+            this.messages.send(player, "ping.own", this.bedrockPlayers.ping(player));
             return true;
         }
 
@@ -63,7 +67,7 @@ public class PingCommand extends Command implements TreeCommand {
                 return true;
             }
 
-            this.messages.send(sender, "ping.other", target.getName(), target.getPing());
+            this.messages.send(sender, "ping.other", target.getName(), this.bedrockPlayers.ping(target));
             return true;
         }
 

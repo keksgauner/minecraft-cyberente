@@ -133,3 +133,6 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   sondern unter `<hauptwelt>/dimensions/<namespace>/<schlüssel>/` – ohne eigene `level.dat`.
   Pfade immer über die API holen (`World#getWorldPath`, `Server#getLevelDirectory`), nicht aus
   World-Container + Name zusammensetzen.
+- **Ping von Bedrock-Spielern:** `Player#getPing()` misst nur Geyser → Server (≈ 0, wenn Geyser
+  auf dem Server läuft). Den echten Wert liefert `GeyserConnection#ping()`
+  (`BedrockPlayers#ping`); Geyser meldet 0, wenn es ihn nicht kennt.

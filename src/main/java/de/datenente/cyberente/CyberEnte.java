@@ -277,7 +277,7 @@ public final class CyberEnte extends JavaPlugin {
     void registerCommands() {
         List<Command> commands = new ArrayList<>();
 
-        commands.add(new PingCommand(this.messages));
+        commands.add(new PingCommand(this.bedrockPlayers, this.messages));
         commands.add(new ClearChatCommand(this.messages));
         commands.add(new ChatImageCommand(getLogger(), this.taskScheduler, this.messages));
         commands.add(new VehicleCommand(this.vehicleListener, this.messages));
