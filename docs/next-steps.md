@@ -22,7 +22,7 @@ Punkte entfernen und den Stand anpassen.
 |---|---|---|
 | Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
 | Resource Pack 3.0.0: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen | `master` (PR #8) | gemergt, Tag `v3.0.0` fehlt noch |
-| Schnellmenü `/menu` + Quick-Actions-Datapack | `next-steps-1` (PR #11) | umgesetzt, CI grün nötig, nicht live getestet |
+| Schnellmenü `/menu` + Quick-Actions-Datapack | `next-steps-1` (PR #11) | umgesetzt, CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen (der alte lokale Branch `wip/random-recipes` wurde nie gepusht und wird nicht gebraucht) |
 
 ## Plan: Zufallsrezepte-Welt
