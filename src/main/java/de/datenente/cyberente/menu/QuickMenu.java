@@ -325,8 +325,8 @@ public final class QuickMenu {
                 .width(INPUT_WIDTH)
                 .build());
         inputs.add(DialogInput.numberRange("amount", this.messages.text("menu.flag.amount"), 1, FlagCommand.MAX_AMOUNT)
-                .step(1)
-                .initial(1)
+                .step(1f)
+                .initial(1f)
                 .width(INPUT_WIDTH)
                 .build());
         List<ActionButton> buttons = List.of(
