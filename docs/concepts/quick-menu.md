@@ -1,7 +1,7 @@
 # Konzept: Schnellmenü für Java und Bedrock (Quick Actions)
 
-Status: **umgesetzt** (Phase 1 und 2), noch nicht live getestet. Technik: ADR-023. Pfade relativ zu
-`src/main/java/de/datenente/cyberente/`.
+Status: **umgesetzt** (Phase 1 bis 3); `/menu` öffnet live auf Bedrock, der Rest ist noch nicht
+live getestet. Technik: ADR-023. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ausgangslage
 
@@ -62,6 +62,15 @@ Umgesetzt mit einem **Datapack** (`menu/QuickActionsDatapack`), das das Plugin b
 das Menü. Wirkt nach dem nächsten Neustart. Verworfen: Bootstrapper, der den Dialog direkt in die
 Registry schreibt (ADR-023).
 
+### Phase 3: Menü-Item
+
+`/menu item` gibt dem Spieler eine leuchtende Uhr „Menü“ (`menu/MenuItem`, erkannt an einem
+Schlüssel im PersistentDataContainer, maximal 1 pro Stack). Wer schon eines im Inventar hat,
+bekommt keins mehr; bei vollem Inventar fällt es vor die Füße. Rechtsklick in die Luft oder auf
+einen Block öffnet das Menü (`listeners/QuickMenuListener`); der Block (Tür, Truhe …) wird dabei
+nicht benutzt. Eine Uhr ist kein Crafting-Zutat und wird von keinem Dorfbewohner gekauft – das
+kostenlose Item gibt also nichts her. Vanilla-Item: sieht auf Java und Bedrock ohne Pack gleich aus.
+
 ## Folia
 
 - `showDialog` ist Spieler-Arbeit → aus dem Befehl heraus (läuft im Thread des Spielers) direkt.
@@ -77,7 +86,9 @@ Registry schreibt (ADR-023).
    des Befehls.
 3. **Phase 2:** Variante b (Datapack mit einem Knopf „Menü öffnen“); Variante a nur, wenn sich
    b als nicht machbar herausstellt.
-4. **Kein Menü-Item**, der Befehl reicht.
+4. **Menü-Item** (geändert am 2026-12-01, vorher „kein Menü-Item“): `/menu item` gibt eine leuchtende
+   Uhr (Vanilla, kein Pack nötig), Rechtsklick öffnet das Menü. Nur per Befehl, kein fester Slot,
+   nicht beim Join; ein Item pro Spieler.
 
 ## Noch zu prüfen (live)
 
@@ -85,3 +96,6 @@ Registry schreibt (ADR-023).
 - Quick Actions: Datapack nach dem Neustart aktiv (`/datapack list`), Java-Taste und
   `/geyser quickactions` öffnen den Dialog, „Menü öffnen“ öffnet `/menu`.
 - Folia: Knöpfe und Untermenüs ohne Fehler im Log.
+- Menü-Item: `/menu item` gibt die Uhr, ein zweites Mal nur den Hinweis; Rechtsklick in die Luft
+  und auf einen Block öffnet das Menü – auf Java und auf Bedrock (meldet der Bedrock-Client den
+  Klick in die Luft auch bei einer Uhr?), Truhen/Türen gehen dabei nicht auf.

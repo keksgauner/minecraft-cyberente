@@ -52,7 +52,7 @@
   "command.invsee.description": "Zeigt das Inventar eines Spielers",
   "command.invsee.usage": "/invsee <spieler> [ender]",
   "command.menu.description": "Öffnet das Schnellmenü mit Knöpfen für die wichtigsten Befehle",
-  "command.menu.usage": "/menu",
+  "command.menu.usage": "/menu [item]",
   "command.ping.description": "Zeigt den Ping von Spielern.",
   "command.ping.usage": "/ping [spieler]",
   "command.playtime.description": "Zeigt die Spielzeit",
@@ -222,6 +222,12 @@
   "menu.homes.none": "<gray>Du hast noch keine Homes.</gray>",
   "menu.homes.set": "Hier setzen",
   "menu.homes.title": "Homes",
+  "menu.item.has": "<red>Du hast schon ein Menü-Item im Inventar.</red>",
+  "menu.item.lore": [
+    "<gray>Rechtsklick: Schnellmenü öffnen</gray>"
+  ],
+  "menu.item.name": "<gold>Menü</gold>",
+  "menu.item.received": "<green>Du hast das Menü-Item bekommen. Rechtsklick damit öffnet das Schnellmenü.</green>",
   "menu.quick.body": "Das Schnellmenü mit Auto, Homes, Schildern, Flaggen und mehr.",
   "menu.quick.description": "CyberEnte: Schnellmenü in den Quick Actions",
   "menu.quick.open": "Menü öffnen",

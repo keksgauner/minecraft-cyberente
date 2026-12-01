@@ -23,27 +23,34 @@
  */
 package de.datenente.cyberente.listeners;
 
+import de.datenente.cyberente.menu.MenuItem;
 import de.datenente.cyberente.menu.QuickMenu;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.event.player.PlayerCustomClickEvent;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 
 /**
  * Opens the quick menu from the quick actions dialog of the datapack (Java: quick actions key,
- * Bedrock: {@code /geyser quickactions}). The dialog button sends the custom click
- * {@link QuickMenu#OPEN_ACTION}.
+ * Bedrock: {@code /geyser quickactions}) and on right click with the {@link MenuItem}. The dialog
+ * button sends the custom click {@link QuickMenu#OPEN_ACTION}.
  */
 public class QuickMenuListener implements Listener {
 
     final TaskScheduler scheduler;
     final QuickMenu quickMenu;
+    final MenuItem menuItem;
 
-    public QuickMenuListener(TaskScheduler scheduler, QuickMenu quickMenu) {
+    public QuickMenuListener(TaskScheduler scheduler, QuickMenu quickMenu, MenuItem menuItem) {
         this.scheduler = scheduler;
         this.quickMenu = quickMenu;
+        this.menuItem = menuItem;
     }
 
     @EventHandler
@@ -53,6 +60,25 @@ public class QuickMenuListener implements Listener {
         Player player = connection.getPlayer();
         // The event thread is not documented; the menu is built on the player's thread
         this.scheduler.runOn(player, () -> openIfAllowed(player), null);
+    }
+
+    /**
+     * Right click (air or block) with the menu item. Not {@code ignoreCancelled}: Bukkit fires clicks
+     * into the air as already cancelled. Runs on the player's thread.
+     */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onInteract(PlayerInteractEvent event) {
+        if (!event.getAction().isRightClick()) return;
+        if (event.useItemInHand() == Event.Result.DENY) return;
+        if (!this.menuItem.isMenuItem(event.getItem())) return;
+        Player player = event.getPlayer();
+        // One menu for both hands: the off hand only counts if the main hand holds no menu item
+        boolean offHand = event.getHand() == EquipmentSlot.OFF_HAND;
+        if (offHand && this.menuItem.isMenuItem(player.getInventory().getItemInMainHand())) return;
+        // The menu instead of the block (door, chest …) or the item's own use
+        event.setUseInteractedBlock(Event.Result.DENY);
+        event.setUseItemInHand(Event.Result.DENY);
+        openIfAllowed(player);
     }
 
     void openIfAllowed(Player player) {

@@ -10,8 +10,8 @@ Punkte entfernen und den Stand anpassen.
 
 1. **Version 3.0.0 fertig testen** – offene Testpunkte in [TODO.md](../TODO.md); Resource Pack
    `v3.0.0` taggen (Release), falls noch nicht geschehen.
-2. **Schnellmenü live testen** – `/menu` und Quick Actions (Datapack, Neustart nötig);
-   Prüfpunkte im [Konzept](concepts/quick-menu.md#noch-zu-prüfen-live) und in PR #11.
+2. **Schnellmenü fertig testen** – `/menu` öffnet auf Bedrock; offen: Untermenüs, Quick Actions
+   (Datapack, Neustart nötig), Menü-Item, Umstellung auf `paper-plugin.yml` (ADR-024); Prüfpunkte im [Konzept](concepts/quick-menu.md#noch-zu-prüfen-live) und in PR #11.
 3. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
 4. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
 5. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
@@ -22,8 +22,8 @@ Punkte entfernen und den Stand anpassen.
 |---|---|---|
 | Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
 | Resource Pack 3.0.0: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen | `master` (PR #8) | gemergt, Tag `v3.0.0` fehlt noch |
-| Schnellmenü `/menu` + Quick-Actions-Datapack | `next-steps-1` (PR #11) | umgesetzt, CI grün, nicht live getestet |
-| Zufallsrezepte-Welt | – | nicht angefangen (der alte lokale Branch `wip/random-recipes` wurde nie gepusht und wird nicht gebraucht) |
+| Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml` | `next-steps-1` (PR #11) | umgesetzt; `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
+| Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
 

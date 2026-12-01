@@ -10,7 +10,7 @@
 - [ ] Bedrock mit Resource Pack v3.0.0: Fahrer im Auto sichtbar, Flaggen-Modell wehend (Mast, Säule, Wand, `4x2`)
 - [ ] Farbige Schilder erneut bearbeiten (Fake-Update + `openSign`), auch auf Bedrock
 - [ ] Paper, Folia, Canvas und gegen MariaDB
-- [ ] Schnellmenü `/menu` auf Java und Bedrock, Quick Actions nach Neustart – [quick-menu.md](docs/concepts/quick-menu.md#noch-zu-prüfen-live)
+- [ ] Schnellmenü `/menu` auf Java und Bedrock, Quick Actions nach Neustart, Menü-Item – [quick-menu.md](docs/concepts/quick-menu.md#noch-zu-prüfen-live)
 
 ## 🐣 Features
 

@@ -43,6 +43,7 @@ import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.listeners.*;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
 import de.datenente.cyberente.listeners.chicken.RandomChickenReward;
+import de.datenente.cyberente.menu.MenuItem;
 import de.datenente.cyberente.menu.QuickActionsDatapack;
 import de.datenente.cyberente.menu.QuickMenu;
 import de.datenente.cyberente.messages.Messages;
@@ -316,8 +317,11 @@ public final class CyberEnte extends JavaPlugin {
 
         this.quickMenu = new QuickMenu(
                 this.taskScheduler, this.messages, this.databases.getHomeDatabase(), this.flagDesigns, signCommand);
-        commands.add(new MenuCommand(this.quickMenu, this.messages));
-        getServer().getPluginManager().registerEvents(new QuickMenuListener(this.taskScheduler, this.quickMenu), this);
+        MenuItem menuItem = new MenuItem(this, this.messages);
+        commands.add(new MenuCommand(this.quickMenu, menuItem, this.messages));
+        getServer()
+                .getPluginManager()
+                .registerEvents(new QuickMenuListener(this.taskScheduler, this.quickMenu, menuItem), this);
 
         // The help lists all commands above, so it is created last
         commands.add(new CyberEnteCommand(commands, this.messages));
