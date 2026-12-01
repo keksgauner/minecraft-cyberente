@@ -1,7 +1,6 @@
 # Konzept: Todesnachrichten
 
-Status: **umgesetzt**. TODO-Eintrag: „Todes Nachricht – zeigt beim Tod
-des Spielers eine zufällige Beleidigung an“.
+Status: **umgesetzt**.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ziel
@@ -11,8 +10,7 @@ Spruch, passend zur Todesursache. Freundliches Necken, keine echten Beleidigunge
 
 ## Ablauf
 
-`PlayerDeathEvent` im neuen `DeathMessageListener` (nicht noch mehr in den
-`DeathListener` packen – der steht schon auf der God-Class-Liste, N2):
+`PlayerDeathEvent` im eigenen `DeathMessageListener` (getrennt vom `DeathListener`):
 
 1. Ursache bestimmen: `player.getLastDamageCause()` → `DamageType`/`DamageCause`,
    Mörder über `player.getKiller()` bzw. den Angreifer im `EntityDamageByEntityEvent`.
@@ -71,12 +69,10 @@ Kategorie):
   damit beide Zeilen zusammen bleiben.
 - Rund 5–10 Sprüche pro Kategorie zum Start.
 
-## Optional: Tode mitzählen
+## Tode zählen
 
-„… (Tod Nr. 42)“: Die Zahl kommt aus der DB und ist erst nach dem Event da. Daher nicht in
-die Todesnachricht, sondern als zweite Zeile nach `incrementDeaths` + `getPlayer`
-senden. Vorschlag: weglassen, `/death` (siehe [player-commands.md](player-commands.md))
-zeigt die Zahl.
+Die Todesnachricht nennt keine Zahl (die käme erst nach dem Event aus der DB); `/death` (siehe
+[player-commands.md](player-commands.md)) zeigt sie.
 
 ## Abschalten
 

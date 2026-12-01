@@ -1,33 +1,22 @@
 # Konzept: Flaggen
 
-Status: **umgesetzt** (Phase 1 und 2, Bedrock-Modell aus dem Resource Pack ungetestet) – Phase 3 offen. TODO-Eintrag: „Flaggen – Länderflaggen, die im Wind wehen“.
+Status: **umgesetzt**; offen: Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item. Bedrock-Modell aus dem Resource Pack noch ungetestet.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ziel
 
 Spieler (bzw. OPs) können an einem selbst gebauten Fahnenmast eine Länderflagge
 anbringen. Die Flagge weht sichtbar im Wind, übersteht Neustarts und läuft auf Paper,
-Folia und Canvas. Ohne Resource Pack.
+Folia und Canvas. Java braucht kein Resource Pack, Bedrock sieht ein Modell aus dem Pack.
 
-## Darstellung – Varianten
+## Darstellung
 
-| Variante | Weht? | Farben / Detail | Größe | Kosten | Bedrock |
-|---|---|---|---|---|---|
-| **A: Vanilla-Banner** (Blockbanner am Mast) | ✔ Client animiert | 16 Farben, max. Banner-Muster | fest 1 × 2 | 0 Entities | ✔ |
-| **B: Block-Display-Spalten** (empfohlen) | ✔ Server-Animation | Blockfarben (Beton/Wolle/Terrakotta), Pixel-genau | frei | ~10–100 Displays pro Flagge | ✘ → Fallback A |
-| **C: Text-Display-Hintergrund** als Pixel | ✔ wie B | beliebige ARGB-Farbe | frei | wie B | ✘ |
-| **D: Resource Pack** (`ItemDisplay` + animierte Textur) | ✔ Textur-Animation | beliebig | frei | 1 Display | über Geyser Custom Items |
+Java: Block-Displays, eine Spalte pro Pixel-Spalte mit Lauflängen gleicher Farbe, vom Server
+animiert. Ein Banner-Block als Block-Display bliebe unsichtbar (`BlockDisplay` rendert keine
+Block-Entities). Bedrock kennt keine Display-Entities und bekommt ein Modell aus dem Resource
+Pack (siehe unten).
 
-**Empfehlung: B**, mit A als Fallback für Bedrock und D als spätere Ausbaustufe
-(passt zum Resource-Pack-Plan fürs Auto). C ist eine Option für exakte Farben, braucht
-aber vorher einen kurzen Test (Text-Displays sind evtl. nur von vorne sichtbar, dann
-bräuchte es zwei Displays Rücken an Rücken).
-
-Hinweis: `BlockDisplay` kann keine Block-Entities rendern – ein Banner-Block als
-Block-Display bleibt unsichtbar. Ein Banner-**Item** im `ItemDisplay` geht, ist aber
-starr und kann nicht wehen.
-
-## Variante B im Detail
+## Umsetzung
 
 ### Modell: Spalten mit Lauflängen
 
@@ -57,7 +46,7 @@ offset_i = A · (x_i / L) · sin(phase_i)        // Auslenkung quer zur Flagge, 
 winkel_i = atan(d offset / dx)                  // Spalte dreht sich mit der Welle
 ```
 
-- Alle `period` Ticks (Vorschlag: 4) bekommt jede Spalte eine neue `Transformation`
+- Alle `period` Ticks (Standard: 4) bekommt jede Spalte eine neue `Transformation`
   mit `setInterpolationDelay(0)` und `setInterpolationDuration(period)`. Der Client
   interpoliert dazwischen – die Bewegung wirkt flüssig, der Server sendet wenig.
 - `A` (Amplitude), `k` (Wellenlänge) und `ω` (Tempo) hängen vom Wetter ab:
@@ -95,7 +84,7 @@ den Item-Daten; der Befehl ist nur noch eine Quelle für das Item.
 
 **Aussehen:** Das Item ist ein Vanilla-**Banner** mit den Mustern aus dem Entwurf
 (`banner` in `flags.json`, siehe unten). So sieht man im Inventar schon, welche Flagge es
-ist – auch auf Bedrock. Name und Lore als Komponenten (nicht die Legacy-APIs aus N6):
+ist – auch auf Bedrock. Name und Lore als Adventure-Komponenten:
 
 ```
 Flagge: Deutschland
@@ -201,11 +190,10 @@ ab (ab v2.2.0, `scripts/generate_flags.py`), das die Flagge zeichnet und wehen l
   `showEntity` – beim `PlayerChunkLoadEvent` und kurz nach dem Spawnen der Flagge.
 - **Nur mitgelieferte Entwürfe** sind im Pack. Entwürfe aus `plugins/CyberEnte/flags.json`
   (neu oder ersetzt) sind auf Bedrock nicht zu sehen.
-- Früher gab es ein Fake-Wandbanner (`sendBlockChange` + `sendBlockUpdate`). Das geht mit
-  Geyser-Spigot nicht: Geyser liest den Block für Block-Entity-Daten aus der echten Welt
-  (Luft) und verwirft die Banner-Daten, Bedrock zeigte ein schwarzes Banner.
+- Ein Fake-Banner per `sendBlockChange` geht mit Geyser-Spigot nicht: Geyser liest die
+  Block-Entity-Daten aus der echten Welt (Luft), Bedrock zeigt ein schwarzes Banner.
 
-### Umsetzung – Abweichungen und Ergänzungen
+### Details
 
 - **Welle als Kette:** Statt einer seitlichen Auslenkung pro Spalte bekommt jede Spalte nur
   einen Winkel (`WaveAnimation.angles`), die Spalten werden aneinandergehängt
@@ -221,8 +209,7 @@ ab (ab v2.2.0, `scripts/generate_flags.py`), das die Flagge zeichnet und wehen l
 - **DB-Fehler beim Setzen:** Die Flagge wird wieder abgebaut, das Item droppt, der Spieler
   bekommt eine Meldung. Solange die Flaggen beim Start noch nicht geladen sind (DB nicht
   erreichbar), lässt sich keine Flagge setzen; das Laden wird alle 30 s wiederholt.
-- `cyberente.flag` gilt auch für `/flag item` (frei für alle, offene Frage unten damit
-  vorerst so beantwortet).
+- `cyberente.flag` gilt auch für `/flag item` (frei für alle).
 
 ## Flaggen-Entwürfe (`flags.json`)
 
@@ -282,10 +269,10 @@ Mitgelieferte Entwürfe als Ressource, eigene in `plugins/CyberEnte/flags.json`
   (entschieden) die Länge in Blöcken**, 1–8 (`4`, `2,5`); die Höhe folgt dem Seitenverhältnis
   des Entwurfs. Die Obergrenze verhindert riesige Flaggen.
 - Technische Grenzen in `storage.json` bleiben als Schutz: `flagMaxPerChunk`
-  (Vorschlag 8), `flagMaxDisplays` (128), `flagUpdatePeriod` (4 Ticks).
+  (8), `flagMaxDisplays` (128), `flagUpdatePeriod` (4 Ticks).
 - Meldungen auf Deutsch über `Message.send`.
 
-## Neue Klassen (Vorschlag)
+## Klassen
 
 ```
 flags/
@@ -305,17 +292,6 @@ commands/FlagCommand
 
 Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 
-## Umsetzung in Phasen
-
-1. **MVP:** `de`, `at`, `regenbogen` (Streifen), Flaggen-Item mit `/flag item|give`,
-   Platzieren per Rechtsklick, Abbauen mit der Hand (`Interaction`-Entity),
-   `/flag remove|designs`, Spalten-Modell, Welle mit fester
-   Stärke, DB + Chunk-Load-Respawn, Entfernen beim Mast-Abbau mit Item-Drop.
-2. **Ausbau:** Pixel-Entwürfe (`rows`, damit `ch`), Wetter-abhängiger Wind, Bedrock-Fallback,
-   Limits, `/flag list`, Aufräumen bei `/worlds delete`.
-3. **Später:** Wind-Richtung pro Welt; Resource-Pack-Modell (Variante D) mit animierter
-   Textur für Java und Geyser-Mapping für Bedrock; evtl. Rezept für das Flaggen-Item.
-
 ## Entscheidungen
 
 - Alle Spieler dürfen Flaggen setzen, kein Limit pro Spieler (nur das technische Limit
@@ -325,11 +301,7 @@ Verdrahtung über Konstruktoren in `CyberEnte` (ADR-003).
 - Standardgröße: 15 × 9 Pixel bei 0,2 Blöcken pro Pixel = **3 × 1,8 Blöcke**.
 - Platziert wird mit einem **Flaggen-Item**; Design und Größe stehen in den Item-Daten.
 - Flaggen lassen sich **mit der Hand abbauen** (Linksklick, sofort, Item droppt).
-
-## Offene Fragen
-
-- ~~Wie kommen Spieler an das Item?~~ Entschieden: frei per `/flag item` (wie vorgeschlagen).
-- ~~Soll der Mast vom Plugin erzeugt werden?~~ Entschieden: nein, Spieler bauen den Mast selbst.
+- Das Item gibt es frei per `/flag item`; den Mast bauen Spieler selbst.
 
 ## Testen
 

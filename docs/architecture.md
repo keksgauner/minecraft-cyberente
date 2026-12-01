@@ -15,7 +15,7 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  │    ├─ HomeDatabase                 async Repository (SQLHome) + Home-Namen-Cache
  │    └─ FlagDatabase                 async Repository (SQLFlag)
  ├─ special/  AFKDetector, DayNight, PlayTime, WorldLoader
- ├─ flags/    FlagDesigns, FlagItem, FlagRegistry (+ Modell, Welle, Bedrock-Fallback)
+ ├─ flags/    FlagDesigns, FlagItem, FlagRegistry (+ Modell, Welle, Bedrock-Modell)
  ├─ deathmessages/ DeathMessages, DeathCategory
  └─ listeners/*, commands/* (+ commands/stats, commands/worlds)   Abhängigkeiten per Konstruktor
 ```
@@ -102,6 +102,12 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 - **`FlagRegistry`**: Cache aller Flaggen (`ConcurrentHashMap`s nach ID, Mast, Chunk, Hitbox), Platzieren/Entfernen (atomar, DB über `FlagDatabase`), Spawnen bei Chunk-Load per `runAt`, Animation per `runOnTimer` am Anker-Display. **`FlagModel`** = gespawnte Displays + `Interaction`-Hitboxen einer Flagge, nur im Region-Thread des Masts angefasst.
 - **`BedrockFlagModel`**: Marker-Rüstungsständer mit dem Flaggen-Modell aus dem Resource Pack (`cyberente:flag_<id>`), nur für Bedrock-Spieler sichtbar.
 - `FlagListener` (Platzieren, Abbauen, Mast-Schutz, Crafting/Webstuhl sperren, Chunk-Load), `FlagCommand` (`/flag`).
+
+## Befehle (`commands/`)
+
+- Registriert über Paper-Brigadier im Lifecycle-Event `COMMANDS` (`commands/brigadier/BrigadierCommands`, ADR-021). Die Befehlsklassen sind weiter `org.bukkit.command.Command` mit `execute`; `Nodes` baut die Knoten, jeder ruft `execute` mit den getippten Wörtern auf.
+- Feste Werte (Farben, Modi, Designs, Unterbefehle) beschreibt ein Befehl als `TreeCommand` – Java zeigt sie beim Tippen, Bedrock (Geyser) als Auswahlliste. Freitext (`Nodes#rest`) holt Vorschläge aus `tabComplete`; Befehle ohne eigenen Baum bekommen nur Freitext.
+- Berechtigungen stehen im Baum (`requires`); `/cyberente help` (`CyberEnteCommand`, Themen in `help/HelpTopics`) listet ebenfalls nur, worauf der Spieler Zugriff hat.
 
 ## Spieler-Befehle (`commands/stats/`)
 

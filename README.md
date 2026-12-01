@@ -104,4 +104,4 @@ Architektur, Folia-Regeln, Entscheidungen und Findings liegen in [`docs/`](docs/
 - [architecture.md](docs/architecture.md) – Scheduler, Plattform-Erkennung, Dependency Injection, Datenbank, Lifecycle
 - [folia.md](docs/folia.md) – Regeln für Paper **und** Folia/Canvas
 - [decisions.md](docs/decisions.md) – Architektur-Entscheidungen (ADR)
-- [findings.md](docs/findings.md) – Gefundene Fehler und Anti-Patterns mit Status
+- [findings.md](docs/findings.md) – bekannte Probleme und Risiken

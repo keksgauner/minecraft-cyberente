@@ -52,21 +52,27 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 
 `AsyncChatEvent` läuft in einem Async-Thread. Dort **keine** Entity-Daten lesen (`player.getLocation()`) und nichts an der Welt ändern. `ChatListener` spielt den Ping-Sound deshalb per `scheduler.runOn(player, …)` ab und formatiert über `chatEvent.renderer(…)` statt das Event abzubrechen und neu zu broadcasten.
 
-## Plugin-Tasks → Scheduler (verifiziert @ 91388e0)
+## Plugin-Tasks und Features → Scheduler
 
-| Task | Vorher (3b5ac1c) | Jetzt | Stelle |
-|---|---|---|---|
-| WorldLoader | Executor, 100 ms | `runGlobalLater(…, 2)`; Folia: übersprungen | `CyberEnte.java:123` |
-| DB-Watchdog | Executor fixed-delay 10 s / 30 s | `runAsyncTimer(10 s, 30 s)`, bricht sich nach `close()` selbst ab | `hibernate/Databases.java:104` |
-| DB-Arbeit (Join/Quit/Death/Home/PlayTime) | synchron im Event/Command | eigener DB-Executor (2 Threads) über `CompletableFuture`; Ergebnis für Spieler per `runOn(player)` | `hibernate/Databases.java:75`, `commands/HomeCommand.java:238` |
-| Chicken-Wachstum | Executor 0 / 1 s + `Bukkit.getScheduler()` | `runOnTimer(chicken, …, 1, 20)`, 13 Schritte, danach `runOnLater(…, 2)` | `listeners/ChickenPlantListener.java:92, 102` |
-| Chicken-Belohnung | im `thenAccept` des Teleports | `runAt(target, …)` | `listeners/ChickenPlantListener.java:135` |
-| PlayTime | Executor 0 / 1 min, `getOnlinePlayers()` off-thread | `runGlobalTimer(1, 1200)` für den UUID-Snapshot, ein atomares `addPlaytime` auf dem DB-Executor | `special/PlayTime.java:52` |
-| AFK-Check | Executor 0 / 1 s → `Bukkit.getScheduler()` | `runGlobalTimer(1, 20)`, pro Spieler `runOn(player, checkStatus)` | `special/AFKDetector.java:196` |
-| DayNight | Executor 0 / 1 s → `Bukkit.getScheduler()` | `runGlobalTimer(…, 20)`, Handle wird in `removeAll()` abgebrochen | `special/DayNight.java:53` |
-| ChatImage-Download | synchron im Command | `runAsync` → `runGlobal` → pro Spieler `runOn` | `commands/ChatImageCommand.java:110-142` |
-| `/worlds tp`, World-Unload | `teleportAsync().get()` | `whenComplete` → `runGlobal`/`runOn`; Unload erst nach `allOf(teleports)` | `commands/worlds/WorldManagement.java` (`teleport`, `remove`), `utils/worlds/CustomWorldCreator.java:88-132` |
-| Ping-Sound im Chat | `playSound(getLocation())` im Async-Thread | `runOn(player, …)` | `listeners/ChatListener.java:117` |
+| Task / Feature | Scheduler | Stelle |
+|---|---|---|
+| WorldLoader | `runGlobalLater(…, 2)`; Folia: übersprungen | `CyberEnte` |
+| DB-Watchdog | `runAsyncTimer(10 s, 30 s)`, bricht sich nach `close()` selbst ab | `hibernate/Databases` |
+| DB-Arbeit (Join/Quit/Death/Home/PlayTime) | eigener DB-Executor (2 Threads) über `CompletableFuture`; Antwort per `runOn(player)` | `hibernate/Databases`, `commands/HomeCommand` |
+| Chicken-Wachstum | `runOnTimer(chicken, …, 1, 20)`, 13 Schritte, danach `runOnLater(…, 2)` | `listeners/ChickenPlantListener` |
+| Chicken-Belohnung | `runAt(target, …)` | `listeners/ChickenPlantListener` |
+| PlayTime | `runGlobalTimer(1, 1200)` für den UUID-Snapshot, atomares `addPlaytime` auf dem DB-Executor | `special/PlayTime` |
+| AFK-Check | `runGlobalTimer(1, 20)`, pro Spieler `runOn(player, checkStatus)` | `special/AFKDetector` |
+| Tag/Nacht-BossBar | `runGlobalTimer(…, 20)`, Handle wird in `removeAll()` abgebrochen | `special/DayNight` |
+| ChatImage-Download | `runAsync` → `runGlobal` → pro Spieler `runOn` | `commands/ChatImageCommand` |
+| `/worlds tp`, World-Unload | `whenComplete` → `runGlobal`/`runOn`; Unload erst nach `allOf(teleports)` | `commands/worlds/WorldManagement`, `utils/worlds/CustomWorldCreator` |
+| Ping-Sound im Chat | `runOn(player, …)` | `listeners/ChatListener` |
+| Flaggen | Spawnen per `runAt(mast)` bei Chunk-Load, Animation per `runOnTimer(anker)`, Cleanup beim Disable nur auf Paper | `flags/` |
+| `/sign` | im Thread des Spielers; das Schild ist in Reichweite und damit in derselben Region | `commands/SignCommand` |
+| `/info <spieler>` | Daten des Ziels per `runOn(target)`, Antwort per `runOn(sender)`; TPS = Region des Fragenden | `commands/stats/InfoCommand` |
+| `/invsee` | Schnappschuss im Thread des Ziels, Anzeige nur lesend (kein Live-Inventar über Regionen) | `commands/stats/InvseeCommand` |
+| `/gm` | Spielmodus per `runOn(target)`, Antwort an einen Spieler per `runOn(sender)` | `commands/GameModeCommand` |
+| Todesnachrichten, `/cyberente help`, Befehle allgemein | im Thread des Spielers (Event bzw. Befehl), kein Scheduler nötig | – |
 
 ## Auf Folia testen
 
@@ -78,16 +84,3 @@ runPaper.folia.registerTask()   // erzeugt runFolia
 ```
 
 Danach `./gradlew runFolia`. Abhängigkeiten (CyberEnte-Extended, NBTAPI) müssen ebenfalls Folia-tauglich sein.
-
-## Neue Features (PR #10)
-
-| Feature | Folia-Verhalten |
-|---|---|
-| Flaggen | Spawnen per `runAt(mast)` bei Chunk-Load, Animation per `runOnTimer(anker)`, Cleanup beim Disable nur auf Paper (Entities nicht persistent) |
-| `/sign` | läuft im Thread des Spielers; das Schild ist in Reichweite und damit in derselben Region |
-| `/info <spieler>` | Daten des Ziels per `runOn(target)`, Antwort per `runOn(sender)`; TPS = Region des Fragenden, Konsole „–“ |
-| `/invsee` | kein Live-Inventar über Regionen hinweg: Schnappschuss im Thread des Ziels, Anzeige nur lesend |
-| Todesnachrichten | `PlayerDeathEvent` im Thread des Sterbenden, kein Scheduler nötig |
-| Tag/Nacht-BossBar | Adventure-BossBar, Aktualisierung im Global-Region-Timer |
-| `/gm` | Spielmodus per `runOn(target)`, Antwort an einen Spieler per `runOn(sender)` |
-| `/cyberente help` | nur Chat-Ausgabe, kein Scheduler nötig |

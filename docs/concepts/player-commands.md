@@ -1,6 +1,6 @@
 # Konzept: Spieler-Befehle `/seen`, `/playtime`, `/death`, `/info`, `/invsee`
 
-Status: **umgesetzt** (Schritte 1–3). `/invsee` für Offline-Spieler (Schritt 4) ist verworfen (Entscheidung des Users, 30.11.2026): `/invsee` bleibt nur für Online-Spieler.
+Status: **umgesetzt**. `/invsee` gibt es nur für Online-Spieler (Entscheidung des Users).
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ausgangslage
@@ -88,17 +88,7 @@ Das ist der einzige Befehl mit echtem Risiko und wird deshalb getrennt behandelt
   eigenes Nur-Lese-Inventar mit Button „Aktualisieren“. Kein Bearbeiten auf Folia.
 - Optional: `/invsee <spieler> ender` für die Endertruhe (gleiches Muster).
 
-### Offline-Spieler (verworfen)
-
-Nicht umgesetzt, `/invsee` bleibt nur für Online-Spieler. Die Überlegungen bleiben als Notiz:
-
-- Paper hat keine API für Offline-Inventare. Möglich über die NBT-API (bereits
-  `softdepend`): `world/playerdata/<uuid>.dat` lesen und mit `NbtInventory` anzeigen –
-  **nur lesen**.
-- Achtung Welt-Gruppen: `WorldChangeListener` speichert Inventare anderer Gruppen unter
-  `inventory/`. Für Offline-Spieler die richtige Quelle nach Gruppe wählen.
-
-## Rechte (Vorschlag)
+## Rechte
 
 | Permission | Default |
 |---|---|
@@ -112,18 +102,11 @@ Nicht umgesetzt, `/invsee` bleibt nur für Online-Spieler. Die Überlegungen ble
 
 ```
 utils/PlayerLookup, utils/TimeFormat
-commands/SeenCommand, PlaytimeCommand, DeathCommand, InfoCommand, InvseeCommand
+commands/stats/PlayerStatsCommand (Basis), SeenCommand, PlaytimeCommand, DeathCommand, InfoCommand, InvseeCommand
 hibernate/database/PlayerDatabase   + topByPlaytime(int), topByDeaths(int), countPlayers()
 ```
 
 `TimeFormat` ohne Bukkit-Abhängigkeit → Unit-Tests.
-
-## Reihenfolge
-
-1. `/seen`, `/playtime`, `/death` (inkl. `top`) – klein, nur Lesen.
-2. `/info` (Server + Spieler).
-3. `/invsee` online (Paper live, Folia Schnappschuss).
-4. ~~`/invsee` offline über NBT-API~~ – verworfen.
 
 ## Entscheidungen
 
