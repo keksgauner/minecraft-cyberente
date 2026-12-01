@@ -23,6 +23,7 @@
   "cheatblock.gamemode": "<red>{0} wollte in den {1}-Modus wechseln \u2013 wurde erfolgreich blockiert.</red>",
   "cheatblock.gamerule": "<red>Die Gamerule darf nicht verändert werden.</red>",
   "cheatblock.teleport": "<red>{0} - Es darf sich nicht Teleportiert werden!</red>",
+  "chicken.busy": "<red>Hier wird gerade schon ein Huhn beschworen.</red>",
   "chicken.chest": "<gold>CyberEnte-Schatz</gold>",
   "chicken.sword.lore": [
     "<gray>Eine legendäre Klinge,</gray>",

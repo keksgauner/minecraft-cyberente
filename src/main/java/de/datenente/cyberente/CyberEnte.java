@@ -251,7 +251,7 @@ public final class CyberEnte extends JavaPlugin {
         ChickenReward chickenReward = this.storageConfig.isChickenRewardEnabled()
                 ? new RandomChickenReward(this.messages)
                 : ChickenReward.NONE;
-        pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward), this);
+        pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward, this.messages), this);
         pluginManager.registerEvents(new DeathListener(this.databases, this.messages), this);
         pluginManager.registerEvents(this.deathSkullListener, this);
         pluginManager.registerEvents(new DeathMessageListener(this, this.deathMessages, this.storageConfig), this);

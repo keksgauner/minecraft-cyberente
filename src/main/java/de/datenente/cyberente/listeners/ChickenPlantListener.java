@@ -24,8 +24,12 @@
 package de.datenente.cyberente.listeners;
 
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import org.bukkit.*;
 import org.bukkit.block.Block;
@@ -41,7 +45,7 @@ import org.bukkit.inventory.ItemStack;
  * Plant a (cooked) chicken on farmland and summon a chicken from it: a baby chicken rises out of
  * the farmland, spins faster and faster inside a spiral of magic particles and then turns into an
  * adult chicken with a burst. What happens afterwards is decided by the {@link ChickenReward}
- * strategy.
+ * strategy. Only one summon per farmland block at a time, so chickens do not stack up.
  */
 public class ChickenPlantListener implements Listener {
 
@@ -56,10 +60,22 @@ public class ChickenPlantListener implements Listener {
 
     final TaskScheduler scheduler;
     final ChickenReward reward;
+    final Messages messages;
 
-    public ChickenPlantListener(TaskScheduler scheduler, ChickenReward reward) {
+    /** Farmland blocks with a running summon; events come from different region threads on Folia. */
+    final Set<Spot> summoning = ConcurrentHashMap.newKeySet();
+
+    /** A block in a world, without holding the world or chunk. */
+    record Spot(UUID world, int x, int y, int z) {
+        static Spot of(Block block) {
+            return new Spot(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ());
+        }
+    }
+
+    public ChickenPlantListener(TaskScheduler scheduler, ChickenReward reward, Messages messages) {
         this.scheduler = scheduler;
         this.reward = reward;
+        this.messages = messages;
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -75,11 +91,18 @@ public class ChickenPlantListener implements Listener {
         if (material != Material.CHICKEN && material != Material.COOKED_CHICKEN) return;
 
         interactEvent.setCancelled(true);
+        Player player = interactEvent.getPlayer();
+
+        // One summon per block: no item is used up while another chicken is still rising here
+        Spot spot = Spot.of(clickedBlock);
+        if (!this.summoning.add(spot)) {
+            this.messages.send(player, "chicken.busy");
+            return;
+        }
 
         // Center of the block above the farmland
         Location center = clickedBlock.getLocation().add(0.5, 1.0, 0.5);
         World world = center.getWorld();
-        Player player = interactEvent.getPlayer();
 
         if (player.getGameMode() != GameMode.CREATIVE) {
             item.setAmount(item.getAmount() - 1);
@@ -101,7 +124,9 @@ public class ChickenPlantListener implements Listener {
         });
 
         // Runs on the chicken's region; the task retires automatically if the chicken is removed
-        this.scheduler.runOnTimer(chicken, new SummonAnimation(chicken, center, clickedBlock), null, 1L, STEP_TICKS);
+        SummonAnimation animation = new SummonAnimation(chicken, center, clickedBlock);
+        Runnable release = () -> this.summoning.remove(spot);
+        if (this.scheduler.runOnTimer(chicken, animation, release, 1L, STEP_TICKS) == null) release.run();
     }
 
     /** One step per {@link #STEP_TICKS}: rise, spin and draw the particle spiral. */
@@ -177,27 +202,31 @@ public class ChickenPlantListener implements Listener {
     void summoned(Chicken chicken, Location center, Block clickedBlock, float yaw) {
         Location landing = center.clone();
         landing.setYaw(yaw);
-        chicken.teleportAsync(landing).thenAccept(success -> {
-            if (!chicken.isValid()) return;
-            chicken.setAdult();
-            chicken.setAgeLock(false);
-            chicken.setAI(true);
-            chicken.setSilent(false);
-            chicken.setInvulnerable(false);
-            chicken.setGravity(true);
-            chicken.setPersistent(true);
+        // The block is free again once the chicken has landed (or the teleport failed)
+        Spot spot = Spot.of(clickedBlock);
+        chicken.teleportAsync(landing)
+                .whenComplete((success, error) -> this.summoning.remove(spot))
+                .thenAccept(success -> {
+                    if (!chicken.isValid()) return;
+                    chicken.setAdult();
+                    chicken.setAgeLock(false);
+                    chicken.setAI(true);
+                    chicken.setSilent(false);
+                    chicken.setInvulnerable(false);
+                    chicken.setGravity(true);
+                    chicken.setPersistent(true);
 
-            World world = chicken.getWorld();
-            Location burst = chicken.getLocation().add(0, 0.5, 0);
-            world.spawnParticle(Particle.TOTEM_OF_UNDYING, burst, 40, 0.3, 0.5, 0.3, 0.4);
-            world.spawnParticle(Particle.CLOUD, burst, 15, 0.4, 0.3, 0.4, 0.02);
-            world.spawnParticle(Particle.END_ROD, burst, 20, 0.2, 0.2, 0.2, 0.15);
-            world.playSound(burst, Sound.ENTITY_EVOKER_CAST_SPELL, 1f, 1f);
-            world.playSound(burst, Sound.ENTITY_CHICKEN_AMBIENT, 1f, 1f);
+                    World world = chicken.getWorld();
+                    Location burst = chicken.getLocation().add(0, 0.5, 0);
+                    world.spawnParticle(Particle.TOTEM_OF_UNDYING, burst, 40, 0.3, 0.5, 0.3, 0.4);
+                    world.spawnParticle(Particle.CLOUD, burst, 15, 0.4, 0.3, 0.4, 0.02);
+                    world.spawnParticle(Particle.END_ROD, burst, 20, 0.2, 0.2, 0.2, 0.15);
+                    world.playSound(burst, Sound.ENTITY_EVOKER_CAST_SPELL, 1f, 1f);
+                    world.playSound(burst, Sound.ENTITY_CHICKEN_AMBIENT, 1f, 1f);
 
-            // Block changes / spawns run on the region owning the target
-            Location target = clickedBlock.getLocation().add(0, 1, 0);
-            this.scheduler.runAt(target, () -> this.reward.grant(target));
-        });
+                    // Block changes / spawns run on the region owning the target
+                    Location target = clickedBlock.getLocation().add(0, 1, 0);
+                    this.scheduler.runAt(target, () -> this.reward.grant(target));
+                });
     }
 }
