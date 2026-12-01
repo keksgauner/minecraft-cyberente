@@ -63,7 +63,8 @@ class HelpTopicsTest {
     void findIgnoresCase() {
         assertEquals("flags", HelpTopics.find("Flags").orElseThrow().name());
         assertEquals("flags", HelpTopics.find("Flaggen").orElseThrow().name());
-        assertEquals(List.of("car", "auto"), HelpTopics.find("auto").orElseThrow().keys());
+        assertEquals(
+                List.of("car", "auto"), HelpTopics.find("auto").orElseThrow().keys());
         assertTrue(HelpTopics.find("gibtsnicht").isEmpty());
     }
 
