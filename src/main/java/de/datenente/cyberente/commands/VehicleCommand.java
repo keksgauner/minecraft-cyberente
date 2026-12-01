@@ -23,8 +23,12 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.listeners.VehicleListener;
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
 import org.bukkit.command.Command;
@@ -32,14 +36,21 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-public class VehicleCommand extends Command {
+public class VehicleCommand extends Command implements TreeCommand {
 
     final VehicleListener vehicleListener;
 
-    public VehicleCommand(VehicleListener vehicleListener) {
-        super("vehicle", "Fahre mit dem Auto", "/vehicle [farbe]", List.of("av"));
+    final Messages messages;
+
+    public VehicleCommand(VehicleListener vehicleListener, Messages messages) {
+        super(
+                "vehicle",
+                messages.raw("command.vehicle.description"),
+                messages.raw("command.vehicle.usage"),
+                List.of("av", "auto"));
         this.setPermission("cyberente.vehicle");
         this.vehicleListener = vehicleListener;
+        this.messages = messages;
     }
 
     @Override
@@ -48,7 +59,7 @@ public class VehicleCommand extends Command {
         if (!this.testPermission(sender)) return true;
 
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
+            this.messages.send(sender, "common.player-only");
             return true;
         }
 
@@ -56,25 +67,18 @@ public class VehicleCommand extends Command {
             this.vehicleListener.spawnCar(player, VehicleListener.DEFAULT_COLOR);
             return true;
         }
-        if (args.length == 1 && VehicleListener.COLORS.containsKey(args[0].toLowerCase(Locale.ROOT))) {
-            this.vehicleListener.spawnCar(player, args[0]);
+        String color = args.length == 1 ? args[0].toLowerCase(Locale.ROOT) : null;
+        if (color != null && VehicleListener.COLORS.containsKey(color)) {
+            this.vehicleListener.spawnCar(player, color);
             return true;
         }
 
-        Message.send(
-                sender,
-                "<red>Benutze /vehicle [farbe]</red> <gray>Farben: {0}</gray>",
-                String.join(", ", VehicleListener.COLOR_NAMES));
+        this.messages.send(sender, "vehicle.usage", String.join(", ", VehicleListener.COLOR_NAMES));
         return true;
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-        if (args.length == 1 && this.testPermissionSilent(sender)) {
-            return Message.filter(VehicleListener.COLOR_NAMES, args[0]);
-        }
-        return List.of();
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        nodes.choices(root, VehicleListener.COLOR_NAMES, null);
     }
 }

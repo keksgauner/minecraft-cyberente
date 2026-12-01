@@ -1,18 +1,29 @@
 # 💬 Befehle & Berechtigungen
 
+Hauptbefehle sind englisch, Kurzformen und Aliase dürfen deutsch sein (z. B. `/vehicle` → `/auto`).
+
 Auf dem Server gibt es **kein Permission-Plugin** – `default: op` bedeutet daher: alle OPs, `default: true`: alle Spieler.
 
 ## Befehle
 
 | Befehl | Alias | Beschreibung | Permission | Standard |
 |---|---|---|---|---|
+| `/cyberente help [thema]` | `/ce` | Zeigt nur, worauf du Zugriff hast: die Befehle, die du benutzen darfst (anklickbar, Hover = Benutzung), und Anleitungen zu Themen (`flags`, `signs`, `car` nur mit `cyberente.flag`, `cyberente.sign.color` bzw. `cyberente.vehicle`): `flags`, `signs`, `car`, `sit`, `chicken`, `dropchest`, `worlds`, `death`, `chat` (deutsche Namen wie `flaggen` gehen auch) – siehe [help.md](help.md) | `cyberente.help` | alle |
 | `/home <name\|set\|delete\|list>` | – | Homes verwalten und dorthin teleportieren | `cyberente.home` | alle |
+| `/seen [spieler]` | `/zuletzt` | Wann ein Spieler zuletzt online war (online: seit wann, AFK) | `cyberente.seen` | alle (eigene Werte) |
+| `/playtime [spieler\|top]` | `/spielzeit` | Spielzeit und erster Besuch; `top` = Bestenliste | `cyberente.playtime` | alle (eigene Werte) |
+| `/death [spieler\|top]` | `/tode`, `/deaths` | Wie oft ein Spieler gestorben ist; `top` = Bestenliste | `cyberente.death` | alle (eigene Werte) |
+| `/info [spieler]` | – | Ohne Name: Server (Version, Plattform, Spieler, TPS, Uhrzeit); mit Name: Spieler (erster Besuch, zuletzt online, Spielzeit, Tode, Homes, online: Welt, Ping, Java/Bedrock, AFK) | `cyberente.info` | alle (eigene Werte) |
+| `/invsee <spieler> [ender]` | – | Inventar bzw. Endertruhe eines Online-Spielers ansehen; Paper live, Folia als Schnappschuss | `cyberente.invsee` | OP |
+| `/deathmessages [on\|off]` | `/todesnachrichten` | Lustige Todesnachrichten für die eigenen Tode an- oder abschalten (ohne Argument umschalten) | `cyberente.deathmessages` | alle |
 | `/afk` | – | AFK-Modus umschalten | `cyberente.afk` | alle |
 | `/ping [spieler]` | – | Zeigt den eigenen Ping oder den eines Spielers | `cyberente.ping` | alle |
 | `/trash` | – | Öffnet einen Mülleimer | `cyberente.trash` | alle |
-| `/vehicle [farbe]` | `/av` | Spawnt ein Auto und setzt dich hinein (Farben: rot, blau, hellblau, gruen, gelb, orange, lila, pink, schwarz, weiss, grau, tuerkis) | `cyberente.vehicle` | alle |
-| `/flag item <design> [größe] [anzahl]` | `/flagge` | Gibt dir Flaggen-Items (Größen: klein, mittel, gross). Weitere Unterbefehle: `remove` (angeschaute Flagge entfernen, Item droppt), `list` (Flaggen in der Welt), `designs` (verfügbare Flaggen) | `cyberente.flag` | alle |
-| `/flag give <spieler> <design> [größe] [anzahl]` | `/flagge` | Gibt einem anderen Spieler Flaggen-Items | `cyberente.flag.give` | OP |
+| `/vehicle [farbe]` | `/av`, `/auto` | Spawnt ein Auto und setzt dich hinein (Farben: rot, blau, hellblau, gruen, gelb, orange, lila, pink, schwarz, weiss, grau, tuerkis) | `cyberente.vehicle` | alle |
+| `/flag item <design> [größe] [anzahl]` | `/flagge`, `/flags` | Gibt dir Flaggen-Items. Größe: `klein`, `mittel` (Standard), `gross`, die Länge in Blöcken (1–8, z. B. `4` oder `2,5`, die Höhe folgt dem Seitenverhältnis) oder Länge × Höhe in Blöcken (z. B. `4x2`, Höhe 0,5–6, das Bild wird gestreckt). Weitere Unterbefehle: `remove` (angeschaute Flagge entfernen, Item droppt), `list` (Flaggen in der Welt), `designs` (verfügbare Flaggen) | `cyberente.flag` | alle |
+| `/flag give <spieler> <design> [größe] [anzahl]` | `/flagge`, `/flags` | Gibt einem anderen Spieler Flaggen-Items | `cyberente.flag.give` | OP |
+| `/sign <1-4> <text>` | `/schild` | Setzt eine Zeile des angeschauten Schilds (`&`-Codes, Style-Tags, ohne Breitenlimit). Weitere: `gradient <farbe1> <farbe2>` (Verlauf über alle Zeilen, Farbname oder `#rrggbb`), `clear` (Formatierung entfernen, Text bleibt), `copy` / `paste` (Text samt Formatierung auf ein anderes Schild übertragen). Bei `/sign <1-4> ` schlägt die Tab-Vervollständigung (Java) den aktuellen Text der Zeile samt Codes vor. Max. 5 Blöcke entfernt, nicht bei gewachsten Schildern | `cyberente.sign.color` | alle |
+| `/gm <modus> [spieler]` | – | Spielmodus ändern: `survival`, `creative`, `adventure`, `spectator` (auch `0`–`3`, `s`, `c`, `a`, `sp`); ohne Spieler der eigene | `cyberente.gamemode` | OP |
 | `/chatimage <url> [breite höhe]` | `/ci` | Zeigt ein Bild aus dem Internet im Chat (nur http(s), max. 60×40); 30 s Cooldown | `cyberente.chatimage` | OP |
 | `/clearchat` | `/cc` | Leert den Chat für alle Spieler | `cyberente.clearchat` | OP |
 | `/worlds …` | `/w` | Welten verwalten: `list`, `groups`, `tp <welt>`, `generate <welt> <environment> <generator>`, `remove <welt>`, `delete <welt>` (nur registrierte Welten), `forcedelete <welt>` (beliebige Welt, eigene Permission), `groups <add\|remove> <gruppe>`, `group <gruppe> <add\|remove> <welt>` | `cyberente.worlds` | OP |
@@ -22,6 +33,9 @@ Auf dem Server gibt es **kein Permission-Plugin** – `default: op` bedeutet dah
 | Permission | Beschreibung | Standard |
 |---|---|---|
 | `cyberente.sign.color` | Farbig auf Schildern schreiben (`&`-Codes, MiniMessage-Style-Tags) | alle |
+| `cyberente.stats.others` | `/seen`, `/playtime`, `/death`, `/info` für andere Spieler und die Bestenlisten (`top`) | OP |
+| `cyberente.info.location` | `/info <spieler>` zeigt die Position | OP |
+| `cyberente.invsee.modify` | `/invsee` darf fremde Inventare bearbeiten (nur Paper) | OP |
 | `cyberente.chat.advanced` | Voller MiniMessage-Tag-Satz im Chat (click, hover, insertion …) | OP |
 | `cyberente.chatimage.bypasscooldown` | Umgeht den 30-s-Cooldown von `/ci` | OP |
 | `cyberente.worlds.forcedelete` | `/worlds forcedelete` – auch nicht registrierte Welten löschen; Hauptwelt samt Nether/End bleibt geschützt | OP |

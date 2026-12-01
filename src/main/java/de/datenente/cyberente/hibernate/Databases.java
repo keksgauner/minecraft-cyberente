@@ -55,6 +55,10 @@ public class Databases {
 
     static final int EXECUTOR_THREADS = 2;
     static final long SHUTDOWN_TIMEOUT_SECONDS = 5;
+    /** Connection watchdog: first check after the delay, then every period. */
+    static final Duration WATCHDOG_DELAY = Duration.ofSeconds(10);
+
+    static final Duration WATCHDOG_PERIOD = Duration.ofSeconds(30);
 
     final HibernateConnection hibernateConnection;
     final ExecutorService executor;
@@ -119,8 +123,8 @@ public class Databases {
                         this.logger.log(Level.WARNING, "Error in database connection check task: " + t.getMessage(), t);
                     }
                 },
-                Duration.ofSeconds(10),
-                Duration.ofSeconds(30));
+                WATCHDOG_DELAY,
+                WATCHDOG_PERIOD);
     }
 
     /**

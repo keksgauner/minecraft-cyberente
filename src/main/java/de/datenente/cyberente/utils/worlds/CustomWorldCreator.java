@@ -24,11 +24,11 @@
 package de.datenente.cyberente.utils.worlds;
 
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -70,7 +70,11 @@ public class CustomWorldCreator {
      *     loaded, is the default world or could not be unloaded
      */
     public static CompletableFuture<Boolean> unloadWorld(
-            String worldName, boolean save, TaskScheduler scheduler, WorldUnloader unloader) {
+            String worldName,
+            boolean save,
+            TaskScheduler scheduler,
+            WorldUnloader unloader,
+            Consumer<Player> teleportFailed) {
         World world = Bukkit.getWorld(worldName);
         if (world == null) return CompletableFuture.completedFuture(false);
 
@@ -80,7 +84,7 @@ public class CustomWorldCreator {
 
         List<CompletableFuture<Void>> teleports = world.getPlayers().stream()
                 .map(player -> player.teleportAsync(spawn).<Void>handle((success, error) -> {
-                    if (error != null || !Boolean.TRUE.equals(success)) notifyTeleportFailed(player, scheduler);
+                    if (error != null || !Boolean.TRUE.equals(success)) teleportFailed.accept(player);
                     return null;
                 }))
                 .toList();
@@ -101,7 +105,7 @@ public class CustomWorldCreator {
      * @return completes with {@code true} if the folder was deleted
      */
     public static CompletableFuture<Boolean> deleteWorld(
-            String worldName, TaskScheduler scheduler, WorldUnloader unloader) {
+            String worldName, TaskScheduler scheduler, WorldUnloader unloader, Consumer<Player> teleportFailed) {
         if (!isValidWorldName(worldName)) return CompletableFuture.completedFuture(false);
         if (isProtectedWorld(worldName)) return CompletableFuture.completedFuture(false);
 
@@ -111,8 +115,9 @@ public class CustomWorldCreator {
         // never e.g. "plugins", "logs" or "config"
         if (!isWorldFolder(worldFolder)) return CompletableFuture.completedFuture(false);
         boolean loaded = Bukkit.getWorld(worldName) != null;
-        CompletableFuture<Boolean> unloaded =
-                loaded ? unloadWorld(worldName, false, scheduler, unloader) : CompletableFuture.completedFuture(true);
+        CompletableFuture<Boolean> unloaded = loaded
+                ? unloadWorld(worldName, false, scheduler, unloader, teleportFailed)
+                : CompletableFuture.completedFuture(true);
 
         return unloaded.thenCompose(ok -> {
             if (!ok) return CompletableFuture.completedFuture(false);
@@ -144,10 +149,5 @@ public class CustomWorldCreator {
         return worldName.equalsIgnoreCase(defaultWorld)
                 || worldName.equalsIgnoreCase(defaultWorld + "_nether")
                 || worldName.equalsIgnoreCase(defaultWorld + "_the_end");
-    }
-
-    static void notifyTeleportFailed(Player player, TaskScheduler scheduler) {
-        scheduler.runOn(
-                player, () -> Message.send(player, "<red>An error occurred while trying to teleport!</red>"), null);
     }
 }

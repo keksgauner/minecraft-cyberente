@@ -30,6 +30,8 @@ Welten, Welt-Gruppen und Feature-Schalter:
     "space": ["moon", "mars"]
   },
   "chickenRewardEnabled": true,
+  "cheatBlockEnabled": false,
+  "deathMessagesEnabled": true,
   "flagMaxPerChunk": 8,
   "flagMaxDisplays": 128,
   "flagUpdatePeriod": 4
@@ -39,6 +41,8 @@ Welten, Welt-Gruppen und Feature-Schalter:
 - `worlds` – per `/worlds generate` angelegte Welten, werden beim Start geladen (nicht auf Folia).
 - `worldGroups` – Welten einer Gruppe teilen sich ein Inventar; Welten ohne Gruppe gehören zu `default`.
 - `chickenRewardEnabled` – Zufalls-Belohnung nach dem Wachsen eines gepflanzten Huhns (Standard `true`).
+- `cheatBlockEnabled` – Cheat-Sperre (Standard `false`): verhindert für alle Spieler Spielmodus-Wechsel außer zu Survival, Gamerule-Änderungen und Teleports per Befehl. Kollidiert mit dem Kreativmodus auf Mond/Mars und mit `/gm`, daher nur bei Bedarf einschalten.
+- `deathMessagesEnabled` – Todesnachrichten unter der Vanilla-Meldung (Standard `true`).
 - `flagMaxPerChunk` – höchstens so viele Flaggen pro Chunk (Standard `8`); ein Limit pro Spieler gibt es nicht.
 - `flagMaxDisplays` – Entwürfe, die mehr Block-Displays brauchen, werden beim Laden übersprungen (Standard `128`).
 - `flagUpdatePeriod` – alle wie viele Ticks die Flaggen-Welle neu berechnet wird (Standard `4`, 1–20); der Client interpoliert dazwischen.
@@ -47,7 +51,7 @@ Die Flaggen-Werte werden beim Start gelesen, Änderungen brauchen einen Neustart
 
 ## `flags.json`
 
-Eigene Flaggen-Entwürfe. Mitgeliefert sind `de`, `at`, `ch` und `regenbogen`; Einträge in `plugins/CyberEnte/flags.json` ergänzen sie bzw. ersetzen einen mitgelieferten Entwurf mit derselben ID. Zwei Formen:
+Eigene Flaggen-Entwürfe. Mitgeliefert sind die 27 EU-Staaten (`be`, `bg`, `cy`, `cz`, `de`, `dk`, `ee`, `es`, `fi`, `fr`, `gr`, `hr`, `hu`, `ie`, `it`, `lt`, `lu`, `lv`, `mt`, `nl`, `at`, `pl`, `pt`, `ro`, `se`, `si`, `sk`), dazu `ch` und `regenbogen` (Liste im Spiel: `/flag designs`); Einträge in `plugins/CyberEnte/flags.json` ergänzen sie bzw. ersetzen einen mitgelieferten Entwurf mit derselben ID. Zwei Formen:
 
 ```json
 {
@@ -72,6 +76,50 @@ Eigene Flaggen-Entwürfe. Mitgeliefert sind `de`, `at`, `ch` und `regenbogen`; E
 - Fehlerhafte Entwürfe werden mit einer Warnung im Log übersprungen. Wird ein Entwurf entfernt, bleiben gesetzte Flaggen in der Datenbank, werden aber nicht mehr angezeigt.
 
 Zusätzlich legt das Plugin Daten-Dateien an (Death-Skulls unter `deathskulls/`, Inventare der Welt-Gruppen unter `inventory/`). Diese müssen nicht bearbeitet werden.
+
+## `death-messages.json`
+
+Eigene Todesnachrichten. Eine Kategorie hier ersetzt die mitgelieferte, `mode` gilt für alle:
+
+```json
+{
+  "mode": "append",
+  "messages": {
+    "fall": ["{player} hat die Schwerkraft unterschätzt."],
+    "mob": ["{player} hat gegen {killer} den Kürzeren gezogen."]
+  }
+}
+```
+
+- `mode`: `append` (Spruch in Grau unter der Vanilla-Meldung, Standard) oder `replace` (nur der Spruch).
+- Kategorien: `fall`, `lava`, `fire`, `drown`, `explosion`, `mob`, `player`, `void`, `starve`, `suffocate`, `freeze`, `space` (Mond/Mars), `generic`.
+- Platzhalter: `{player}`, `{killer}` (Mob oder Spieler), `{world}`. MiniMessage-Farben sind erlaubt.
+- Änderungen brauchen einen Neustart.
+
+## `messages.json`
+
+Alle Texte, die Spieler sehen: Chat-Meldungen (auch Hinweise in Rot), Actionbar (Tacho), BossBar
+(Tag/Nacht), Join/Leave, Chat-Format, Item-Namen und Lore, Inventar-Titel, Beschreibungen und
+Nutzung der Befehle. Nur Log-Ausgaben stehen im Code.
+
+```json
+{
+  "home.saved": "<green>Home <yellow>{0}</yellow> gespeichert.</green>",
+  "home.usage": ["<red>Nutzung:</red> <green>/home \\<name></green>", "…"]
+}
+```
+
+- Beim Start wird die mitgelieferte Datei gelesen und mit `plugins/CyberEnte/messages.json`
+  überschrieben. Fehlende Schlüssel schreibt das Plugin dort hinein (neue Texte nach einem Update
+  erscheinen so zum Anpassen); unbekannte Schlüssel werden ignoriert (Log-Warnung). Ist die Datei
+  kaputt, bleibt sie unverändert und es gelten die mitgelieferten Texte.
+- Werte sind MiniMessage, eine Liste ergibt mehrere Zeilen. `{0}`, `{1}` … sind Platzhalter und werden
+  nie als MiniMessage gelesen. Spitze Klammern als Text mit `\\<` schreiben.
+- `command.<name>.usage` ist reiner Text (Hover in `/cyberente help`).
+- Änderungen brauchen einen Neustart.
+
+Die Hilfe-Themen (`/cyberente help <thema>`) stehen in `help.json` in der Jar (`src/main/resources/storage/`) – keine Config,
+Änderungen gehören ins Repo (dazu `docs/help.md`).
 
 ## Eigene Welten in der `bukkit.yml`
 

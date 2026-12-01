@@ -79,14 +79,16 @@ public final class CanvasWorldUnloader implements WorldUnloader {
         CompletableFuture<Boolean> result = new CompletableFuture<>();
         Object callback = Proxy.newProxyInstance(
                 this.callbackType.getClassLoader(), new Class<?>[] {this.callbackType}, (proxy, method, args) -> {
+                    // The callback and Object.equals both get exactly one argument
+                    Object argument = args != null && args.length > 0 ? args[0] : null;
                     if (method.getDeclaringClass() == Object.class) {
                         return switch (method.getName()) {
-                            case "equals" -> proxy == args[0];
+                            case "equals" -> proxy == argument;
                             case "hashCode" -> System.identityHashCode(proxy);
                             default -> "CanvasWorldUnloadCallback";
                         };
                     }
-                    Object unloadResult = args != null && args.length > 0 ? args[0] : null;
+                    Object unloadResult = argument;
                     boolean success = unloadResult != null && SUCCESS.equals(String.valueOf(unloadResult));
                     if (!success) {
                         this.logger.warning("Canvas could not unload world " + world.getName() + ": " + unloadResult);

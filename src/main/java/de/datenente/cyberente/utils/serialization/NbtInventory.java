@@ -37,9 +37,9 @@ import org.bukkit.inventory.ItemStack;
 /**
  * Serializes {@link ItemStack}s and {@link Inventory} contents through the Item-NBT-API.
  *
- * <p>This replaces {@code Base64Inventory}, which relied on {@code BukkitObjectOutputStream}
- * (Java serialization) and therefore broke whenever the server changed its internal item
- * representation. The NBT-API instead writes the item's own serialized NBT form
+ * <p>This replaced the removed {@code Base64Inventory}, which relied on
+ * {@code BukkitObjectOutputStream} (Java serialization) and therefore broke whenever the server
+ * changed its internal item representation. The NBT-API instead writes the item's own serialized NBT form
  * ({@code {components:{...},count:2,id:"minecraft:stone"}}), which the server itself is able to
  * up- and downgrade between versions.
  *
@@ -168,7 +168,7 @@ public final class NbtInventory {
 
         byte[] compound;
         try {
-            // Accepts the line wrapped output of the old Base64Inventory as well
+            // MIME decoder: also accepts line wrapped Base64
             compound = Base64.getMimeDecoder().decode(data);
         } catch (IllegalArgumentException ex) {
             throw new IOException("Unable to decode Base64 data.", ex);
@@ -199,7 +199,7 @@ public final class NbtInventory {
             throw new IOException("NBT data does not contain an item array.");
         }
 
-        // The API fills empty slots with AIR stacks, callers expect null like with Base64Inventory
+        // The API fills empty slots with AIR stacks, callers expect null for empty slots
         for (int i = 0; i < items.length; i++) {
             if (items[i] != null && items[i].getType().isAir()) {
                 items[i] = null;

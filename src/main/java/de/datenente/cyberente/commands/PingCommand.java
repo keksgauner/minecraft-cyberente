@@ -23,7 +23,11 @@
  */
 package de.datenente.cyberente.commands;
 
-import de.datenente.cyberente.utils.Message;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.messages.Messages;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -31,11 +35,14 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-public class PingCommand extends Command {
+public class PingCommand extends Command implements TreeCommand {
 
-    public PingCommand() {
-        super("ping", "Zeigt den Ping von Spielern.", "/", List.of());
+    final Messages messages;
+
+    public PingCommand(Messages messages) {
+        super("ping", messages.raw("command.ping.description"), messages.raw("command.ping.usage"), List.of());
         this.setPermission("cyberente.ping");
+        this.messages = messages;
     }
 
     @Override
@@ -43,7 +50,7 @@ public class PingCommand extends Command {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (sender instanceof Player player && args.length == 0) {
-            Message.send(player, "Dein Ping ist: <green>{0}</green>", player.getPing());
+            this.messages.send(player, "ping.own", player.getPing());
             return true;
         }
 
@@ -52,29 +59,21 @@ public class PingCommand extends Command {
             Player target = Bukkit.getPlayer(targetName);
 
             if (target == null) {
-                Message.send(sender, "<red>Der Spieler {0} ist nicht <green>Online</green>!</red>", targetName);
+                this.messages.send(sender, "common.player-offline", targetName);
                 return true;
             }
 
-            Message.send(sender, "Der Ping vom Spieler {0} ist <green>{1}</green>", target.getName(), target.getPing());
+            this.messages.send(sender, "ping.other", target.getName(), target.getPing());
             return true;
         }
 
-        Message.send(sender, "<red>Befehl wurde falsch eingegeben!</red> <green>/ping [player]</green>");
+        this.messages.send(sender, "ping.usage");
 
         return true;
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-
-        if (args.length == 1) {
-            return Message.filter(
-                    Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[0]);
-        }
-
-        return List.of();
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        root.then(nodes.player("spieler"));
     }
 }

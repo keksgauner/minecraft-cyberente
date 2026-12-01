@@ -23,10 +23,8 @@
  */
 package de.datenente.cyberente.listeners.chicken;
 
-import java.util.List;
+import de.datenente.cyberente.messages.Messages;
 import java.util.concurrent.ThreadLocalRandom;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -43,6 +41,12 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 /** Random reward: a rabbit, a lightning effect, particles or a small structure with loot. */
 public class RandomChickenReward implements ChickenReward {
+
+    final Messages messages;
+
+    public RandomChickenReward(Messages messages) {
+        this.messages = messages;
+    }
 
     /**
      * The structure is built next to the grown chicken, not around it (the chicken would suffocate
@@ -110,7 +114,7 @@ public class RandomChickenReward implements ChickenReward {
                             new ItemStack(Material.GOLDEN_APPLE, 1),
                             new ItemStack(Material.EXPERIENCE_BOTTLE, 8),
                             createEpicLoot());
-            chest.customName(Component.text("CyberEnte-Schatz", NamedTextColor.GOLD));
+            chest.customName(this.messages.text("chicken.chest"));
             chest.update();
         }
 
@@ -142,10 +146,8 @@ public class RandomChickenReward implements ChickenReward {
         ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
         ItemMeta meta = sword.getItemMeta();
         if (meta != null) {
-            meta.displayName(Component.text("Cyber-Klinge", NamedTextColor.AQUA));
-            meta.lore(List.of(
-                    Component.text("Eine legendäre Klinge,", NamedTextColor.GRAY),
-                    Component.text("geschmiedet vom Huhn der Tiefe.", NamedTextColor.GRAY)));
+            meta.displayName(this.messages.text("chicken.sword.name"));
+            meta.lore(this.messages.lines("chicken.sword.lore"));
             meta.addEnchant(Enchantment.SHARPNESS, 5, true);
             meta.addEnchant(Enchantment.UNBREAKING, 3, true);
             sword.setItemMeta(meta);

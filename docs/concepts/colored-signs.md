@@ -1,7 +1,6 @@
 # Konzept: Farbige Schilder
 
-Status: **umgesetzt** (Phase 1) – `/sign` (Phase 2) offen. TODO-Eintrag: „Farbige Schilder – Farbig auf
-Schildern schreiben“.
+Status: **umgesetzt** (Beschriften mit Codes, `/sign` samt `copy`/`paste`). Erneutes Bearbeiten noch live zu testen.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ziel
@@ -79,33 +78,18 @@ public void onSignChange(SignChangeEvent event) {
 ohne Formatierung. Klickt er auf „Fertig“, kommt dieser reine Text zurück – die Farben
 wären weg.
 
-Lösung (vor der Umsetzung kurz testen):
-
-1. Beim Speichern die Roh-Eingabe (mit Codes) im `PersistentDataContainer` des Schilds
-   ablegen: `cyberente:sign_raw_front` / `cyberente:sign_raw_back` (JSON-Liste mit 4 Zeilen).
-2. `PlayerOpenSignEvent` (Paper), Ursache `INTERACT`: Gibt es Rohtext, das Event abbrechen,
-   die Zeilen kurz auf den Rohtext setzen und das Schild **einen Tick später** per
-   `player.openSign(sign, side)` öffnen (`runAtLater(sign.getLocation(), …, 1)`).
-3. Der Spieler sieht und bearbeitet seine Codes; beim Schließen formatiert
-   `SignChangeEvent` neu.
-4. Wenn der Spieler währenddessen den Server verlässt, Formatierung aus dem Rohtext
-   wiederherstellen (`PlayerQuitEvent`, gemerkte offene Schilder in einer
-   `ConcurrentHashMap`).
-
-Fällt der Test negativ aus, Fallback: Hinweis in den Docs „zum Ändern Codes neu eingeben“.
-
-**Umgesetzt (abweichend von Schritt 2–4):** Das echte Schild wird nicht angefasst. Der
-Spieler bekommt per `player.sendBlockUpdate(location, snapshot)` nur für sich eine Kopie des
-Schilds mit dem Rohtext, danach `player.openSign(sign, side)`. Alle anderen sehen weiter die
-Farben; verlässt der Spieler den Server währenddessen, ist nichts wiederherzustellen. Noch live
-zu testen.
+Lösung: Beim Speichern liegt die Roh-Eingabe (mit Codes) im `PersistentDataContainer` des
+Schilds (`cyberente:sign_raw_front` / `cyberente:sign_raw_back`, JSON-Liste mit 4 Zeilen). Beim
+erneuten Öffnen (`PlayerOpenSignEvent`, Ursache `INTERACT`) bekommt nur dieser Spieler per
+`player.sendBlockUpdate(location, snapshot)` eine Kopie des Schilds mit dem Rohtext, danach
+`player.openSign(sign, side)`. Das echte Schild wird nicht angefasst, alle anderen sehen weiter
+die Farben. Beim Schließen formatiert `SignChangeEvent` neu.
 
 ### Gewachste Schilder
 
-Gewachste Schilder kann man nicht bearbeiten – daran ändert sich nichts. `/sign` (Phase 2)
-prüft das ebenfalls.
+Gewachste Schilder kann man nicht bearbeiten – daran ändert sich nichts. `/sign` prüft das ebenfalls.
 
-## Phase 2: Befehl `/sign`
+## Befehl `/sign`
 
 Für Dinge, die beim Tippen nicht auf die Zeile passen:
 
@@ -114,6 +98,7 @@ Für Dinge, die beim Tippen nicht auf die Zeile passen:
 | `/sign <1-4> <text>` | setzt eine Zeile des anvisierten Schilds (Vorderseite bzw. Seite, auf die man schaut) |
 | `/sign gradient <farbe1> <farbe2>` | legt einen Verlauf über alle Zeilen |
 | `/sign clear` | entfernt alle Formatierungen, behält den Text |
+| `/sign copy` / `/sign paste` | Text samt Formatierung (Rohtext) einer Seite auf ein anderes Schild übertragen; die Ablage gilt pro Spieler bis zum Verlassen |
 
 - Vor dem Setzen ein eigenes `SignChangeEvent` auslösen (`callEvent()`), damit Schutz und
   andere Plugins greifen – wird es abgebrochen, passiert nichts.
@@ -136,13 +121,13 @@ Hex-Farben und Verläufe auf die nächste Bedrock-Farbe gerundet. Bedrock-Spiele
 - `StairSittingListener` nutzt Schilder als Armlehnen – ändert sich nichts.
 - Später nutzbar für Info-Schilder in der geplanten InfoWorld.
 
-## Neue/angepasste Klassen
+## Klassen
 
 ```
 utils/PlayerFormatting     gemeinsamer Style-Parser (aus ChatListener herausgezogen)
 utils/LegacyCodes          &-Codes → MiniMessage (rein textuell, mit Tests)
 listeners/SignColorListener
-commands/SignCommand       (Phase 2)
+commands/SignCommand
 ```
 
 `LegacyCodes` ist reine Logik ohne Bukkit-Abhängigkeit → gut per Unit-Test abzudecken.
@@ -151,7 +136,12 @@ commands/SignCommand       (Phase 2)
 
 - Alle Spieler dürfen farbig schreiben.
 - Beim Beschriften gehen **`&`-Codes und MiniMessage** (beides, frei kombinierbar).
-- `/sign` kommt als **Phase 2**.
+- Zusätzlich `/sign copy` und `/sign paste`.
+
+`/sign` löst ein eigenes `SignChangeEvent` mit den Roh-Zeilen aus;
+`SignColorListener` formatiert sie und speichert den Rohtext wie beim Tippen. Der Verlauf läuft
+über die Zeichen aller Zeilen, jede Zeile bekommt ihren Abschnitt als eigenen
+`<gradient:…>`-Tag, damit sie beim erneuten Bearbeiten lesbar bleibt.
 
 ## Testen
 

@@ -23,9 +23,12 @@
  */
 package de.datenente.cyberente.commands;
 
-import de.datenente.cyberente.utils.Message;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.messages.Messages;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -34,11 +37,17 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.jetbrains.annotations.NotNull;
 
-public class TrashCommand extends Command {
+public class TrashCommand extends Command implements TreeCommand {
 
-    public TrashCommand() {
-        super("trash", "Öffnet ein Mülleimer", "/", List.of());
+    /** A double chest. */
+    static final int SIZE = 9 * 6;
+
+    final Messages messages;
+
+    public TrashCommand(Messages messages) {
+        super("trash", messages.raw("command.trash.description"), messages.raw("command.trash.usage"), List.of());
         this.setPermission("cyberente.trash");
+        this.messages = messages;
     }
 
     @Override
@@ -46,20 +55,18 @@ public class TrashCommand extends Command {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (sender instanceof Player player) {
-            Inventory inventory = Bukkit.createInventory(null, 9 * 6, Message.text("<dark_gray>Mülleimer</dark_gray>"));
+            Inventory inventory = Bukkit.createInventory(null, SIZE, this.messages.text("trash.title"));
             player.openInventory(inventory);
             player.playSound(player.getLocation(), Sound.BLOCK_CHEST_OPEN, 1, 1);
             return true;
         }
-        sender.sendMessage(Component.text("Dieser Befehl kann nur von einem Spieler ausgeführt werden."));
+        this.messages.send(sender, "common.player-only");
 
         return true;
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-        return List.of();
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        // No arguments
     }
 }

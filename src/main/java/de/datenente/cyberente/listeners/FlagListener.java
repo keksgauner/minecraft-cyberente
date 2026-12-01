@@ -29,8 +29,9 @@ import de.datenente.cyberente.flags.FlagDesign;
 import de.datenente.cyberente.flags.FlagDesigns;
 import de.datenente.cyberente.flags.FlagItem;
 import de.datenente.cyberente.flags.FlagMasts;
+import de.datenente.cyberente.flags.FlagMount;
 import de.datenente.cyberente.flags.FlagRegistry;
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.time.format.DateTimeFormatter;
@@ -75,14 +76,16 @@ public class FlagListener implements Listener {
     final FlagDesigns designs;
     final FlagItem flagItem;
 
-    public FlagListener(FlagRegistry registry, FlagDesigns designs, FlagItem flagItem) {
+    final Messages messages;
+
+    public FlagListener(FlagRegistry registry, FlagDesigns designs, FlagItem flagItem, Messages messages) {
         this.registry = registry;
         this.designs = designs;
         this.flagItem = flagItem;
+        this.messages = messages;
     }
 
-    // ---------------------------------------------------------------- placing
-
+    // region Placing
     /**
      * Right click with a flag item. Always cancelled, so the item is never placed as a normal
      * banner (or washed in a cauldron …). HIGH: protection plugins have denied the click by now.
@@ -103,33 +106,36 @@ public class FlagListener implements Listener {
 
         Player player = event.getPlayer();
         if (!player.hasPermission(PERMISSION)) {
-            Message.send(player, "<red>Du darfst keine Flaggen setzen.</red>");
+            this.messages.send(player, "flag.not-allowed");
             return;
         }
-        if (!FlagMasts.isMastTop(block)) {
-            Message.send(
-                    player,
-                    "<red>Nur an der Spitze eines Fahnenmasts</red> <gray>(Zaun, Mauer, Gitter, Kette, Endstab oder Blitzableiter)</gray>");
+        Optional<FlagMount> mount = FlagMasts.mountFor(block, event.getBlockFace());
+        if (mount.isEmpty()) {
+            this.messages.send(player, "flag.no-mount", FlagMasts.MIN_HEIGHT);
             return;
         }
         Optional<FlagDesign> design = this.designs.get(itemData.get().design());
         if (design.isEmpty()) {
-            Message.send(player, "<red>Diese Flagge gibt es nicht mehr.</red>");
+            this.messages.send(player, "flag.design-gone");
             return;
         }
 
-        float yaw = FlagData.yawFor(player.getYaw(), player.isSneaking());
-        FlagRegistry.PlaceResult result =
-                this.registry.place(player, block, design.get(), itemData.get().scale(), yaw);
+        // Mast and pillar: across the player's view; wall: out of the clicked face
+        float yaw = mount.get() == FlagMount.WALL
+                ? FlagData.yawFor(event.getBlockFace())
+                : FlagData.yawFor(player.getYaw(), player.isSneaking());
+        FlagItem.Scale scale =
+                new FlagItem.Scale(itemData.get().scale(), itemData.get().scaleY());
+        FlagRegistry.PlaceResult result = this.registry.place(player, block, mount.get(), design.get(), scale, yaw);
         switch (result) {
             case PLACED -> {
                 consumeOne(player, hand);
                 block.getWorld().playSound(block.getLocation().add(0.5, 1, 0.5), Sound.BLOCK_WOOL_PLACE, 1f, 1f);
             }
-            case OCCUPIED -> Message.send(player, "<red>An diesem Mast hängt schon eine Flagge.</red>");
-            case CHUNK_FULL -> Message.send(player, "<red>In diesem Chunk hängen schon zu viele Flaggen.</red>");
-            case NOT_LOADED ->
-                Message.send(player, "<red>Die Flaggen werden noch geladen, versuche es gleich noch einmal.</red>");
+            case OCCUPIED -> this.messages.send(player, "flag.occupied");
+            case CHUNK_FULL -> this.messages.send(player, "flag.chunk-full");
+            case BLOCKED -> this.messages.send(player, "flag.blocked");
+            case NOT_LOADED -> this.messages.send(player, "flag.not-loaded");
         }
     }
 
@@ -144,9 +150,9 @@ public class FlagListener implements Listener {
     public void onBlockPlace(BlockPlaceEvent event) {
         if (this.flagItem.isFlag(event.getItemInHand())) event.setCancelled(true);
     }
+    // endregion
 
-    // ---------------------------------------------------------------- hitbox
-
+    // region Hitbox
     /**
      * Left click on the hitbox breaks the flag, like a banner. Paper fires this event already
      * cancelled for entities that cannot be attacked (such as interactions), so cancelled events
@@ -183,31 +189,33 @@ public class FlagListener implements Listener {
         if (event.getHand() != EquipmentSlot.HAND) return;
         FlagData data = flag.get();
         String name = this.registry.design(data).map(FlagDesign::name).orElse(data.design());
-        String size = this.registry
-                .design(data)
-                .map(design -> FlagItem.sizeText(design.width() * data.scale(), design.height() * data.scale()))
-                .orElse("?");
-        Message.send(
+        String size =
+                this.registry.design(data).map(design -> sizeText(design, data)).orElse("?");
+        this.messages.send(
                 event.getPlayer(),
-                "<gold>Flagge: {0}</gold> <gray>· {1} · gesetzt von {2} am {3}</gray>",
+                "flag.info",
                 name,
                 size,
                 data.createdByName(),
                 data.created() == null ? "?" : data.created().format(DATE_FORMAT));
     }
 
-    // ---------------------------------------------------------------- mast
+    String sizeText(FlagDesign design, FlagData data) {
+        return FlagItem.sizeText(this.messages, design.width() * data.scale(), design.height() * data.scaleY());
+    }
+    // endregion
 
+    // region Mast
     /** MONITOR: protection plugins decide first whether the block may be broken. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
         boolean drop = event.getPlayer().getGameMode() != GameMode.CREATIVE;
-        this.registry.atMast(event.getBlock()).ifPresent(flag -> this.registry.remove(flag.id(), drop, true));
+        this.registry.dependingOn(event.getBlock()).forEach(flag -> this.registry.remove(flag.id(), drop, true));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBurn(BlockBurnEvent event) {
-        this.registry.atMast(event.getBlock()).ifPresent(flag -> this.registry.remove(flag.id(), true, false));
+        this.registry.dependingOn(event.getBlock()).forEach(flag -> this.registry.remove(flag.id(), true, false));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -222,7 +230,7 @@ public class FlagListener implements Listener {
 
     void removeExploded(List<Block> blocks) {
         for (Block block : blocks) {
-            this.registry.atMast(block).ifPresent(flag -> this.registry.remove(flag.id(), true, false));
+            this.registry.dependingOn(block).forEach(flag -> this.registry.remove(flag.id(), true, false));
         }
     }
 
@@ -239,13 +247,13 @@ public class FlagListener implements Listener {
 
     boolean movesFlagMast(List<Block> blocks) {
         for (Block block : blocks) {
-            if (this.registry.atMast(block).isPresent()) return true;
+            if (!this.registry.dependingOn(block).isEmpty()) return true;
         }
         return false;
     }
+    // endregion
 
-    // ---------------------------------------------------------------- crafting
-
+    // region Crafting
     /** Flag items are no crafting ingredient (shield, banner copy …). */
     @EventHandler
     public void onPrepareCraft(PrepareItemCraftEvent event) {
@@ -268,9 +276,9 @@ public class FlagListener implements Listener {
             }
         }
     }
+    // endregion
 
-    // ---------------------------------------------------------------- chunks
-
+    // region Chunks
     @EventHandler(priority = EventPriority.MONITOR)
     public void onChunkLoad(ChunkLoadEvent event) {
         this.registry.onChunkLoad(event.getChunk());
@@ -280,4 +288,5 @@ public class FlagListener implements Listener {
     public void onPlayerChunkLoad(PlayerChunkLoadEvent event) {
         this.registry.onPlayerChunkLoad(event.getPlayer(), event.getChunk());
     }
+    // endregion
 }

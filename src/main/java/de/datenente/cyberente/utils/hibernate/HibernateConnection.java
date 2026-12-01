@@ -55,6 +55,9 @@ import org.hibernate.exception.JDBCConnectionException;
  */
 public class HibernateConnection {
 
+    /** Built-in Hibernate pool: the DB executor has 2 threads, plus the watchdog and some headroom. */
+    static final int POOL_SIZE = 4;
+
     @Getter
     final Logger logger;
 
@@ -92,7 +95,7 @@ public class HibernateConnection {
         // No AUTOCOMMIT: every unit of work runs in an explicit transaction (see fromTransaction).
         // Connection pool: Hibernate's built-in pool is used on purpose. HikariCP/c3p0 would have to be
         // shipped by the CyberEnte-Extended plugin (all deps are compileOnly), so it is not added here.
-        this.connectionSettings.put(JdbcSettings.POOL_SIZE, 4);
+        this.connectionSettings.put(JdbcSettings.POOL_SIZE, POOL_SIZE);
         this.connectionSettings.put(JdbcSettings.SHOW_SQL, debug);
         this.connectionSettings.put(JdbcSettings.FORMAT_SQL, debug);
         return this;

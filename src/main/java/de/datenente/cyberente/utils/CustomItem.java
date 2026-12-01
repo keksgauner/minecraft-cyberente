@@ -38,6 +38,7 @@ import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.*;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
@@ -87,6 +88,7 @@ public class CustomItem {
         return this.getItemStack();
     }
 
+    // region Name, lore and model
     public CustomItem displayName(final Component component) {
         this.getItemMeta().displayName(component);
         return this;
@@ -125,12 +127,19 @@ public class CustomItem {
         return this;
     }
 
-    @Deprecated(since = "1.21.5")
-    public CustomItem customModelData(final int id) {
-        this.getItemMeta().setCustomModelData(id);
+    /**
+     * Custom model data as a single float, the same value the old {@code setCustomModelData(int)}
+     * wrote (resource packs select it with {@code minecraft:custom_model_data}, index 0).
+     */
+    public CustomItem customModelData(final float value) {
+        final CustomModelDataComponent component = this.getItemMeta().getCustomModelDataComponent();
+        component.setFloats(List.of(value));
+        this.getItemMeta().setCustomModelDataComponent(component);
         return this;
     }
+    // endregion
 
+    // region Enchantments
     public CustomItem unbreakable(final boolean unbreakable) {
         this.getItemMeta().setUnbreakable(unbreakable);
         return this;
@@ -150,7 +159,9 @@ public class CustomItem {
         this.getItemMeta().removeEnchant(enchantment);
         return this;
     }
+    // endregion
 
+    // region Head, amount and data
     public boolean isPlayerHead() {
         final ItemStack itemStack = this.getItemStack();
         return itemStack.getType() == Material.PLAYER_HEAD || itemStack.getType() == Material.PLAYER_WALL_HEAD;
@@ -192,7 +203,9 @@ public class CustomItem {
         this.getItemStack().editPersistentDataContainer(consumer);
         return this;
     }
+    // endregion
 
+    // region Durability
     public CustomItem durability(final int durability) {
         if (this.getItemMeta() instanceof final Damageable damageable) {
             damageable.setDamage((short) durability);
@@ -224,7 +237,9 @@ public class CustomItem {
         }
         throw new IllegalStateException("Item is not damageable");
     }
+    // endregion
 
+    // region Potions
     public CustomItem potionType(final PotionType potionType) {
         if (this.getItemMeta() instanceof final PotionMeta potionMeta) {
             potionMeta.setBasePotionType(potionType);
@@ -256,7 +271,9 @@ public class CustomItem {
         }
         throw new IllegalStateException("Item is not a potion");
     }
+    // endregion
 
+    // region Item flags
     public CustomItem addItemFlags(final ItemFlag... itemFlags) {
         this.getItemMeta().addItemFlags(itemFlags);
         return this;
@@ -266,7 +283,9 @@ public class CustomItem {
         this.getItemMeta().hasItemFlag(itemFlag);
         return this;
     }
+    // endregion
 
+    // region Armor
     public boolean isLeatherArmor() {
         final Material material = this.getItemStack().getType();
         return (material == Material.LEATHER_HELMET
@@ -330,7 +349,9 @@ public class CustomItem {
         }
         throw new IllegalStateException("Item is not leather armor");
     }
+    // endregion
 
+    // region Fireworks
     public CustomItem fireworkPower(final int power) {
         if (this.getItemMeta() instanceof final FireworkMeta fireworkMeta) {
             fireworkMeta.setPower(power);
@@ -362,7 +383,9 @@ public class CustomItem {
         }
         throw new IllegalStateException("Item is not a firework effect");
     }
+    // endregion
 
+    // region Banners
     public CustomItem setBannerPattern(final int i, final Pattern pattern) {
         if (this.getItemMeta() instanceof BannerMeta bannerMeta) {
             bannerMeta.setPattern(i, pattern);
@@ -404,7 +427,9 @@ public class CustomItem {
         }
         throw new IllegalStateException("Item is not a banner");
     }
+    // endregion
 
+    // region Books
     public CustomItem addBookPage(final String... pages) {
         if (this.getItemMeta() instanceof final WritableBookMeta writableBookMeta) {
             writableBookMeta.addPage(pages);
@@ -444,4 +469,5 @@ public class CustomItem {
         }
         throw new IllegalStateException("Item is not a book");
     }
+    // endregion
 }

@@ -25,7 +25,7 @@ permissions:
     description: Erlaubt /clearchat (/cc) - leert den Chat für alle Spieler.
     default: op
   cyberente.vehicle:
-    description: Erlaubt /vehicle (/av) - spawnt ein Auto.
+    description: Erlaubt /vehicle (/av, /auto) - spawnt ein Auto.
     default: true
   cyberente.chat.advanced:
     description: Voller MiniMessage-Tag-Satz im Chat (click, hover, insertion ...). Ohne Permission-Plugin = OPs.
@@ -49,11 +49,44 @@ permissions:
     description: Erlaubt /afk.
     default: true
   cyberente.flag:
-    description: Erlaubt /flag (/flagge) und das Setzen, Entfernen und Abholen von Flaggen-Items (/flag item).
+    description: Erlaubt /flag (/flagge, /flags) und das Setzen, Entfernen und Abholen von Flaggen-Items (/flag item).
     default: true
   cyberente.flag.give:
     description: Erlaubt /flag give - anderen Spielern Flaggen-Items geben.
     default: op
   cyberente.sign.color:
-    description: Farbig auf Schildern schreiben (&-Codes und MiniMessage-Style-Tags).
+    description: Farbig auf Schildern schreiben (&-Codes und MiniMessage-Style-Tags) und /sign (/schild).
+    default: true
+  cyberente.seen:
+    description: Erlaubt /seen (/zuletzt) - wann man zuletzt online war (eigene Werte).
+    default: true
+  cyberente.playtime:
+    description: Erlaubt /playtime (/spielzeit) - eigene Spielzeit.
+    default: true
+  cyberente.death:
+    description: Erlaubt /death (/tode) - eigene Tode.
+    default: true
+  cyberente.info:
+    description: Erlaubt /info - Server-Infos und eigene Spieler-Infos.
+    default: true
+  cyberente.stats.others:
+    description: /seen, /playtime, /death und /info für andere Spieler sowie die Bestenlisten (top).
+    default: op
+  cyberente.info.location:
+    description: /info zeigt die Position anderer Spieler.
+    default: op
+  cyberente.invsee:
+    description: Erlaubt /invsee - Inventar und Endertruhe anderer Spieler ansehen.
+    default: op
+  cyberente.invsee.modify:
+    description: /invsee darf fremde Inventare bearbeiten (nur Paper, auf Folia nur ansehen).
+    default: op
+  cyberente.deathmessages:
+    description: Erlaubt /deathmessages (/todesnachrichten) - Todesnachrichten für die eigenen Tode an- oder abschalten.
+    default: true
+  cyberente.gamemode:
+    description: Erlaubt /gm - eigenen Spielmodus oder den eines anderen Spielers ändern.
+    default: op
+  cyberente.help:
+    description: Erlaubt /cyberente help (/ce) - Befehle und Anleitungen zu den Funktionen anzeigen.
     default: true

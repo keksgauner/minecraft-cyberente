@@ -26,26 +26,20 @@ package de.datenente.cyberente.flags;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
+import de.datenente.cyberente.utils.configuration.JsonFiles;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.logging.Level;
+import java.util.Set;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import org.bukkit.DyeColor;
@@ -81,6 +75,8 @@ public final class FlagDesigns {
     final int maxDisplays;
 
     volatile Map<String, FlagDesign> designs = Map.of();
+    /** Bundled designs not replaced by the server's file: only these are in the resource pack. */
+    volatile Set<String> resourcePackIds = Set.of();
 
     public FlagDesigns(Logger logger, Path dataDirectory, int maxDisplays) {
         this.logger = logger;
@@ -88,32 +84,29 @@ public final class FlagDesigns {
         this.maxDisplays = maxDisplays;
     }
 
+    // region Loading and queries
     public void load() {
         Map<String, FlagDesign> loaded = new LinkedHashMap<>();
-        try (InputStream resource = FlagDesigns.class.getResourceAsStream("/" + FILE_NAME)) {
-            if (resource == null) {
-                this.logger.warning("Bundled " + FILE_NAME + " is missing.");
-            } else {
-                read(new InputStreamReader(resource, StandardCharsets.UTF_8), "bundled " + FILE_NAME, loaded);
-            }
-        } catch (IOException ex) {
-            this.logger.log(Level.WARNING, "Could not read the bundled " + FILE_NAME, ex);
-        }
+        JsonFiles.resource(FILE_NAME, this.logger).ifPresent(json -> read(json, "bundled " + FILE_NAME, loaded));
 
-        try {
-            if (Files.notExists(this.file)) {
-                Files.createDirectories(this.file.getParent());
-                Files.writeString(this.file, "{}\n", StandardCharsets.UTF_8);
-            }
-            try (Reader reader = Files.newBufferedReader(this.file, StandardCharsets.UTF_8)) {
-                read(reader, this.file.toString(), loaded);
-            }
-        } catch (IOException ex) {
-            this.logger.log(Level.WARNING, "Could not read " + this.file, ex);
-        }
+        Set<String> bundledIds = new HashSet<>(loaded.keySet());
+        Map<String, FlagDesign> custom = new LinkedHashMap<>();
+        JsonFiles.createIfMissing(this.file, "{}\n", this.logger);
+        JsonFiles.file(this.file, this.logger).ifPresent(json -> read(json, this.file.toString(), custom));
+        loaded.putAll(custom);
+        bundledIds.removeAll(custom.keySet());
 
         this.designs = Map.copyOf(loaded);
+        this.resourcePackIds = Set.copyOf(bundledIds);
         this.logger.info("Loaded " + loaded.size() + " flag designs: " + String.join(", ", ids()));
+    }
+
+    /**
+     * Whether the resource pack has a model for the design (Bedrock players see it): the designs
+     * bundled with the plugin, unless the server's {@code flags.json} replaces them.
+     */
+    public boolean inResourcePack(String id) {
+        return this.resourcePackIds.contains(id.toLowerCase(Locale.ROOT));
     }
 
     public Optional<FlagDesign> get(String id) {
@@ -129,17 +122,10 @@ public final class FlagDesigns {
     public List<String> ids() {
         return all().stream().map(FlagDesign::id).toList();
     }
+    // endregion
 
-    void read(Reader reader, String source, Map<String, FlagDesign> target) {
-        JsonObject root;
-        try {
-            JsonElement element = JsonParser.parseReader(reader);
-            if (element.isJsonNull()) return;
-            root = element.getAsJsonObject();
-        } catch (JsonParseException | IllegalStateException ex) {
-            this.logger.warning("Could not parse " + source + ": " + ex.getMessage());
-            return;
-        }
+    // region Parsing
+    void read(JsonObject root, String source, Map<String, FlagDesign> target) {
         for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
             String id = entry.getKey().toLowerCase(Locale.ROOT);
             try {
@@ -256,4 +242,5 @@ public final class FlagDesigns {
         if (type == null) throw new IllegalArgumentException("'" + name + "' is not a banner pattern");
         return type;
     }
+    // endregion
 }

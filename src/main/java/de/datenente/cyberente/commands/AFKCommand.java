@@ -23,21 +23,28 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.special.AFKDetector;
-import de.datenente.cyberente.utils.Message;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-public class AFKCommand extends Command {
+public class AFKCommand extends Command implements TreeCommand {
     final AFKDetector afkDetector;
 
-    public AFKCommand(AFKDetector afkDetector) {
-        super("afk");
+    final Messages messages;
+
+    public AFKCommand(AFKDetector afkDetector, Messages messages) {
+        super("afk", messages.raw("command.afk.description"), messages.raw("command.afk.usage"), List.of());
         this.setPermission("cyberente.afk");
         this.afkDetector = afkDetector;
+        this.messages = messages;
     }
 
     @Override
@@ -45,7 +52,7 @@ public class AFKCommand extends Command {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "This command can only be used by players.");
+            this.messages.send(sender, "common.player-only");
             return true;
         }
 
@@ -55,9 +62,7 @@ public class AFKCommand extends Command {
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-        return List.of();
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        // No arguments
     }
 }

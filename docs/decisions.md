@@ -73,6 +73,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 
 - **Entscheidung:** `cyberente.chatimage`, `cyberente.clearchat`, `cyberente.worlds` → `default: op`; `cyberente.ping`, `cyberente.trash`, `cyberente.home`, `cyberente.afk`, `cyberente.vehicle` → `default: true`. `/worlds` prüft die Permission statt `isOp()`. Umgesetzt in `72a6173`, `/vehicle` für alle in `a461615`.
 - **Konsequenzen:** `/clearchat`, `/ci`, `/worlds` nur noch für OPs bzw. mit Permission.
+- **Nachtrag (PR #10):** für alle (`true`): `cyberente.flag`, `cyberente.sign.color`, `cyberente.seen`, `cyberente.playtime`, `cyberente.death`, `cyberente.info`, `cyberente.deathmessages`. Nur OPs (`op`): `cyberente.flag.give`, `cyberente.stats.others`, `cyberente.info.location`, `cyberente.invsee`, `cyberente.invsee.modify`.
 - **Status:** akzeptiert
 
 ## ADR-013: Sitz-Schweine und Auto-Boote nicht persistent
@@ -98,16 +99,17 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 ## ADR-016: Auto aus Sitz-Schwein, Block-Displays und Server-Steuerung
 
 - **Kontext:** Das alte Auto war ein Eichenboot. Boote werden vom Client des Fahrers gesteuert, an Land sind sie extrem langsam, und das `PlayerMoveEvent` (für die Beschleunigung) feuert beim Mitfahren nicht.
-- **Entscheidung:** Ein unsichtbares, KI-loses Baby-Schwein ist der Sitz und übernimmt die Physik (Schwerkraft, Block-Kollision, `STEP_HEIGHT` 1.0 für Stufen). Das Modell besteht aus Block-Displays, die als Passagiere mitfahren und so vom Client exakt mit dem Fahrer bewegt werden. Ohne Sattel übernimmt der Client nie die Steuerung; der Server liest jede Tick die Tasten über `Player#getCurrentInput()` und setzt Geschwindigkeit und Richtung. Kein Resource Pack nötig.
+- **Entscheidung:** Ein unsichtbares Baby-Schwein ohne eigene Ziele (`Mob#setAware(false)`, **nicht** `setAI(false)` – Mobs ohne KI werden gar nicht bewegt, auch nicht per Velocity) ist der Sitz und übernimmt die Physik (Schwerkraft, Block-Kollision, `STEP_HEIGHT` 1.0 für Stufen). Das Modell besteht aus Block-Displays, die als Passagiere mitfahren und so vom Client exakt mit dem Fahrer bewegt werden. Ohne Sattel übernimmt der Client nie die Steuerung; der Server liest jede Tick die Tasten über `Player#getCurrentInput()` und setzt Geschwindigkeit und Richtung. Kein Resource Pack nötig.
 - **Konsequenzen:** Die Kollision ist nur so groß wie das Baby-Schwein (≈ 0,45 Blöcke), das Modell (1,5 × 3 Blöcke) kann optisch in Wände ragen. Das Auto existiert nur mit Fahrer und verschwindet beim Aussteigen. Ein echtes 3D-Modell wäre per Resource Pack (Item-Model auf einem `ItemDisplay`) möglich, müsste aber gehostet und von allen Spielern geladen werden.
-- **Bedrock (Geyser):** Bedrock kennt keine Display-Entities. Als Übergang fährt eine Lore als Passagier des Sitzes mit, die per `Player#hideEntity` für alle Java-Spieler versteckt ist (auch für später joinende). Bedrock-Spieler werden über Floodgate bzw. die Geyser-API erkannt (per Reflection, keine Build-Abhängigkeit; Fallback: Floodgate-UUID mit führenden Nullen). Später ersetzt durch ein echtes Modell aus dem Resource Pack.
+- **Bedrock (Geyser):** Bedrock kennt keine Display-Entities. Als Passagier des Sitzes fährt ein unsichtbarer Rüstungsständer mit, der das Item `cyberente:car_<farbe>` (Basis `minecraft:paper`) auf dem Kopf trägt; Geyser bildet es auf ein Bedrock-Item mit Attachable ab, das das 3D-Auto zeichnet (Resource Pack ab v3.0.0, erzeugt mit `scripts/generate_car.py` aus denselben Maßen wie `CarModel`). Der Ständer ist per `Player#hideEntity` für alle Java-Spieler versteckt (auch für später joinende), seine Ausrüstung ist gesperrt. Bedrock-Spieler werden erkannt, wenn eines der Signale zutrifft: Client-Marke `Geyser` (geht auch, wenn Geyser auf dem Proxy läuft), Floodgate- oder Geyser-API (per Reflection, keine Build-Abhängigkeit) oder Floodgate-UUID mit führenden Nullen. Jeder Join schreibt eine Log-Zeile mit Marke, UUID und Ergebnis.
 - **Status:** akzeptiert
 
 ## ADR-017: Flaggen aus Block-Display-Spalten, Daten in der DB
 
 - **Kontext:** Länderflaggen sollen im Wind wehen, ohne Resource Pack und auf Paper, Folia und Canvas. Details: [concepts/flags.md](concepts/flags.md).
-- **Entscheidung:** Variante B aus dem Konzept: Pro Spalte und Farbe ein `BlockDisplay`, die Spalten werden als Kette alle `flagUpdatePeriod` Ticks neu ausgerichtet, der Client interpoliert. Animiert wird nur, wenn ein Spieler die Flagge trackt. Platziert wird mit einem Flaggen-Item (Banner mit PDC-Daten), abgebaut per Linksklick auf unsichtbare `Interaction`-Entities. Entities sind nicht persistent (wie ADR-013); die Flaggen liegen in der Tabelle `flags` und werden bei `ChunkLoadEvent` gespawnt (Folia: `runAt`, Animation per `runOnTimer` am Anker-Display). Bedrock-Spieler bekommen ein Fake-Wandbanner (`sendBlockChange`/`sendBlockUpdate`).
-- **Konsequenzen:** 15–45 Displays pro Flagge (Limit `flagMaxDisplays`, `flagMaxPerChunk`). Ohne DB keine neuen Flaggen. Bedrock-Fallback und Abbauen per Hand müssen noch mit Geyser getestet werden.
+- **Entscheidung:** Pro Spalte und Farbe ein `BlockDisplay`, die Spalten werden als Kette alle `flagUpdatePeriod` Ticks neu ausgerichtet, der Client interpoliert. Animiert wird nur, wenn ein Spieler die Flagge trackt. Platziert wird mit einem Flaggen-Item (Banner mit PDC-Daten), abgebaut per Linksklick auf unsichtbare `Interaction`-Entities. Entities sind nicht persistent (wie ADR-013); die Flaggen liegen in der Tabelle `flags` und werden bei `ChunkLoadEvent` gespawnt (Folia: `runAt`, Animation per `runOnTimer` am Anker-Display). Bedrock-Spieler sehen einen unsichtbaren Marker-Rüstungsständer an der Mast-Spitze, der das Item `cyberente:flag_<id>` trägt; Geyser zeigt dafür ein wehendes Modell aus dem Resource Pack (ab v2.2.0). Nur für mitgelieferte Entwürfe. Ein Fake-Banner per `sendBlockChange` geht nicht (Geyser-Spigot zeigt es schwarz).
+- **Konsequenzen:** 15–45 Displays pro Flagge (Limit `flagMaxDisplays`, `flagMaxPerChunk`). Ohne DB keine neuen Flaggen. Bedrock-Modell und Abbauen per Hand müssen noch mit Geyser getestet werden. Eigene Entwürfe aus `plugins/CyberEnte/flags.json` sind auf Bedrock nicht zu sehen.
+- **Ergänzung:** Flaggen hängen auch oben auf Säulen und seitlich an Wänden (mind. 3 volle Blöcke, `FlagMount` `post`/`pillar`/`wall`), eine Flagge pro Block. Größe auch als Länge × Höhe (`scale`/`scaleY`). Neue DB-Spalten `scaleY` und `mount` sind nullable, damit `hbm2ddl` UPDATE sie an bestehende Tabellen anhängen kann; `null` = alter Stand. Bedrock skaliert gestreckte Flaggen nur gleichmäßig.
 - **Status:** akzeptiert
 
 ## ADR-018: Farbige Schilder mit `&`-Codes und Style-Tags
@@ -115,4 +117,32 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Kontext:** Auf einer Schildzeile ist kaum Platz; MiniMessage-Tags zählen beim Tippen mit. Details: [concepts/colored-signs.md](concepts/colored-signs.md).
 - **Entscheidung:** `&`-Codes werden textuell in MiniMessage übersetzt (`LegacyCodes`), danach parst derselbe Style-Parser wie im Chat (`PlayerFormatting.STYLE_MINI_MESSAGE`, ADR-011) – keine Click/Hover-Tags, auch nicht für OPs. Der Rohtext liegt im PDC des Schilds; beim erneuten Öffnen bekommt nur der bearbeitende Spieler eine Kopie mit Rohtext (`sendBlockUpdate`) und dann `openSign`. Permission `cyberente.sign.color` (`default: true`).
 - **Konsequenzen:** Farben bleiben beim Bearbeiten erhalten, ohne das echte Schild zu verändern. `/sign` (Verläufe über alle Zeilen) folgt als Phase 2.
+- **Status:** akzeptiert
+
+## ADR-019: Spieler-Statistiken – eigene Werte für alle, fremde nur für OPs
+
+- **Kontext:** Spielzeit, Tode und Online-Zeiten werden seit PR #7 erfasst, aber nicht angezeigt. Details: [concepts/player-commands.md](concepts/player-commands.md).
+- **Entscheidung (User):** `/seen`, `/playtime`, `/death`, `/info` zeigen jedem die eigenen Werte; andere Spieler und Bestenlisten nur mit `cyberente.stats.others`. Koordinaten anderer nur mit `cyberente.info.location`. `/invsee` für OPs, auf Paper live (Bearbeiten mit `cyberente.invsee.modify`), auf Folia nur als Schnappschuss, weil ein Live-Zugriff über Regionen hinweg nicht thread-sicher ist.
+- **Konsequenzen:** Keine DB-Abfrage im Tab-Complete (nur Online-Spieler). `/invsee` bleibt nur für Online-Spieler (entschieden).
+- **Status:** akzeptiert
+
+## ADR-020: Todesnachrichten über den Schadenstyp
+
+- **Kontext:** Ein Spruch passend zur Todesursache, zusätzlich zur Vanilla-Meldung. Details: [concepts/death-messages.md](concepts/death-messages.md).
+- **Entscheidung:** Die Kategorie kommt aus `DamageSource#getDamageType` (Registry-Schlüssel), nicht aus der veralteten `DamageCause`; Reihenfolge Spieler → Weltraum → Umgebung → Mob → `generic`. Namen werden als Platzhalter eingesetzt, nie als MiniMessage geparst. Opt-out pro Spieler im PDC, ohne DB-Feld.
+- **Konsequenzen:** Neue Schadenstypen späterer Versionen landen in `generic`, bis sie in `DeathCategory` eingetragen sind.
+- **Status:** akzeptiert
+
+## ADR-021: Befehle über Paper-Brigadier statt CommandMap
+
+- **Kontext:** Bedrock-Clients können den Server nicht nach Tab-Vorschlägen fragen; Geyser übersetzt nur den Befehlsbaum, den der Server beim Join schickt. Bukkit-Befehle stehen darin nur als `/befehl <args: text>`, Farben, Designs oder Spielmodi fehlten auf Bedrock.
+- **Entscheidung (User: Umbau in PR #10):** Alle Befehle werden in `CyberEnte.registerCommands()` über `LifecycleEvents.COMMANDS` mit Paper's Brigadier-API registriert (`commands/brigadier/BrigadierCommands`). Die Befehlsklassen bleiben `org.bukkit.command.Command` mit ihrer Logik; `Nodes` baut die Knoten, und jeder Knoten ruft `execute` mit den getippten Wörtern auf. Befehle mit festen Werten implementieren `TreeCommand` und beschreiben ihren Baum (Literale = Auswahllisten auf Bedrock, `player` = Spielerauswahl). Ohne `TreeCommand` gibt es ein Freitext-Argument, dessen Vorschläge aus `tabComplete` kommen. Berechtigungen stehen im Baum (`requires`), Spieler sehen nur, was sie benutzen dürfen.
+- **Konsequenzen:** Unbekannte Literale lehnt Brigadier mit der Vanilla-Meldung ab, bevor die eigene Nutzungs-Meldung kommt. Werte, die nur beim Start feststehen (Flaggen-Designs), stehen im Baum; der Baum wird bei Neustart bzw. `/reload` neu gebaut. Neue Befehle: Klasse wie bisher, in `registerCommands()` in die Liste, bei festen Werten `TreeCommand` implementieren. `NodesTest` prüft die Übersetzung (auch Aliase und `/execute run`).
+- **Status:** akzeptiert
+
+## ADR-022: Spielertexte in `messages.json`, Hilfe-Themen in `help.json`
+
+- **Kontext:** Texte waren über den Code verteilt; anpassen hieß neu bauen.
+- **Entscheidung (User):** Jeder Text, den Spieler sehen, steht in `messages.json` (auch rote Hinweise, Actionbar, BossBar, Join/Leave, Item-Namen und Lore, Befehlsbeschreibungen); nur Log-Ausgaben bleiben im Code. Die Datei liegt in der Jar und wird von `plugins/CyberEnte/messages.json` überschrieben, fehlende Schlüssel werden dort ergänzt. Hilfe-Themen sind Teil des Plugins und kommen als `help.json` nur aus der Jar (Review-Kommentar: „JSON in der Jar, wie die Flaggen“, keine Config).
+- **Konsequenzen:** `Messages` wird wie andere Abhängigkeiten per Konstruktor weitergereicht (ADR-003). Neue Texte: Schlüssel im Code, Eintrag in `messages.json` – `MessagesTest` schlägt sonst fehl, ebenso bei nicht mehr benutzten Schlüsseln. Ablehnungsgründe von `/ci` tragen Schlüssel statt Text (`ImageRejectedException`).
 - **Status:** akzeptiert

@@ -1,7 +1,6 @@
 # Konzept: Zufallsrezepte-Welt
 
-Status: **Entwurf, Entscheidungen eingetragen** – noch nicht umgesetzt. TODO-Eintrag: „Random Rezepte – auf einer
-eigenen Welt sind alle Rezepte zufällig“.
+Status: **geplant** – Umsetzungsplan in [next-steps.md](../next-steps.md#plan-zufallsrezepte-welt).
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ziel

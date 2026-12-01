@@ -24,9 +24,13 @@
 package de.datenente.cyberente.listeners;
 
 import de.datenente.cyberente.platform.ServerPlatform;
-import java.util.List;
+import de.datenente.cyberente.scheduler.TaskScheduler;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -40,19 +44,37 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.plugin.Plugin;
+import org.jspecify.annotations.Nullable;
 
+/** Sitting on stairs that have a sign at one of their sides: an invisible pig is the seat. */
 public class StairSittingListener implements Listener {
+
+    /** Seat height relative to the stair block, so the player sits on the step. */
+    static final double SEAT_HEIGHT = -0.4;
+
+    /**
+     * Getting up: the player stands on top of the stair block. Vanilla puts them at the seat
+     * position, which is inside the stair.
+     */
+    static final double STAND_UP_HEIGHT = 1.0;
+
+    static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
 
     final Plugin plugin;
     final ServerPlatform platform;
-    final FixedMetadataValue stairsValue;
+    final TaskScheduler scheduler;
 
-    public StairSittingListener(Plugin plugin, ServerPlatform platform) {
+    /**
+     * Seat pigs → where the player stands after getting up. Folia: seats are spawned and removed on
+     * different region threads.
+     */
+    final Map<UUID, Location> seats = new ConcurrentHashMap<>();
+
+    public StairSittingListener(Plugin plugin, ServerPlatform platform, TaskScheduler scheduler) {
         this.plugin = plugin;
         this.platform = platform;
-        this.stairsValue = new FixedMetadataValue(plugin, Boolean.TRUE);
+        this.scheduler = scheduler;
     }
 
     public void clean() {
@@ -64,21 +86,35 @@ public class StairSittingListener implements Listener {
         }
         for (World world : Bukkit.getWorlds()) {
             for (Entity entity : world.getEntities()) {
-                if (entity instanceof Pig pig && pig.hasMetadata("stair")) {
-                    pig.remove();
-                }
+                if (isSeat(entity)) entity.remove();
             }
         }
+        this.seats.clear();
+    }
+
+    boolean isSeat(Entity entity) {
+        return entity instanceof Pig && this.seats.containsKey(entity.getUniqueId());
+    }
+
+    /** Removes the seat, returns where the player should stand up (or null if unknown). */
+    @Nullable Location removeSeat(Entity seat) {
+        Location standUp = this.seats.remove(seat.getUniqueId());
+        seat.remove();
+        return standUp;
     }
 
     public void setPlayerSitting(Player player, Location location) {
-        Pig seat = location.getWorld().spawn(location, Pig.class);
-        seat.setInvisible(true);
-        seat.setGravity(false);
-        seat.setInvulnerable(true);
-        seat.setAI(false);
-        seat.setPersistent(false);
-        seat.setMetadata("stair", this.stairsValue);
+        Pig seat = location.getWorld().spawn(location, Pig.class, pig -> {
+            pig.setInvisible(true);
+            // No grunting while someone sits on the stair
+            pig.setSilent(true);
+            pig.setGravity(false);
+            pig.setInvulnerable(true);
+            pig.setAI(false);
+            pig.setPersistent(false);
+        });
+        Location standUp = location.clone().add(0, STAND_UP_HEIGHT - SEAT_HEIGHT, 0);
+        this.seats.put(seat.getUniqueId(), standUp);
         seat.addPassenger(player);
     }
 
@@ -87,64 +123,63 @@ public class StairSittingListener implements Listener {
         if (playerInteractEvent.getAction() != Action.RIGHT_CLICK_BLOCK) return;
 
         Block clickedBlock = playerInteractEvent.getClickedBlock();
-        if (clickedBlock == null || !clickedBlock.getType().name().endsWith("STAIRS")) return;
-
-        // Check ob ein schild an der seite ist
-        List<Block> potentialSigns = List.of(
-                // X
-                clickedBlock.getLocation().add(1, 0, 0).getBlock(),
-                clickedBlock.getLocation().add(-1, 0, 0).getBlock(),
-                // Z
-                clickedBlock.getLocation().add(0, 0, 1).getBlock(),
-                clickedBlock.getLocation().add(0, 0, -1).getBlock());
-
-        boolean isSign = false;
-        for (Block block : potentialSigns) {
-            if (block.getType().name().endsWith("SIGN")) {
-                isSign = true;
-            }
-        }
-        if (!isSign) return;
+        if (clickedBlock == null || !(clickedBlock.getBlockData() instanceof Stairs stairs)) return;
+        if (!hasSignAtSide(clickedBlock)) return;
 
         Player player = playerInteractEvent.getPlayer();
         // Already sitting (or riding something else): no second seat
         if (player.isInsideVehicle()) return;
-        if (!(clickedBlock.getBlockData() instanceof Stairs stairs)) return;
 
-        Location sitLocation = clickedBlock.getLocation().add(0.5D, -0.4D, 0.5D);
+        Location sitLocation = clickedBlock.getLocation().add(0.5, SEAT_HEIGHT, 0.5);
+        sitLocation.setYaw(yaw(stairs.getFacing()));
+        setPlayerSitting(player, sitLocation);
+    }
 
-        BlockFace[] blockFaces = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
-
-        for (BlockFace blockFace : blockFaces) {
-            if (stairs.getFacing() == blockFace) {
-                // Setze den Yaw basierend auf der Ausrichtung der Treppe
-                // Kenne aber auch kein besseren weg
-                float[] yawValues = {0, 90, 180, 270};
-                for (int i = 0; i < blockFaces.length; i++) {
-                    if (stairs.getFacing() == blockFaces[i]) {
-                        sitLocation.setYaw(yawValues[i]);
-                        break;
-                    }
-                }
-                setPlayerSitting(player, sitLocation);
-            }
+    /** A sign (standing, wall or hanging) next to the stair, north/east/south/west. */
+    static boolean hasSignAtSide(Block stair) {
+        for (BlockFace side : SIDES) {
+            if (Tag.ALL_SIGNS.isTagged(stair.getRelative(side).getType())) return true;
         }
+        return false;
+    }
+
+    /**
+     * The player looks away from the high side of the stair (its facing): facing north means
+     * looking south (yaw 0), east → west (90), south → north (180), west → east (270).
+     */
+    static float yaw(BlockFace facing) {
+        return switch (facing) {
+            case EAST -> 90f;
+            case SOUTH -> 180f;
+            case WEST -> 270f;
+            default -> 0f;
+        };
     }
 
     @EventHandler
     public void onEntityDismount(EntityDismountEvent entityDismountEvent) {
-        if (!(entityDismountEvent.getDismounted() instanceof Pig pig)) return;
-        if (!pig.hasMetadata("stair")) return;
-        pig.remove();
+        Entity seat = entityDismountEvent.getDismounted();
+        if (!isSeat(seat)) return;
+        Location standUp = removeSeat(seat);
+        if (standUp == null || !(entityDismountEvent.getEntity() instanceof Player player)) return;
+        // After vanilla has placed the player (inside the stair): move them on top of it
+        this.scheduler.runOn(player, () -> standUp(player, standUp), null);
+    }
+
+    /** Puts the player on top of the stair, keeping their view, if there is room for them. */
+    static void standUp(Player player, Location target) {
+        if (!player.isOnline() || player.isInsideVehicle() || player.getWorld() != target.getWorld()) return;
+        Block feet = target.getBlock();
+        if (!feet.isPassable() || !feet.getRelative(BlockFace.UP).isPassable()) return;
+        Location location = target.clone();
+        location.setYaw(player.getYaw());
+        location.setPitch(player.getPitch());
+        player.teleportAsync(location);
     }
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
-        Player player = event.getPlayer();
-        Entity vehicle = player.getVehicle();
-
-        if (!(vehicle instanceof Pig pig)) return;
-        if (!pig.hasMetadata("stair")) return;
-        pig.remove();
+        Entity vehicle = event.getPlayer().getVehicle();
+        if (vehicle != null && isSeat(vehicle)) removeSeat(vehicle);
     }
 }

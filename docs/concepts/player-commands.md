@@ -1,6 +1,6 @@
 # Konzept: Spieler-Befehle `/seen`, `/playtime`, `/death`, `/info`, `/invsee`
 
-Status: **Entwurf, Entscheidungen eingetragen** – noch nicht umgesetzt.
+Status: **umgesetzt**. `/invsee` gibt es nur für Online-Spieler (Entscheidung des Users).
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ausgangslage
@@ -88,15 +88,7 @@ Das ist der einzige Befehl mit echtem Risiko und wird deshalb getrennt behandelt
   eigenes Nur-Lese-Inventar mit Button „Aktualisieren“. Kein Bearbeiten auf Folia.
 - Optional: `/invsee <spieler> ender` für die Endertruhe (gleiches Muster).
 
-### Offline-Spieler (Ausbaustufe)
-
-- Paper hat keine API für Offline-Inventare. Möglich über die NBT-API (bereits
-  `softdepend`): `world/playerdata/<uuid>.dat` lesen und mit `NbtInventory` anzeigen –
-  **nur lesen**.
-- Achtung Welt-Gruppen: `WorldChangeListener` speichert Inventare anderer Gruppen unter
-  `inventory/`. Für Offline-Spieler die richtige Quelle nach Gruppe wählen.
-
-## Rechte (Vorschlag)
+## Rechte
 
 | Permission | Default |
 |---|---|
@@ -110,24 +102,27 @@ Das ist der einzige Befehl mit echtem Risiko und wird deshalb getrennt behandelt
 
 ```
 utils/PlayerLookup, utils/TimeFormat
-commands/SeenCommand, PlaytimeCommand, DeathCommand, InfoCommand, InvseeCommand
+commands/stats/PlayerStatsCommand (Basis), SeenCommand, PlaytimeCommand, DeathCommand, InfoCommand, InvseeCommand
 hibernate/database/PlayerDatabase   + topByPlaytime(int), topByDeaths(int), countPlayers()
 ```
 
 `TimeFormat` ohne Bukkit-Abhängigkeit → Unit-Tests.
-
-## Reihenfolge
-
-1. `/seen`, `/playtime`, `/death` (inkl. `top`) – klein, nur Lesen.
-2. `/info` (Server + Spieler).
-3. `/invsee` online (Paper live, Folia Schnappschuss).
-4. `/invsee` offline über NBT-API.
 
 ## Entscheidungen
 
 - Spieler sehen nur ihre eigenen Werte; Werte anderer und Bestenlisten nur für OPs.
 - OPs dürfen fremde Inventare bearbeiten (Paper live, Folia nur ansehen).
 - `/info` bleibt dieser Befehl; die InfoWorld nutzt `/hub` (siehe [info-world.md](info-world.md)).
+
+## Umsetzung
+
+- Klassen in `commands/stats/`: `PlayerStatsCommand` (gemeinsame Basis für `/seen`,
+  `/playtime`, `/death`: eigene Werte, `cyberente.stats.others`, async DB, Antwort im Thread
+  des Absenders, `top`), `InfoCommand`, `InvseeCommand`; dazu `utils/TimeFormat` (mit Tests)
+  und `utils/PlayerLookup`.
+- Aliase: `/zuletzt`, `/spielzeit`, `/tode` bzw. `/deaths`.
+- `/invsee`: „Aktualisieren“-Button weggelassen – auf Folia den Befehl erneut ausführen.
+- `/info` auf Folia: TPS der Region des Fragenden, in der Konsole „–“.
 
 ## Testen
 

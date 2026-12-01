@@ -11,8 +11,8 @@
 
 ## 📦 Funktionen
 
-Homes, Death-Skull, Chicken anbauen, AFK, Tag/Nacht-Anzeige, Chat-Formatierung, eigene Welten, Fahrzeuge und mehr.
-Die vollständige Übersicht findest du in der Datei: [📄 Funktionen](docs/features.md)
+Komfort- und Spaß-Funktionen für den CyberEnte-Server – von Homes über eigene Welten bis zu Fahrzeugen und Flaggen.
+Die Übersicht findest du in der Datei: [📄 Funktionen](docs/features.md)
 
 Den Entwicklungsstand findest du in der Datei: [📄 TODO](TODO.md)
 
@@ -50,14 +50,16 @@ Den Entwicklungsstand findest du in der Datei: [📄 TODO](TODO.md)
 
 ## ⚙️ Konfiguration
 
-Alle Dateien liegen in `plugins/CyberEnte/` und werden beim ersten Start mit Standardwerten per JSON angelegt.
-Details zu `mysql.json`, `storage.json` und eigenen Welten in der `bukkit.yml`: [📄 Konfiguration](docs/configuration.md)
+Die Einstellungen liegen als JSON in `plugins/CyberEnte/` und werden beim ersten Start angelegt.
+Details findest du in der Datei: [📄 Konfiguration](docs/configuration.md)
 
 ---
 
 ## 💬 Befehle & Berechtigungen
 
 Alle Befehle, Aliase und Permissions findest du in der Datei: [📄 Befehle & Berechtigungen](docs/commands.md)
+
+Im Spiel zeigt `/cyberente help` (kurz `/ce`) die Befehle und Anleitungen; dieselben Anleitungen stehen in [📄 Hilfe für Spieler](docs/help.md).
 
 ---
 
@@ -97,7 +99,9 @@ cd minecraft-cyberente
 
 Architektur, Folia-Regeln, Entscheidungen und Findings liegen in [`docs/`](docs/README.md):
 
+- [next-steps.md](docs/next-steps.md) – **nächste Punkte** und Stand, Einstieg zum Weitermachen
+
 - [architecture.md](docs/architecture.md) – Scheduler, Plattform-Erkennung, Dependency Injection, Datenbank, Lifecycle
 - [folia.md](docs/folia.md) – Regeln für Paper **und** Folia/Canvas
 - [decisions.md](docs/decisions.md) – Architektur-Entscheidungen (ADR)
-- [findings.md](docs/findings.md) – Gefundene Fehler und Anti-Patterns mit Status
+- [findings.md](docs/findings.md) – bekannte Probleme und Risiken

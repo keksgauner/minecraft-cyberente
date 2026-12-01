@@ -1,0 +1,73 @@
+# ❓ Hilfe für Spieler
+
+Im Spiel zeigt **`/cyberente help`** (kurz `/ce`) nur das, worauf du Zugriff hast: alle Befehle, die du benutzen darfst – ein Klick
+auf einen Befehl schreibt ihn in den Chat, der Hover zeigt die Benutzung. Darunter stehen die
+Themen dieser Seite zum Anklicken – Themen wie Flaggen, Schilder oder Auto nur mit der passenden
+Berechtigung. Die Themen heißen englisch wie die Befehle, die deutschen
+Namen (z. B. `flaggen`) gehen auch. Die Übersicht aller Befehle mit Berechtigungen steht in
+[commands.md](commands.md).
+
+## 🚩 Flaggen – `/cyberente help flags` (oder `flaggen`)
+
+- Ein Flaggen-Item bekommst du mit `/flag item <design> [größe]`, alle Designs zeigt `/flag designs`.
+- Baue einen Fahnenmast: oben ein Zaun, eine Mauer, ein Eisengitter, eine Kette, ein Endstab oder ein
+  Blitzableiter. Auch die Oberseite einer Säule aus vollen Blöcken oder die Seite einer Wand geht –
+  jeweils mindestens 3 Blöcke hoch.
+- Rechtsklick mit dem Item auf die Spitze setzt die Flagge. Am Mast und auf der Säule hängt sie
+  rechts, mit **Shift** links; an der Wand ragt sie heraus.
+- Mit der Hand abschlagen oder `/flag remove` entfernt die Flagge, das Item bekommst du zurück.
+  Rechtsklick auf die Flagge zeigt Infos.
+- Größe: `klein`, `mittel`, `gross`, die Länge in Blöcken (z. B. `4`) oder Länge × Höhe (z. B. `4x2`).
+
+## 🪧 Farbige Schilder – `/cyberente help signs` (oder `schilder`)
+
+- Beim Beschriften gehen `&`-Codes (`&c`, `&l`, `&#ff8800`) und Style-Tags wie `<red>` oder
+  `<gradient:red:blue>`.
+- `/sign <1-4> <text>` setzt eine ganze Zeile des angeschauten Schilds, ohne Breitenlimit.
+- `/sign gradient <farbe1> <farbe2>` legt einen Verlauf über alle Zeilen, `/sign clear` entfernt die
+  Formatierung (der Text bleibt).
+- `/sign copy` und `/sign paste` übertragen Text samt Formatierung auf ein anderes Schild.
+- Das Schild darf höchstens 5 Blöcke entfernt und nicht gewachst sein.
+
+## 🚗 Auto fahren – `/cyberente help car` (oder `auto`)
+
+- `/vehicle [farbe]` (oder `/av`, `/auto`) setzt dich in ein Auto, 12 Farben zur Auswahl.
+- **W** gibt Gas, **S** bremst bzw. fährt rückwärts, **A**/**D** lenken, **Leertaste** hupt.
+- **Shift** steigt aus – dann verschwindet das Auto.
+- Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar.
+
+## 🪑 Auf Treppen sitzen – `/cyberente help sit` (oder `sitzen`)
+
+- Stell ein Schild direkt neben eine Treppe (an eine der vier Seiten).
+- Rechtsklick auf die Treppe setzt dich hin, mit **Shift** stehst du wieder auf.
+
+## 🐔 Huhn beschwören – `/cyberente help chicken` (oder `huhn`)
+
+- Rechtsklick mit rohem oder gebratenem Hähnchen auf Ackerboden beschwört ein Huhn.
+- Ein Küken steigt aus dem Boden, dreht sich in einer Partikel-Spirale und wird nach 10 Sekunden zum
+  Huhn.
+- Je nach Server-Einstellung gibt es eine Überraschung dazu.
+
+## 📦 DropChest – `/cyberente help dropchest`
+
+- Schau eine Truhe an (bis 10 Blöcke entfernt) und wirf ein Item weg – es landet direkt in der Truhe.
+- Was nicht mehr hineinpasst, fällt auf den Boden.
+
+## 🌍 Welten – `/cyberente help worlds` (oder `welten`)
+
+- Welten können eine Gruppe mit eigenem Inventar bilden. Wechselst du in eine andere Gruppe,
+  bekommst du das Inventar dieser Gruppe.
+- Auf Mond und Mars gilt eine eigene Schwerkraft, dort bist du im Kreativmodus.
+- OPs verwalten Welten mit `/worlds`.
+
+## 💀 Tod – `/cyberente help death` (oder `tod`)
+
+- Wenn du stirbst, erscheint ein Spielerkopf mit deinen Items und deiner XP.
+- Rechtsklick öffnet ihn; er ist vor Abbau und Explosionen geschützt.
+- Unter der Todesmeldung steht ein frecher Spruch, `/deathmessages` schaltet ihn für deine Tode ab.
+- `/death` zeigt, wie oft du gestorben bist.
+
+## 💬 Chat – `/cyberente help chat`
+
+- Farben und Styles im Chat: `<red>`, `<bold>`, `<gradient:red:blue>`, `<rainbow>` …
+- `@Name` pingt einen Spieler mit Sound, Links sind anklickbar.

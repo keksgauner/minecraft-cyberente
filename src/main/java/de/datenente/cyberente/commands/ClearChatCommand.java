@@ -23,6 +23,11 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.messages.Messages;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -30,11 +35,18 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 
-public class ClearChatCommand extends Command {
+public class ClearChatCommand extends Command implements TreeCommand {
 
-    public ClearChatCommand() {
-        super("clearchat", "Löscht den Chat.", "/", List.of("cc"));
+    final Messages messages;
+
+    public ClearChatCommand(Messages messages) {
+        super(
+                "clearchat",
+                messages.raw("command.clearchat.description"),
+                messages.raw("command.clearchat.usage"),
+                List.of("cc"));
         this.setPermission("cyberente.clearchat");
+        this.messages = messages;
     }
 
     @Override
@@ -49,9 +61,7 @@ public class ClearChatCommand extends Command {
     }
 
     @Override
-    public @NotNull List<String> tabComplete(
-            @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
-            throws IllegalArgumentException {
-        return List.of();
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        // No arguments
     }
 }

@@ -23,14 +23,19 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.flags.FlagData;
 import de.datenente.cyberente.flags.FlagDesign;
 import de.datenente.cyberente.flags.FlagDesigns;
 import de.datenente.cyberente.flags.FlagItem;
 import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.listeners.FlagListener;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -49,25 +54,37 @@ import org.jetbrains.annotations.NotNull;
  * {@code /flag item|give|remove|list|designs}. Flags are placed with the flag item (right click on
  * the top of a mast), this command only hands out items and manages placed flags.
  */
-public class FlagCommand extends Command {
+public class FlagCommand extends Command implements TreeCommand {
 
     static final String GIVE_PERMISSION = "cyberente.flag.give";
     static final int MAX_AMOUNT = 64;
     static final int TARGET_RANGE = 5;
     static final int LIST_LIMIT = 10;
+    /** Presets, a few lengths in blocks and a few length × height sizes. */
+    static final List<String> SIZE_SUGGESTIONS = java.util.stream.Stream.concat(
+                    FlagItem.Size.NAMES.stream(), java.util.stream.Stream.of("2", "4", "6", "8", "3x2", "4x2", "6x3"))
+            .toList();
 
     final FlagRegistry registry;
     final FlagDesigns designs;
     final FlagItem flagItem;
     final TaskScheduler scheduler;
 
-    public FlagCommand(FlagRegistry registry, FlagDesigns designs, FlagItem flagItem, TaskScheduler scheduler) {
-        super("flag", "Flaggen an Fahnenmasten", "/flag <item|give|remove|list|designs>", List.of("flagge"));
+    final Messages messages;
+
+    public FlagCommand(
+            FlagRegistry registry, FlagDesigns designs, FlagItem flagItem, TaskScheduler scheduler, Messages messages) {
+        super(
+                "flag",
+                messages.raw("command.flag.description"),
+                messages.raw("command.flag.usage"),
+                List.of("flagge", "flags"));
         this.setPermission(FlagListener.PERMISSION);
         this.registry = registry;
         this.designs = designs;
         this.flagItem = flagItem;
         this.scheduler = scheduler;
+        this.messages = messages;
     }
 
     @Override
@@ -78,7 +95,8 @@ public class FlagCommand extends Command {
             usage(sender);
             return true;
         }
-        switch (args[0].toLowerCase(Locale.ROOT)) {
+        String subcommand = args[0].toLowerCase(Locale.ROOT);
+        switch (subcommand) {
             case "item" -> item(sender, args);
             case "give" -> give(sender, args);
             case "remove" -> remove(sender);
@@ -89,42 +107,42 @@ public class FlagCommand extends Command {
         return true;
     }
 
+    // region Subcommands
     void usage(CommandSender sender) {
-        Message.send(
-                sender,
-                "<gray>/flag item <design> [größe] [anzahl] · /flag give <spieler> <design> [größe] [anzahl] · /flag remove · /flag list · /flag designs</gray>");
+        this.messages.send(sender, "flag.usage");
     }
 
     /** {@code /flag item <design> [größe] [anzahl]} */
     void item(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Benutze /flag give <spieler> … in der Konsole.</red>");
+            this.messages.send(sender, "flag.console");
             return;
         }
         if (args.length < 2) {
-            Message.send(sender, "<red>Benutze /flag item <design> [größe] [anzahl]</red>");
+            this.messages.send(sender, "flag.item-usage");
             return;
         }
         ItemStack items = items(sender, args, 1);
         if (items == null) return;
         int amount = items.getAmount(); // addItem may change the stack
         handOut(player, items);
-        Message.send(player, "<green>Du hast {0}× die Flagge bekommen.</green>", amount);
+        this.messages.send(player, "flag.received", amount);
     }
 
     /** {@code /flag give <spieler> <design> [größe] [anzahl]} */
     void give(CommandSender sender, String[] args) {
         if (!sender.hasPermission(GIVE_PERMISSION)) {
-            Message.send(sender, "<red>Dazu hast du keine Berechtigung.</red>");
+            this.messages.send(sender, "common.no-permission");
             return;
         }
         if (args.length < 3) {
-            Message.send(sender, "<red>Benutze /flag give <spieler> <design> [größe] [anzahl]</red>");
+            this.messages.send(sender, "flag.give-usage");
             return;
         }
-        Player target = Bukkit.getPlayerExact(args[1]);
+        String targetName = args[1];
+        Player target = Bukkit.getPlayerExact(targetName);
         if (target == null) {
-            Message.send(sender, "<red>{0} ist nicht online.</red>", args[1]);
+            this.messages.send(sender, "common.player-offline", targetName);
             return;
         }
         ItemStack items = items(sender, args, 2);
@@ -132,44 +150,49 @@ public class FlagCommand extends Command {
         int amount = items.getAmount(); // addItem may change the stack
         // Folia: the target may be on another region
         this.scheduler.runOn(target, () -> handOut(target, items), null);
-        Message.send(sender, "<green>{0} hat {1}× die Flagge bekommen.</green>", target.getName(), amount);
+        this.messages.send(sender, "flag.given", target.getName(), amount);
     }
 
     /** Parses {@code <design> [größe] [anzahl]} starting at {@code index}; sends an error and returns null if invalid. */
     ItemStack items(CommandSender sender, String[] args, int index) {
-        Optional<FlagDesign> design = this.designs.get(args[index]);
+        String designId = args[index];
+        String sizeText = args.length > index + 1 ? args[index + 1] : null;
+        String amountText = args.length > index + 2 ? args[index + 2] : null;
+        Optional<FlagDesign> design = this.designs.get(designId);
         if (design.isEmpty()) {
-            Message.send(
-                    sender,
-                    "<red>Unbekannte Flagge.</red> <gray>Verfügbar: {0}</gray>",
-                    String.join(", ", this.designs.ids()));
+            this.messages.send(sender, "flag.unknown-design", String.join(", ", this.designs.ids()));
             return null;
         }
-        FlagItem.Size size = FlagItem.Size.DEFAULT;
-        if (args.length > index + 1) {
-            Optional<FlagItem.Size> parsed = FlagItem.Size.parse(args[index + 1]);
+        FlagItem.Scale scale = FlagItem.Scale.uniform(FlagItem.Size.DEFAULT.scale());
+        if (sizeText != null) {
+            Optional<FlagItem.Scale> parsed =
+                    FlagItem.size(sizeText, design.get().width(), design.get().height());
             if (parsed.isEmpty()) {
-                Message.send(
+                this.messages.send(
                         sender,
-                        "<red>Unbekannte Größe.</red> <gray>Verfügbar: {0}</gray>",
-                        String.join(", ", FlagItem.Size.NAMES));
+                        "flag.unknown-size",
+                        String.join(", ", FlagItem.Size.NAMES),
+                        (int) FlagItem.MIN_LENGTH,
+                        (int) FlagItem.MAX_LENGTH,
+                        FlagItem.number(FlagItem.MIN_HEIGHT),
+                        (int) FlagItem.MAX_HEIGHT);
                 return null;
             }
-            size = parsed.get();
+            scale = parsed.get();
         }
         int amount = 1;
-        if (args.length > index + 2) {
+        if (amountText != null) {
             try {
-                amount = Integer.parseInt(args[index + 2]);
+                amount = Integer.parseInt(amountText);
             } catch (NumberFormatException ex) {
                 amount = -1;
             }
             if (amount < 1 || amount > MAX_AMOUNT) {
-                Message.send(sender, "<red>Die Anzahl muss zwischen 1 und {0} liegen.</red>", MAX_AMOUNT);
+                this.messages.send(sender, "flag.amount", MAX_AMOUNT);
                 return null;
             }
         }
-        return this.flagItem.create(design.get(), size.scale(), amount);
+        return this.flagItem.create(design.get(), scale.x(), scale.y(), amount);
     }
 
     static void handOut(Player player, ItemStack items) {
@@ -183,7 +206,7 @@ public class FlagCommand extends Command {
     /** {@code /flag remove}: the flag the player looks at (hitbox or mast). */
     void remove(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
+            this.messages.send(sender, "common.player-only");
             return;
         }
         Optional<FlagData> flag = Optional.empty();
@@ -194,18 +217,18 @@ public class FlagCommand extends Command {
             if (block != null) flag = this.registry.atMast(block);
         }
         if (flag.isEmpty()) {
-            Message.send(player, "<red>Schau auf eine Flagge oder ihren Mast.</red>");
+            this.messages.send(player, "flag.look-at");
             return;
         }
         if (this.registry.remove(flag.get().id(), true, true)) {
-            Message.send(player, "<green>Flagge entfernt.</green>");
+            this.messages.send(player, "flag.removed");
         }
     }
 
     /** {@code /flag list}: flags in the player's world, nearest first; the console gets a count per world. */
     void list(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "Flaggen: {0}", this.registry.all().size());
+            this.messages.send(sender, "flag.count", this.registry.all().size());
             return;
         }
         Location location = player.getLocation();
@@ -213,17 +236,19 @@ public class FlagCommand extends Command {
                 .sorted(Comparator.comparingDouble(data -> distanceSquared(location, data)))
                 .toList();
         if (flags.isEmpty()) {
-            Message.send(player, "<gray>In dieser Welt hängen keine Flaggen.</gray>");
+            this.messages.send(player, "flag.none-in-world");
             return;
         }
-        Message.send(player, "<gold>Flaggen in dieser Welt: {0}</gold>", flags.size());
+        this.messages.send(player, "flag.list-header", flags.size());
         for (FlagData data : flags.subList(0, Math.min(LIST_LIMIT, flags.size()))) {
-            String name = this.registry.design(data).map(FlagDesign::name).orElse(data.design());
-            Message.send(
+            Optional<FlagDesign> design = this.registry.design(data);
+            String name = design.map(FlagDesign::name).orElse(data.design());
+            String size = design.map(d -> sizeName(data, d)).orElse("?");
+            this.messages.send(
                     player,
-                    "<gray>· {0} ({1}) bei {2} {3} {4}, {5} Blöcke entfernt – {6}</gray>",
+                    "flag.list-entry",
                     name,
-                    FlagItem.sizeName(data.scale()),
+                    size,
                     data.x(),
                     data.y(),
                     data.z(),
@@ -239,41 +264,55 @@ public class FlagCommand extends Command {
         return dx * dx + dy * dy + dz * dz;
     }
 
-    void designs(CommandSender sender) {
-        Message.send(sender, "<gold>Flaggen:</gold>");
-        for (FlagDesign design : this.designs.all()) {
-            Message.send(
-                    sender,
-                    "<gray>· {0} – {1} ({2} × {3} Pixel)</gray>",
-                    design.id(),
-                    design.name(),
-                    design.width(),
-                    design.height());
-        }
+    String sizeName(FlagData data, FlagDesign design) {
+        return FlagItem.sizeName(this.messages, data.scale(), data.scaleY(), design.width(), design.height());
     }
 
+    void designs(CommandSender sender) {
+        this.messages.send(sender, "flag.designs-header");
+        for (FlagDesign design : this.designs.all()) {
+            this.messages.send(
+                    sender, "flag.designs-entry", design.id(), design.name(), design.width(), design.height());
+        }
+    }
+    // endregion
+
+    // region Command tree and suggestions
     @Override
     public @NotNull List<String> tabComplete(
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
             throws IllegalArgumentException {
-        if (!this.testPermissionSilent(sender)) return List.of();
-        boolean give = args.length > 0 && args[0].equalsIgnoreCase("give");
+        if (!this.testPermissionSilent(sender) || args.length == 0) return List.of();
+        // The word being typed; the subcommand decides what fits there
+        String typed = args[args.length - 1];
+        String subcommand = args[0];
+        boolean give = subcommand.equalsIgnoreCase("give");
         if (args.length == 1) {
             List<String> subcommands = sender.hasPermission(GIVE_PERMISSION)
                     ? List.of("item", "give", "remove", "list", "designs")
                     : List.of("item", "remove", "list", "designs");
-            return Message.filter(subcommands, args[0]);
+            return Message.filter(subcommands, typed);
         }
         if (give && !sender.hasPermission(GIVE_PERMISSION)) return List.of();
-        if (!give && !args[0].equalsIgnoreCase("item")) return List.of();
+        if (!give && !subcommand.equalsIgnoreCase("item")) return List.of();
 
         int designIndex = give ? 2 : 1;
         if (give && args.length == 2) {
             return Message.filter(
-                    Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
+                    Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), typed);
         }
-        if (args.length == designIndex + 1) return Message.filter(this.designs.ids(), args[designIndex]);
-        if (args.length == designIndex + 2) return Message.filter(FlagItem.Size.NAMES, args[designIndex + 1]);
+        if (args.length == designIndex + 1) return Message.filter(this.designs.ids(), typed);
+        if (args.length == designIndex + 2) return Message.filter(SIZE_SUGGESTIONS, typed);
         return List.of();
     }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        List<String> ids = this.designs.ids();
+        root.then(nodes.choices(nodes.literal("item"), ids, nodes.rest("groesse")));
+        root.then(nodes.literal("give", GIVE_PERMISSION)
+                .then(nodes.choices(nodes.player("spieler"), ids, nodes.rest("groesse"))));
+        nodes.choices(root, List.of("remove", "list", "designs"), null);
+    }
+    // endregion
 }

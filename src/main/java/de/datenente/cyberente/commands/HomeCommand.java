@@ -23,11 +23,16 @@
  */
 package de.datenente.cyberente.commands;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.database.HomeDatabase;
 import de.datenente.cyberente.hibernate.mappings.SQLHome;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -45,26 +50,23 @@ import org.jetbrains.annotations.NotNull;
  * Database work runs async on the DB executor; every callback hops back to the player's entity
  * scheduler before touching the Bukkit API (messages, teleport).
  */
-public class HomeCommand extends Command {
+public class HomeCommand extends Command implements TreeCommand {
     static final int MAX_HOMES = 3;
-    static final String DATABASE_ERROR =
-            "<red>Die Datenbank ist gerade nicht erreichbar. Bitte versuche es später erneut.</red>";
     /** Subcommand names; a home with one of these names could never be teleported to. */
     static final Set<String> RESERVED_NAMES = Set.of("set", "delete", "list");
     /** Letters, digits, '_' and '-' only: no MiniMessage tags in names that are echoed back. */
     static final Pattern HOME_NAME = Pattern.compile("[\\p{L}\\p{N}_-]{1,32}");
 
-    static final String INVALID_NAME =
-            "<red>Home-Namen dürfen nur Buchstaben, Zahlen, _ und - enthalten (max. 32 Zeichen).</red>";
-
     final Databases databases;
     final TaskScheduler scheduler;
+    final Messages messages;
 
-    public HomeCommand(Databases databases, TaskScheduler scheduler) {
-        super("home", "Teleportiert dich zu deinen Homes", "/home <name|set|delete|list>", List.of());
+    public HomeCommand(Databases databases, TaskScheduler scheduler, Messages messages) {
+        super("home", messages.raw("command.home.description"), messages.raw("command.home.usage"), List.of());
         this.setPermission("cyberente.home");
         this.databases = databases;
         this.scheduler = scheduler;
+        this.messages = messages;
     }
 
     @Override
@@ -72,7 +74,7 @@ public class HomeCommand extends Command {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (!(sender instanceof Player player)) {
-            Message.send(sender, "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>");
+            this.messages.send(sender, "common.player-only");
             return true;
         }
 
@@ -87,17 +89,17 @@ public class HomeCommand extends Command {
                         .getHomes(uuid)
                         .whenComplete((homes, error) -> this.onPlayerThread(player, () -> {
                             if (error != null) {
-                                Message.send(player, DATABASE_ERROR);
+                                this.messages.send(player, "common.database-unavailable");
                                 return;
                             }
                             if (homes.isEmpty()) {
-                                Message.send(player, "<yellow>Du hast noch keine Homes gesetzt.</yellow>");
+                                this.messages.send(player, "home.none");
                                 return;
                             }
 
-                            Message.send(
+                            this.messages.send(
                                     player,
-                                    "<gray>Homes ({0}/{1}):</gray> <green>{2}</green>",
+                                    "home.list",
                                     homes.size(),
                                     MAX_HOMES,
                                     String.join(
@@ -116,7 +118,7 @@ public class HomeCommand extends Command {
             }
 
             if (!isValidHomeName(type)) {
-                Message.send(player, INVALID_NAME);
+                this.messages.send(player, "home.invalid-name");
                 return true;
             }
 
@@ -124,21 +126,18 @@ public class HomeCommand extends Command {
                     .getHome(uuid, type)
                     .whenComplete((optionalHome, error) -> this.onPlayerThread(player, () -> {
                         if (error != null) {
-                            Message.send(player, DATABASE_ERROR);
+                            this.messages.send(player, "common.database-unavailable");
                             return;
                         }
                         if (optionalHome.isEmpty()) {
-                            Message.send(player, "<red>Home <yellow>{0}</yellow> wurde nicht gefunden.</red>", type);
+                            this.messages.send(player, "home.not-found", type);
                             return;
                         }
                         SQLHome sqlHome = optionalHome.get();
 
                         World world = Bukkit.getWorld(sqlHome.getWorldName());
                         if (world == null) {
-                            Message.send(
-                                    player,
-                                    "<red>Die Welt für Home <yellow>{0}</yellow> ist nicht geladen.</red>",
-                                    type);
+                            this.messages.send(player, "home.world-not-loaded", type);
                             return;
                         }
 
@@ -150,33 +149,28 @@ public class HomeCommand extends Command {
                                 sqlHome.getYaw(),
                                 sqlHome.getPitch());
                         player.teleportAsync(location);
-                        Message.send(
-                                player,
-                                "<green>Teleportiere dich zu Home <yellow>{0}</yellow>.</green>",
-                                sqlHome.getHomeName());
+                        this.messages.send(player, "home.teleport", sqlHome.getHomeName());
                     }));
             return true;
         }
 
         if (args.length == 2) {
             String type = args[0].toLowerCase();
-            String homeName = HomeDatabase.normalizeHomeName(args[1]);
+            String rawHomeName = args[1];
+            String homeName = HomeDatabase.normalizeHomeName(rawHomeName);
 
             if (homeName.isEmpty()) {
-                Message.send(player, "<red>Bitte gib einen gültigen Home-Namen an.</red>");
+                this.messages.send(player, "home.missing-name");
                 return true;
             }
             if (!isValidHomeName(homeName)) {
-                Message.send(player, INVALID_NAME);
+                this.messages.send(player, "home.invalid-name");
                 return true;
             }
 
             if (type.equals("set")) {
                 if (RESERVED_NAMES.contains(homeName)) {
-                    Message.send(
-                            player,
-                            "<red>Der Name <yellow>{0}</yellow> ist reserviert, bitte wähle einen anderen.</red>",
-                            homeName);
+                    this.messages.send(player, "home.reserved", homeName);
                     return true;
                 }
                 // Read the location here, on the player's thread
@@ -194,17 +188,14 @@ public class HomeCommand extends Command {
                                 MAX_HOMES)
                         .whenComplete((result, error) -> this.onPlayerThread(player, () -> {
                             if (error != null) {
-                                Message.send(player, DATABASE_ERROR);
+                                this.messages.send(player, "common.database-unavailable");
                                 return;
                             }
                             if (result == HomeDatabase.SetHomeResult.LIMIT_REACHED) {
-                                Message.send(
-                                        player,
-                                        "<red>Du kannst maximal <yellow>{0}</yellow> Homes haben.</red>",
-                                        MAX_HOMES);
+                                this.messages.send(player, "home.limit", MAX_HOMES);
                                 return;
                             }
-                            Message.send(player, "<green>Home <yellow>{0}</yellow> gespeichert.</green>", homeName);
+                            this.messages.send(player, "home.saved", homeName);
                         }));
                 return true;
             }
@@ -214,15 +205,14 @@ public class HomeCommand extends Command {
                         .deleteHome(uuid, homeName)
                         .whenComplete((deleted, error) -> this.onPlayerThread(player, () -> {
                             if (error != null) {
-                                Message.send(player, DATABASE_ERROR);
+                                this.messages.send(player, "common.database-unavailable");
                                 return;
                             }
                             if (!deleted) {
-                                Message.send(
-                                        player, "<red>Home <yellow>{0}</yellow> wurde nicht gefunden.</red>", homeName);
+                                this.messages.send(player, "home.not-found", homeName);
                                 return;
                             }
-                            Message.send(player, "<green>Home <yellow>{0}</yellow> gelöscht.</green>", homeName);
+                            this.messages.send(player, "home.deleted", homeName);
                         }));
                 return true;
             }
@@ -232,11 +222,8 @@ public class HomeCommand extends Command {
         return true;
     }
 
-    static void sendUsage(Player player) {
-        Message.send(player, "<red>Nutzung:</red> <green>/home <name></green>");
-        Message.send(player, "<red>Nutzung:</red> <green>/home set <name></green>");
-        Message.send(player, "<red>Nutzung:</red> <green>/home delete <name></green>");
-        Message.send(player, "<red>Nutzung:</red> <green>/home list</green>");
+    void sendUsage(Player player) {
+        this.messages.send(player, "home.usage");
     }
 
     static boolean isValidHomeName(String homeName) {
@@ -259,19 +246,30 @@ public class HomeCommand extends Command {
         // Cached per player (refreshed on join and after set/delete), no DB query per keystroke
         List<String> homeNames = this.databases.getHomeDatabase().getCachedHomeNames(player.getUniqueId());
 
+        if (args.length == 0) return List.of();
+        // The word being typed
+        String typed = args[args.length - 1];
         if (args.length == 1) {
             List<String> suggestions = new ArrayList<>(homeNames);
             suggestions.addAll(List.of("set", "delete", "list"));
-            return Message.filter(suggestions, args[0]);
+            return Message.filter(suggestions, typed);
         }
 
         if (args.length == 2) {
             String type = args[0].toLowerCase();
             if (type.equals("set") || type.equals("delete")) {
-                return Message.filter(homeNames, args[1]);
+                return Message.filter(homeNames, typed);
             }
         }
 
         return List.of();
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        root.then(nodes.literal("set").then(nodes.rest("name")));
+        root.then(nodes.literal("delete").then(nodes.rest("name")));
+        root.then(nodes.literal("list"));
+        root.then(nodes.rest("name"));
     }
 }

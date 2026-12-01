@@ -26,7 +26,7 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 3. **Keine eigenen Executors** (`Executors.newScheduledThreadPool`) für Bukkit-Arbeit – deren Threads besitzen keine Region.
 4. **`teleportAsync` nie mit `.get()`** blockieren – auf Paper friert das den Main-Thread ein (Deadlock-Gefahr beim Chunk-Laden), auf Folia den Region-Thread. Stattdessen `.thenAccept(...)`. Arbeit im Callback, die die Welt anfasst, wieder über Region-/Entity-Scheduler einplanen.
 5. **Entity-Scheduler hat einen `retired`-Callback** – wird aufgerufen, wenn die Entity entfernt wurde. Ersetzt `isValid()`-Prüfungen aus fremden Threads.
-6. **Geteilter Zustand thread-sicher**: Maps, die aus Events geschrieben werden (`AFKDetector`, `DeathListener`), als `ConcurrentHashMap`. Events kommen auf Folia aus verschiedenen Region-Threads.
+6. **Geteilter Zustand thread-sicher**: Maps, die aus Events geschrieben werden (`AFKDetector`, `DeathSkullListener`), als `ConcurrentHashMap`. Events kommen auf Folia aus verschiedenen Region-Threads.
 7. **Welt-weite Entity-Iteration** (`world.getEntities()` + `remove()`) ist auf Folia nicht erlaubt – Entities selbst tracken und über ihren Scheduler entfernen.
 8. **Blockierendes IO nie im Main-/Region-Thread** (DB, `ImageIO.read(URL)`, Hibernate-Reconnect).
 
@@ -35,9 +35,9 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 | API | Guard | Stelle | Verhalten auf Folia |
 |---|---|---|---|
 | `WorldCreator.createWorld` | `supportsWorldManagement()` | `special/WorldLoader.java:44` | Auf Folia: Welten aus `storage.json` werden nicht geladen (Warnung im Log). Auf Canvas: werden geladen. |
-| `createWorld` / `Bukkit.unloadWorld` / Löschen | `supportsWorldManagement()` | `commands/WorldsCommand.java:71` | Auf Folia: `generate`, `remove`, `delete` melden „nicht verfügbar“; auf Canvas funktionieren sie (Unload via `unloadWorldAsync`); `tp` geht überall |
+| `createWorld` / `Bukkit.unloadWorld` / Löschen | `supportsWorldManagement()` | `commands/worlds/WorldManagement.java` (`denyWorldManagement`) | Auf Folia: `generate`, `remove`, `delete` melden „nicht verfügbar“; auf Canvas funktionieren sie (Unload via `unloadWorldAsync`); `tp` geht überall |
 | Scoreboard-Teams | `supportsScoreboards()` | `special/AFKDetector.java:72, 167, 218` | kein AFK-Prefix, AFK-Status/Broadcast funktioniert |
-| `world.getEntities()` + `remove()` beim Disable | `supportsWorldEntityIteration()` | `listeners/StairSittingListener.java:59`, `listeners/VehicleListener.java:55` | Cleanup übersprungen; Sitz-Schweine und Autos (Sitz-Schwein + Block-Displays) sind `setPersistent(false)` und verschwinden beim Chunk-Unload/Neustart von selbst |
+| `world.getEntities()` + `remove()` beim Disable | `supportsWorldEntityIteration()` | `StairSittingListener#clean`, `VehicleListener#clean`, `FlagRegistry#despawnAll` | Cleanup übersprungen; Sitz-Schweine und Autos (Sitz-Schwein + Block-Displays) sind `setPersistent(false)` und verschwinden beim Chunk-Unload/Neustart von selbst |
 
 ## Canvas (Folia-Fork)
 
@@ -52,21 +52,27 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 
 `AsyncChatEvent` läuft in einem Async-Thread. Dort **keine** Entity-Daten lesen (`player.getLocation()`) und nichts an der Welt ändern. `ChatListener` spielt den Ping-Sound deshalb per `scheduler.runOn(player, …)` ab und formatiert über `chatEvent.renderer(…)` statt das Event abzubrechen und neu zu broadcasten.
 
-## Plugin-Tasks → Scheduler (verifiziert @ 91388e0)
+## Plugin-Tasks und Features → Scheduler
 
-| Task | Vorher (3b5ac1c) | Jetzt | Stelle |
-|---|---|---|---|
-| WorldLoader | Executor, 100 ms | `runGlobalLater(…, 2)`; Folia: übersprungen | `CyberEnte.java:123` |
-| DB-Watchdog | Executor fixed-delay 10 s / 30 s | `runAsyncTimer(10 s, 30 s)`, bricht sich nach `close()` selbst ab | `hibernate/Databases.java:104` |
-| DB-Arbeit (Join/Quit/Death/Home/PlayTime) | synchron im Event/Command | eigener DB-Executor (2 Threads) über `CompletableFuture`; Ergebnis für Spieler per `runOn(player)` | `hibernate/Databases.java:75`, `commands/HomeCommand.java:238` |
-| Chicken-Wachstum | Executor 0 / 1 s + `Bukkit.getScheduler()` | `runOnTimer(chicken, …, 1, 20)`, 13 Schritte, danach `runOnLater(…, 2)` | `listeners/ChickenPlantListener.java:92, 102` |
-| Chicken-Belohnung | im `thenAccept` des Teleports | `runAt(target, …)` | `listeners/ChickenPlantListener.java:135` |
-| PlayTime | Executor 0 / 1 min, `getOnlinePlayers()` off-thread | `runGlobalTimer(1, 1200)` für den UUID-Snapshot, ein atomares `addPlaytime` auf dem DB-Executor | `special/PlayTime.java:52` |
-| AFK-Check | Executor 0 / 1 s → `Bukkit.getScheduler()` | `runGlobalTimer(1, 20)`, pro Spieler `runOn(player, checkStatus)` | `special/AFKDetector.java:196` |
-| DayNight | Executor 0 / 1 s → `Bukkit.getScheduler()` | `runGlobalTimer(…, 20)`, Handle wird in `removeAll()` abgebrochen | `special/DayNight.java:53` |
-| ChatImage-Download | synchron im Command | `runAsync` → `runGlobal` → pro Spieler `runOn` | `commands/ChatImageCommand.java:110-142` |
-| `/worlds tp`, World-Unload | `teleportAsync().get()` | `whenComplete` → `runGlobal`/`runOn`; Unload erst nach `allOf(teleports)` | `commands/WorldsCommand.java:135, 153`, `utils/worlds/CustomWorldCreator.java:88-132` |
-| Ping-Sound im Chat | `playSound(getLocation())` im Async-Thread | `runOn(player, …)` | `listeners/ChatListener.java:117` |
+| Task / Feature | Scheduler | Stelle |
+|---|---|---|
+| WorldLoader | `runGlobalLater(…, 2)`; Folia: übersprungen | `CyberEnte` |
+| DB-Watchdog | `runAsyncTimer(10 s, 30 s)`, bricht sich nach `close()` selbst ab | `hibernate/Databases` |
+| DB-Arbeit (Join/Quit/Death/Home/PlayTime) | eigener DB-Executor (2 Threads) über `CompletableFuture`; Antwort per `runOn(player)` | `hibernate/Databases`, `commands/HomeCommand` |
+| Chicken-Wachstum | `runOnTimer(chicken, …, 1, 20)`, 13 Schritte, danach `runOnLater(…, 2)` | `listeners/ChickenPlantListener` |
+| Chicken-Belohnung | `runAt(target, …)` | `listeners/ChickenPlantListener` |
+| PlayTime | `runGlobalTimer(1, 1200)` für den UUID-Snapshot, atomares `addPlaytime` auf dem DB-Executor | `special/PlayTime` |
+| AFK-Check | `runGlobalTimer(1, 20)`, pro Spieler `runOn(player, checkStatus)` | `special/AFKDetector` |
+| Tag/Nacht-BossBar | `runGlobalTimer(…, 20)`, Handle wird in `removeAll()` abgebrochen | `special/DayNight` |
+| ChatImage-Download | `runAsync` → `runGlobal` → pro Spieler `runOn` | `commands/ChatImageCommand` |
+| `/worlds tp`, World-Unload | `whenComplete` → `runGlobal`/`runOn`; Unload erst nach `allOf(teleports)` | `commands/worlds/WorldManagement`, `utils/worlds/CustomWorldCreator` |
+| Ping-Sound im Chat | `runOn(player, …)` | `listeners/ChatListener` |
+| Flaggen | Spawnen per `runAt(mast)` bei Chunk-Load, Animation per `runOnTimer(anker)`, Cleanup beim Disable nur auf Paper | `flags/` |
+| `/sign` | im Thread des Spielers; das Schild ist in Reichweite und damit in derselben Region | `commands/SignCommand` |
+| `/info <spieler>` | Daten des Ziels per `runOn(target)`, Antwort per `runOn(sender)`; TPS = Region des Fragenden | `commands/stats/InfoCommand` |
+| `/invsee` | Schnappschuss im Thread des Ziels, Anzeige nur lesend (kein Live-Inventar über Regionen) | `commands/stats/InvseeCommand` |
+| `/gm` | Spielmodus per `runOn(target)`, Antwort an einen Spieler per `runOn(sender)` | `commands/GameModeCommand` |
+| Todesnachrichten, `/cyberente help`, Befehle allgemein | im Thread des Spielers (Event bzw. Befehl), kein Scheduler nötig | – |
 
 ## Auf Folia testen
 

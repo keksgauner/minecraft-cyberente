@@ -23,10 +23,10 @@
  */
 package de.datenente.cyberente.listeners;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.vehicles.Car;
 import java.util.List;
 import java.util.Locale;
@@ -41,11 +41,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.vehicle.VehicleDamageEvent;
-import org.bukkit.event.vehicle.VehicleDestroyEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.plugin.Plugin;
 
@@ -85,12 +84,19 @@ public class VehicleListener implements Listener {
      */
     final Map<UUID, Car> cars = new ConcurrentHashMap<>();
 
+    final Messages messages;
+
     public VehicleListener(
-            Plugin plugin, ServerPlatform platform, TaskScheduler scheduler, BedrockPlayers bedrockPlayers) {
+            Plugin plugin,
+            ServerPlatform platform,
+            TaskScheduler scheduler,
+            BedrockPlayers bedrockPlayers,
+            Messages messages) {
         this.plugin = plugin;
         this.platform = platform;
         this.scheduler = scheduler;
         this.bedrockPlayers = bedrockPlayers;
+        this.messages = messages;
     }
 
     /** Removes all cars (plugin disable). */
@@ -114,11 +120,11 @@ public class VehicleListener implements Listener {
      */
     public void spawnCar(Player player, String colorName) {
         if (player.isInsideVehicle()) {
-            Message.send(player, "<red>Du sitzt schon in einem Fahrzeug!</red>");
+            this.messages.send(player, "vehicle.already-riding");
             return;
         }
         Material body = COLORS.getOrDefault(colorName.toLowerCase(Locale.ROOT), COLORS.get(DEFAULT_COLOR));
-        Car car = Car.spawn(player, body, this.plugin, this.scheduler, this.bedrockPlayers, removed -> {
+        Car car = Car.spawn(player, body, this.plugin, this.scheduler, this.bedrockPlayers, this.messages, removed -> {
             this.cars.remove(removed.getSeat().getUniqueId());
             this.cars.remove(removed.getBedrockBody().getUniqueId());
         });
@@ -135,9 +141,11 @@ public class VehicleListener implements Listener {
     /** The driver got out (shift, teleport, death ...): the car disappears. */
     @EventHandler
     public void onEntityDismount(EntityDismountEvent dismountEvent) {
-        if (!(dismountEvent.getEntity() instanceof Player)) return;
         Car car = carOf(dismountEvent.getDismounted());
         if (car == null) return;
+        // The driver, or the Bedrock model (else Bedrock players would see a car standing still)
+        boolean driver = dismountEvent.getEntity() instanceof Player;
+        if (!driver && dismountEvent.getEntity() != car.getBedrockBody()) return;
         // Remove after the dismount has finished
         this.scheduler.runOn(car.getSeat(), car::remove, null);
     }
@@ -146,6 +154,8 @@ public class VehicleListener implements Listener {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent joinEvent) {
         Player player = joinEvent.getPlayer();
+        // One line per join: shows on the live server whether Bedrock players are detected
+        this.plugin.getLogger().info("Join " + player.getName() + ": " + this.bedrockPlayers.describe(player));
         if (this.bedrockPlayers.isBedrock(player)) return;
         for (Car car : Set.copyOf(this.cars.values())) {
             // On the car's region: hiding touches the tracker of the hidden entity
@@ -167,24 +177,20 @@ public class VehicleListener implements Listener {
         if (carOf(interactEvent.getRightClicked()) != null) interactEvent.setCancelled(true);
     }
 
+    /** Bedrock players see the armor stand with the car model: they must not take the model off. */
+    @EventHandler(ignoreCancelled = true)
+    public void onBedrockBodyManipulate(PlayerArmorStandManipulateEvent manipulateEvent) {
+        if (carOf(manipulateEvent.getRightClicked()) != null) manipulateEvent.setCancelled(true);
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onSeatDamage(EntityDamageEvent damageEvent) {
         if (carOf(damageEvent.getEntity()) != null) damageEvent.setCancelled(true);
     }
 
-    /** Nobody may get into, damage or break the Bedrock stand-in minecart (creative ignores invulnerable). */
+    /** Nobody else may get into the car (the seat pig is a vehicle). */
     @EventHandler(ignoreCancelled = true)
     public void onBodyEnter(VehicleEnterEvent enterEvent) {
         if (carOf(enterEvent.getVehicle()) != null) enterEvent.setCancelled(true);
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onBodyDamage(VehicleDamageEvent damageEvent) {
-        if (carOf(damageEvent.getVehicle()) != null) damageEvent.setCancelled(true);
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onBodyDestroy(VehicleDestroyEvent destroyEvent) {
-        if (carOf(destroyEvent.getVehicle()) != null) destroyEvent.setCancelled(true);
     }
 }

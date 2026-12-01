@@ -1,0 +1,119 @@
+# Weitermachen – Stand und nächste Schritte
+
+Stand: 2026-12-01. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
+fortgesetzt werden. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
+
+## Nächste Punkte
+
+Auf die Frage „Was sind die nächsten Punkte?“ gilt diese Liste, in dieser Reihenfolge. Erledigte
+Punkte entfernen und den Stand anpassen.
+
+1. **PR #10 live testen und mergen** – Checkliste in der PR-Beschreibung; Resource Pack `v3.0.0`
+   taggen (Release).
+2. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
+3. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
+4. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
+
+## Stand
+
+| Was | Wo | Status |
+|---|---|---|
+| PR #10 (Version 3.0.0): Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, alle Spielertexte in `messages.json`, Hilfe in `help.json`, IntelliJ-Regionen, Review-Kommentare, Aufräumen | `fix/open-points-7` | offen, wartet auf Live-Test |
+| Resource Pack 3.0.0: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen | `master` (PR #8) | gemergt, Tag `v3.0.0` fehlt noch |
+| Zufallsrezepte-Welt | – | nicht angefangen (der alte lokale Branch `wip/random-recipes` wurde nie gepusht und wird nicht gebraucht) |
+
+## Plan: Zufallsrezepte-Welt
+
+Konzept: [concepts/random-recipes.md](concepts/random-recipes.md). Entscheidungen: eigene Welt
+(`chaos`) mit eigener Welt-Gruppe, nur Werkbank + Crafter, feste Zuordnung, OPs können neu
+mischen. Umfang wie vorgesehen: Phase 1 + Phase 3 (Entdeckt-Liste); Phase 2 (Shift-Klick
+nachbauen) bleibt offen.
+
+1. **Zuordnung** `recipes/RandomRecipeMapping#create(pool, seed, name)`: Pool mit dem Seed mischen
+   und reihum abbilden (`shuffled[i] → shuffled[i + 1]`) – eine Bijektion ohne Fixpunkte,
+   deterministisch, unabhängig von der Reihenfolge des Pools.
+2. **Test** `src/test/.../recipes/RandomRecipeMappingTest`: Bijektion, keine Fixpunkte,
+   gleicher Seed = gleiche Zuordnung, Reihenfolge/Duplikate egal, Pools mit 0–2 Einträgen.
+3. **Config:** `StorageObject.Worlds` bekommt `boolean randomRecipes` und `Long recipeSeed`
+   (`null` = Welt-Seed). `@AllArgsConstructor` durch einen expliziten Konstruktor
+   `(generator, environment)` ersetzen, sonst bricht `StorageConfig#setWorld`.
+   `StorageConfig#setRandomRecipes(world, enabled, seed)` → `false`, wenn die Welt nicht in
+   `storage.json` steht.
+4. **`recipes/RandomRecipes`** (Service): Pool beim Start aus `Bukkit.recipeIterator()`
+   (Ergebnis-`Material`, ohne Luft; eigene Items wie das halbe Brot zählen über ihr Material),
+   Zuordnung pro Welt lazy berechnen und cachen, Cache bei `reshuffle` leeren. Beim Start und
+   beim Einschalten warnen, wenn die Welt in keiner eigenen Welt-Gruppe ist
+   (`StorageConfig#getWorldGroupKey(world) == null`) – sonst lassen sich Items aus der
+   Zufallswelt mitnehmen.
+5. **`listeners/RandomRecipeListener`:**
+   - `PrepareItemCraftEvent`: Welt des Spielers ist Zufallswelt und es gibt ein Ergebnis →
+     `inventory.setResult(new ItemStack(mapped, min(menge, maxStack)))`.
+   - `CraftItemEvent`: Shift-Klick und `CONTROL_DROP` abbrechen (Vanilla rechnet dann neu),
+     mit Hinweis. Sonst die Entdeckung merken (Original aus `event.getRecipe().getResult()`).
+   - `CrafterCraftEvent`: `setResult(mapped)` für die Welt des Blocks.
+   - Folia: alle Events kommen im richtigen Thread, kein Scheduler nötig.
+6. **Entdeckungen:** im PDC des Spielers als Liste `welt:ORIGINAL:ERGEBNIS`; beim Anzeigen
+   nur Einträge, die zur aktuellen Zuordnung passen (nach `reshuffle` veraltet).
+7. **`commands/RecipesCommand`:** `/recipes` (eigene Entdeckungen in der aktuellen Welt,
+   Item-Namen über `Component.translatable(material.translationKey())`),
+   `/recipes reshuffle <welt> [seed]` (schaltet ein und mischt neu, ohne Seed zufällig),
+   `/recipes disable <welt>`. Permissions `cyberente.recipes` (`true`),
+   `cyberente.recipes.admin` (`op`).
+8. **Doku:** `commands.md`, `features.md`, `configuration.md` (`randomRecipes`,
+   `recipeSeed`), Konzept-Status, TODO.
+
+Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
+`/worlds group chaos add chaos`, dann `/recipes reshuffle chaos`.
+
+## Arbeitsweise im Repo
+
+- **Branches:** Arbeit für PR #10 auf `fix/open-points-7` (der User will alles in diesem PR);
+  neue größere Themen nach Absprache auf eigenem Branch.
+- **Build:** `./gradlew build` führt `spotlessApply` und die JUnit-Tests aus. Reine Logik
+  (ohne Server) bekommt Tests unter `src/test/java`; `folia-api` ist im Test-Classpath.
+- **Commits:** GPG-signiert (`commit.gpgsign=true`). Läuft die Passphrase-Abfrage ab, schlägt
+  der Commit fehl – den User bitten, GPG zu entsperren, nicht unsigniert committen.
+  Ein Thema pro Commit; jeden Commit bauen können (bei Bedarf in einem `git worktree` prüfen).
+- **PRs:** Die `gh`-CLI ist nicht installiert. PRs über die GitHub-API anlegen bzw. ändern;
+  das Token liefert `git credential fill` (derselbe Zugang wie `git push`), nie ausgeben.
+- **CI ist der Maßstab:** Läuft Gradle lokal nicht (z. B. ohne Netz), zeigt der CI-Lauf die
+  Spotless-Abweichungen als Diff im Log (`gh api …/actions/jobs/<id>/logs`).
+- **Hilfe:** neue Themen in `src/main/resources/storage/help.json` **und** `docs/help.md` (Test prüft beides),
+  Thema mit Permission, wenn es nur für manche gilt.
+- **Gliederung:** größere Klassen mit IntelliJ-Regionen (`// region Name` … `// endregion`), keine `// ----`-Trennkommentare.
+- **Befehle** werden über Paper-Brigadier registriert (ADR-021): neue Befehle in `registerCommands()` in die Liste, bei festen Werten `TreeCommand` implementieren (Bedrock zeigt Literale als Auswahl).
+- **Argumente benennen:** `args[x]` nie direkt verwenden, sondern zuerst einer benannten Variable zuweisen (`String targetName = args[1];`, beim Tab-Complete `String typed = args[args.length - 1];`).
+- **Befehlsnamen:** Hauptbefehle englisch, Kurzformen und Aliase dürfen deutsch sein (Wunsch des Users).
+- **Texte** für Spieler nie im Code: Schlüssel in `src/main/resources/storage/messages.json` (Deutsch,
+  MiniMessage), im Code `this.messages.send(spieler, "bereich.name", werte…)` (ADR-022).
+  Spieler-Eingaben und Namen nur als Platzhalter `{0}` (keine MiniMessage-Injection). Logs auf
+  Englisch und im Code. `MessagesTest` prüft fehlende und unbenutzte Schlüssel.
+- **JSON aus Jar/Plugin-Ordner** über `utils/configuration/JsonFiles`, keine eigenen Lader. Mitgelieferte
+  JSON-Dateien liegen in `src/main/resources/storage/`.
+- **Sonderzeichen** (Symbole wie `\u2588` für `/ci`, `\u00B7`, `\u2013`, Glyphen) in
+  String-/Char-Literalen und JSON-Ressourcen immer als Unicode-Escape schreiben, nie direkt –
+  so bleibt der Code sichtbar und geht beim Kopieren nicht verloren. Umlaute und Kommentare
+  dürfen bleiben. `SourceCharactersTest` prüft das.
+- **Folia:** Regeln in [folia.md](folia.md). Welt- und Entity-Zugriffe nur im Thread der
+  Region bzw. Entity (`runAt`, `runOn`), DB nur asynchron (ADR-004), Antwort an den Spieler per
+  `runOn(player)`.
+- **Aufräumen:** Nicht mehr Benötigtes (Code, Doku, Branches) entfernen. Die Doku beschreibt den
+  aktuellen Zustand, Geschichte steht in Git.
+- **Doku mitpflegen:** `commands.md`, `features.md`, `configuration.md`, Konzept-Status,
+  `TODO.md`, `findings.md` (nur Offenes), bei Architektur-Änderungen `architecture.md` und ein ADR
+  in `decisions.md`.
+
+## Gelernte Stolperfallen
+
+- **Mobs mit `setAI(false)` bewegen sich gar nicht** (keine Velocity, keine Schwerkraft). Für
+  gesteuerte Entities `setAware(false)` nehmen (Auto, `vehicles/Car`).
+- **Passagier-Positionen nicht direkt nach dem Aufsteigen messen:** Der Server meldet die
+  Displays im ersten Tick noch an der Spawn-Position. Höhen berechnen statt messen.
+- Bukkit-Inventare nicht mit `==` vergleichen, sondern mit `equals` (Wrapper-Objekte).
+- `List.copyOf(...).indexOf(null)` wirft eine NPE.
+- `SignChangeEvent` selbst auslösen, damit Schutz-Plugins greifen; danach einen **frischen**
+  Block-State holen, sonst überschreibt `update()` den PDC.
+- Kaputte JSON-Configs werden als `*.broken-<zeit>` gesichert, bevor Standardwerte gespeichert
+  werden (`JsonDocument`).
+- Im selben Arbeitsverzeichnis wurde parallel gearbeitet (Commits, Branch-Wechsel). Vor
+  Commits `git status` und `git log` prüfen.

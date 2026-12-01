@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: `fix/task-rebuild` @ `91388e0`. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
+Stand: `fix/open-points-7` (PR #10). Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Überblick
 
@@ -10,11 +10,15 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  ├─ scheduler/TaskScheduler           Strategy-Interface für alle Tasks
  │    └─ PaperFoliaTaskScheduler      eine Implementierung für beide Plattformen
  ├─ MySQLConfig, StorageConfig        JSON-Configs (mysql.json, storage.json)
+ ├─ messages/Messages                 alle Spielertexte aus messages.json (Jar + Plugin-Ordner)
  ├─ hibernate/Databases               HibernateConnection + eigener DB-Executor + Watchdog
- │    ├─ PlayerDatabase               async Repository (SQLPlayer)
- │    └─ HomeDatabase                 async Repository (SQLHome) + Home-Namen-Cache
+ │    ├─ PlayerDatabase               async Repository (SQLPlayer) + Bestenlisten
+ │    ├─ HomeDatabase                 async Repository (SQLHome) + Home-Namen-Cache
+ │    └─ FlagDatabase                 async Repository (SQLFlag)
  ├─ special/  AFKDetector, DayNight, PlayTime, WorldLoader
- └─ listeners/*, commands/*           bekommen ihre Abhängigkeiten per Konstruktor
+ ├─ flags/    FlagDesigns, FlagItem, FlagRegistry (+ Modell, Welle, Bedrock-Modell)
+ ├─ deathmessages/ DeathMessages, DeathCategory
+ └─ listeners/*, commands/* (+ commands/stats, commands/worlds)   Abhängigkeiten per Konstruktor
 ```
 
 ## Scheduler (`scheduler/`)
@@ -49,8 +53,8 @@ Erkennt Folia einmalig über `io.papermc.paper.threadedregions.RegionizedServer`
 ## Dependency Injection
 
 - `CyberEnte` ist die einzige Stelle, die Objekte erzeugt, und reicht sie per Konstruktor weiter. `CyberEnte.getInstance()` und die Lazy-Singletons (`Task`, `AFKDetector`, `DayNight`, `Databases`, `MySQLConfig`, `StorageConfig`) gibt es nicht mehr.
-- Einziger verbliebener Verweis: `utils/serialization/Base64Inventory.java:126/140` – **nur in auskommentiertem Code** (`/* TODO: Not working … */`), kompiliert nicht mit.
-- Statische Helfer, die das Plugin brauchen, bekommen es als Parameter (`FileConfig.getDeathSkull(plugin, …)`, `BreadRecipe.register(plugin)` …). `FixedMetadataValue`s in `StairSittingListener`/`VehicleListener` sind Instanzfelder.
+- `Base64Inventory` ist entfernt; Inventare laufen über `utils/serialization/NbtInventory`.
+- Statische Helfer, die das Plugin brauchen, bekommen es als Parameter (`FileConfig.getDeathSkull(plugin, …)`, `BreadRecipe.register(plugin)` …). Sitz-Schweine und Autos werden über ihre UUID in einem `ConcurrentHashMap`-Set bzw. einer Map erkannt (keine `FixedMetadataValue`s mehr).
 
 Wichtige Konstruktoren:
 
@@ -59,12 +63,16 @@ Databases(Logger, MySQLConfig, TaskScheduler)
 AFKDetector(TaskScheduler, ServerPlatform)      DayNight(TaskScheduler)
 PlayTime(Logger, TaskScheduler, Databases)       WorldLoader(Logger, ServerPlatform, StorageConfig)
 ChatListener(TaskScheduler)                      ChickenPlantListener(TaskScheduler, ChickenReward)
-DeathListener(Plugin, Databases)                 JoinLeaveListener(Databases, AFKDetector, DayNight)
-StairSittingListener(Plugin, ServerPlatform)     VehicleListener(Plugin, ServerPlatform)
+DeathListener(Databases)                         DeathSkullListener(Plugin)
+JoinLeaveListener()                              PlayerSessionListener(Databases, AFKDetector, DayNight)
+StairSittingListener(Plugin, ServerPlatform)     VehicleListener(Plugin, ServerPlatform, TaskScheduler, BedrockPlayers)
 WorldChangeListener(Plugin, StorageConfig)       MoveListener(AFKDetector)
+SignColorListener(Plugin, TaskScheduler)         FlagListener(FlagRegistry, FlagDesigns, FlagItem)
 HomeCommand(Databases, TaskScheduler)            ChatImageCommand(Logger, TaskScheduler)
-WorldsCommand(StorageConfig, ServerPlatform, TaskScheduler)
+WorldsCommand(Logger, StorageConfig, ServerPlatform, TaskScheduler, FlagRegistry)
+  → WorldManagement (tp, generate, remove, delete, forcedelete) + WorldGroups (list, groups, group)
 VehicleCommand(VehicleListener)                  AFKCommand(AFKDetector)
+SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagDesigns, FlagItem, TaskScheduler)
 ```
 
 ## Datenbank
@@ -93,12 +101,31 @@ VehicleCommand(VehicleListener)                  AFKCommand(AFKDetector)
 - **`FlagDesigns`** lädt `flags.json` (Ressource + Plugin-Ordner), **`FlagGrid`** zerlegt ein Bild in Spalten-Runs, **`WaveAnimation`** berechnet Winkel und Kette (beides reine Logik mit Unit-Tests).
 - **`FlagItem`** kennt als einzige Klasse die PDC-Schlüssel (`flag_design`, `flag_scale`, `flag_version`).
 - **`FlagRegistry`**: Cache aller Flaggen (`ConcurrentHashMap`s nach ID, Mast, Chunk, Hitbox), Platzieren/Entfernen (atomar, DB über `FlagDatabase`), Spawnen bei Chunk-Load per `runAt`, Animation per `runOnTimer` am Anker-Display. **`FlagModel`** = gespawnte Displays + `Interaction`-Hitboxen einer Flagge, nur im Region-Thread des Masts angefasst.
-- **`BedrockFlagFallback`**: Fake-Wandbanner für Bedrock-Spieler.
+- **`BedrockFlagModel`**: Marker-Rüstungsständer mit dem Flaggen-Modell aus dem Resource Pack (`cyberente:flag_<id>`), nur für Bedrock-Spieler sichtbar.
 - `FlagListener` (Platzieren, Abbauen, Mast-Schutz, Crafting/Webstuhl sperren, Chunk-Load), `FlagCommand` (`/flag`).
+
+## Befehle (`commands/`)
+
+- Registriert über Paper-Brigadier im Lifecycle-Event `COMMANDS` (`commands/brigadier/BrigadierCommands`, ADR-021). Die Befehlsklassen sind weiter `org.bukkit.command.Command` mit `execute`; `Nodes` baut die Knoten, jeder ruft `execute` mit den getippten Wörtern auf.
+- Feste Werte (Farben, Modi, Designs, Unterbefehle) beschreibt ein Befehl als `TreeCommand` – Java zeigt sie beim Tippen, Bedrock (Geyser) als Auswahlliste. Freitext (`Nodes#rest`) holt Vorschläge aus `tabComplete`; Befehle ohne eigenen Baum bekommen nur Freitext.
+- Berechtigungen stehen im Baum (`requires`); `/cyberente help` (`CyberEnteCommand`, Themen aus `help.json` über `help/HelpTopics`) listet ebenfalls nur, worauf der Spieler Zugriff hat.
+
+## Spieler-Befehle (`commands/stats/`)
+
+- **`PlayerStatsCommand`**: gemeinsame Basis für `/seen`, `/playtime`, `/death` – eigene Werte für alle, andere Spieler und `top` mit `cyberente.stats.others`; Abfrage über `utils/PlayerLookup` (online per UUID, sonst Name), Antwort per `runOn(player)` bzw. `runGlobal`.
+- **`InfoCommand`**: Server-Info bzw. Spieler-Info; Daten eines Online-Spielers werden auf dessen Thread gelesen (`runOn(target)`), Folia-TPS über `getRegionTPS`.
+- **`InvseeCommand`** (auch Listener): Paper live, Folia Nur-Lese-Schnappschuss; Klicks in Nur-Lese-Ansichten werden abgebrochen.
+- Zeiten über `utils/TimeFormat` (Europe/Berlin).
+
+## Todesnachrichten (`deathmessages/`)
+
+- `DeathCategory` (Schadenstyp → Kategorie), `DeathMessages` (lädt `death-messages.json`, nie zweimal derselbe Spruch), `listeners/DeathMessageListener`, `commands/DeathMessagesCommand` (Opt-out im PDC des Spielers).
 
 ## Chat & Nachrichten
 
-- `utils/Message.text(template, args…)` setzt Werte als MiniMessage-Placeholder ein (`Placeholder.unparsed`, Components per `Placeholder.component`) → keine Injection über Namen/Eingaben.
+- **Texte:** Spieler sehen nur Texte aus `messages.json` (ADR-022). `messages/Messages` (per Konstruktor weitergereicht) liefert `send`, `text`, `lines`, `broadcast`, `raw` zu einem Schlüssel; fehlende Schlüssel zeigen den Schlüssel selbst und landen im Log. `MessagesTest` prüft: jeder Schlüssel im Code existiert, jeder Schlüssel der Datei wird benutzt (dynamische Präfixe wie `gamemode.name.` im Test eingetragen), alles ist gültiges MiniMessage.
+- `utils/Message.text(template, args…)` ist der Formatierer dahinter: Werte als MiniMessage-Placeholder (`Placeholder.unparsed`, Components per `Placeholder.component`) → keine Injection über Namen/Eingaben. Feste Namen in Click-Argumenten (dort gehen keine Platzhalter) über Tokens wie `%command%` (siehe `CyberEnteCommand`).
+- JSON aus Jar und Plugin-Ordner liest `utils/configuration/JsonFiles` (`flags.json`, `death-messages.json`, `messages.json`, `help.json`). In der Jar liegen sie unter `storage/` (`src/main/resources/storage/`), im Plugin-Ordner direkt in `plugins/CyberEnte/`.
 - `ChatListener` nutzt `AsyncChatEvent.renderer(…)` statt Cancel + Rebroadcast. Spieler-MiniMessage: Style-Tags für alle (`STYLE_MINI_MESSAGE`), voller Tag-Satz mit `cyberente.chat.advanced` (= OPs, `ADVANCED_MINI_MESSAGE`), siehe ADR-011. Beide Parser liegen in `utils/PlayerFormatting` und werden auch von Schildern genutzt.
 - `SignColorListener`: `&`-Codes (`utils/LegacyCodes`) + Style-Tags auf Schildern, Rohtext im PDC für erneutes Bearbeiten (ADR-018). Ping-Sound über `runOn(player, …)`.
 
@@ -108,14 +135,15 @@ VehicleCommand(VehicleListener)                  AFKCommand(AFKDetector)
 1. `ServerPlatform`, `PaperFoliaTaskScheduler`
 2. `MySQLConfig`, `StorageConfig`
 3. `Databases` → `openDatabaseConnection()` → `startDatabaseConnectTask()`
-4. `AFKDetector`, `DayNight`, `PlayTime`, `WorldLoader` erzeugen
-5. `registerListeners()`, `registerCommands()`
-6. Rezepte (`BreadRecipe`, `PotionRecipe`)
-7. Timer starten: PlayTime, AFK-Check, DayNight
-8. `runGlobalLater(worldLoader::load, 2)` (auf Folia übersprungen)
+4. `AFKDetector`, `DayNight`, `PlayTime`, `WorldLoader`, `BedrockPlayers` erzeugen
+5. Flaggen: `FlagDesigns.load()`, `FlagItem`, `FlagRegistry`; Todesnachrichten: `DeathMessages.load()`
+6. `registerListeners()`, `registerCommands()` (Befehle über Paper-Brigadier im Lifecycle-Event `COMMANDS`, siehe ADR-021)
+7. Rezepte (`BreadRecipe`, `PotionRecipe`)
+8. Timer starten: PlayTime, AFK-Check, DayNight
+9. `runGlobalLater(worldLoader::load, WORLD_LOAD_DELAY_TICKS)` (auf Folia übersprungen), `flagRegistry.load()` (async aus der DB, wiederholt bei DB-Ausfall)
 
 **`onDisable`** – jeder Schritt einzeln in try/catch und null-geprüft (falls `onEnable` abbrach):
 1. `taskScheduler.shutdown()` – **zuerst**
-2. Sitz-/Auto-Cleanup (Folia: übersprungen), `afkDetector.removeAll()`, `dayNight.removeAll()`
+2. Death-Inventare sichern, Sitz-/Auto-/Flaggen-Cleanup (Folia: übersprungen), `afkDetector.removeAll()`, `dayNight.removeAll()`
 3. `databases.close()` – laufende DB-Arbeit wird noch abgeschlossen
 4. `resetRecipes()`

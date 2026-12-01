@@ -35,7 +35,19 @@ class WaveAnimationTest {
 
     static FlagData flag(float yaw) {
         return new FlagData(
-                UUID.randomUUID(), "world", 0, 64, 0, yaw, "de", 0.2, UUID.randomUUID(), "Ente", LocalDateTime.now());
+                UUID.randomUUID(),
+                "world",
+                0,
+                64,
+                0,
+                yaw,
+                "de",
+                0.2,
+                0.2,
+                FlagMount.POST,
+                UUID.randomUUID(),
+                "Ente",
+                LocalDateTime.now());
     }
 
     @Test
@@ -63,6 +75,14 @@ class WaveAnimationTest {
         double[][] chain = WaveAnimation.chain(0, new double[15], 0.2);
         assertEquals(WaveAnimation.MAST_OFFSET + 3.0, chain[15][0], 1e-9);
         assertEquals(0, chain[15][1], 1e-9);
+    }
+
+    @Test
+    void chainStartsAtTheMountOffset() {
+        double[][] chain = WaveAnimation.chain(0, new double[15], 0.2, FlagMount.WALL.offset());
+        assertEquals(FlagMount.WALL.offset(), chain[0][0], 1e-9);
+        assertEquals(FlagMount.WALL.offset() + 3.0, chain[15][0], 1e-9);
+        assertEquals(WaveAnimation.MAST_OFFSET, WaveAnimation.chain(0, new double[1], 0.2)[0][0], 1e-9);
     }
 
     @Test

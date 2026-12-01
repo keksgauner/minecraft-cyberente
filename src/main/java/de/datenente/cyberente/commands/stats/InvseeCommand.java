@@ -1,0 +1,179 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 - 2026 KeksGauner, CyberEnte
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.datenente.cyberente.commands.stats;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.platform.ServerPlatform;
+import de.datenente.cyberente.scheduler.TaskScheduler;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.bukkit.Bukkit;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.HumanEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
+
+/**
+ * {@code /invsee <spieler> [ender]}: shows the inventory (or ender chest) of an online player.
+ *
+ * <ul>
+ *   <li>Paper: the live inventory. Changes only with {@link #MODIFY_PERMISSION}, otherwise every
+ *       click is cancelled.
+ *   <li>Folia: viewer and target may be on different region threads, a live view is not thread
+ *       safe. The contents are copied on the target's thread and shown read-only; run the command
+ *       again to refresh.
+ * </ul>
+ *
+ * Offline players are not supported (would need the player data file).
+ */
+public class InvseeCommand extends Command implements Listener, TreeCommand {
+
+    static final String MODIFY_PERMISSION = "cyberente.invsee.modify";
+    /** Player inventory: 36 storage slots + 4 armor + off hand, rounded up to full rows. */
+    static final int SNAPSHOT_SIZE = 45;
+
+    final TaskScheduler scheduler;
+    final ServerPlatform platform;
+
+    /** Viewer → inventory they may only look at. */
+    final Map<UUID, Inventory> readOnly = new ConcurrentHashMap<>();
+
+    final Messages messages;
+
+    public InvseeCommand(TaskScheduler scheduler, ServerPlatform platform, Messages messages) {
+        super("invsee", messages.raw("command.invsee.description"), messages.raw("command.invsee.usage"), List.of());
+        this.setPermission("cyberente.invsee");
+        this.scheduler = scheduler;
+        this.platform = platform;
+        this.messages = messages;
+    }
+
+    @Override
+    public boolean execute(
+            @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
+        if (!this.testPermission(sender)) return true;
+        if (!(sender instanceof Player viewer)) {
+            this.messages.send(sender, "common.player-only");
+            return true;
+        }
+        String targetName = args.length >= 1 ? args[0] : null;
+        String container = args.length == 2 ? args[1] : null;
+        if (targetName == null || args.length > 2 || (container != null && !container.equalsIgnoreCase("ender"))) {
+            this.messages.send(viewer, "invsee.usage");
+            return true;
+        }
+        Player target = Bukkit.getPlayerExact(targetName);
+        if (target == null) {
+            this.messages.send(viewer, "common.player-offline", targetName);
+            return true;
+        }
+        boolean ender = container != null;
+        boolean modify = viewer.hasPermission(MODIFY_PERMISSION);
+
+        if (this.platform.isFolia()) {
+            openSnapshot(viewer, target, ender);
+        } else {
+            Inventory inventory = ender ? target.getEnderChest() : target.getInventory();
+            viewer.openInventory(inventory);
+            if (!modify) this.readOnly.put(viewer.getUniqueId(), inventory);
+            this.messages.send(viewer, modify ? "invsee.opened-modify" : "invsee.opened-view", target.getName());
+        }
+        return true;
+    }
+
+    /** Folia: copy on the target's thread, show on the viewer's thread. */
+    void openSnapshot(Player viewer, Player target, boolean ender) {
+        String name = target.getName();
+        var handle = this.scheduler.runOn(
+                target,
+                () -> {
+                    ItemStack[] contents = ender
+                            ? target.getEnderChest().getContents()
+                            : target.getInventory().getContents();
+                    ItemStack[] copy = new ItemStack[contents.length];
+                    for (int i = 0; i < contents.length; i++) {
+                        copy[i] = contents[i] == null ? null : contents[i].clone();
+                    }
+                    this.scheduler.runOn(viewer, () -> showSnapshot(viewer, name, ender, copy), null);
+                },
+                () -> this.scheduler.runOn(viewer, () -> this.messages.send(viewer, "common.player-left", name), null));
+        if (handle == null) this.messages.send(viewer, "common.player-left", name);
+    }
+
+    void showSnapshot(Player viewer, String name, boolean ender, ItemStack[] contents) {
+        int size = ender ? 27 : SNAPSHOT_SIZE;
+        Inventory snapshot = Bukkit.createInventory(
+                null, size, this.messages.text(ender ? "invsee.title-ender" : "invsee.title", name));
+        for (int i = 0; i < contents.length && i < size; i++) snapshot.setItem(i, contents[i]);
+        viewer.openInventory(snapshot);
+        this.readOnly.put(viewer.getUniqueId(), snapshot);
+        this.messages.send(viewer, "invsee.snapshot", name);
+    }
+
+    boolean isReadOnly(HumanEntity viewer, Inventory top) {
+        Inventory inventory = this.readOnly.get(viewer.getUniqueId());
+        // equals: Bukkit may wrap the same inventory in different objects
+        return inventory != null && inventory.equals(top);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onClick(InventoryClickEvent event) {
+        if (isReadOnly(event.getWhoClicked(), event.getView().getTopInventory())) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrag(InventoryDragEvent event) {
+        if (isReadOnly(event.getWhoClicked(), event.getView().getTopInventory())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onClose(InventoryCloseEvent event) {
+        this.readOnly.remove(event.getPlayer().getUniqueId(), event.getInventory());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        this.readOnly.remove(event.getPlayer().getUniqueId());
+    }
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        root.then(nodes.player("spieler").then(nodes.literal("ender")));
+    }
+}

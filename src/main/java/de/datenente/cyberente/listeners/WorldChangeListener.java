@@ -26,11 +26,12 @@ package de.datenente.cyberente.listeners;
 import de.datenente.cyberente.configuration.FileConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.configuration.mappings.PlayerInventoryObject;
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import de.datenente.cyberente.utils.worlds.generators.MarsGenerator;
 import de.datenente.cyberente.utils.worlds.generators.MoonGenerator;
 import java.io.IOException;
+import java.util.logging.Level;
 import org.bukkit.GameMode;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -48,9 +49,12 @@ public class WorldChangeListener implements Listener {
     final Plugin plugin;
     final StorageConfig storageConfig;
 
-    public WorldChangeListener(Plugin plugin, StorageConfig storageConfig) {
+    final Messages messages;
+
+    public WorldChangeListener(Plugin plugin, StorageConfig storageConfig, Messages messages) {
         this.plugin = plugin;
         this.storageConfig = storageConfig;
+        this.messages = messages;
     }
 
     @EventHandler
@@ -86,7 +90,7 @@ public class WorldChangeListener implements Listener {
         // Inventory laden
         PlayerInventoryObject inventoryNew = FileConfig.getWorldInventory(this.plugin, player.getUniqueId(), loadKey);
         if (inventoryNew == null) {
-            this.plugin.getLogger().warning("No inventory found for player " + player.getName() + " in world " + world);
+            // First visit of this world group: starts with an empty inventory
             return;
         }
 
@@ -94,12 +98,19 @@ public class WorldChangeListener implements Listener {
         try {
             contents = NbtInventory.itemStackArrayFromBase64(inventoryNew.getBase64());
         } catch (IOException ex) {
-            Message.send(player, "<red>Das Inventar konnte nicht geladen werden!</red>");
+            this.plugin
+                    .getLogger()
+                    .log(
+                            Level.WARNING,
+                            "Inventory of " + player.getName() + " for world group " + loadKey + " could not be read",
+                            ex);
+            this.messages.send(player, "common.inventory-load-failed");
             return;
         }
         inventory.setContents(contents);
-        player.setLevel(inventoryNew.getLevel());
-        player.setExp(inventoryNew.getXp());
+        // Older files may lack the XP fields
+        player.setLevel(inventoryNew.getLevel() == null ? 0 : inventoryNew.getLevel());
+        player.setExp(inventoryNew.getXp() == null ? 0f : inventoryNew.getXp());
     }
 
     @EventHandler
@@ -120,7 +131,7 @@ public class WorldChangeListener implements Listener {
             player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, PotionEffect.INFINITE_DURATION, 2));
             player.setGameMode(GameMode.CREATIVE);
 
-            Message.send(player, "Erfolgreich in <rainbow> moon </rainbow> teleportiert!");
+            this.messages.send(player, "worlds.welcome-moon");
             return;
         }
 
@@ -129,7 +140,7 @@ public class WorldChangeListener implements Listener {
             player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, PotionEffect.INFINITE_DURATION, 1));
             player.setGameMode(GameMode.CREATIVE);
 
-            Message.send(player, "Erfolgreich in <rainbow> mars </rainbow> teleportiert!");
+            this.messages.send(player, "worlds.welcome-mars");
             return;
         }
     }

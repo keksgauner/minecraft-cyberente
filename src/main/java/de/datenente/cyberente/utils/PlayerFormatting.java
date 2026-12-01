@@ -62,6 +62,14 @@ public final class PlayerFormatting {
         return STYLE_MINI_MESSAGE.deserialize(input);
     }
 
+    /**
+     * Makes plain text safe for {@link LegacyCodes#toMiniMessage} + {@link #parseStyle}: it comes
+     * out exactly as it went in ({@code &} → {@code &&}, tags escaped).
+     */
+    public static String escape(String plain) {
+        return STYLE_MINI_MESSAGE.escapeTags(plain.replace("&", "&&"));
+    }
+
     /** Quick check whether the text may contain MiniMessage tags or {@code &} codes. */
     public static boolean hasFormatting(String input) {
         return input.indexOf('<') >= 0 || input.indexOf('&') >= 0;

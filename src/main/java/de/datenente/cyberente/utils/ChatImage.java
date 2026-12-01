@@ -74,11 +74,27 @@ public class ChatImage {
 
     /** Thrown when an image is rejected; the message is meant for the player. */
     public static class ImageRejectedException extends IOException {
-        public ImageRejectedException(String message) {
-            super(message);
+        /** Key in messages.json for the player. */
+        final String key;
+
+        final Object[] replacements;
+
+        public ImageRejectedException(String key, Object... replacements) {
+            super(key);
+            this.key = key;
+            this.replacements = replacements;
+        }
+
+        public String key() {
+            return this.key;
+        }
+
+        public Object[] replacements() {
+            return this.replacements.clone();
         }
     }
 
+    // region Sending
     /**
      * Send the head image to the player. Blocking (downloads the avatar), call async.
      * @param player the player
@@ -134,7 +150,9 @@ public class ChatImage {
         graphics2D.dispose();
         return resizedImage;
     }
+    // endregion
 
+    // region Download and validation
     /**
      * Download and decode an image. Blocking, call async.
      * @param imageUrl the image URL (http or https, public host only)
@@ -147,7 +165,7 @@ public class ChatImage {
         try {
             uri = URI.create(imageUrl);
         } catch (IllegalArgumentException ex) {
-            throw new ImageRejectedException("Ungültige URL.");
+            throw new ImageRejectedException("chatimage.reject.invalid-url");
         }
 
         for (int redirects = 0; ; redirects++) {
@@ -171,18 +189,18 @@ public class ChatImage {
                 response.body().close();
                 String location = response.headers().firstValue("Location").orElse(null);
                 if (location == null || redirects >= MAX_REDIRECTS) {
-                    throw new ImageRejectedException("Zu viele oder ungültige Weiterleitungen.");
+                    throw new ImageRejectedException("chatimage.reject.redirects");
                 }
                 try {
                     uri = uri.resolve(location);
                 } catch (IllegalArgumentException ex) {
-                    throw new ImageRejectedException("Ungültige Weiterleitung.");
+                    throw new ImageRejectedException("chatimage.reject.redirect");
                 }
                 continue;
             }
             if (status != 200) {
                 response.body().close();
-                throw new ImageRejectedException("Der Server antwortete mit HTTP " + status + ".");
+                throw new ImageRejectedException("chatimage.reject.http-status", status);
             }
 
             long contentLength =
@@ -210,22 +228,22 @@ public class ChatImage {
     static void validateUri(URI uri) throws ImageRejectedException {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         if (!scheme.equals("http") && !scheme.equals("https")) {
-            throw new ImageRejectedException("Nur http- und https-URLs sind erlaubt.");
+            throw new ImageRejectedException("chatimage.reject.scheme");
         }
         String host = uri.getHost();
         if (host == null || host.isBlank() || uri.getUserInfo() != null) {
-            throw new ImageRejectedException("Ungültige URL.");
+            throw new ImageRejectedException("chatimage.reject.invalid-url");
         }
 
         InetAddress[] addresses;
         try {
             addresses = InetAddress.getAllByName(host);
         } catch (UnknownHostException ex) {
-            throw new ImageRejectedException("Der Host konnte nicht aufgelöst werden.");
+            throw new ImageRejectedException("chatimage.reject.unknown-host");
         }
         for (InetAddress address : addresses) {
             if (isInternalAddress(address)) {
-                throw new ImageRejectedException("Interne Adressen sind nicht erlaubt.");
+                throw new ImageRejectedException("chatimage.reject.internal");
             }
         }
     }
@@ -278,7 +296,7 @@ public class ChatImage {
         try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
             Iterator<ImageReader> readers = input == null ? null : ImageIO.getImageReaders(input);
             if (readers == null || !readers.hasNext()) {
-                throw new ImageRejectedException("Das Bildformat wird nicht unterstützt.");
+                throw new ImageRejectedException("chatimage.reject.format");
             }
             ImageReader reader = readers.next();
             try {
@@ -286,8 +304,7 @@ public class ChatImage {
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 if (width <= 0 || height <= 0 || width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION) {
-                    throw new ImageRejectedException("Das Bild darf maximal " + MAX_IMAGE_DIMENSION + "x"
-                            + MAX_IMAGE_DIMENSION + " Pixel groß sein.");
+                    throw new ImageRejectedException("chatimage.reject.dimensions", MAX_IMAGE_DIMENSION);
                 }
                 return reader.read(0);
             } finally {
@@ -297,10 +314,12 @@ public class ChatImage {
     }
 
     static ImageRejectedException tooLarge() {
-        return new ImageRejectedException(
-                "Das Bild darf maximal " + (MAX_DOWNLOAD_BYTES / (1024 * 1024)) + " MB groß sein.");
+        long megabytes = MAX_DOWNLOAD_BYTES / (1024 * 1024);
+        return new ImageRejectedException("chatimage.reject.file-size", megabytes);
     }
+    // endregion
 
+    // region Conversion
     /**
      * Get the image from the input stream
      * @param inputStream the input stream
@@ -321,7 +340,7 @@ public class ChatImage {
      * @return the list of components
      */
     public static List<Component> componentList(Image image, int width) {
-        return componentList(image, '█', width);
+        return componentList(image, '\u2588', width);
     }
 
     /**
@@ -395,4 +414,5 @@ public class ChatImage {
         int blue = c & 0xFF;
         return new Color(red, green, blue);
     }
+    // endregion
 }

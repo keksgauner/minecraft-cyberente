@@ -23,16 +23,17 @@
  */
 package de.datenente.cyberente.special;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.Message;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -48,15 +49,20 @@ public class AFKDetector {
 
     static final String TEAM_NAME = "afk";
     static final long AFK_TIME_SECONDS = 60 * 5; // 5 minutes
+    /** The AFK check runs once a second. */
+    static final long CHECK_INTERVAL_TICKS = 20L;
 
     final TaskScheduler scheduler;
     final ServerPlatform platform;
 
     TaskHandle checkTask;
 
-    public AFKDetector(TaskScheduler scheduler, ServerPlatform platform) {
+    final Messages messages;
+
+    public AFKDetector(TaskScheduler scheduler, ServerPlatform platform, Messages messages) {
         this.scheduler = scheduler;
         this.platform = platform;
+        this.messages = messages;
     }
 
     /**
@@ -126,12 +132,12 @@ public class AFKDetector {
 
         // AFK Message & Info
         if (status) {
-            Message.broadcast("<gray>{0} ist jetzt AFK.", player.getName());
+            this.messages.broadcast("afk.on", player.getName());
 
             updateTeam(player);
             return;
         }
-        Message.broadcast("<gray>{0} ist nicht mehr AFK.", player.getName());
+        this.messages.broadcast("afk.off", player.getName());
 
         updateTeam(player);
     }
@@ -144,7 +150,7 @@ public class AFKDetector {
         Team team = scoreboard.getTeam(TEAM_NAME);
         if (team == null) {
             team = scoreboard.registerNewTeam(TEAM_NAME);
-            team.prefix(Message.text("[AFK] "));
+            team.prefix(this.messages.text("afk.prefix"));
             team.color(NamedTextColor.GRAY);
         }
         return team;
@@ -185,9 +191,9 @@ public class AFKDetector {
     public void checkStatus(Player player) {
         long now = System.currentTimeMillis();
         long last = lastMovement(player);
-        long diff = (now - last) / 1000;
+        long idleSeconds = TimeUnit.MILLISECONDS.toSeconds(now - last);
 
-        if (diff >= AFK_TIME_SECONDS) {
+        if (idleSeconds >= AFK_TIME_SECONDS) {
             status(player, true);
         }
     }
@@ -201,7 +207,7 @@ public class AFKDetector {
                     }
                 },
                 1L,
-                20L);
+                CHECK_INTERVAL_TICKS);
     }
 
     public void removeAll() {

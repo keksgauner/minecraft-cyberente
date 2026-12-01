@@ -125,6 +125,18 @@ public class SignColorListener implements Listener {
         player.openSign(sign, side);
     }
 
+    /**
+     * The lines of a side as the player would type them: the stored raw input, or for a sign
+     * without it the plain text, escaped so it stays plain when it is parsed again.
+     */
+    public List<String> editableLines(Sign sign, Side side) {
+        List<String> raw = readRaw(sign.getPersistentDataContainer(), side);
+        if (raw != null) return new ArrayList<>(raw);
+        List<String> lines = new ArrayList<>();
+        for (Component line : sign.getSide(side).lines()) lines.add(PlayerFormatting.escape(plain(line)));
+        return lines;
+    }
+
     /** {@code raw == null} removes the stored input (side without formatting). */
     void storeRaw(Block block, Side side, @Nullable List<String> raw) {
         // Not a snapshot: the change goes straight into the sign, which is saved after the edit

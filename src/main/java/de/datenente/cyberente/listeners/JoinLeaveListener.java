@@ -23,10 +23,7 @@
  */
 package de.datenente.cyberente.listeners;
 
-import de.datenente.cyberente.hibernate.Databases;
-import de.datenente.cyberente.special.AFKDetector;
-import de.datenente.cyberente.special.DayNight;
-import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.messages.Messages;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import net.kyori.adventure.text.Component;
@@ -36,73 +33,28 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
+/** Own join and leave messages: {@code [+] Name} / {@code [-] Name}, the time on hover. */
 public class JoinLeaveListener implements Listener {
 
-    final Databases databases;
-    final AFKDetector afkDetector;
-    final DayNight dayNight;
+    static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 
-    public JoinLeaveListener(Databases databases, AFKDetector afkDetector, DayNight dayNight) {
-        this.databases = databases;
-        this.afkDetector = afkDetector;
-        this.dayNight = dayNight;
+    final Messages messages;
+
+    public JoinLeaveListener(Messages messages) {
+        this.messages = messages;
     }
 
     @EventHandler
-    public void onPlayerJoinMessage(PlayerJoinEvent joinEvent) {
-        Player player = joinEvent.getPlayer();
-        String currentTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
-
-        Component finalMessage = Message.text(
-                "<dark_gray>[</dark_gray><green>+</green><dark_gray>]</dark_gray> <hover:show_text:'<gold>{0}</gold>'><gradient:#ADF3FD:#ADF3FD>{1}</gradient></hover>",
-                currentTime, player.getName());
-
-        joinEvent.joinMessage(finalMessage);
+    public void onPlayerJoin(PlayerJoinEvent joinEvent) {
+        joinEvent.joinMessage(message("joinleave.join", joinEvent.getPlayer()));
     }
 
     @EventHandler
-    public void onPlayerJoinDatabase(PlayerJoinEvent joinEvent) {
-        Player player = joinEvent.getPlayer();
-
-        // Async, failures are logged by the repository; nothing to tell the player
-        this.databases.getPlayerDatabase().createOrUpdate(player.getUniqueId(), player.getName());
-        this.databases.getHomeDatabase().refreshHomeNames(player.getUniqueId());
+    public void onPlayerQuit(PlayerQuitEvent quitEvent) {
+        quitEvent.quitMessage(message("joinleave.leave", quitEvent.getPlayer()));
     }
 
-    @EventHandler
-    public void onPlayerJoinSpecial(PlayerJoinEvent joinEvent) {
-        Player player = joinEvent.getPlayer();
-
-        this.afkDetector.updateTeam();
-        this.dayNight.addPlayer(player);
-    }
-
-    @EventHandler
-    public void onPlayerQuitMessage(PlayerQuitEvent quitEvent) {
-        Player player = quitEvent.getPlayer();
-        String currentTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
-
-        Component finalMessage = Message.text(
-                "<dark_gray>[</dark_gray><dark_red>-</dark_red><dark_gray>]</dark_gray> <hover:show_text:'<gold>{0}</gold>'><gradient:#ADF3FD:#ADF3FD>{1}</gradient></hover>",
-                currentTime, player.getName());
-
-        quitEvent.quitMessage(finalMessage);
-    }
-
-    @EventHandler
-    public void onPlayerQuitDatabase(PlayerQuitEvent quitEvent) {
-        Player player = quitEvent.getPlayer();
-
-        // Async, failures are logged by the repository
-        this.databases.getPlayerDatabase().updateLastLeave(player.getUniqueId());
-        this.databases.getHomeDatabase().evictHomeNames(player.getUniqueId());
-    }
-
-    @EventHandler
-    public void onPlayerQuitCleanUp(PlayerQuitEvent quitEvent) {
-        Player player = quitEvent.getPlayer();
-
-        this.afkDetector.cleanUp(player);
-        this.dayNight.removePlayer(player);
+    Component message(String key, Player player) {
+        return this.messages.text(key, LocalTime.now().format(TIME_FORMAT), player.getName());
     }
 }

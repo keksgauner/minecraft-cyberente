@@ -32,16 +32,20 @@ import org.bukkit.generator.ChunkGenerator;
 
 @Getter
 public enum CustomGenerator {
-    MOON(new MoonGenerator()),
-    MARS(new MarsGenerator()),
-    LUCKY_BLOCK(new LuckyBlockGenerator()),
-    TEST(new MultiNoiseGenerator()),
+    MOON(new MoonGenerator(), true),
+    MARS(new MarsGenerator(), true),
+    LUCKY_BLOCK(new LuckyBlockGenerator(), false),
+    TEST(new MultiNoiseGenerator(), false),
 
-    NONE(null);
+    NONE(null, false);
 
     final ChunkGenerator chunkGenerator;
 
-    CustomGenerator(final ChunkGenerator chunkGenerator) {
+    /** A space world (own gravity, creative mode). */
+    final boolean space;
+
+    CustomGenerator(final ChunkGenerator chunkGenerator, final boolean space) {
         this.chunkGenerator = chunkGenerator;
+        this.space = space;
     }
 }

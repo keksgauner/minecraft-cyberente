@@ -23,16 +23,18 @@
  */
 package de.datenente.cyberente.recipes;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.utils.CustomItem;
 import de.datenente.cyberente.utils.CustomShapedRecipe;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
 public class BreadRecipe {
 
-    public static void register(Plugin plugin) {
-        ItemStack halfBread = createItem("half bread", "cyberente:half_bread", 1);
+    public static void register(Plugin plugin, Messages messages) {
+        ItemStack halfBread = createItem(messages.text("item.half-bread"), "cyberente:half_bread", 1);
         CustomShapedRecipe.of()
                 .key("half_bread")
                 .shape("   ", " B ", "   ")
@@ -40,7 +42,7 @@ public class BreadRecipe {
                 .result(halfBread)
                 .register(plugin);
 
-        ItemStack quarterBread = createItem("quarter bread", "cyberente:quarter_bread", 2);
+        ItemStack quarterBread = createItem(messages.text("item.quarter-bread"), "cyberente:quarter_bread", 2);
         CustomShapedRecipe.of()
                 .key("quarter_bread")
                 .shape("   ", " H ", "   ")
@@ -52,10 +54,10 @@ public class BreadRecipe {
                 .key("rett_bread")
                 .shape("   ", " Q ", "   ")
                 .ingredient('Q', quarterBread)
-                .result(createItem("rett bread", "cyberente:rett_bread", 3))
+                .result(createItem(messages.text("item.rett-bread"), "cyberente:rett_bread", 3))
                 .register(plugin);
 
-        ItemStack drillBread = createItem("drill", "cyberente:drill_bread", 4);
+        ItemStack drillBread = createItem(messages.text("item.drill-bread"), "cyberente:drill_bread", 4);
         CustomShapedRecipe.of()
                 .key("drill_bread")
                 .shape(" S ", " B ", "   ")
@@ -64,7 +66,7 @@ public class BreadRecipe {
                 .result(drillBread)
                 .register(plugin);
 
-        ItemStack bireBread = createItem("bire bread", "cyberente:bire_bread", 5);
+        ItemStack bireBread = createItem(messages.text("item.bire-bread"), "cyberente:bire_bread", 5);
         CustomShapedRecipe.of()
                 .key("bire_bread")
                 .shape(" A ", " B ", "   ")
@@ -74,9 +76,9 @@ public class BreadRecipe {
                 .register(plugin);
     }
 
-    static ItemStack createItem(String name, String itemModel, int customModelData) {
+    static ItemStack createItem(Component name, String itemModel, int customModelData) {
         CustomItem customItem = new CustomItem(Material.BREAD);
-        customItem.displayName("<gold>" + name);
+        customItem.displayName(name);
         customItem.itemModel(itemModel);
         customItem.customModelData(customModelData);
         return customItem.asItemStack();

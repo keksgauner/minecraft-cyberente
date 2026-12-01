@@ -61,9 +61,10 @@ public final class CarModel {
             part(BODY, 0, 0.5f, 0, 1.5f, 0.6f, 3.0f), // lower body
             part(BODY, 0, 0.85f, 0.95f, 1.5f, 0.1f, 1.1f), // hood
             part(BODY, 0, 0.85f, -1.15f, 1.5f, 0.1f, 0.7f), // trunk
-            part(BODY, 0, 1.65f, -0.25f, 1.4f, 0.1f, 1.3f), // roof
-            // Cabin (seen from inside, the glass faces are culled: free view for the driver)
-            part(Material.GLASS, 0, 1.225f, -0.25f, 1.4f, 0.75f, 1.3f),
+            part(BODY, 0, 1.85f, -0.25f, 1.4f, 0.1f, 1.3f), // roof
+            // Cabin (seen from inside, the glass faces are culled: free view for the driver). High enough
+            // for the raised seat (Car.SEAT_RAISE): the driver's eyes are at about 1.65, the roof at 1.8
+            part(Material.GLASS, 0, 1.325f, -0.25f, 1.4f, 0.95f, 1.3f),
             // Wheels
             part(Material.BLACK_CONCRETE, 0.76f, 0.25f, 1.0f, 0.2f, 0.5f, 0.5f),
             part(Material.BLACK_CONCRETE, -0.76f, 0.25f, 1.0f, 0.2f, 0.5f, 0.5f),
@@ -108,13 +109,6 @@ public final class CarModel {
             }));
         }
         return displays;
-    }
-
-    /** Moves the model so that its ground is {@code heightOffset} below the display origin. */
-    static void applyHeightOffset(List<BlockDisplay> displays, double heightOffset) {
-        for (int i = 0; i < displays.size() && i < PARTS.size(); i++) {
-            displays.get(i).setTransformation(transformation(PARTS.get(i), heightOffset));
-        }
     }
 
     /** A block display spans (0,0,0)..(1,1,1): scale it to the part size and move its corner. */

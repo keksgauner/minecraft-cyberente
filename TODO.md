@@ -1,86 +1,24 @@
 # ✅ TODO – CyberEnte Plugin
 
-## 🐣 Features in Entwicklung
+> Reihenfolge, Pläne und Stand: [docs/next-steps.md](docs/next-steps.md) · Fertige Funktionen:
+> [docs/features.md](docs/features.md) · Bekannte Probleme: [docs/findings.md](docs/findings.md)
 
-> *Hinweis: Entwicklung ggf. später geplant*
-- [ ] **InfoWorld** – Eigene Hub-Welt mit Infos (z.B. Koordinaten), zurückgestellt – Konzept: [docs/concepts/info-world.md](docs/concepts/info-world.md)
-- [X] **MondWorld** – Mond-Welt mit Mond-Items (Astronautenanzug, Mondstein, etc.) -> andere Gravitation und Mobs
-- [X] **DayNight-Timer** - Zeigt an, wie lange es bis zur Nacht oder Tag dauert
-- [X] **Flaggen** – Länderflaggen, die im Wind wehen (Block-Displays an einem selbst gebauten Fahnenmast, `/flag`) – Konzept: [docs/concepts/flags.md](docs/concepts/flags.md)
-  - [ ] Auf Paper, Folia, Canvas und mit Geyser (Bedrock-Fallback, Abbauen per Hand) live testen
-  - [ ] Später: Wind-Richtung pro Welt, Resource-Pack-Modell (Variante D), evtl. Rezept für das Flaggen-Item
+## 🧪 Testen (PR #10)
 
----
+- [ ] Checkliste „Noch zu testen“ in der Beschreibung von PR #10
+- [ ] Befehle über Brigadier: Tab-Vervollständigung auf Java, Auswahllisten auf Bedrock (Geyser)
+- [ ] Bedrock mit Resource Pack v3.0.0: Fahrer im Auto sichtbar, Flaggen-Modell wehend (Mast, Säule, Wand, `4x2`)
+- [ ] Farbige Schilder erneut bearbeiten (Fake-Update + `openSign`), auch auf Bedrock
+- [ ] Paper, Folia, Canvas und gegen MariaDB
 
-## 💬 Commands
+## 🐣 Features
 
-- [x] **/clearchat** – Löscht den Chat für alle Spieler
-- [x] **/ping** – Zeigt den Ping eines Spielers (nur Java-Spieler)
-- [X] **/chatimage** (`/ci`) – Bilder im Chat senden können (30 s Cooldown, Bypass `cyberente.chatimage.bypasscooldown`)
-- [X] **/afk** – Setzt den Spieler in den AFK Modus
-- [X] **/vehicle [farbe]** - Spawnt ein fahrbares Auto (WASD, Hupe, Tacho, 12 Farben)
-- [X] **/worlds** - Teleportiert/Generiert andere Welten (auf Folia nur `tp`, auf Canvas vollständig)
-- [X] **/trash** - Öffnet einen Mülleimer
-- [X] **/home** - Homes setzen, auflisten, löschen und dorthin teleportieren
-- [ ] **/seen** - Zeigt den letzten Online-Zeitpunkt eines Spielers an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
-- [ ] **/playtime** - Zeigt die Spielzeit eines Spielers an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
-- [ ] **/death** - Zeigt die Tode eines Spielers an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
-- [ ] **/info** - Zeigt Infos über den Server/Spieler an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
-- [ ] **/invsee** - Zeigt das Inventar eines Spielers an – Konzept: [docs/concepts/player-commands.md](docs/concepts/player-commands.md)
+- [ ] **Zufallsrezepte-Welt** – Plan in [next-steps.md](docs/next-steps.md#plan-zufallsrezepte-welt), Konzept: [random-recipes.md](docs/concepts/random-recipes.md)
+- [ ] **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item
+- [ ] **Auto, Java** – Item-Model auf einem `ItemDisplay` statt 16 Block-Displays (Modell ist im Pack)
+- [ ] **New Dimensions** – weitere Planeten-Welten wie Mond und Mars
+- [ ] **InfoWorld** – Hub-Welt mit Infos, zurückgestellt – Konzept: [info-world.md](docs/concepts/info-world.md)
 
----
+## 🧹 Technik
 
-## 🎧 Event Listener (Spielverhalten)
-
-- [x] **Farbiger Chat** – Unterstützung für Farben & MiniMessage (Style-Tags für alle, voller Tag-Satz mit `cyberente.chat.advanced`)
-- [ ] **CheatBlock** – Blockiert Teleports & GameMode-Wechsel für alle – *deaktiviert*: kollidiert mit dem Creative-Modus in Mond/Mars-Welten
-- [x] **JoinLeave** – Eigene Join-/Leave-Messages
-- [x] **DropChest** – Items in Kisten werfen
-- [x] **DeathListener** – Spieler stirbt → Kopf + Items an Ort
-- [x] **StairSitting** – Schild auf Treppe = Spieler kann sitzen
-- [X] **ChickenGrow** – Hühner auf Feldern anpflanzen und wachsen lassen
-- [X] **AFK-Manager** – AFK-Spieler automatisch als AFK kennzeichnen
-- [X] **Playtime** – Spielzeiten der Spieler erfassen und speichern
-- [X] **Seen** – Zeigt den letzten Online-Zeitpunkt eines Spielers an
-- [X] **Replanter** – Felder nach dem Ernten automatisch wieder bepflanzen
-- [ ] **Todes Nachricht** – Zeigt beim Tod des Spielers eine zufällige Beleidigung an – Konzept: [docs/concepts/death-messages.md](docs/concepts/death-messages.md)
-- [X] **Death Zähler** – Zählt die Tode der Spieler
-- [X] **Fahrzeuge** – Fahrzeuge mit dem man rumfahren kann (`/vehicle`)
-- [X] **Chicken anbauen** - erzeugt random Entitäten/Strukturen (Hase, Blitz, Partikel, Loot-Struktur), schaltbar über `chickenRewardEnabled` in `storage.json`
-- [ ] **Random Rezepte** - Auf einer eigenen Welt sind alle Rezepte zufällig – Konzept: [docs/concepts/random-recipes.md](docs/concepts/random-recipes.md)
-- [ ] **New Dimensions** – weitere Planeten-Welten wie Mond und Mars mit eigenen Generatoren
-- [X] **Farbige Schilder** – Farbig auf Schildern schreiben (`&`-Codes und MiniMessage-Style-Tags, Farben bleiben beim erneuten Bearbeiten erhalten) – Konzept: [docs/concepts/colored-signs.md](docs/concepts/colored-signs.md)
-  - [ ] Erneutes Bearbeiten live testen (Fake-Update + `openSign`), Bedrock über Geyser
-  - [ ] Phase 2: `/sign` für Verläufe und lange Formatierung
-- [ ] **Auto: Resource-Pack-Modell (später)** – Das Auto besteht aktuell aus Block-Displays. Bedrock kennt keine Item- oder Block-Display-Entities, Bedrock-Spieler (Geyser) sehen das Auto deshalb nicht. Später im [Resource Pack](https://github.com/keksgauner/minecraft-cyberente-resource-pack):
-  - Java: Auto-Modell als Item-Model auf einem `ItemDisplay` statt der 16 Block-Displays
-  - Bedrock: eigene Entity per Geyser Custom Entity API (experimentell, ab Geyser API 2.11.0) oder Extension wie GeyserDisplayEntity
-  - Übergangslösung vorhanden: Bedrock-Spieler sehen eine mitfahrende Lore (für Java-Spieler versteckt) – auf einem Server mit Geyser testen
-  - Bis dahin prüfen: Steuerung (`Player#getCurrentInput()`) für Bedrock-Spieler über Geyser
-
----
-
-## 🔧 Utils
-
-- [x] **Konfiguration** – JSON-basiert, umgesetzt mit GSON
-- [x] **NbtInventory** – Serialisiert ItemStacks/Inventare über die NBT-API nach Base64 (und zurück); ersetzt das veraltete `Base64Inventory` (deprecated, zum Entfernen markiert)
-- [x] **Image2Chat** – Konvertiert ein Bild in ein Chat-kompatibles Textformat
-- [x] **CustomItem** – Erstellen von benutzerdefinierten Items
-- [x] **CustomShapedRecipe** – Erstellen von benutzerdefinierten Rezepten
-
----
-
-## 🧹 Technische Schulden & offene Punkte
-
-> Details siehe [docs/findings.md](docs/findings.md)
-
-- [ ] **God-Classes aufteilen** – `WorldsCommand`, `DeathListener`, `JoinLeaveListener` (N2)
-- [ ] **Magic Numbers** durch benannte Konstanten/Config ersetzen (N5)
-- [ ] **Einheitliche Sprache** in Messages (aktuell Deutsch/Englisch gemischt) (N7)
-- [ ] **Legacy-APIs ersetzen** – `§`, `setDisplayName`, `setLore`, `setCustomName`; `Base64Inventory` entfernen (N6)
-- [ ] **Duplikate & verschluckte Exceptions** weiter abbauen (N3, N4)
-- [ ] **/ci DNS-Rebinding** – Host wird vor dem Verbinden geprüft, `HttpClient` löst erneut auf
-- [ ] **Connection-Pool** für Hibernate (muss CyberEnte-Extended liefern) (S9)
-- [ ] **Live testen** – auf echtem Paper-, Folia- und Canvas-Server sowie gegen echte MariaDB
-- [x] **Deprecation-Warnung** in `DeathListener` (`Skull#setOwningPlayer` → `setProfile`)
-- [ ] Weitere deprecated APIs ersetzen: `FixedMetadataValue` (`StairSittingListener`), `customModelData(int)` (`BreadRecipe`, `PotionRecipe`)
+- [ ] **Connection-Pool** für Hibernate – Sache von CyberEnte-Extended

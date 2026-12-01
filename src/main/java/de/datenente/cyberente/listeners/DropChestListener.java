@@ -35,22 +35,29 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
+/** Dropping an item while looking at a chest puts it into the chest. */
 public class DropChestListener implements Listener {
+
+    /** How far away the chest may be. */
+    static final int RANGE = 10;
 
     @EventHandler
     public void onDropChest(PlayerDropItemEvent playerDropItemEvent) {
         Item item = playerDropItemEvent.getItemDrop();
         Player player = playerDropItemEvent.getPlayer();
 
-        Block block = player.getTargetBlockExact(10);
+        Block block = player.getTargetBlockExact(RANGE);
         if (block == null || block.getType() != Material.CHEST) return;
 
         Chest chest = (Chest) block.getState();
         Inventory inventory = chest.getBlockInventory();
 
-        HashMap<Integer, ItemStack> addedItem = inventory.addItem(item.getItemStack());
-        if (addedItem.isEmpty()) {
+        // Only what did not fit stays on the ground; keeping the full stack would duplicate the rest
+        HashMap<Integer, ItemStack> leftover = inventory.addItem(item.getItemStack());
+        if (leftover.isEmpty()) {
             item.remove();
+        } else {
+            item.setItemStack(leftover.values().iterator().next());
         }
     }
 }
