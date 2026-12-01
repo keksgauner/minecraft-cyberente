@@ -2,10 +2,11 @@
 
 Im Spiel zeigt **`/cyberente help`** (kurz `/ce`) alle Befehle, die du benutzen darfst – ein Klick
 auf einen Befehl schreibt ihn in den Chat, der Hover zeigt die Benutzung. Darunter stehen die
-Themen dieser Seite zum Anklicken. Die Übersicht aller Befehle mit Berechtigungen steht in
+Themen dieser Seite zum Anklicken. Die Themen heißen englisch wie die Befehle, die deutschen
+Namen (z. B. `flaggen`) gehen auch. Die Übersicht aller Befehle mit Berechtigungen steht in
 [commands.md](commands.md).
 
-## 🚩 Flaggen – `/cyberente help flaggen`
+## 🚩 Flaggen – `/cyberente help flags` (oder `flaggen`)
 
 - Ein Flaggen-Item bekommst du mit `/flag item <design> [größe]`, alle Designs zeigt `/flag designs`.
 - Baue einen Fahnenmast: oben ein Zaun, eine Mauer, ein Eisengitter, eine Kette, ein Endstab oder ein
@@ -17,7 +18,7 @@ Themen dieser Seite zum Anklicken. Die Übersicht aller Befehle mit Berechtigung
   Rechtsklick auf die Flagge zeigt Infos.
 - Größe: `klein`, `mittel`, `gross`, die Länge in Blöcken (z. B. `4`) oder Länge × Höhe (z. B. `4x2`).
 
-## 🪧 Farbige Schilder – `/cyberente help schilder`
+## 🪧 Farbige Schilder – `/cyberente help signs` (oder `schilder`)
 
 - Beim Beschriften gehen `&`-Codes (`&c`, `&l`, `&#ff8800`) und Style-Tags wie `<red>` oder
   `<gradient:red:blue>`.
@@ -27,19 +28,19 @@ Themen dieser Seite zum Anklicken. Die Übersicht aller Befehle mit Berechtigung
 - `/sign copy` und `/sign paste` übertragen Text samt Formatierung auf ein anderes Schild.
 - Das Schild darf höchstens 5 Blöcke entfernt und nicht gewachst sein.
 
-## 🚗 Auto fahren – `/cyberente help auto`
+## 🚗 Auto fahren – `/cyberente help car` (oder `auto`)
 
-- `/vehicle [farbe]` (oder `/av`) setzt dich in ein Auto, 12 Farben zur Auswahl.
+- `/vehicle [farbe]` (oder `/av`, `/auto`) setzt dich in ein Auto, 12 Farben zur Auswahl.
 - **W** gibt Gas, **S** bremst bzw. fährt rückwärts, **A**/**D** lenken, **Leertaste** hupt.
 - **Shift** steigt aus – dann verschwindet das Auto.
 - Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar.
 
-## 🪑 Auf Treppen sitzen – `/cyberente help sitzen`
+## 🪑 Auf Treppen sitzen – `/cyberente help sit` (oder `sitzen`)
 
 - Stell ein Schild direkt neben eine Treppe (an eine der vier Seiten).
 - Rechtsklick auf die Treppe setzt dich hin, mit **Shift** stehst du wieder auf.
 
-## 🐔 Huhn beschwören – `/cyberente help huhn`
+## 🐔 Huhn beschwören – `/cyberente help chicken` (oder `huhn`)
 
 - Rechtsklick mit rohem oder gebratenem Hähnchen auf Ackerboden beschwört ein Huhn.
 - Ein Küken steigt aus dem Boden, dreht sich in einer Partikel-Spirale und wird nach 10 Sekunden zum
@@ -51,14 +52,14 @@ Themen dieser Seite zum Anklicken. Die Übersicht aller Befehle mit Berechtigung
 - Schau eine Truhe an (bis 10 Blöcke entfernt) und wirf ein Item weg – es landet direkt in der Truhe.
 - Was nicht mehr hineinpasst, fällt auf den Boden.
 
-## 🌍 Welten – `/cyberente help welten`
+## 🌍 Welten – `/cyberente help worlds` (oder `welten`)
 
 - Welten können eine Gruppe mit eigenem Inventar bilden. Wechselst du in eine andere Gruppe,
   bekommst du das Inventar dieser Gruppe.
 - Auf Mond und Mars gilt eine eigene Schwerkraft, dort bist du im Kreativmodus.
 - OPs verwalten Welten mit `/worlds`.
 
-## 💀 Tod – `/cyberente help tod`
+## 💀 Tod – `/cyberente help death` (oder `tod`)
 
 - Wenn du stirbst, erscheint ein Spielerkopf mit deinen Items und deiner XP.
 - Rechtsklick öffnet ihn; er ist vor Abbau und Explosionen geschützt.

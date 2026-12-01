@@ -33,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +61,9 @@ class HelpTopicsTest {
 
     @Test
     void findIgnoresCase() {
-        assertEquals("flaggen", HelpTopics.find("Flaggen").orElseThrow().name());
+        assertEquals("flags", HelpTopics.find("Flags").orElseThrow().name());
+        assertEquals("flags", HelpTopics.find("Flaggen").orElseThrow().name());
+        assertTrue(HelpTopics.completions().containsAll(List.of("car", "auto")));
         assertTrue(HelpTopics.find("gibtsnicht").isEmpty());
     }
 

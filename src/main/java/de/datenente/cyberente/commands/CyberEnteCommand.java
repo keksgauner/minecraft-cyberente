@@ -133,7 +133,7 @@ public class CyberEnteCommand extends Command {
             throws IllegalArgumentException {
         if (!this.testPermissionSilent(sender)) return List.of();
         if (args.length == 1) return Message.filter(List.of("help"), args[0]);
-        if (args.length == 2 && isHelp(args[0])) return Message.filter(HelpTopics.names(), args[1]);
+        if (args.length == 2 && isHelp(args[0])) return Message.filter(HelpTopics.completions(), args[1]);
         return List.of();
     }
 }
