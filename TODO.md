@@ -19,7 +19,7 @@
 
 ## 💬 Commands
 
-- [ ] **/cyberente help** – Hilfeseite im Spiel (Befehle je nach Berechtigung, Themen wie Flaggen, Schilder, Auto) plus `docs/help.md` für Spieler
+- [x] **/cyberente help** – Hilfeseite im Spiel (Befehle je nach Berechtigung, Themen wie Flaggen, Schilder, Auto) plus `docs/help.md` für Spieler
 
 - [x] **/clearchat** – Löscht den Chat für alle Spieler
 - [x] **/ping** – Zeigt den Ping eines Spielers (nur Java-Spieler)

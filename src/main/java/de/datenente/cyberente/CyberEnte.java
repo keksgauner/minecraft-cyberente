@@ -55,11 +55,13 @@ import de.datenente.cyberente.special.WorldLoader;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
-import org.bukkit.command.CommandMap;
+import org.bukkit.command.Command;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -246,41 +248,35 @@ public final class CyberEnte extends JavaPlugin {
     }
 
     void registerCommands() {
-        CommandMap commandMap = getServer().getCommandMap();
+        List<Command> commands = new ArrayList<>();
 
-        commandMap.register("cyberente", new PingCommand());
-        commandMap.register("cyberente", new ClearChatCommand());
-        commandMap.register("cyberente", new ChatImageCommand(getLogger(), this.taskScheduler));
-        commandMap.register("cyberente", new VehicleCommand(this.vehicleListener));
-        commandMap.register(
-                "cyberente",
-                new WorldsCommand(
-                        getLogger(), this.storageConfig, this.platform, this.taskScheduler, this.flagRegistry));
-        commandMap.register("cyberente", new TrashCommand());
-        commandMap.register("cyberente", new AFKCommand(this.afkDetector));
-        commandMap.register("cyberente", new HomeCommand(this.databases, this.taskScheduler));
+        commands.add(new PingCommand());
+        commands.add(new ClearChatCommand());
+        commands.add(new ChatImageCommand(getLogger(), this.taskScheduler));
+        commands.add(new VehicleCommand(this.vehicleListener));
+        commands.add(new WorldsCommand(
+                getLogger(), this.storageConfig, this.platform, this.taskScheduler, this.flagRegistry));
+        commands.add(new TrashCommand());
+        commands.add(new AFKCommand(this.afkDetector));
+        commands.add(new HomeCommand(this.databases, this.taskScheduler));
         PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
-        commandMap.register("cyberente", new SeenCommand(playerDatabase, this.taskScheduler, this.afkDetector));
-        commandMap.register("cyberente", new PlaytimeCommand(playerDatabase, this.taskScheduler));
-        commandMap.register("cyberente", new DeathCommand(playerDatabase, this.taskScheduler));
-        commandMap.register(
-                "cyberente",
-                new InfoCommand(
-                        this,
-                        this.databases,
-                        this.taskScheduler,
-                        this.platform,
-                        this.afkDetector,
-                        this.bedrockPlayers));
-        commandMap.register("cyberente", new DeathMessagesCommand(this));
+        commands.add(new SeenCommand(playerDatabase, this.taskScheduler, this.afkDetector));
+        commands.add(new PlaytimeCommand(playerDatabase, this.taskScheduler));
+        commands.add(new DeathCommand(playerDatabase, this.taskScheduler));
+        commands.add(new InfoCommand(
+                this, this.databases, this.taskScheduler, this.platform, this.afkDetector, this.bedrockPlayers));
+        commands.add(new DeathMessagesCommand(this));
         InvseeCommand invseeCommand = new InvseeCommand(this.taskScheduler, this.platform);
-        commandMap.register("cyberente", invseeCommand);
+        commands.add(invseeCommand);
         getServer().getPluginManager().registerEvents(invseeCommand, this);
 
         SignCommand signCommand = new SignCommand(this.signColorListener);
-        commandMap.register("cyberente", signCommand);
+        commands.add(signCommand);
         getServer().getPluginManager().registerEvents(signCommand, this);
-        commandMap.register(
-                "cyberente", new FlagCommand(this.flagRegistry, this.flagDesigns, this.flagItem, this.taskScheduler));
+        commands.add(new FlagCommand(this.flagRegistry, this.flagDesigns, this.flagItem, this.taskScheduler));
+
+        // The help lists all commands above, so it is created last
+        commands.add(new CyberEnteCommand(commands));
+        getServer().getCommandMap().registerAll("cyberente", commands);
     }
 }

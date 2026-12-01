@@ -2,6 +2,7 @@
 
 | Funktion | Beschreibung | Befehl / Auslöser | Konfiguration |
 |---|---|---|---|
+| ❓ Hilfe | Liste aller Befehle, die der Spieler benutzen darf, und kurze Anleitungen zu Flaggen, Schildern, Auto, Sitzen, Huhn, DropChest, Welten, Tod und Chat; dieselben Texte in [help.md](help.md) | `/cyberente help [thema]` bzw. `/ce` | – |
 | 😵 Todesnachrichten | Beim Tod erscheint unter der normalen Meldung ein frecher Spruch passend zur Ursache (Sturz, Lava, Mob, Spieler, Weltraum …); eigene Sprüche in `death-messages.json`, pro Spieler abschaltbar | Tod, `/deathmessages` | `deathMessagesEnabled`, `death-messages.json` |
 | 🏠 Homes | Eigene Homes setzen, auflisten, löschen und dorthin teleportieren; gespeichert in der Datenbank | `/home` | – |
 | 💀 Death-Skull | Beim Tod erscheint ein Spielerkopf, der Items und XP aufbewahrt; Rechtsklick öffnet ihn, geschützt vor Abbau und Explosionen | Tod eines Spielers | – |

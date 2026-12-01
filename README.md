@@ -59,6 +59,8 @@ Details zu `mysql.json`, `storage.json` und eigenen Welten in der `bukkit.yml`: 
 
 Alle Befehle, Aliase und Permissions findest du in der Datei: [📄 Befehle & Berechtigungen](docs/commands.md)
 
+Im Spiel zeigt `/cyberente help` (kurz `/ce`) die Befehle und Anleitungen; dieselben Anleitungen stehen in [📄 Hilfe für Spieler](docs/help.md).
+
 ---
 
 ## 🧪 Kompilieren aus dem Quellcode

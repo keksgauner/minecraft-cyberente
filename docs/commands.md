@@ -6,6 +6,7 @@ Auf dem Server gibt es **kein Permission-Plugin** – `default: op` bedeutet dah
 
 | Befehl | Alias | Beschreibung | Permission | Standard |
 |---|---|---|---|---|
+| `/cyberente help [thema]` | `/ce` | Zeigt alle Befehle, die du benutzen darfst (anklickbar, Hover = Benutzung), und Anleitungen zu Themen: `flaggen`, `schilder`, `auto`, `sitzen`, `huhn`, `dropchest`, `welten`, `tod`, `chat` – siehe [help.md](help.md) | `cyberente.help` | alle |
 | `/home <name\|set\|delete\|list>` | – | Homes verwalten und dorthin teleportieren | `cyberente.home` | alle |
 | `/seen [spieler]` | `/zuletzt` | Wann ein Spieler zuletzt online war (online: seit wann, AFK) | `cyberente.seen` | alle (eigene Werte) |
 | `/playtime [spieler\|top]` | `/spielzeit` | Spielzeit und erster Besuch; `top` = Bestenliste | `cyberente.playtime` | alle (eigene Werte) |

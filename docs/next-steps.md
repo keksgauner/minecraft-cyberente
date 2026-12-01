@@ -1,6 +1,6 @@
 # Weitermachen – Stand und nächste Schritte
 
-Stand: 2026-11-30, Branch `fix/open-points-7` (PR #10). Diese Datei ist die Übergabe: Mit
+Stand: 2026-12-01, Branch `fix/open-points-7` (PR #10). Diese Datei ist die Übergabe: Mit
 Verweis auf sie kann die Arbeit direkt fortgesetzt werden, z. B. „mach weiter mit
 docs/next-steps.md, Schritt 1“.
 
@@ -12,7 +12,7 @@ Auf die Frage „Was sind die nächsten Punkte?“ gilt diese Liste, in dieser R
 Punkte hier abhaken und den Stand unten anpassen.
 
 1. [ ] **PR #10 live testen und mergen** – Checkliste in der PR-Beschreibung („Vor dem Merge“).
-2. [ ] **Hilfeseite `/cyberente help`** + `docs/help.md` – Plan: [Schritt 1](#schritt-1-hilfeseite-cyberente-help).
+2. [x] **Hilfeseite `/cyberente help`** + `docs/help.md` – in PR #10 (Wunsch des Users), siehe [Schritt 1](#schritt-1-hilfeseite-cyberente-help).
 3. [ ] **Zufallsrezepte-Welt fertigstellen** (Branch `wip/random-recipes`) – Plan: [Schritt 2](#schritt-2-zufallsrezepte-welt-fertigstellen).
 4. [-] ~~**`/invsee` für Offline-Spieler**~~ – verworfen (User, 30.11.2026), bleibt nur online.
 5. [ ] **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
@@ -26,7 +26,7 @@ Punkte hier abhaken und den Stand unten anpassen.
 | PR #7 (Umbau, Auto, Huhn …) | `master` | gemergt |
 | PR #10: offene Punkte aus #7, Auto-Fixes, EU-Flaggen, Flaggengröße, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, Aufräumen, Doku | `fix/open-points-7` | offen, wartet auf Live-Test und Merge |
 | Zufallsrezepte-Welt (nur `recipes/RandomRecipeMapping`) | `wip/random-recipes` (lokal, **nicht gepusht**, basiert auf `fix/open-points-7`) | angefangen |
-| Hilfeseite `/cyberente help` + `docs/help.md` | – | nicht angefangen |
+| Hilfeseite `/cyberente help` + `docs/help.md` | `fix/open-points-7` (PR #10) | umgesetzt, nicht live getestet |
 
 Die Test-Checkliste für PR #10 steht in der PR-Beschreibung („Vor dem Merge“). Das Auto
 fährt (vom User bestätigt); Sitzhöhe und Modell nach dem Höhen-Fix (`c04fb07`) sind noch zu
@@ -37,7 +37,11 @@ prüfen.
 **Entscheidung (User):** Befehl im Spiel **und** eine Doku-Seite. Der Befehl heißt
 `/cyberente help` (nicht `/help`, das gehört Vanilla).
 
-Vorschlag zur Umsetzung:
+**Umgesetzt** (01.12.2026, in PR #10): `commands/CyberEnteCommand`, Themen in
+`commands/help/HelpTopics` (zusätzlich `chat`), Test `HelpTopicsTest` (gültiges MiniMessage, jedes
+Thema steht in `docs/help.md`). Die Befehlsliste baut `CyberEnte.registerCommands()` und registriert
+alle Befehle mit `CommandMap#registerAll`. Neue Themen in `HelpTopics` **und** `docs/help.md`
+eintragen. Ursprünglicher Plan:
 
 - `commands/CyberEnteCommand`: `/cyberente [help|hilfe] [thema]`, Alias `/ce`. Ohne Argument
   bzw. mit `help` → Übersicht.

@@ -84,3 +84,6 @@ permissions:
   cyberente.deathmessages:
     description: Erlaubt /deathmessages (/todesnachrichten) - Todesnachrichten für die eigenen Tode an- oder abschalten.
     default: true
+  cyberente.help:
+    description: Erlaubt /cyberente help (/ce) - Befehle und Anleitungen zu den Funktionen anzeigen.
+    default: true

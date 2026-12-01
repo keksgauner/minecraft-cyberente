@@ -9,6 +9,7 @@
 | [features.md](features.md) | Übersicht aller Funktionen |
 | [configuration.md](configuration.md) | Konfigurationsdateien und eigene Welten |
 | [commands.md](commands.md) | Befehle und Berechtigungen |
+| [help.md](help.md) | Hilfe für Spieler (wie `/cyberente help`) |
 
 ## Für Entwickler-Agenten
 
