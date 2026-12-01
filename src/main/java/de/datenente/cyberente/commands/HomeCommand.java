@@ -156,7 +156,8 @@ public class HomeCommand extends Command implements TreeCommand {
 
         if (args.length == 2) {
             String type = args[0].toLowerCase();
-            String homeName = HomeDatabase.normalizeHomeName(args[1]);
+            String rawHomeName = args[1];
+            String homeName = HomeDatabase.normalizeHomeName(rawHomeName);
 
             if (homeName.isEmpty()) {
                 this.messages.send(player, "home.missing-name");
@@ -245,16 +246,19 @@ public class HomeCommand extends Command implements TreeCommand {
         // Cached per player (refreshed on join and after set/delete), no DB query per keystroke
         List<String> homeNames = this.databases.getHomeDatabase().getCachedHomeNames(player.getUniqueId());
 
+        if (args.length == 0) return List.of();
+        // The word being typed
+        String typed = args[args.length - 1];
         if (args.length == 1) {
             List<String> suggestions = new ArrayList<>(homeNames);
             suggestions.addAll(List.of("set", "delete", "list"));
-            return Message.filter(suggestions, args[0]);
+            return Message.filter(suggestions, typed);
         }
 
         if (args.length == 2) {
             String type = args[0].toLowerCase();
             if (type.equals("set") || type.equals("delete")) {
-                return Message.filter(homeNames, args[1]);
+                return Message.filter(homeNames, typed);
             }
         }
 

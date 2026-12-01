@@ -101,7 +101,8 @@ abstract class PlayerStatsCommand extends Command implements TreeCommand {
             return true;
         }
 
-        if (args.length == 1 && args[0].equalsIgnoreCase("top") && hasTop()) {
+        String playerName = args.length == 1 ? args[0] : null;
+        if ("top".equalsIgnoreCase(playerName) && hasTop()) {
             if (denyOthers(sender, this.messages)) return true;
             loadTop()
                     .whenComplete((players, error) -> reply(sender, () -> {
@@ -117,8 +118,8 @@ abstract class PlayerStatsCommand extends Command implements TreeCommand {
         }
 
         String name;
-        if (args.length == 1) {
-            name = args[0];
+        if (playerName != null) {
+            name = playerName;
         } else if (sender instanceof Player player) {
             name = player.getName();
         } else {

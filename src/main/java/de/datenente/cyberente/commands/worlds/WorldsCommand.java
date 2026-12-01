@@ -50,6 +50,17 @@ import org.jetbrains.annotations.NotNull;
  */
 public class WorldsCommand extends Command implements TreeCommand {
 
+    static final List<String> SUBCOMMANDS =
+            List.of("tp", "generate", "remove", "delete", "forcedelete", "list", "groups", "group");
+
+    static final List<String> ACTIONS = List.of("add", "remove");
+
+    static final List<String> ENVIRONMENTS =
+            Arrays.stream(World.Environment.values()).map(World.Environment::name).toList();
+
+    static final List<String> GENERATORS =
+            Arrays.stream(CustomGenerator.values()).map(CustomGenerator::name).toList();
+
     final WorldManagement management;
     final WorldGroups groups;
     final StorageConfig storageConfig;
@@ -82,10 +93,10 @@ public class WorldsCommand extends Command implements TreeCommand {
     /** False if the arguments match no subcommand. */
     boolean dispatch(CommandSender sender, String[] args) {
         if (args.length == 0) return false;
-        String type = args[0].toLowerCase(Locale.ROOT);
+        String subcommand = args[0].toLowerCase(Locale.ROOT);
         switch (args.length) {
             case 1 -> {
-                switch (type) {
+                switch (subcommand) {
                     case "list" -> this.groups.listWorlds(sender);
                     case "groups" -> this.groups.listGroups(sender);
                     default -> {
@@ -95,7 +106,7 @@ public class WorldsCommand extends Command implements TreeCommand {
             }
             case 2 -> {
                 String world = args[1].toLowerCase(Locale.ROOT);
-                switch (type) {
+                switch (subcommand) {
                     case "tp" -> this.management.teleport(sender, world);
                     case "remove" -> this.management.remove(sender, world);
                     case "delete" -> this.management.delete(sender, world);
@@ -106,9 +117,10 @@ public class WorldsCommand extends Command implements TreeCommand {
                 }
             }
             case 3 -> {
-                if (!type.equals("groups")) return false;
+                if (!subcommand.equals("groups")) return false;
+                String action = args[1].toLowerCase(Locale.ROOT);
                 String group = args[2].toLowerCase(Locale.ROOT);
-                switch (args[1].toLowerCase(Locale.ROOT)) {
+                switch (action) {
                     case "add" -> this.groups.addGroup(sender, group);
                     case "remove" -> this.groups.removeGroup(sender, group);
                     default -> {
@@ -117,13 +129,18 @@ public class WorldsCommand extends Command implements TreeCommand {
                 }
             }
             case 4 -> {
-                switch (type) {
-                    case "generate" ->
-                        this.management.generate(sender, args[1].toLowerCase(Locale.ROOT), args[2], args[3]);
+                switch (subcommand) {
+                    case "generate" -> {
+                        String world = args[1].toLowerCase(Locale.ROOT);
+                        String environment = args[2];
+                        String generator = args[3];
+                        this.management.generate(sender, world, environment, generator);
+                    }
                     case "group" -> {
                         String group = args[1].toLowerCase(Locale.ROOT);
+                        String action = args[2].toLowerCase(Locale.ROOT);
                         String world = args[3].toLowerCase(Locale.ROOT);
-                        switch (args[2].toLowerCase(Locale.ROOT)) {
+                        switch (action) {
                             case "add" -> this.groups.addWorld(sender, group, world);
                             case "remove" -> this.groups.removeWorld(sender, group, world);
                             default -> {
@@ -152,73 +169,40 @@ public class WorldsCommand extends Command implements TreeCommand {
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
             throws IllegalArgumentException {
         if (!this.testPermissionSilent(sender)) {
-            return List.of();
-        }
+        if (!this.testPermissionSilent(sender) || args.length == 0) return List.of();
+        // The word being typed; earlier words decide what fits there
+        String typed = args[args.length - 1];
+        if (args.length == 1) return Message.filter(SUBCOMMANDS, typed);
 
-        if (args.length == 1) {
-            return Message.filter(
-                    List.of("tp", "generate", "remove", "delete", "forcedelete", "list", "groups", "group"), args[0]);
-        }
-
+        String subcommand = args[0].toLowerCase(Locale.ROOT);
+        List<String> worlds = Bukkit.getWorlds().stream().map(World::getName).toList();
+        List<String> groups = this.storageConfig.getWorldGroups().keySet().stream().toList();
         if (args.length == 2) {
-            String type = args[0].toLowerCase(Locale.ROOT);
-            if (type.equals("delete")) {
-                return Message.filter(
-                        this.storageConfig.getWorlds().keySet().stream().toList(), args[1]);
-            }
-            if (type.equals("tp") || type.equals("generate") || type.equals("remove") || type.equals("forcedelete")) {
-                return Message.filter(
-                        Bukkit.getWorlds().stream().map(World::getName).toList(), args[1]);
-            }
-            if (type.equals("groups")) {
-                return Message.filter(List.of("add", "remove"), args[1]);
-            }
-            if (type.equals("group")) {
-                return Message.filter(
-                        this.storageConfig.getWorldGroups().keySet().stream().toList(), args[1]);
-            }
+            return switch (subcommand) {
+                case "delete" -> Message.filter(this.storageConfig.getWorlds().keySet().stream().toList(), typed);
+                case "tp", "generate", "remove", "forcedelete" -> Message.filter(worlds, typed);
+                case "groups" -> Message.filter(ACTIONS, typed);
+                case "group" -> Message.filter(groups, typed);
+                default -> List.of();
+            };
         }
-
         if (args.length == 3) {
-            String type = args[0].toLowerCase(Locale.ROOT);
             String action = args[1].toLowerCase(Locale.ROOT);
-            if (type.equals("generate")) {
-                return Message.filter(
-                        Arrays.stream(World.Environment.values())
-                                .map(World.Environment::name)
-                                .toList(),
-                        args[2]);
-            }
-            if (type.equals("groups") && action.equals("remove")) {
-                return Message.filter(
-                        this.storageConfig.getWorldGroups().keySet().stream().toList(), args[2]);
-            }
-            if (type.equals("group")) {
-                return Message.filter(List.of("add", "remove"), args[2]);
-            }
+            if (subcommand.equals("generate")) return Message.filter(ENVIRONMENTS, typed);
+            if (subcommand.equals("groups") && action.equals("remove")) return Message.filter(groups, typed);
+            if (subcommand.equals("group")) return Message.filter(ACTIONS, typed);
         }
-
         if (args.length == 4) {
-            String type = args[0].toLowerCase(Locale.ROOT);
-            if (type.equals("generate")) {
-                return Message.filter(
-                        Arrays.stream(CustomGenerator.values())
-                                .map(CustomGenerator::name)
-                                .toList(),
-                        args[3]);
-            }
-            if (type.equals("group")) {
-                return Message.filter(
-                        Bukkit.getWorlds().stream().map(World::getName).toList(), args[3]);
-            }
+            if (subcommand.equals("generate")) return Message.filter(GENERATORS, typed);
+            if (subcommand.equals("group")) return Message.filter(worlds, typed);
         }
-
         return List.of();
     }
 
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
-        for (String subcommand : List.of("tp", "generate", "remove", "delete", "list", "groups", "group")) {
+        for (String subcommand : SUBCOMMANDS) {
+            if (subcommand.equals("forcedelete")) continue;
             root.then(nodes.literal(subcommand).then(nodes.rest("argumente")));
         }
         root.then(nodes.literal("forcedelete", WorldManagement.FORCE_DELETE_PERMISSION)

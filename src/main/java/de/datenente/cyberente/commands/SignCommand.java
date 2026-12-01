@@ -43,6 +43,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
 import org.bukkit.block.sign.Side;
@@ -116,20 +117,22 @@ public class SignCommand extends Command implements Listener, TreeCommand {
         Side side = sign.getInteractableSideFor(player);
         List<String> lines = this.signColorListener.editableLines(sign, side);
 
-        String type = args[0].toLowerCase(Locale.ROOT);
-        switch (type) {
+        String subcommand = args[0].toLowerCase(Locale.ROOT);
+        switch (subcommand) {
             case "1", "2", "3", "4" -> {
                 String text = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
                 if (text.length() > MAX_LINE_LENGTH) {
                     this.messages.send(player, "sign.line-too-long", MAX_LINE_LENGTH);
                     return true;
                 }
-                lines.set(Integer.parseInt(type) - 1, text);
-                apply(player, sign, side, lines, "sign.line-set", type);
+                lines.set(Integer.parseInt(subcommand) - 1, text);
+                apply(player, sign, side, lines, "sign.line-set", subcommand);
             }
             case "gradient" -> {
-                TextColor from = args.length == 3 ? color(args[1]) : null;
-                TextColor to = args.length == 3 ? color(args[2]) : null;
+                String fromColor = args.length == 3 ? args[1] : null;
+                String toColor = args.length == 3 ? args[2] : null;
+                TextColor from = fromColor == null ? null : color(fromColor);
+                TextColor to = toColor == null ? null : color(toColor);
                 if (from == null || to == null) {
                     this.messages.send(player, "sign.gradient-usage");
                     return true;
@@ -166,8 +169,8 @@ public class SignCommand extends Command implements Listener, TreeCommand {
 
     /** The sign the player looks at, or null (with a message). Waxed signs cannot be changed. */
     @Nullable Sign targetSign(Player player) {
-        Block block = player.getTargetBlockExact(RANGE);
-        if (block == null || !(block.getState() instanceof Sign sign)) {
+        Sign sign = lookedAtSign(player);
+        if (sign == null) {
             this.messages.send(player, "sign.look-at", RANGE);
             return null;
         }
@@ -176,6 +179,12 @@ public class SignCommand extends Command implements Listener, TreeCommand {
             return null;
         }
         return sign;
+    }
+
+    /** The sign the player looks at within {@link #RANGE}, without a message. */
+    static @Nullable Sign lookedAtSign(Player player) {
+        Block block = player.getTargetBlockExact(RANGE);
+        return block != null && block.getState() instanceof Sign sign ? sign : null;
     }
 
     /**
@@ -253,17 +262,39 @@ public class SignCommand extends Command implements Listener, TreeCommand {
     public @NotNull List<String> tabComplete(
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
             throws IllegalArgumentException {
-        if (!this.testPermissionSilent(sender)) return List.of();
-        if (args.length == 1) return Message.filter(SUBCOMMANDS, args[0]);
-        if (args[0].equalsIgnoreCase("gradient") && (args.length == 2 || args.length == 3)) {
-            return Message.filter(COLOR_SUGGESTIONS, args[args.length - 1]);
+        if (!this.testPermissionSilent(sender) || args.length == 0) return List.of();
+        String typed = args[args.length - 1];
+        if (args.length == 1) return Message.filter(SUBCOMMANDS, typed);
+        String subcommand = args[0];
+        if (subcommand.equalsIgnoreCase("gradient") && args.length <= 3) {
+            return Message.filter(COLOR_SUGGESTIONS, typed);
         }
         return List.of();
     }
 
+    /** {@code /sign <1-4> }: suggests the current raw text of the line (with codes), to edit it. */
+    List<String> currentLine(CommandSender sender, String[] words) {
+        if (!(sender instanceof Player player) || words.length == 0) return List.of();
+        String lineNumber = words[0];
+        int line;
+        try {
+            line = Integer.parseInt(lineNumber);
+        } catch (NumberFormatException ex) {
+            return List.of();
+        }
+        if (line < 1 || line > LINES) return List.of();
+        // Folia: suggestions may come from another thread, the sign is only read on the player's region
+        if (!Bukkit.isOwnedByCurrentRegion(player)) return List.of();
+        Sign sign = lookedAtSign(player);
+        if (sign == null) return List.of();
+        Side side = sign.getInteractableSideFor(player);
+        String text = this.signColorListener.editableLines(sign, side).get(line - 1);
+        return text.isEmpty() ? List.of() : List.of(text);
+    }
+
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
-        nodes.choices(root, List.of("1", "2", "3", "4"), nodes.rest("text"));
+        nodes.choices(root, List.of("1", "2", "3", "4"), nodes.text("text", this::currentLine));
         root.then(nodes.literal("gradient").then(nodes.rest("farben")));
         nodes.choices(root, List.of("clear", "copy", "paste"), null);
     }

@@ -91,16 +91,18 @@ public class InvseeCommand extends Command implements Listener, TreeCommand {
             this.messages.send(sender, "common.player-only");
             return true;
         }
-        if (args.length < 1 || args.length > 2 || (args.length == 2 && !args[1].equalsIgnoreCase("ender"))) {
+        String targetName = args.length >= 1 ? args[0] : null;
+        String container = args.length == 2 ? args[1] : null;
+        if (targetName == null || args.length > 2 || (container != null && !container.equalsIgnoreCase("ender"))) {
             this.messages.send(viewer, "invsee.usage");
             return true;
         }
-        Player target = Bukkit.getPlayerExact(args[0]);
+        Player target = Bukkit.getPlayerExact(targetName);
         if (target == null) {
-            this.messages.send(viewer, "common.player-offline", args[0]);
+            this.messages.send(viewer, "common.player-offline", targetName);
             return true;
         }
-        boolean ender = args.length == 2;
+        boolean ender = container != null;
         boolean modify = viewer.hasPermission(MODIFY_PERMISSION);
 
         if (this.platform.isFolia()) {

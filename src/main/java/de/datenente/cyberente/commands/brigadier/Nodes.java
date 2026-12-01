@@ -39,6 +39,7 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -103,6 +104,22 @@ public final class Nodes {
                 .executes(this::run);
     }
 
+    /**
+     * Free text up to the end whose suggestions replace the whole text, not only the last word (for example
+     * the current text of a sign line, to edit it instead of typing it again).
+     */
+    public RequiredArgumentBuilder<CommandSourceStack, String> text(String name, TextSuggestions suggestions) {
+        return Commands.argument(name, StringArgumentType.greedyString())
+                .suggests((context, builder) -> suggestText(context, builder, suggestions))
+                .executes(this::run);
+    }
+
+    /** Suggestions for {@link #text}: the words typed so far (the last one may be incomplete). */
+    @FunctionalInterface
+    public interface TextSuggestions {
+        List<String> suggest(CommandSender sender, String[] words);
+    }
+
     /** One literal per value below {@code parent}, all with the same (optional) child. */
     public <T extends ArgumentBuilder<CommandSourceStack, T>> T choices(
             T parent, Collection<String> values, @Nullable ArgumentBuilder<CommandSourceStack, ?> child) {
@@ -130,6 +147,16 @@ public final class Nodes {
             last.suggest(suggestion);
         }
         return last.buildFuture();
+    }
+
+    CompletableFuture<Suggestions> suggestText(
+            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder, TextSuggestions suggestions) {
+        String[] words = partialArguments(afterLabel(context, builder.getInput(), this.labels));
+        String typed = builder.getRemainingLowerCase();
+        for (String suggestion : suggestions.suggest(context.getSource().getSender(), words)) {
+            if (suggestion.toLowerCase(Locale.ROOT).startsWith(typed)) builder.suggest(suggestion);
+        }
+        return builder.buildFuture();
     }
 
     /**

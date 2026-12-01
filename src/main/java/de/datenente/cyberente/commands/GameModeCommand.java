@@ -61,17 +61,19 @@ public class GameModeCommand extends Command implements TreeCommand {
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
-        GameMode mode = args.length == 1 || args.length == 2 ? parse(args[0]) : null;
+        String modeName = args.length == 1 || args.length == 2 ? args[0] : null;
+        String targetName = args.length == 2 ? args[1] : null;
+        GameMode mode = modeName == null ? null : parse(modeName);
         if (mode == null) {
             this.messages.send(sender, "gamemode.usage", this.getUsage());
             return true;
         }
 
         Player target;
-        if (args.length == 2) {
-            target = Bukkit.getPlayerExact(args[1]);
+        if (targetName != null) {
+            target = Bukkit.getPlayerExact(targetName);
             if (target == null) {
-                this.messages.send(sender, "common.player-offline", args[1]);
+                this.messages.send(sender, "common.player-offline", targetName);
                 return true;
             }
         } else if (sender instanceof Player player) {

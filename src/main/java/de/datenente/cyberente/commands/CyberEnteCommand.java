@@ -75,15 +75,17 @@ public class CyberEnteCommand extends Command implements TreeCommand {
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
-        if (args.length == 0 || (args.length == 1 && isHelp(args[0]))) {
+        String subcommand = args.length >= 1 ? args[0] : HELP.getFirst();
+        String topicName = args.length == 2 ? args[1] : null;
+        if (args.length <= 1 && isHelp(subcommand)) {
             sendOverview(sender);
-        } else if (args.length == 2 && isHelp(args[0])) {
+        } else if (topicName != null && isHelp(subcommand)) {
             Optional<HelpTopics.Topic> topic =
-                    HelpTopics.find(args[1]).filter(t -> t.visibleFor(sender::hasPermission));
+                    HelpTopics.find(topicName).filter(t -> t.visibleFor(sender::hasPermission));
             if (topic.isPresent()) {
                 sendTopic(sender, topic.get());
             } else {
-                this.messages.send(sender, "help.unknown-topic", args[1]);
+                this.messages.send(sender, "help.unknown-topic", topicName);
                 sender.sendMessage(topicList(sender));
             }
         } else {

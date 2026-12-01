@@ -95,7 +95,8 @@ public class FlagCommand extends Command implements TreeCommand {
             usage(sender);
             return true;
         }
-        switch (args[0].toLowerCase(Locale.ROOT)) {
+        String subcommand = args[0].toLowerCase(Locale.ROOT);
+        switch (subcommand) {
             case "item" -> item(sender, args);
             case "give" -> give(sender, args);
             case "remove" -> remove(sender);
@@ -138,9 +139,10 @@ public class FlagCommand extends Command implements TreeCommand {
             this.messages.send(sender, "flag.give-usage");
             return;
         }
-        Player target = Bukkit.getPlayerExact(args[1]);
+        String targetName = args[1];
+        Player target = Bukkit.getPlayerExact(targetName);
         if (target == null) {
-            this.messages.send(sender, "common.player-offline", args[1]);
+            this.messages.send(sender, "common.player-offline", targetName);
             return;
         }
         ItemStack items = items(sender, args, 2);
@@ -153,15 +155,17 @@ public class FlagCommand extends Command implements TreeCommand {
 
     /** Parses {@code <design> [größe] [anzahl]} starting at {@code index}; sends an error and returns null if invalid. */
     ItemStack items(CommandSender sender, String[] args, int index) {
-        Optional<FlagDesign> design = this.designs.get(args[index]);
+        String designId = args[index];
+        String sizeText = args.length > index + 1 ? args[index + 1] : null;
+        String amountText = args.length > index + 2 ? args[index + 2] : null;
+        Optional<FlagDesign> design = this.designs.get(designId);
         if (design.isEmpty()) {
             this.messages.send(sender, "flag.unknown-design", String.join(", ", this.designs.ids()));
             return null;
         }
         FlagItem.Scale scale = FlagItem.Scale.uniform(FlagItem.Size.DEFAULT.scale());
-        if (args.length > index + 1) {
-            Optional<FlagItem.Scale> parsed = FlagItem.size(
-                    args[index + 1], design.get().width(), design.get().height());
+        if (sizeText != null) {
+            Optional<FlagItem.Scale> parsed = FlagItem.size(sizeText, design.get().width(), design.get().height());
             if (parsed.isEmpty()) {
                 this.messages.send(
                         sender,
@@ -176,9 +180,9 @@ public class FlagCommand extends Command implements TreeCommand {
             scale = parsed.get();
         }
         int amount = 1;
-        if (args.length > index + 2) {
+        if (amountText != null) {
             try {
-                amount = Integer.parseInt(args[index + 2]);
+                amount = Integer.parseInt(amountText);
             } catch (NumberFormatException ex) {
                 amount = -1;
             }
@@ -277,24 +281,26 @@ public class FlagCommand extends Command implements TreeCommand {
     public @NotNull List<String> tabComplete(
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args)
             throws IllegalArgumentException {
-        if (!this.testPermissionSilent(sender)) return List.of();
-        boolean give = args.length > 0 && args[0].equalsIgnoreCase("give");
+        if (!this.testPermissionSilent(sender) || args.length == 0) return List.of();
+        // The word being typed; the subcommand decides what fits there
+        String typed = args[args.length - 1];
+        String subcommand = args[0];
+        boolean give = subcommand.equalsIgnoreCase("give");
         if (args.length == 1) {
             List<String> subcommands = sender.hasPermission(GIVE_PERMISSION)
                     ? List.of("item", "give", "remove", "list", "designs")
                     : List.of("item", "remove", "list", "designs");
-            return Message.filter(subcommands, args[0]);
+            return Message.filter(subcommands, typed);
         }
         if (give && !sender.hasPermission(GIVE_PERMISSION)) return List.of();
-        if (!give && !args[0].equalsIgnoreCase("item")) return List.of();
+        if (!give && !subcommand.equalsIgnoreCase("item")) return List.of();
 
         int designIndex = give ? 2 : 1;
         if (give && args.length == 2) {
-            return Message.filter(
-                    Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
+            return Message.filter(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), typed);
         }
-        if (args.length == designIndex + 1) return Message.filter(this.designs.ids(), args[designIndex]);
-        if (args.length == designIndex + 2) return Message.filter(SIZE_SUGGESTIONS, args[designIndex + 1]);
+        if (args.length == designIndex + 1) return Message.filter(this.designs.ids(), typed);
+        if (args.length == designIndex + 2) return Message.filter(SIZE_SUGGESTIONS, typed);
         return List.of();
     }
 

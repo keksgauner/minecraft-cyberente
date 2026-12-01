@@ -101,9 +101,10 @@ public class InfoCommand extends Command implements TreeCommand {
         if (args.length == 0) {
             serverInfo(sender);
         } else if (args.length == 1) {
-            boolean other = !args[0].equalsIgnoreCase(sender.getName());
+            String playerName = args[0];
+            boolean other = !playerName.equalsIgnoreCase(sender.getName());
             if (other && PlayerStatsCommand.denyOthers(sender, this.messages)) return true;
-            playerInfo(sender, args[0]);
+            playerInfo(sender, playerName);
         } else {
             this.messages.send(sender, "info.usage");
         }

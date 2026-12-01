@@ -103,9 +103,11 @@ public class ChatImageCommand extends Command {
         int consoleWidth = DEFAULT_CONSOLE_WIDTH;
         int consoleHeight = DEFAULT_CONSOLE_HEIGHT;
         if (args.length == 3) {
+            String width = args[1];
+            String height = args[2];
             try {
-                playerWidth = consoleWidth = Integer.parseInt(args[1]);
-                playerHeight = consoleHeight = Integer.parseInt(args[2]);
+                playerWidth = consoleWidth = Integer.parseInt(width);
+                playerHeight = consoleHeight = Integer.parseInt(height);
             } catch (NumberFormatException ex) {
                 this.messages.send(sender, "chatimage.size-not-number");
                 return true;

@@ -67,8 +67,9 @@ public class VehicleCommand extends Command implements TreeCommand {
             this.vehicleListener.spawnCar(player, VehicleListener.DEFAULT_COLOR);
             return true;
         }
-        if (args.length == 1 && VehicleListener.COLORS.containsKey(args[0].toLowerCase(Locale.ROOT))) {
-            this.vehicleListener.spawnCar(player, args[0]);
+        String color = args.length == 1 ? args[0].toLowerCase(Locale.ROOT) : null;
+        if (color != null && VehicleListener.COLORS.containsKey(color)) {
+            this.vehicleListener.spawnCar(player, color);
             return true;
         }
 
