@@ -215,7 +215,8 @@ public final class CyberEnte extends JavaPlugin {
         List<World> worlds = getServer().getWorlds();
         if (worlds.isEmpty()) return;
         String mainWorld = worlds.getFirst().getName();
-        Path datapacks = getServer().getWorldContainer().toPath().resolve(mainWorld).resolve("datapacks");
+        Path datapacks =
+                getServer().getWorldContainer().toPath().resolve(mainWorld).resolve("datapacks");
         this.taskScheduler.runAsync(() -> QuickActionsDatapack.install(datapacks, this.messages, getLogger()));
     }
 

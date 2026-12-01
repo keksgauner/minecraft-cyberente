@@ -164,7 +164,8 @@ public final class QuickMenu {
             this.messages.send(player, "menu.empty");
             return;
         }
-        ActionButton close = ActionButton.builder(this.messages.text("menu.close")).build();
+        ActionButton close =
+                ActionButton.builder(this.messages.text("menu.close")).build();
         show(player, this.messages.text("menu.title"), List.of(), List.of(), buttons, COLUMNS, close);
     }
 
@@ -409,7 +410,10 @@ public final class QuickMenu {
             return;
         }
         DialogBase base = DialogBase.builder(title).body(body).inputs(inputs).build();
-        DialogType type = DialogType.multiAction(buttons).columns(columns).exitAction(exit).build();
+        DialogType type = DialogType.multiAction(buttons)
+                .columns(columns)
+                .exitAction(exit)
+                .build();
         Dialog dialog = Dialog.create(builder -> builder.empty().base(base).type(type));
         player.showDialog(dialog);
     }
