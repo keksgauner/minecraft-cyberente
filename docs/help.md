@@ -32,8 +32,9 @@ Namen (z. B. `flaggen`) gehen auch. Die Übersicht aller Befehle mit Berechtigun
 ## 🚗 Auto fahren – `/cyberente help car` (oder `auto`)
 
 - `/vehicle [farbe]` (oder `/av`, `/auto`) setzt dich in ein Auto, 12 Farben zur Auswahl.
-- **W** gibt Gas, **S** bremst bzw. fährt rückwärts, **A**/**D** lenken, **Leertaste** hupt.
-- **Shift** steigt aus – dann verschwindet das Auto.
+- **Vorwärts** (W) gibt Gas, **Rückwärts** (S) bremst bzw. fährt rückwärts.
+- Java: **A**/**D** lenken. Bedrock: Das Auto lenkt dorthin, wohin du schaust.
+- **Springen** hupt, **Schleichen** steigt aus – dann verschwindet das Auto.
 - Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar.
 
 ## 🪑 Auf Treppen sitzen – `/cyberente help sit` (oder `sitzen`)

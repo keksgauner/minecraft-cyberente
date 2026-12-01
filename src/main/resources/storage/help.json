@@ -38,9 +38,9 @@
       "title": "Auto fahren",
       "lines": [
         "<yellow>/vehicle [farbe]</yellow> (oder <yellow>/auto</yellow>) setzt dich in ein Auto.",
-        "<white>W</white> gibt Gas, <white>S</white> bremst bzw. fährt rückwärts.",
-        "<white>A</white> und <white>D</white> lenken, <white>Leertaste</white> hupt.",
-        "<white>Shift</white> steigt aus \u2013 dann verschwindet das Auto.",
+        "<white>Vorwärts</white> gibt Gas, <white>Rückwärts</white> bremst bzw. fährt rückwärts.",
+        "Java: <white>A</white> und <white>D</white> lenken. Bedrock: Das Auto lenkt dorthin, wohin du schaust.",
+        "<white>Springen</white> hupt, <white>Schleichen</white> steigt aus \u2013 dann verschwindet das Auto.",
         "Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar."
       ]
     },
