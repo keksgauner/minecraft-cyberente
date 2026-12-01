@@ -46,11 +46,14 @@ import java.util.logging.Logger;
  */
 public final class JsonFiles {
 
+    /** Folder in the jar ({@code src/main/resources/storage}) that holds the bundled JSON files. */
+    public static final String RESOURCE_FOLDER = "/storage/";
+
     private JsonFiles() {}
 
-    /** A JSON object bundled in the jar; empty (logged) if it is missing or broken. */
+    /** A JSON object bundled in the jar under {@link #RESOURCE_FOLDER}; empty (logged) if missing or broken. */
     public static Optional<JsonObject> resource(String name, Logger logger) {
-        try (InputStream resource = JsonFiles.class.getResourceAsStream("/" + name)) {
+        try (InputStream resource = JsonFiles.class.getResourceAsStream(RESOURCE_FOLDER + name)) {
             if (resource == null) {
                 logger.warning("Bundled " + name + " is missing");
                 return Optional.empty();

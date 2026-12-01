@@ -125,7 +125,7 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 
 - **Texte:** Spieler sehen nur Texte aus `messages.json` (ADR-022). `messages/Messages` (per Konstruktor weitergereicht) liefert `send`, `text`, `lines`, `broadcast`, `raw` zu einem Schlüssel; fehlende Schlüssel zeigen den Schlüssel selbst und landen im Log. `MessagesTest` prüft: jeder Schlüssel im Code existiert, jeder Schlüssel der Datei wird benutzt (dynamische Präfixe wie `gamemode.name.` im Test eingetragen), alles ist gültiges MiniMessage.
 - `utils/Message.text(template, args…)` ist der Formatierer dahinter: Werte als MiniMessage-Placeholder (`Placeholder.unparsed`, Components per `Placeholder.component`) → keine Injection über Namen/Eingaben. Feste Namen in Click-Argumenten (dort gehen keine Platzhalter) über Tokens wie `%command%` (siehe `CyberEnteCommand`).
-- JSON aus Jar und Plugin-Ordner liest `utils/configuration/JsonFiles` (`flags.json`, `death-messages.json`, `messages.json`, `help.json`).
+- JSON aus Jar und Plugin-Ordner liest `utils/configuration/JsonFiles` (`flags.json`, `death-messages.json`, `messages.json`, `help.json`). In der Jar liegen sie unter `storage/` (`src/main/resources/storage/`), im Plugin-Ordner direkt in `plugins/CyberEnte/`.
 - `ChatListener` nutzt `AsyncChatEvent.renderer(…)` statt Cancel + Rebroadcast. Spieler-MiniMessage: Style-Tags für alle (`STYLE_MINI_MESSAGE`), voller Tag-Satz mit `cyberente.chat.advanced` (= OPs, `ADVANCED_MINI_MESSAGE`), siehe ADR-011. Beide Parser liegen in `utils/PlayerFormatting` und werden auch von Schildern genutzt.
 - `SignColorListener`: `&`-Codes (`utils/LegacyCodes`) + Style-Tags auf Schildern, Rohtext im PDC für erneutes Bearbeiten (ADR-018). Ping-Sound über `runOn(player, …)`.
 

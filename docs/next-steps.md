@@ -78,17 +78,18 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   das Token liefert `git credential fill` (derselbe Zugang wie `git push`), nie ausgeben.
 - **CI ist der Maßstab:** Läuft Gradle lokal nicht (z. B. ohne Netz), zeigt der CI-Lauf die
   Spotless-Abweichungen als Diff im Log (`gh api …/actions/jobs/<id>/logs`).
-- **Hilfe:** neue Themen in `src/main/resources/help.json` **und** `docs/help.md` (Test prüft beides),
+- **Hilfe:** neue Themen in `src/main/resources/storage/help.json` **und** `docs/help.md` (Test prüft beides),
   Thema mit Permission, wenn es nur für manche gilt.
 - **Gliederung:** größere Klassen mit IntelliJ-Regionen (`// region Name` … `// endregion`), keine `// ----`-Trennkommentare.
 - **Befehle** werden über Paper-Brigadier registriert (ADR-021): neue Befehle in `registerCommands()` in die Liste, bei festen Werten `TreeCommand` implementieren (Bedrock zeigt Literale als Auswahl).
 - **Argumente benennen:** `args[x]` nie direkt verwenden, sondern zuerst einer benannten Variable zuweisen (`String targetName = args[1];`, beim Tab-Complete `String typed = args[args.length - 1];`).
 - **Befehlsnamen:** Hauptbefehle englisch, Kurzformen und Aliase dürfen deutsch sein (Wunsch des Users).
-- **Texte** für Spieler nie im Code: Schlüssel in `src/main/resources/messages.json` (Deutsch,
+- **Texte** für Spieler nie im Code: Schlüssel in `src/main/resources/storage/messages.json` (Deutsch,
   MiniMessage), im Code `this.messages.send(spieler, "bereich.name", werte…)` (ADR-022).
   Spieler-Eingaben und Namen nur als Platzhalter `{0}` (keine MiniMessage-Injection). Logs auf
   Englisch und im Code. `MessagesTest` prüft fehlende und unbenutzte Schlüssel.
-- **JSON aus Jar/Plugin-Ordner** über `utils/configuration/JsonFiles`, keine eigenen Lader.
+- **JSON aus Jar/Plugin-Ordner** über `utils/configuration/JsonFiles`, keine eigenen Lader. Mitgelieferte
+  JSON-Dateien liegen in `src/main/resources/storage/`.
 - **Sonderzeichen** (Symbole wie `\u2588` für `/ci`, `\u00B7`, `\u2013`, Glyphen) in
   String-/Char-Literalen und JSON-Ressourcen immer als Unicode-Escape schreiben, nie direkt –
   so bleibt der Code sichtbar und geht beim Kopieren nicht verloren. Umlaute und Kommentare

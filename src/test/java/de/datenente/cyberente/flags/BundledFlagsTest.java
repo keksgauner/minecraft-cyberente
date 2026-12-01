@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import de.datenente.cyberente.utils.configuration.JsonFiles;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -100,7 +101,8 @@ class BundledFlagsTest {
     static final int MAX_DISPLAYS = 128;
 
     static JsonObject bundled() throws Exception {
-        try (InputStream in = FlagDesigns.class.getResourceAsStream("/flags.json")) {
+        String resource = JsonFiles.RESOURCE_FOLDER + FlagDesigns.FILE_NAME;
+        try (InputStream in = FlagDesigns.class.getResourceAsStream(resource)) {
             assertNotNull(in, "flags.json is missing");
             return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
                     .getAsJsonObject();

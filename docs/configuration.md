@@ -118,7 +118,7 @@ Nutzung der Befehle. Nur Log-Ausgaben stehen im Code.
 - `command.<name>.usage` ist reiner Text (Hover in `/cyberente help`).
 - Änderungen brauchen einen Neustart.
 
-Die Hilfe-Themen (`/cyberente help <thema>`) stehen in `help.json` in der Jar – keine Config,
+Die Hilfe-Themen (`/cyberente help <thema>`) stehen in `help.json` in der Jar (`src/main/resources/storage/`) – keine Config,
 Änderungen gehören ins Repo (dazu `docs/help.md`).
 
 ## Eigene Welten in der `bukkit.yml`

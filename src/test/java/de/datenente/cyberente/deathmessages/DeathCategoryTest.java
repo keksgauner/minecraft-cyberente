@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import de.datenente.cyberente.utils.configuration.JsonFiles;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -67,7 +68,8 @@ class DeathCategoryTest {
     @Test
     void bundledMessagesCoverAllCategories() throws Exception {
         JsonObject messages;
-        try (InputStream in = DeathMessages.class.getResourceAsStream("/death-messages.json")) {
+        String resource = JsonFiles.RESOURCE_FOLDER + DeathMessages.FILE_NAME;
+        try (InputStream in = DeathMessages.class.getResourceAsStream(resource)) {
             assertNotNull(in);
             messages = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
                     .getAsJsonObject()
