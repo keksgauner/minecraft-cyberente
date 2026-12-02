@@ -63,6 +63,10 @@ import org.jspecify.annotations.Nullable;
  * driver's keys ({@link Player#getCurrentInput()}) every tick and sets speed, direction and
  * rotation. Controls: W accelerate, S brake / reverse, A/D steer, space horn, shift get out.
  *
+ * <p>Bedrock drivers steer with their view instead of A/D: with touch or a controller, Geyser sets
+ * left/right as soon as the stick is off center at all (no dead zone), the car would always turn.
+ * The car turns towards the direction the driver looks, as fast as A/D would turn it.
+ *
  * <p>Bedrock players (Geyser) cannot see block displays. For them an invisible armor stand rides
  * along, wearing the item {@code cyberente:car_<color>} (base item paper) on its head. Geyser maps it
  * to a Bedrock item with an attachable from the resource pack, which draws the 3D car. The armor
@@ -85,6 +89,8 @@ public final class Car implements Consumer<TaskHandle> {
     static final float MAX_TURN = 5f;
     /** Below this speed the steering is weaker (a standing car cannot turn). */
     static final double FULL_STEERING_SPEED = 0.15;
+    /** Bedrock drivers: the car keeps its course while the view is less than this many degrees off. */
+    static final float VIEW_DEAD_ZONE = 3f;
     /** Drives up single blocks without jumping, like a horse. */
     static final double STEP_HEIGHT = 1.0;
     /** Faster than this and (almost) stopped by a wall: crash. */
@@ -131,6 +137,9 @@ public final class Car implements Consumer<TaskHandle> {
 
     final Consumer<Car> onRemove;
 
+    /** The driver plays Bedrock and steers with the view, see the class comment. */
+    final boolean steerByView;
+
     TaskHandle task = TaskHandle.NONE;
     double speed;
     float yaw;
@@ -147,9 +156,11 @@ public final class Car implements Consumer<TaskHandle> {
             List<BlockDisplay> parts,
             ArmorStand bedrockBody,
             float yaw,
+            boolean steerByView,
             Messages messages,
             Consumer<Car> onRemove) {
         this.seat = seat;
+        this.steerByView = steerByView;
         this.messages = messages;
         this.parts = parts;
         this.bedrockBody = bedrockBody;
@@ -228,7 +239,8 @@ public final class Car implements Consumer<TaskHandle> {
         seat.addPassenger(bedrockBody);
         seat.addPassenger(player);
 
-        Car car = new Car(seat, parts, bedrockBody, yaw, messages, onRemove);
+        boolean steerByView = bedrockPlayers.isBedrock(player);
+        Car car = new Car(seat, parts, bedrockBody, yaw, steerByView, messages, onRemove);
 
         TaskHandle task = scheduler.runOnTimer(seat, car, car::remove, 1L, 1L);
         if (task == null) {
@@ -282,7 +294,11 @@ public final class Car implements Consumer<TaskHandle> {
 
         detectCrash();
         accelerate(forward, backward);
-        steer(left, right);
+        if (this.steerByView && driver != null) {
+            this.yaw = steerTowards(this.yaw, driver.getYaw(), this.speed);
+        } else {
+            steer(left, right);
+        }
         move();
 
         if (horn) honk();
@@ -323,6 +339,17 @@ public final class Car implements Consumer<TaskHandle> {
         if (direction == 0) return;
         double factor = Math.clamp(this.speed / FULL_STEERING_SPEED, -1.0, 1.0);
         this.yaw = wrap(this.yaw + direction * MAX_TURN * (float) factor);
+    }
+
+    /**
+     * Turns the car towards the driver's view by at most the A/D turn of this speed, also when
+     * reversing. A standing car does not turn; inside the dead zone the car keeps its course.
+     */
+    static float steerTowards(float yaw, float view, double speed) {
+        float difference = wrap(view - yaw);
+        if (Math.abs(difference) < VIEW_DEAD_ZONE) return yaw;
+        float maxTurn = MAX_TURN * (float) Math.min(1.0, Math.abs(speed) / FULL_STEERING_SPEED);
+        return wrap(yaw + Math.clamp(difference, -maxTurn, maxTurn));
     }
 
     void move() {

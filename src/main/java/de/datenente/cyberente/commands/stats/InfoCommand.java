@@ -179,7 +179,7 @@ public class InfoCommand extends Command implements TreeCommand {
                 target,
                 () -> state.complete(new OnlineState(
                         target.getWorld().getName(),
-                        target.getPing(),
+                        this.bedrockPlayers.ping(target),
                         target.getLocation(),
                         this.bedrockPlayers.isBedrock(target),
                         this.afkDetector.status(uuid))),

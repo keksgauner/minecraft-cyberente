@@ -23,6 +23,7 @@
   "cheatblock.gamemode": "<red>{0} wollte in den {1}-Modus wechseln \u2013 wurde erfolgreich blockiert.</red>",
   "cheatblock.gamerule": "<red>Die Gamerule darf nicht verändert werden.</red>",
   "cheatblock.teleport": "<red>{0} - Es darf sich nicht Teleportiert werden!</red>",
+  "chicken.busy": "<red>Hier wird gerade schon ein Huhn beschworen.</red>",
   "chicken.chest": "<gold>CyberEnte-Schatz</gold>",
   "chicken.sword.lore": [
     "<gray>Eine legendäre Klinge,</gray>",
@@ -127,6 +128,8 @@
   "gamemode.name.survival": "Überleben",
   "gamemode.usage": "<red>Benutze {0}</red> <gray>(auch 0-3, s, c, a, sp)</gray>",
   "help.command": "<click:suggest_command:'/%command% '><hover:show_text:'{1}'><yellow>/%command%</yellow></hover></click> <gray>\u2013 {0}</gray>",
+  "help.dialog.command": "<yellow>/{0}</yellow> <gray>\u2013 {1}</gray>",
+  "help.dialog.commands": "Befehle",
   "help.header": "<gold><bold>CyberEnte \u2013 Hilfe</bold></gold>",
   "help.hover.aliases": "Alias: {0}",
   "help.hover.click": "Klick: Befehl vorschlagen",
@@ -230,10 +233,11 @@
   "menu.homes.title": "Homes",
   "menu.item.has": "<red>Du hast schon ein Menü-Item im Inventar.</red>",
   "menu.item.lore": [
-    "<gray>Rechtsklick: Schnellmenü öffnen</gray>"
+    "<gray>Rechtsklick oder Linksklick in die Luft:</gray>",
+    "<gray>Schnellmenü öffnen</gray>"
   ],
   "menu.item.name": "<gold>Menü</gold>",
-  "menu.item.received": "<green>Du hast das Menü-Item bekommen. Rechtsklick damit öffnet das Schnellmenü.</green>",
+  "menu.item.received": "<green>Du hast das Menü-Item bekommen. Rechtsklick oder Linksklick in die Luft damit öffnet das Schnellmenü.</green>",
   "menu.quick.body": "Das Schnellmenü mit Auto, Homes, Schildern, Flaggen und mehr.",
   "menu.quick.description": "CyberEnte: Schnellmenü in den Quick Actions",
   "menu.quick.open": "Menü öffnen",
@@ -244,7 +248,7 @@
   "menu.sign.copy": "Kopieren",
   "menu.sign.from": "Von",
   "menu.sign.gradient": "Farbverlauf",
-  "menu.sign.hint": "<gray>Text mit &-Codes und Style-Tags wie im Chat. Gilt für das Schild, das du anschaust.</gray>",
+  "menu.sign.hint": "<gray>Farben und Styles wie im Chat: &-Codes (<white>&c</white>, <white>&l</white>, <white>&#ff8800</white>) und MiniMessage (<white>\\<red></white>, <white>\\<#ff8800></white>, <white>\\<bold></white>, <white>\\<gradient:red:blue></white>, <white>\\<rainbow></white>), auch gemischt. Gilt für das Schild, das du anschaust.</gray>",
   "menu.sign.line": "Zeile {0}",
   "menu.sign.paste": "Einfügen",
   "menu.sign.save": "Speichern",

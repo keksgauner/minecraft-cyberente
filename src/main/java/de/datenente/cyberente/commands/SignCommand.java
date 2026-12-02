@@ -172,15 +172,29 @@ public class SignCommand extends Command implements Listener, TreeCommand {
 
     /** Sets all lines of the looked-at sign at once, with the same checks as {@code /sign <1-4>}. */
     public void setLines(Player player, List<String> rawLines) {
+        writeLines(player, rawLines, "sign.lines-set");
+    }
+
+    /**
+     * Sets all lines like {@link #setLines} but without the success message, before a follow-up
+     * action on the same sign (gradient, clear, copy from the menu).
+     *
+     * @return false if nothing was set (the player got a message why)
+     */
+    public boolean prepareLines(Player player, List<String> rawLines) {
+        return writeLines(player, rawLines, null);
+    }
+
+    boolean writeLines(Player player, List<String> rawLines, @Nullable String successKey) {
         Sign sign = targetSign(player);
-        if (sign == null) return;
+        if (sign == null) return false;
         for (String line : rawLines) {
             if (line.length() > MAX_LINE_LENGTH) {
                 this.messages.send(player, "sign.line-too-long", MAX_LINE_LENGTH);
-                return;
+                return false;
             }
         }
-        apply(player, sign, sign.getInteractableSideFor(player), new ArrayList<>(rawLines), "sign.lines-set");
+        return apply(player, sign, sign.getInteractableSideFor(player), new ArrayList<>(rawLines), successKey);
     }
     // endregion
 
@@ -213,7 +227,12 @@ public class SignCommand extends Command implements Listener, TreeCommand {
      * Fires a {@link SignChangeEvent} with the raw lines (formatted by {@link SignColorListener})
      * and writes the result into the sign.
      */
-    void apply(Player player, Sign sign, Side side, List<String> rawLines, String successKey, Object... args) {
+    /**
+     * @param successKey message on success, null for none
+     * @return whether the sign was changed
+     */
+    boolean apply(
+            Player player, Sign sign, Side side, List<String> rawLines, @Nullable String successKey, Object... args) {
         List<Component> lines = new ArrayList<>(LINES);
         for (int i = 0; i < LINES; i++) lines.add(Component.text(i < rawLines.size() ? rawLines.get(i) : ""));
 
@@ -221,17 +240,18 @@ public class SignCommand extends Command implements Listener, TreeCommand {
         SignChangeEvent event = new SignChangeEvent(block, player, lines, side);
         if (!event.callEvent()) {
             this.messages.send(player, "sign.not-allowed");
-            return;
+            return false;
         }
         // Fresh state: the listener stored the raw input in the sign in the meantime
-        if (!(block.getState() instanceof Sign current)) return;
+        if (!(block.getState() instanceof Sign current)) return false;
         SignSide signSide = current.getSide(side);
         for (int i = 0; i < LINES; i++) {
             Component line = event.line(i);
             signSide.line(i, line == null ? Component.empty() : line);
         }
         current.update();
-        this.messages.send(player, successKey, args);
+        if (successKey != null) this.messages.send(player, successKey, args);
+        return true;
     }
 
     static List<String> plainLines(Sign sign, Side side) {

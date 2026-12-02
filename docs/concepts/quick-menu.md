@@ -41,9 +41,13 @@ Jeder sieht nur Knöpfe für Befehle, die er benutzen darf (wie `/cyberente help
     Löschen: ein Knopf pro Home, dann Rückfrage (Typ *confirmation*) – nur Klicks, auch auf Bedrock.
     Grund: Geyser zeigt einen Dialog mit Eingaben **und** mehreren Knöpfen als Formular mit einem
     Auswahlfeld „Aktion“ statt Knöpfen; ohne Eingaben werden es echte Knöpfe.
-  - **Schild:** vier Texteingaben, vorbelegt mit dem aktuellen Text des angeschauten Schilds
-    samt `&`-Codes → „Speichern“ setzt alle Zeilen auf einmal (`SignCommand#setLines`); Knöpfe für `gradient` (zwei
-    Farbauswahlen), `clear`, `copy`, `paste`. Schaut der Spieler auf kein Schild, Hinweis statt Dialog.
+  - **Schild:** Hinweis mit den möglichen Formaten (`&`-Codes inkl. `&#rrggbb`, MiniMessage), vier
+    Texteingaben, vorbelegt mit dem aktuellen Text des angeschauten Schilds samt `&`-Codes →
+    „Speichern“ setzt alle Zeilen auf einmal (`SignCommand#setLines`); Knöpfe für `gradient` (zwei
+    Farbauswahlen), `clear`, `copy`, `paste`. `gradient`, `clear` und `copy` übernehmen vorher den
+    eingegebenen Text (`SignCommand#prepareLines`) – auf Bedrock sind die Knöpfe eine Auswahl im
+    selben Formular, der Text ginge sonst verloren. Schaut der Spieler auf kein Schild, Hinweis
+    statt Dialog.
   - **Flagge:** Auswahl Design (Dropdown aller Designs), Größe (`klein`/`mittel`/`gross`) und
     Anzahl → `/flag item …`; Knöpfe `remove` und `list`.
   - **Statistiken:** `/playtime`, `/death`, `/seen`, `/info` für sich selbst.
@@ -71,9 +75,10 @@ Registry schreibt (ADR-023).
 `/menu item` gibt dem Spieler eine leuchtende Uhr „Menü“ (`menu/MenuItem`, erkannt an einem
 Schlüssel im PersistentDataContainer, maximal 1 pro Stack). Wer schon eines im Inventar hat,
 bekommt keins mehr; bei vollem Inventar fällt es vor die Füße. Rechtsklick in die Luft oder auf
-einen Block öffnet das Menü (`listeners/QuickMenuListener`); der Block (Tür, Truhe …) wird dabei
-nicht benutzt. Eine Uhr ist kein Crafting-Zutat und wird von keinem Dorfbewohner gekauft – das
-kostenlose Item gibt also nichts her. Vanilla-Item: sieht auf Java und Bedrock ohne Pack gleich aus.
+einen Block und Linksklick in die Luft öffnen das Menü (`listeners/QuickMenuListener`); der Block
+(Tür, Truhe …) wird dabei nicht benutzt. Der Linksklick ist für Bedrock: Der Client meldet bei
+einer Uhr keinen Rechtsklick in die Luft, nur den Armschwung. Eine Uhr ist kein Crafting-Zutat
+und wird von keinem Dorfbewohner gekauft – das kostenlose Item gibt also nichts her. Vanilla-Item: sieht auf Java und Bedrock ohne Pack gleich aus.
 
 ## Folia
 
@@ -101,5 +106,6 @@ kostenlose Item gibt also nichts her. Vanilla-Item: sieht auf Java und Bedrock o
   `/geyser quickactions` öffnen den Dialog, „Menü öffnen“ öffnet `/menu`.
 - Folia: Knöpfe und Untermenüs ohne Fehler im Log.
 - Menü-Item: `/menu item` gibt die Uhr, ein zweites Mal nur den Hinweis; Rechtsklick in die Luft
-  und auf einen Block öffnet das Menü – auf Java und auf Bedrock (meldet der Bedrock-Client den
-  Klick in die Luft auch bei einer Uhr?), Truhen/Türen gehen dabei nicht auf.
+  und auf einen Block sowie Linksklick in die Luft öffnen das Menü, Truhen/Türen gehen dabei nicht
+  auf. Bedrock: Rechtsklick in die Luft kommt nicht an (live gesehen), Linksklick in die Luft prüfen.
+- Hilfe-Knopf auf Bedrock: Formular mit Themen und Befehlsliste statt Chat-Ausgabe.

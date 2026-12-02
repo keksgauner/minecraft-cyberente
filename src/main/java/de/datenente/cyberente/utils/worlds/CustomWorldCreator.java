@@ -24,18 +24,22 @@
 package de.datenente.cyberente.utils.worlds;
 
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.entity.Player;
 import org.codehaus.plexus.util.FileUtils;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Creates, unloads and deletes worlds. All methods must be called from the global region (on
@@ -45,6 +49,15 @@ public class CustomWorldCreator {
 
     /** World names are used as folder names, so only allow a safe subset (no path traversal). */
     static final Pattern WORLD_NAME = Pattern.compile("[a-z0-9_\\-]{1,64}");
+
+    /** Since 26.1 every world is a folder {@code dimensions/<namespace>/<key>} in the level directory. */
+    static final String DIMENSIONS_FOLDER = "dimensions";
+
+    /** Keys of the vanilla dimensions (namespace {@code minecraft}), never deleted. */
+    static final Set<String> VANILLA_DIMENSIONS = Set.of("overworld", "the_nether", "the_end");
+
+    /** Every world folder from before 26.1 has this file; since 26.1 only the level directory. */
+    static final String LEVEL_DAT = "level.dat";
 
     public static boolean isValidWorldName(String worldName) {
         return worldName != null && WORLD_NAME.matcher(worldName).matches();
@@ -109,11 +122,10 @@ public class CustomWorldCreator {
         if (!isValidWorldName(worldName)) return CompletableFuture.completedFuture(false);
         if (isProtectedWorld(worldName)) return CompletableFuture.completedFuture(false);
 
-        File container = Bukkit.getWorldContainer();
-        File worldFolder = new File(container, worldName);
-        // The world container is usually the server root: only delete folders that really are worlds,
-        // never e.g. "plugins", "logs" or "config"
-        if (!isWorldFolder(worldFolder)) return CompletableFuture.completedFuture(false);
+        Path worldFolder = worldFolder(worldName);
+        if (worldFolder == null) return CompletableFuture.completedFuture(false);
+        Path levelDirectory = Bukkit.getServer().getLevelDirectory();
+        Path container = Bukkit.getWorldContainer().toPath();
         boolean loaded = Bukkit.getWorld(worldName) != null;
         CompletableFuture<Boolean> unloaded = loaded
                 ? unloadWorld(worldName, false, scheduler, unloader, teleportFailed)
@@ -124,11 +136,13 @@ public class CustomWorldCreator {
             CompletableFuture<Boolean> deleted = new CompletableFuture<>();
             scheduler.runAsync(() -> {
                 try {
-                    if (!worldFolder.getCanonicalFile().getParentFile().equals(container.getCanonicalFile())) {
+                    // Real paths: no symlink may lead out of the dimensions folder or the container
+                    Path folder = worldFolder.toRealPath();
+                    if (!isDeletableWorldFolder(folder, levelDirectory.toRealPath(), container.toRealPath())) {
                         deleted.complete(false);
                         return;
                     }
-                    FileUtils.deleteDirectory(worldFolder);
+                    FileUtils.deleteDirectory(folder.toFile());
                     deleted.complete(true);
                 } catch (IOException | RuntimeException ex) {
                     deleted.completeExceptionally(ex);
@@ -138,9 +152,42 @@ public class CustomWorldCreator {
         });
     }
 
-    /** A world folder always contains a {@code level.dat}. */
-    static boolean isWorldFolder(File folder) {
-        return new File(folder, "level.dat").isFile();
+    /**
+     * The folder of a world: from the server while it is loaded, otherwise where Paper puts worlds
+     * created by name ({@code dimensions/minecraft/<name>}), or the pre-26.1 folder next to the level
+     * directory if it was never converted. Null if there is no such folder.
+     */
+    static @Nullable Path worldFolder(String worldName) {
+        World world = Bukkit.getWorld(worldName);
+        if (world != null) return world.getWorldPath();
+        Path dimension = Bukkit.getServer()
+                .getLevelDirectory()
+                .resolve(DIMENSIONS_FOLDER)
+                .resolve(NamespacedKey.MINECRAFT)
+                .resolve(worldName);
+        if (Files.isDirectory(dimension)) return dimension;
+        Path legacy = Bukkit.getWorldContainer().toPath().resolve(worldName);
+        if (Files.isRegularFile(legacy.resolve(LEVEL_DAT))) return legacy;
+        return null;
+    }
+
+    /**
+     * Whether a folder may be deleted as a world (all paths real, see {@link Path#toRealPath}): a
+     * dimension {@code <level>/dimensions/<namespace>/<key>} except the vanilla ones, or a pre-26.1
+     * world folder with {@code level.dat} directly in the container. The container is usually the
+     * server root, so never e.g. "plugins", "logs" or "config".
+     */
+    static boolean isDeletableWorldFolder(Path folder, Path levelDirectory, Path container) {
+        Path parent = folder.getParent();
+        if (parent == null) return false;
+        if (levelDirectory.resolve(DIMENSIONS_FOLDER).equals(parent.getParent())) {
+            String namespace = parent.getFileName().toString();
+            String key = folder.getFileName().toString();
+            return !(namespace.equals(NamespacedKey.MINECRAFT) && VANILLA_DIMENSIONS.contains(key));
+        }
+        return parent.equals(container)
+                && !folder.equals(levelDirectory)
+                && Files.isRegularFile(folder.resolve(LEVEL_DAT));
     }
 
     /** The default world and its vanilla nether/end dimensions are never deleted. */

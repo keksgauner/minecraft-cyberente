@@ -27,7 +27,9 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.commands.help.HelpTopics;
+import de.datenente.cyberente.menu.HelpMenu;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.utils.Message;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Comparator;
@@ -37,11 +39,15 @@ import java.util.Optional;
 import net.kyori.adventure.text.Component;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code /cyberente [help|hilfe] [topic]}: lists the plugin commands and help topics the sender may use, or
  * shows a short guide for a feature without a command of its own ({@link HelpTopics}).
+ *
+ * <p>Bedrock players get the help as dialogs ({@link HelpMenu}): the chat help relies on click and
+ * hover events, which Bedrock does not have.
  */
 public class CyberEnteCommand extends Command implements TreeCommand {
 
@@ -54,12 +60,15 @@ public class CyberEnteCommand extends Command implements TreeCommand {
 
     final List<Command> commands;
 
+    final HelpMenu helpMenu;
+    final BedrockPlayers bedrockPlayers;
     final Messages messages;
 
     /**
      * @param commands the other plugin commands, as registered in {@code CyberEnte#registerCommands}
      */
-    public CyberEnteCommand(List<Command> commands, Messages messages) {
+    public CyberEnteCommand(
+            List<Command> commands, HelpMenu helpMenu, BedrockPlayers bedrockPlayers, Messages messages) {
         super(
                 "cyberente",
                 messages.raw("command.cyberente.description"),
@@ -68,6 +77,8 @@ public class CyberEnteCommand extends Command implements TreeCommand {
         this.setPermission("cyberente.help");
         this.commands =
                 commands.stream().sorted(Comparator.comparing(Command::getName)).toList();
+        this.helpMenu = helpMenu;
+        this.bedrockPlayers = bedrockPlayers;
         this.messages = messages;
     }
 
@@ -77,12 +88,19 @@ public class CyberEnteCommand extends Command implements TreeCommand {
         if (!this.testPermission(sender)) return true;
         String subcommand = args.length >= 1 ? args[0] : HELP.getFirst();
         String topicName = args.length == 2 ? args[1] : null;
+        Player bedrockPlayer = sender instanceof Player player && this.bedrockPlayers.isBedrock(player) ? player : null;
         if (args.length <= 1 && isHelp(subcommand)) {
-            sendOverview(sender);
+            if (bedrockPlayer != null) {
+                this.helpMenu.open(bedrockPlayer, this.commands);
+            } else {
+                sendOverview(sender);
+            }
         } else if (topicName != null && isHelp(subcommand)) {
             Optional<HelpTopics.Topic> topic =
                     HelpTopics.find(topicName).filter(t -> t.visibleFor(sender::hasPermission));
-            if (topic.isPresent()) {
+            if (topic.isPresent() && bedrockPlayer != null) {
+                this.helpMenu.topic(bedrockPlayer, topic.get(), this.commands);
+            } else if (topic.isPresent()) {
                 sendTopic(sender, topic.get());
             } else {
                 this.messages.send(sender, "help.unknown-topic", topicName);

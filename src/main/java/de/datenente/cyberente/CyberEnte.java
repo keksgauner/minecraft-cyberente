@@ -43,6 +43,7 @@ import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.listeners.*;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
 import de.datenente.cyberente.listeners.chicken.RandomChickenReward;
+import de.datenente.cyberente.menu.HelpMenu;
 import de.datenente.cyberente.menu.MenuItem;
 import de.datenente.cyberente.menu.QuickActionsDatapack;
 import de.datenente.cyberente.menu.QuickMenu;
@@ -67,7 +68,6 @@ import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
-import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.plugin.PluginManager;
@@ -213,11 +213,7 @@ public final class CyberEnte extends JavaPlugin {
 
     /** Writes the quick actions datapack into the main world (async; active after the next restart). */
     void installQuickActions() {
-        List<World> worlds = getServer().getWorlds();
-        if (worlds.isEmpty()) return;
-        String mainWorld = worlds.getFirst().getName();
-        Path datapacks =
-                getServer().getWorldContainer().toPath().resolve(mainWorld).resolve("datapacks");
+        Path datapacks = getServer().getLevelDirectory().resolve("datapacks");
         this.taskScheduler.runAsync(() -> QuickActionsDatapack.install(datapacks, this.messages, getLogger()));
     }
 
@@ -256,7 +252,7 @@ public final class CyberEnte extends JavaPlugin {
         ChickenReward chickenReward = this.storageConfig.isChickenRewardEnabled()
                 ? new RandomChickenReward(this.messages)
                 : ChickenReward.NONE;
-        pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward), this);
+        pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward, this.messages), this);
         pluginManager.registerEvents(new DeathListener(this.databases, this.messages), this);
         pluginManager.registerEvents(this.deathSkullListener, this);
         pluginManager.registerEvents(new DeathMessageListener(this, this.deathMessages, this.storageConfig), this);
@@ -282,7 +278,7 @@ public final class CyberEnte extends JavaPlugin {
     void registerCommands() {
         List<Command> commands = new ArrayList<>();
 
-        commands.add(new PingCommand(this.messages));
+        commands.add(new PingCommand(this.bedrockPlayers, this.messages));
         commands.add(new ClearChatCommand(this.messages));
         commands.add(new ChatImageCommand(getLogger(), this.taskScheduler, this.messages));
         commands.add(new VehicleCommand(this.vehicleListener, this.messages));
@@ -324,7 +320,8 @@ public final class CyberEnte extends JavaPlugin {
                 .registerEvents(new QuickMenuListener(this.taskScheduler, this.quickMenu, menuItem), this);
 
         // The help lists all commands above, so it is created last
-        commands.add(new CyberEnteCommand(commands, this.messages));
+        HelpMenu helpMenu = new HelpMenu(this.quickMenu, this.messages);
+        commands.add(new CyberEnteCommand(commands, helpMenu, this.bedrockPlayers, this.messages));
         // Brigadier: the client gets the whole command tree (Bedrock via Geyser as choice lists)
         getLifecycleManager()
                 .registerEventHandler(

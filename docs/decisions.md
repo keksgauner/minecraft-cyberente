@@ -85,7 +85,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 
 ## ADR-014: Namensregeln für Homes und Welten
 
-- **Entscheidung:** Homes `[\p{L}\p{N}_-]{1,32}`, reservierte Namen `set`/`delete`/`list` abgelehnt (`91388e0`); Welten `[a-z0-9_-]{1,64}`, Ordner muss im World-Container liegen (`95c84d4`).
+- **Entscheidung:** Homes `[\p{L}\p{N}_-]{1,32}`, reservierte Namen `set`/`delete`/`list` abgelehnt (`91388e0`); Welten `[a-z0-9_-]{1,64}`. Gelöscht wird nur ein echter Weltordner: seit 26.1 `<hauptwelt>/dimensions/<namespace>/<schlüssel>/` (Welten per Name liegen unter `minecraft/<name>`, die Vanilla-Dimensionen `overworld`, `the_nether`, `the_end` sind geschützt), sonst ein alter Ordner mit `level.dat` direkt im World-Container. Pfade werden vorher aufgelöst (keine Symlinks nach draußen); geprüft in `CustomWorldCreator#isDeletableWorldFolder`.
 - **Konsequenzen:** Bestehende Homes mit anderen Zeichen sind per `/home` nicht mehr erreichbar und müssen bei Bedarf direkt in der DB umbenannt/gelöscht werden.
 - **Status:** akzeptiert (Regel gilt überall)
 
@@ -150,7 +150,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 ## ADR-023: Schnellmenü als Paper-Dialog, Quick Actions über ein Datapack
 
 - **Kontext:** Bedrock-Spieler erreichen Plugin-Befehle nur über den Chat; das Befehlsmenü unter dem Zahnrad im Bedrock-Chat baut der Client selbst und ist nicht änderbar. Seit 1.21.6 gibt es Dialoge, Geyser übersetzt sie in Bedrock-Formulare.
-- **Entscheidung (User):** `/menu` (Alias `/m`) zeigt einen Paper-Dialog, der bei jedem Öffnen gebaut wird (nur Knöpfe mit Permission). Knöpfe sind Server-Callbacks und führen die Befehle per `performCommand` aus. Für die Quick Actions schreibt das Plugin ein Datapack mit einem Dialog im Tag `minecraft:quick_actions`, dessen Knopf die Custom-Click-ID `cyberente:menu` sendet. Ein Bootstrapper, der den Dialog direkt in die Registry schreibt, wurde verworfen – viel Umbau für einen Knopf; das Datapack funktioniert. Zusätzlich öffnet ein Menü-Item (`/menu item`, eine leuchtende Uhr) das Menü per Rechtsklick.
+- **Entscheidung (User):** `/menu` (Alias `/m`) zeigt einen Paper-Dialog, der bei jedem Öffnen gebaut wird (nur Knöpfe mit Permission). Knöpfe sind Server-Callbacks und führen die Befehle per `performCommand` aus. Für die Quick Actions schreibt das Plugin ein Datapack mit einem Dialog im Tag `minecraft:quick_actions`, dessen Knopf die Custom-Click-ID `cyberente:menu` sendet. Ein Bootstrapper, der den Dialog direkt in die Registry schreibt, wurde verworfen – viel Umbau für einen Knopf; das Datapack funktioniert. Zusätzlich öffnet ein Menü-Item (`/menu item`, eine leuchtende Uhr) das Menü per Rechtsklick oder Linksklick in die Luft (Bedrock meldet bei der Uhr nur den Linksklick in die Luft).
 - **Konsequenzen:** Das Datapack wirkt erst nach einem Neustart (Datapacks werden vor den Plugins geladen); geänderte Texte schreibt das Plugin beim Start neu. Keine Floodgate-Forms nötig. Ob Geyser Callbacks und Eingaben vollständig übersetzt, muss live geprüft werden.
 - **Status:** akzeptiert
 

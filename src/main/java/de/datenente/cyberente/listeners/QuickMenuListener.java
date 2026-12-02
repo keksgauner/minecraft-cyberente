@@ -33,6 +33,7 @@ import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
@@ -63,12 +64,18 @@ public class QuickMenuListener implements Listener {
     }
 
     /**
-     * Right click (air or block) with the menu item. Not {@code ignoreCancelled}: Bukkit fires clicks
-     * into the air as already cancelled. Runs on the player's thread.
+     * Right click (air or block) or left click into the air with the menu item. Not
+     * {@code ignoreCancelled}: Bukkit fires clicks into the air as already cancelled. Runs on the
+     * player's thread.
+     *
+     * <p>The left click is for Bedrock players: the Bedrock client sends no right click into the air
+     * for items without a use (like the clock), only the arm swing, which Paper reports as
+     * {@link Action#LEFT_CLICK_AIR}. Left clicks on blocks still mine.
      */
     @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEvent event) {
-        if (!event.getAction().isRightClick()) return;
+        Action action = event.getAction();
+        if (!action.isRightClick() && action != Action.LEFT_CLICK_AIR) return;
         if (event.useItemInHand() == Event.Result.DENY) return;
         if (!this.menuItem.isMenuItem(event.getItem())) return;
         Player player = event.getPlayer();

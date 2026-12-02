@@ -9,7 +9,7 @@ Auf die Frage „Was sind die nächsten Punkte?“ gilt diese Liste, in dieser R
 Punkte entfernen und den Stand anpassen.
 
 1. **Version 3.0.0 fertig testen** – offene Testpunkte in [TODO.md](../TODO.md); Resource Pack
-   `v3.0.0` taggen (Release), falls noch nicht geschehen.
+   `v3.0.2` taggen (Release) und auf dem Server tauschen.
 2. **Schnellmenü fertig testen** – `/menu` öffnet auf Bedrock; offen: Untermenüs, Quick Actions
    (Datapack, Neustart nötig), Menü-Item, Umstellung auf `paper-plugin.yml` (ADR-024); Prüfpunkte im [Konzept](concepts/quick-menu.md#noch-zu-prüfen-live) und in PR #11.
 3. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
@@ -21,7 +21,7 @@ Punkte entfernen und den Stand anpassen.
 | Was | Wo | Status |
 |---|---|---|
 | Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
-| Resource Pack 3.0.0: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen | `master` (PR #8) | gemergt, Tag `v3.0.0` fehlt noch |
+| Resource Pack 3.0.2: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen, hellere, leicht leuchtende Flaggen auf Bedrock | `master` | Tag `v3.0.2` fehlt noch (Bedrock lädt das Pack nur bei neuer Version neu) |
 | Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml` | `next-steps-1` (PR #11) | umgesetzt; `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
@@ -129,3 +129,20 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
 - **Paper-Plugin + Hibernate aus Extended:** Hibernate findet die Entities nur, wenn es den
   Classloader des Plugins bekommt (`HibernateConnection`, ADR-024). Gleiches gilt für jede
   Bibliothek aus Extended, die Plugin-Klassen per Name lädt.
+- **Weltordner seit Paper 26.1:** Welten liegen nicht mehr als eigene Ordner im Server-Ordner,
+  sondern unter `<hauptwelt>/dimensions/<namespace>/<schlüssel>/` – ohne eigene `level.dat`.
+  Pfade immer über die API holen (`World#getWorldPath`, `Server#getLevelDirectory`), nicht aus
+  World-Container + Name zusammensetzen.
+- **Ping von Bedrock-Spielern:** `Player#getPing()` misst nur Geyser → Server (≈ 0, wenn Geyser
+  auf dem Server läuft). Den echten Wert liefert `GeyserConnection#ping()`
+  (`BedrockPlayers#ping`); Geyser meldet 0, wenn es ihn nicht kennt.
+- **Bedrock klickt nicht in die Luft:** Der Bedrock-Client schickt einen Rechtsklick in die Luft
+  nur bei Items mit eigener Benutzung (Essen, Werfen …), bei einer Uhr gar nichts. Der Linksklick
+  (Armschwung) kommt an und erscheint als `LEFT_CLICK_AIR` – das Menü-Item reagiert darauf.
+- **Bedrock-Bewegungstasten bei Touch/Controller:** Geyser setzt vorwärts/rückwärts/links/rechts,
+  sobald der Stick um irgendeinen Wert ausgelenkt ist (keine Totzone). Für Lenkung per
+  `Player#getCurrentInput()` unbrauchbar (das Auto lenkte ständig) – Bedrock-Fahrer lenken über
+  die Blickrichtung (`Car#steerTowards`).
+- **Hilfe auf Bedrock:** Klick- und Hover-Events im Chat gibt es auf Bedrock nicht. Anleitungen
+  für Bedrock-Spieler als Dialog (`menu/HelpMenu`), Texte in `help.json` ohne Java-Tasten
+  (Schleichen statt Shift, „Rechtsklick bzw. Benutzen“).
