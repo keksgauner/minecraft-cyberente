@@ -10,6 +10,7 @@ Sinn ergibt. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 - **Commit-Format:** semantische Commits `<type>(<scope>): <subject>`, **ohne** `[AI]`-Kürzel.
 - **GPG:** Commits **ohne** Signatur (`git commit --no-gpg-sign`), obwohl lokal `commit.gpgsign=true` gesetzt ist.
 - **Pakete nach Fachbereich:** gilt für neuen und angefassten Code (Pfadfinderregel), kein Umbau des Bestands am Stück.
+- **Submodule:** Die Regeln gelten auch für `other/minecraft-cyberente-extended` und `other/minecraft-cyberente-resource-pack`.
 
 ## Zielstruktur
 
@@ -20,6 +21,7 @@ Sinn ergibt. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 | `docs/agents/rules.md` (neu) | Harte Regeln: Rückfragen, Freigaben/Live-Betrieb, ehrlich berichten, unterbrechungssicher arbeiten, Secrets/Daten, Git |
 | `docs/agents/conventions.md` (neu) | Code-Konventionen: Clean Code, Anti-Patterns, Pakete, Texte, Configs, Build/Tests (aus `next-steps.md` verschoben) |
 | `docs/next-steps.md` | Nur noch Stand, nächste Punkte, Pläne, Stolperfallen; Abschnitt „Arbeitsweise im Repo“ wandert nach `docs/agents/` |
+| `AGENTS.md` in beiden Submodulen (neu) | Kurzer Verweis auf die Regeln in `minecraft-cyberente` (GitHub-Link, da einzeln klonbar) plus eigene Besonderheiten |
 | `docs/README.md` | Tabelle „Für Entwickler-Agenten“ um `docs/agents/` ergänzen |
 
 Folia-Regeln bleiben in `docs/folia.md` (nur verlinken, nicht doppeln). ADRs bleiben in `docs/decisions.md`.
@@ -90,8 +92,3 @@ Folia-Regeln bleiben in `docs/folia.md` (nur verlinken, nicht doppeln). ADRs ble
   - „**Branches:** aktuelle Arbeit auf `next-steps-1`“ → **löschen** (Branch gemergt), ersetzt durch Feature-Branch-Regel.
   - Rest nach `docs/agents/conventions.md` verschieben.
 - `next-steps.md`, Tabelle „Stand“: Verweis auf `next-steps-1` aktualisieren (PR #11 ist gemergt).
-
-## Offen
-
-- Gelten die Regeln auch für die Submodule `other/minecraft-cyberente-extended` und
-  `other/minecraft-cyberente-resource-pack` (eigene `AGENTS.md` mit Verweis hierher)?
