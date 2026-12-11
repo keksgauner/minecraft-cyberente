@@ -93,6 +93,9 @@ cd minecraft-cyberente
 - 🎨 Code formatieren:
   `./gradlew spotlessApply`
 
+- 🧪 Tests (JUnit 6 + Mockito, ohne laufenden Server; `Material`/Registry sind im Test nicht nutzbar, Bukkit-Typen werden gemockt):
+  `./gradlew test` – Berichte unter `build/reports/tests/test`
+
 ---
 
 ## 📚 Entwickler-Agenten-Dokumentation
