@@ -14,7 +14,13 @@
 
 ## 🐣 Features
 
+- [ ] **`/spawn` und `/setspawn`** – zum Spawn teleportieren bzw. den Spawnpunkt setzen (`/setspawn` nur OP); Folia: `teleportAsync`,
+  Spawn über `ServerPlatform`/Welt-Spawn speichern; Permissions in `plugin.yml` + `docs/commands.md` (User, 2026-12-13)
+- [ ] **Sitzen nur auf normalen Treppen** – `StairSittingListener`: nur Stufen mit `Bisected.Half.BOTTOM` (Sitzfläche oben),
+  umgedrehte Treppen (`TOP`, „nach unten zeigend“) nicht; Test + Hilfe-Text `sit` anpassen (User, 2026-12-13)
 - [ ] **Zufallsrezepte-Welt** – Plan in [next-steps.md](docs/next-steps.md#plan-zufallsrezepte-welt), Konzept: [random-recipes.md](docs/concepts/random-recipes.md)
+- [ ] **Flagge tiefer hängen** – Flagge nicht nur ganz oben am Mast, sondern auch tiefer (z. B. Höhe wählbar / Halbmast);
+  Anker-Höhe in `FlagData` + Bedrock-Modell (`BedrockFlagModel`) mitziehen, Konzept [flags.md](docs/concepts/flags.md) ergänzen (User, 2026-12-13)
 - [ ] **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item
 - [ ] **Auto, Java** – Item-Model auf einem `ItemDisplay` statt 16 Block-Displays (Modell ist im Pack)
 - [ ] **New Dimensions** – weitere Planeten-Welten wie Mond und Mars
