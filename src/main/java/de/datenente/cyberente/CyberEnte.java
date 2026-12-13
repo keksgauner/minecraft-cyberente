@@ -58,6 +58,9 @@ import de.datenente.cyberente.special.AFKDetector;
 import de.datenente.cyberente.special.DayNight;
 import de.datenente.cyberente.special.PlayTime;
 import de.datenente.cyberente.special.WorldLoader;
+import de.datenente.cyberente.updater.JavaUpdateHttp;
+import de.datenente.cyberente.updater.UpdateTargets;
+import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.nio.file.Path;
@@ -85,6 +88,9 @@ public final class CyberEnte extends JavaPlugin {
     /** Own worlds are loaded shortly after startup, once the default worlds are ready. */
     static final long WORLD_LOAD_DELAY_TICKS = 2L;
 
+    /** Copies of replaced jars, inside the plugin folder. */
+    static final String UPDATE_BACKUP_FOLDER = "backup";
+
     Instant startTime;
 
     ServerPlatform platform;
@@ -106,6 +112,7 @@ public final class CyberEnte extends JavaPlugin {
     DeathMessages deathMessages;
     Messages messages;
     QuickMenu quickMenu;
+    Updater updater;
 
     StairSittingListener stairSittingListener;
     VehicleListener vehicleListener;
@@ -168,6 +175,17 @@ public final class CyberEnte extends JavaPlugin {
         this.deathMessages = new DeathMessages(logger, dataDirectory);
         this.deathMessages.load();
 
+        // Updater (GitHub releases, same major version only, active after the next restart)
+        this.updater = new Updater(
+                logger,
+                this.taskScheduler,
+                this.messages,
+                new JavaUpdateHttp(),
+                getServer().getUpdateFolderFile().toPath(),
+                dataDirectory.resolve(UPDATE_BACKUP_FOLDER),
+                UpdateTargets.of(this, getFile().toPath(), getServer().getPluginManager(), logger),
+                this.storageConfig.getUpdaterSettings());
+
         registerListeners();
         registerCommands();
 
@@ -177,6 +195,7 @@ public final class CyberEnte extends JavaPlugin {
         this.playTime.startPlayTimeTask();
         this.afkDetector.startAFKCheckTask();
         this.dayNight.startDayNightCycleTask();
+        this.updater.start();
 
         this.taskScheduler.runGlobalLater(this.worldLoader::load, WORLD_LOAD_DELAY_TICKS);
         this.taskScheduler.runGlobalLater(this::installQuickActions, WORLD_LOAD_DELAY_TICKS);
@@ -190,6 +209,8 @@ public final class CyberEnte extends JavaPlugin {
         // 1. Stop all tasks first, so nothing touches state that is torn down below
         //    (includes the DB watchdog, the AFK check and the DayNight cycle)
         if (this.taskScheduler != null) safely("scheduler shutdown", this.taskScheduler::shutdown);
+        // Running update downloads are cancelled, nothing is moved into the update folder afterwards
+        if (this.updater != null) safely("updater stop", this.updater::stop);
 
         // 2. Entity / player state cleanup
         if (this.deathSkullListener != null) {
@@ -263,6 +284,7 @@ public final class CyberEnte extends JavaPlugin {
             pluginManager.registerEvents(new CheatBlockListener(this.messages), this);
         }
         pluginManager.registerEvents(new JoinLeaveListener(this.messages), this);
+        pluginManager.registerEvents(new UpdateNotifyListener(this.updater), this);
         pluginManager.registerEvents(new PlayerSessionListener(this.databases, this.afkDetector, this.dayNight), this);
         pluginManager.registerEvents(new MoveListener(this.afkDetector), this);
         pluginManager.registerEvents(new ReplantListener(), this);
@@ -321,7 +343,7 @@ public final class CyberEnte extends JavaPlugin {
 
         // The help lists all commands above, so it is created last
         HelpMenu helpMenu = new HelpMenu(this.quickMenu, this.messages);
-        commands.add(new CyberEnteCommand(commands, helpMenu, this.bedrockPlayers, this.messages));
+        commands.add(new CyberEnteCommand(commands, helpMenu, this.bedrockPlayers, this.updater, this.messages));
         // Brigadier: the client gets the whole command tree (Bedrock via Geyser as choice lists)
         getLifecycleManager()
                 .registerEventHandler(

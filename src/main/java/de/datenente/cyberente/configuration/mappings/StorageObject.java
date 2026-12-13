@@ -50,6 +50,8 @@ public class StorageObject {
     int flagMaxPerChunk = 8;
     int flagMaxDisplays = 128;
     int flagUpdatePeriod = 4;
+    // Auto updater over GitHub releases (only the same major version is installed). Changes need a restart.
+    UpdaterOptions updater = new UpdaterOptions();
 
     @Getter
     @Setter
@@ -75,6 +77,18 @@ public class StorageObject {
             World realWorld = Bukkit.getWorld(world);
             return new Location(realWorld, x, y, z, yaw, pitch);
         }
+    }
+
+    /** {@code "updater"} in storage.json; Gson keeps these defaults for keys missing in the file. */
+    @Getter
+    @Setter
+    public static class UpdaterOptions {
+        // OPs get a message on join and after a check when an update is available or downloaded
+        boolean notify = true;
+        // Download compatible updates (minor/patch) into the update folder; active after the next restart
+        boolean autoDownload = true;
+        // Hours between two checks, at least 1
+        int checkIntervalHours = 6;
     }
 
     @Getter

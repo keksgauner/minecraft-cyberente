@@ -24,9 +24,11 @@
 package de.datenente.cyberente.configuration;
 
 import de.datenente.cyberente.configuration.mappings.StorageObject;
+import de.datenente.cyberente.updater.UpdaterSettings;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -48,6 +50,9 @@ public class StorageConfig extends JsonDocument<StorageObject> {
 
     /** Upper bound for flagUpdatePeriod in ticks: slower waves would look jerky. */
     static final int MAX_FLAG_UPDATE_PERIOD = 20;
+
+    /** Shortest time between two update checks in hours (GitHub allows 60 requests per hour without token). */
+    static final int MIN_UPDATE_INTERVAL_HOURS = 1;
 
     public StorageConfig(Logger pluginLogger, Path dataDirectory) {
         super(pluginLogger, dataDirectory, StorageObject.class, "storage.json");
@@ -102,6 +107,17 @@ public class StorageConfig extends JsonDocument<StorageObject> {
 
     public int getFlagUpdatePeriod() {
         return Math.clamp(this.getStorage().getFlagUpdatePeriod(), MIN_LIMIT, MAX_FLAG_UPDATE_PERIOD);
+    }
+
+    /**
+     * Updater: switches from {@code "updater"}, the interval at least one hour
+     */
+    public UpdaterSettings getUpdaterSettings() {
+        StorageObject.UpdaterOptions options = this.getStorage().getUpdater();
+        // "updater": null in the file -> defaults
+        if (options == null) options = new StorageObject.UpdaterOptions();
+        int hours = Math.max(MIN_UPDATE_INTERVAL_HOURS, options.getCheckIntervalHours());
+        return new UpdaterSettings(options.isNotify(), options.isAutoDownload(), Duration.ofHours(hours));
     }
 
     /**

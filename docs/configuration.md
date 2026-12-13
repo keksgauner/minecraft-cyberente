@@ -34,7 +34,12 @@ Welten, Welt-Gruppen und Feature-Schalter:
   "deathMessagesEnabled": true,
   "flagMaxPerChunk": 8,
   "flagMaxDisplays": 128,
-  "flagUpdatePeriod": 4
+  "flagUpdatePeriod": 4,
+  "updater": {
+    "notify": true,
+    "autoDownload": true,
+    "checkIntervalHours": 6
+  }
 }
 ```
 
@@ -48,6 +53,28 @@ Welten, Welt-Gruppen und Feature-Schalter:
 - `flagUpdatePeriod` – alle wie viele Ticks die Flaggen-Welle neu berechnet wird (Standard `4`, 1–20); der Client interpoliert dazwischen.
 
 Die Flaggen-Werte werden beim Start gelesen, Änderungen brauchen einen Neustart.
+
+### Updater
+
+`updater` steuert den Auto-Updater (CyberEnte und CyberEnte-Extended über GitHub-Releases, siehe
+`/cyberente update` in [commands.md](commands.md)). Werte werden beim Start gelesen.
+
+- `notify` – OPs (`cyberente.update`) bekommen beim Join und nach einer Prüfung eine Meldung, wenn ein
+  Update verfügbar oder heruntergeladen ist (Standard `true`).
+- `autoDownload` – kompatible Updates (gleiche Hauptversion, also Minor/Patch) bei der regelmäßigen
+  Prüfung automatisch herunterladen (Standard `true`). Aus: nur melden, `/cyberente update install`
+  lädt von Hand.
+- `checkIntervalHours` – Stunden zwischen zwei Prüfungen (Standard `6`, mindestens `1`). Die erste
+  Prüfung läuft eine Minute nach dem Start.
+
+Ablauf: GitHub-API `api.github.com/repos/keksgauner/<repo>/releases` (HTTPS, ohne Token). Entwürfe,
+Pre-Releases und Tags mit Suffix (`v3.2.0-SNAPSHOT`) werden übersprungen. Die Jar wird in
+`plugins/update/` (Ordner aus `bukkit.yml`, `settings.update-folder`) unter dem Namen der laufenden
+Jar abgelegt, erst nachdem ihre SHA-256 zur `SHA256SUMS.txt` des Releases passt; Paper tauscht sie
+beim nächsten Start aus. Die alte Jar wird vorher nach `plugins/CyberEnte/backup/<name>-<version>.jar`
+kopiert – zurück geht es, indem man diese Datei wieder in `plugins/` legt. Releases ohne
+`SHA256SUMS.txt` werden nicht installiert. Eine neue Hauptversion wird nur gemeldet. Der Server wird
+nie automatisch neu gestartet.
 
 ## `flags.json`
 

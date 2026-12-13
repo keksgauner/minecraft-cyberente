@@ -109,3 +109,6 @@ permissions:
   cyberente.help:
     description: Erlaubt /cyberente help (/ce) - Befehle und Anleitungen zu den Funktionen anzeigen.
     default: true
+  cyberente.update:
+    description: Erlaubt /cyberente update - Plugin-Updates (CyberEnte, CyberEnte-Extended) prüfen und herunterladen; Update-Hinweise beim Join.
+    default: op

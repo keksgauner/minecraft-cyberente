@@ -76,6 +76,7 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 | Quick Actions (Klick im Datapack-Dialog) | `PlayerCustomClickEvent` → `runOn(player)` | `listeners/QuickMenuListener` |
 | Menü-Item (Rechtsklick) | `PlayerInteractEvent` im Thread des Spielers, öffnet den Dialog direkt | `listeners/QuickMenuListener`, `menu/MenuItem` |
 | Datapack `cyberente-menu` schreiben | `runGlobalLater(…, 2)` liest den Weltnamen, Datei-IO per `runAsync` | `CyberEnte`, `menu/QuickActionsDatapack` |
+| Auto-Updater (GitHub-Abfrage, Download, Prüfsumme, Dateien) | `runAsyncTimer(1 min, checkIntervalHours)` bzw. `runAsync` bei `/cyberente update`; ein Lauf zur Zeit; Antwort per `runOn(sender)` bzw. `runGlobal` (Konsole); Hinweise an OPs: `runGlobal` → pro Spieler `runOn`, beim Join `runOnLater(player, …, 60)`; `stop()` beim Disable | `updater/Updater` |
 | Todesnachrichten, `/cyberente help`, Befehle allgemein | im Thread des Spielers (Event bzw. Befehl), kein Scheduler nötig | – |
 
 ## Auf Folia testen
