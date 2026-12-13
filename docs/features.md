@@ -25,5 +25,6 @@
 | 🖼️ Bilder im Chat | Zeigt ein Bild aus dem Internet im Chat | `/ci` | – |
 | 🎮 Spielmodus | Spielmodus für sich oder andere ändern (nur OPs) | `/gm <modus> [spieler]` | – |
 | 🗑️ Mülleimer | Öffnet einen Mülleimer | `/trash` | – |
+| 🔄 Auto-Updater | Sucht beim Start (nach 1 Minute) und alle paar Stunden auf GitHub nach neuen Releases von CyberEnte und CyberEnte-Extended. Updates mit gleicher Hauptversion (3.x → 3.y.z) werden heruntergeladen, per SHA-256 geprüft und in `plugins/update/` gelegt – aktiv nach dem nächsten Neustart, den der Admin selbst macht; die alte Jar liegt dann in `plugins/CyberEnte/backup/`. Eine neue Hauptversion wird nur gemeldet. OPs bekommen beim Join und nach einer Prüfung einen Hinweis | `/cyberente update [check\|install]` | `updater` |
 
 Befehle und Berechtigungen: [commands.md](commands.md) · Konfiguration: [configuration.md](configuration.md)

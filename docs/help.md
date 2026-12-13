@@ -74,3 +74,13 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 
 - Farben und Styles im Chat: `<red>`, `<bold>`, `<gradient:red:blue>`, `<rainbow>` …
 - `@Name` pingt einen Spieler mit Sound. Auf Java sind Links anklickbar.
+
+## 🔄 Plugin-Updates (nur OPs) – `/cyberente help update` (oder `updates`)
+
+- Das Plugin sucht beim Start und alle paar Stunden auf GitHub nach neuen Versionen von CyberEnte und
+  CyberEnte-Extended.
+- Updates mit gleicher Hauptversion (z. B. 3.1 → 3.2) landen in `plugins/update/` und werden beim
+  nächsten Neustart aktiv. Den Neustart machst du selbst; die alte Jar liegt dann in
+  `plugins/CyberEnte/backup/`.
+- Eine neue Hauptversion (z. B. 4.0) wird nur gemeldet und von Hand installiert.
+- `/cyberente update` prüft jetzt, `/cyberente update install` lädt ein kompatibles Update sofort.

@@ -19,6 +19,7 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  ├─ flags/    FlagDesigns, FlagItem, FlagRegistry (+ Modell, Welle, Bedrock-Modell)
  ├─ deathmessages/ DeathMessages, DeathCategory
  ├─ menu/     QuickMenu (Dialoge für /menu), QuickActionsDatapack
+ ├─ updater/  Updater (GitHub-Releases, Update-Ordner), UpdateClient, UpdateHttp (ADR-025)
  └─ listeners/*, commands/* (+ commands/stats, commands/worlds)   Abhängigkeiten per Konstruktor
 ```
 
@@ -128,6 +129,13 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 - `QuickActionsDatapack` schreibt ein Datapack mit einem Dialog im Tag `minecraft:quick_actions`; dessen Knopf sendet die Custom-Click-ID `cyberente:menu`, `listeners/QuickMenuListener` öffnet dann das Menü (ADR-023).
 - Bedrock: Geyser übersetzt Dialoge in Formulare, kein Floodgate-Code nötig.
 
+## Auto-Updater (`updater/`, ADR-025)
+
+- **`Updater`** (Service, per Konstruktor: Logger, `TaskScheduler`, `Messages`, `UpdateHttp`, Update- und Backup-Ordner, `UpdateTarget`s, `UpdaterSettings`): Async-Timer, ein Lauf zur Zeit, Status pro Plugin (`UpdateStatus`), Meldungen an OPs (`listeners/UpdateNotifyListener` beim Join) und an `/cyberente update`.
+- **`UpdateClient`** (ohne Bukkit-API): Release-Liste holen (`ReleaseParser`), Kandidaten wählen (`UpdateCandidates`: gleiche Hauptversion installierbar, höhere nur melden), Download in eine temporäre Datei, SHA-256 gegen `SHA256SUMS.txt` (`Checksums`), Backup, atomares Verschieben (`UpdateFiles`).
+- **`UpdateHttp`** / `JavaUpdateHttp`: JDK-HttpClient, nur HTTPS, Timeouts, Größenlimit; in Tests ersetzt.
+- **`UpdateTargets`**: CyberEnte (`getFile()`) und, falls geladen, CyberEnte-Extended (Jar über die Code-Source); `Version` liest SemVer (Suffix = Pre-Release).
+
 ## Chat & Nachrichten
 
 - **Texte:** Spieler sehen nur Texte aus `messages.json` (ADR-022). `messages/Messages` (per Konstruktor weitergereicht) liefert `send`, `text`, `lines`, `broadcast`, `raw` zu einem Schlüssel; fehlende Schlüssel zeigen den Schlüssel selbst und landen im Log. `MessagesTest` prüft: jeder Schlüssel im Code existiert, jeder Schlüssel der Datei wird benutzt (dynamische Präfixe wie `gamemode.name.` im Test eingetragen), alles ist gültiges MiniMessage.
@@ -143,14 +151,14 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 2. `MySQLConfig`, `StorageConfig`
 3. `Databases` → `openDatabaseConnection()` → `startDatabaseConnectTask()`
 4. `AFKDetector`, `DayNight`, `PlayTime`, `WorldLoader`, `BedrockPlayers` erzeugen
-5. Flaggen: `FlagDesigns.load()`, `FlagItem`, `FlagRegistry`; Todesnachrichten: `DeathMessages.load()`
+5. Flaggen: `FlagDesigns.load()`, `FlagItem`, `FlagRegistry`; Todesnachrichten: `DeathMessages.load()`; `Updater` (Ziele aus `UpdateTargets`)
 6. `registerListeners()`, `registerCommands()` (Befehle über Paper-Brigadier im Lifecycle-Event `COMMANDS`, siehe ADR-021)
 7. Rezepte (`BreadRecipe`, `PotionRecipe`)
-8. Timer starten: PlayTime, AFK-Check, DayNight
+8. Timer starten: PlayTime, AFK-Check, DayNight, Updater (erste Prüfung nach 1 Minute)
 9. `runGlobalLater(worldLoader::load, WORLD_LOAD_DELAY_TICKS)` (auf Folia übersprungen), `flagRegistry.load()` (async aus der DB, wiederholt bei DB-Ausfall)
 
 **`onDisable`** – jeder Schritt einzeln in try/catch und null-geprüft (falls `onEnable` abbrach):
-1. `taskScheduler.shutdown()` – **zuerst**
+1. `taskScheduler.shutdown()` – **zuerst**, direkt danach `updater.stop()` (bricht laufende Downloads ab, danach wird nichts mehr verschoben)
 2. Death-Inventare sichern, Sitz-/Auto-/Flaggen-Cleanup (Folia: übersprungen), `afkDetector.removeAll()`, `dayNight.removeAll()`
 3. `databases.close()` – laufende DB-Arbeit wird noch abgeschlossen
 4. `resetRecipes()`

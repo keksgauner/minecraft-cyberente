@@ -10,6 +10,7 @@
 - [ ] Bedrock mit Resource Pack v3.0.2: Fahrer im Auto sichtbar, Flaggen hell genug (Farbstoff-Farben, leichtes Eigenleuchten – nachts nicht zu grell?), Flaggen-Modell wehend (Mast, Säule, Wand, `4x2`)
 - [ ] Farbige Schilder erneut bearbeiten (Fake-Update + `openSign`), auch auf Bedrock
 - [ ] Paper, Folia, Canvas und gegen MariaDB
+- [ ] Auto-Updater live: `/cyberente update` (Konsole und OP), Download in `plugins/update/` und Tausch durch Paper beim Neustart (auch für das Paper-Plugin und Extended), Backup in `plugins/CyberEnte/backup/`, Join-Hinweis; erstes Release mit `SHA256SUMS.txt` nötig (Branch `feat/auto-updater`)
 - [ ] Schnellmenü `/menu` auf Java und Bedrock, Quick Actions nach Neustart, Menü-Item – [quick-menu.md](docs/concepts/quick-menu.md#noch-zu-prüfen-live)
 
 ## 🐣 Features
@@ -29,3 +30,5 @@
 ## 🧹 Technik
 
 - [ ] **Connection-Pool** für Hibernate – Sache von CyberEnte-Extended
+- [ ] **Updater-Signatur** – Jar in der Release-CI signieren und vor dem Ablegen prüfen; die Prüfsumme liegt im selben Release (ADR-025)
+- [ ] **Mindest-Version von Extended** – das Plugin kennt keine; bei Bedarf in `paper-plugin.yml`/beim Start prüfen, der Updater hält beide nur in derselben Hauptversion

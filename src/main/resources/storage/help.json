@@ -105,6 +105,19 @@
         "Farben und Styles im Chat: \\<red>, \\<bold>, \\<gradient:red:blue>, \\<rainbow> \u2026",
         "<white>@Name</white> pingt einen Spieler mit Sound. Auf Java sind Links anklickbar."
       ]
+    },
+    {
+      "name": "update",
+      "aliases": ["updates"],
+      "permission": "cyberente.update",
+      "title": "Plugin-Updates",
+      "lines": [
+        "Das Plugin sucht beim Start und alle paar Stunden nach neuen Versionen auf GitHub (für CyberEnte und CyberEnte-Extended).",
+        "Updates mit gleicher Hauptversion (z. B. 3.1 \u2192 3.2) lädt es in den Ordner <white>plugins/update</white>, aktiv werden sie beim nächsten Neustart.",
+        "Den Neustart machst du selbst; die alte Jar liegt dann in <white>plugins/CyberEnte/backup</white>.",
+        "Eine neue Hauptversion (z. B. 4.0) wird nur gemeldet und von Hand installiert.",
+        "<yellow>/cyberente update</yellow> prüft jetzt, <yellow>/cyberente update install</yellow> lädt ein kompatibles Update sofort."
+      ]
     }
   ]
 }

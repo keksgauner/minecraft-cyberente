@@ -12,9 +12,11 @@ Punkte entfernen und den Stand anpassen.
    `v3.0.2` taggen (Release) und auf dem Server tauschen.
 2. **Schnellmenü fertig testen** – `/menu` öffnet auf Bedrock; offen: Untermenüs, Quick Actions
    (Datapack, Neustart nötig), Menü-Item, Umstellung auf `paper-plugin.yml` (ADR-024); Prüfpunkte im [Konzept](concepts/quick-menu.md#noch-zu-prüfen-live) und in PR #11.
-3. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
-4. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-5. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
+3. **Auto-Updater live testen** – Branch `feat/auto-updater`; Testpunkte in [TODO.md](../TODO.md). Braucht ein
+   Release mit `SHA256SUMS.txt` (ab dem nächsten Tag automatisch).
+4. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
+5. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
+6. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
 
 ## Stand
 
@@ -23,6 +25,7 @@ Punkte entfernen und den Stand anpassen.
 | Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
 | Resource Pack 3.0.2: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen, hellere, leicht leuchtende Flaggen auf Bedrock | `master` | Tag `v3.0.2` fehlt noch (Bedrock lädt das Pack nur bei neuer Version neu) |
 | Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml` | `next-steps-1` (PR #11) | umgesetzt; `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
+| Auto-Updater (GitHub-Releases, gleiche Hauptversion, Update-Ordner, `/cyberente update`, ADR-025) | `feat/auto-updater` | umgesetzt, gebaut und getestet (Unit-Tests), nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
@@ -146,3 +149,7 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
 - **Hilfe auf Bedrock:** Klick- und Hover-Events im Chat gibt es auf Bedrock nicht. Anleitungen
   für Bedrock-Spieler als Dialog (`menu/HelpMenu`), Texte in `help.json` ohne Java-Tasten
   (Schleichen statt Shift, „Rechtsklick bzw. Benutzen“).
+- **Update-Ordner von Paper:** Paper tauscht beim Start nur eine Jar, die in `plugins/update/` **genauso
+  heißt** wie die Jar in `plugins/` – der Updater nimmt daher den Namen der laufenden Jar, nicht den des
+  Release-Assets. Record-Komponenten dürfen nicht `notify`/`wait` heißen (kollidiert mit `Object`), daher
+  `UpdaterSettings#notifyOps` für den Config-Schlüssel `notify`.
