@@ -55,7 +55,6 @@ public record UpdateStatus(
         UP_TO_DATE("updater.state.up-to-date"),
         READY("updater.state.ready"),
         INSTALLABLE("updater.state.installable"),
-        HINT_ONLY("updater.state.hint-only"),
         NO_CHECKSUM("updater.state.no-checksum"),
         MAJOR_ONLY("updater.state.major"),
         NOT_COMPARABLE("updater.state.not-comparable");
@@ -98,7 +97,6 @@ public record UpdateStatus(
         Candidate compatible = this.candidates.compatible();
         if (compatible != null) {
             if (compatible.versionText().equals(this.ready)) return State.READY;
-            if (!this.target.installable()) return State.HINT_ONLY;
             if (!this.verifiable) return State.NO_CHECKSUM;
             return State.INSTALLABLE;
         }

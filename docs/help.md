@@ -83,7 +83,7 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 - `/cyberente update` zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es installierbar ist
   oder nur ein Hinweis.
 - Installiert wird mit `/cyberente update install <ziel|all>` und nur mit Prüfsumme. Automatisch nur
-  Einträge mit `autoInstall: true` in `updater.json` (Standard: nur das Resource Pack, Java und Bedrock
+  Einträge mit `autoUpdate: true` in `updater.json` (Standard: nur das Resource Pack, Java und Bedrock
   getrennt). Gleiche
   Hauptversion (z. B. 3.1 → 3.2) ist installierbar, eine neue Hauptversion wird nur gemeldet.
 - Plugins landen in `plugins/update/` und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in

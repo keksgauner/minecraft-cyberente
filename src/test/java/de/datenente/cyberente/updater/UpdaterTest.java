@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 
 class UpdaterTest {
 
-    static final UpdateTarget TARGET = new Candidates.Target(new Candidates.Fixed(UpdateCandidates.NONE), true);
+    static final UpdateTarget TARGET = new Candidates.Target(new Candidates.Fixed(UpdateCandidates.NONE));
 
     @Test
     void firstCheckWaitsForTheRestOfTheInterval() {
@@ -76,7 +76,7 @@ class UpdaterTest {
 
     @Test
     void targetsAreNotInstalledAutomaticallyByDefault() {
-        assertEquals(false, TARGET.autoInstall());
-        assertEquals("Test", TARGET.autoInstallText());
+        assertEquals(false, TARGET.autoUpdate());
+        assertEquals("Test", TARGET.autoUpdateText());
     }
 }

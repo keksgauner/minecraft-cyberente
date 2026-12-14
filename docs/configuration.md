@@ -64,7 +64,7 @@ nächsten Speichern entfernt; `notify` steht jetzt in [`updater.json`](#updaterj
 Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pack (siehe
 `/cyberente update` in [commands.md](commands.md), ADR-025/026/027). Mit `checkEnabled` prüft er **beim Plugin-Start
 und dann alle `checkIntervalMinutes`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
-nur Einträge mit **`autoInstall: true`** (Standard: nur das Resource Pack). Werte werden beim Start
+nur Einträge mit **`autoUpdate: true`** (Standard: nur das Resource Pack). Werte werden beim Start
 gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprungen.
 
 ```json
@@ -74,28 +74,28 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
   "checkIntervalMinutes": 480,
   "cyberente": [
     { "plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
-      "asset": "CyberEnte-paper.jar", "autoInstall": false },
+      "asset": "CyberEnte-paper.jar", "autoUpdate": false },
     { "plugin": "CyberEnte-Extended", "source": "github", "repo": "keksgauner/minecraft-cyberente-extended",
-      "asset": "CyberEnte-Extended-paper.jar", "autoInstall": false }
+      "asset": "CyberEnte-Extended-paper.jar", "autoUpdate": false }
   ],
   "plugins": [
     { "plugin": "Geyser-Spigot", "source": "modrinth", "project": "geyser",
-      "versionTypes": ["release", "beta"], "install": false, "autoInstall": false },
-    { "plugin": "floodgate", "source": "none", "install": false, "autoInstall": false,
+      "versionTypes": ["release", "beta"], "autoUpdate": false },
+    { "plugin": "floodgate", "source": "none", "autoUpdate": false,
       "page": "https://geysermc.org/download" },
-    { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoInstall": false },
-    { "plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards", "autoInstall": false },
-    { "plugin": "ViaRewind", "source": "modrinth", "project": "viarewind", "autoInstall": false },
-    { "plugin": "InteractionVisualizer", "source": "modrinth", "project": "interactionvisualizer", "autoInstall": false },
-    { "plugin": "NBTAPI", "source": "modrinth", "project": "nbtapi", "autoInstall": false },
-    { "plugin": "Plan", "source": "modrinth", "project": "plan", "autoInstall": false },
-    { "plugin": "BlueMap", "source": "modrinth", "project": "bluemap", "autoInstall": false }
+    { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoUpdate": false },
+    { "plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards", "autoUpdate": false },
+    { "plugin": "ViaRewind", "source": "modrinth", "project": "viarewind", "autoUpdate": false },
+    { "plugin": "InteractionVisualizer", "source": "modrinth", "project": "interactionvisualizer", "autoUpdate": false },
+    { "plugin": "NBTAPI", "source": "modrinth", "project": "nbtapi", "autoUpdate": false },
+    { "plugin": "Plan", "source": "modrinth", "project": "plan", "autoUpdate": false },
+    { "plugin": "BlueMap", "source": "modrinth", "project": "bluemap", "autoUpdate": false }
   ],
   "resourcePack": {
     "enabled": true,
     "repo": "keksgauner/minecraft-cyberente-resource-pack",
-    "java": { "enabled": true, "autoInstall": true, "required": false },
-    "bedrock": { "enabled": true, "autoInstall": true, "geyserFolder": "plugins/Geyser-Spigot" }
+    "java": { "enabled": true, "autoUpdate": true, "required": false },
+    "bedrock": { "enabled": true, "autoUpdate": true, "geyserFolder": "plugins/Geyser-Spigot" }
   }
 }
 ```
@@ -104,18 +104,17 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
   (Standard `true`), online OPs auch eine Meldung nach automatischen Installationen. Die Konsole bekommt
   alles immer. Der Neustart-Hinweis nach einer Installation kommt unabhängig davon.
 - `checkEnabled` – automatisch prüfen (Standard `true`): beim Start und danach alle `checkIntervalMinutes`.
-  `false` = nur per `/cyberente update`; dann installiert auch `autoInstall` nichts.
+  `false` = nur per `/cyberente update`; dann installiert auch `autoUpdate` nichts.
 - `checkIntervalMinutes` – Minuten zwischen zwei Prüfungen nach dem Start (Standard `480` = 8 Stunden);
   `0` = keine regelmäßige Prüfung (nur beim Start). Liegt die letzte Prüfung (`lastCheck` in
   `updater-state.json`) beim Start weniger als das Intervall zurück, wird nicht sofort geprüft, sondern erst,
   wenn das Intervall seit der letzten Prüfung um ist – häufige Neustarts kosten so keine Anfragen. Bis dahin
   gibt es keine Join-Hinweise; `/cyberente update` prüft jederzeit sofort. Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
-- `autoInstall` (an jedem Eintrag) – `true` = nach einer Prüfung **ohne Befehl** installieren. Es gelten
-  dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion); `install: false` gewinnt (bleibt
-  Hinweis). Plugins werden erst nach dem Neustart aktiv (Neustart-Hinweis), es gibt **keinen automatischen
+- `autoUpdate` (an jedem Eintrag) – `true` = nach einer Prüfung **ohne Befehl** installieren. Es gelten
+  dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion). Plugins werden erst nach dem Neustart aktiv (Neustart-Hinweis), es gibt **keinen automatischen
   Neustart**. Die Übersicht von `/cyberente update` zeigt, was automatisch installiert wird.
 - `cyberente` – CyberEnte und CyberEnte-Extended, Felder wie bei `plugins` (Standard: GitHub-Releases,
-  `autoInstall: false`). Versionen werden streng verglichen (SemVer). Ein gelöschter Eintrag wird nicht
+  `autoUpdate: false`). Versionen werden streng verglichen (SemVer). Ein gelöschter Eintrag oder `enabled: false` wird nicht
   aktualisiert; fehlt Extended auf dem Server, steht eine Warnung im Log.
 - `plugins` – weitere Plugins; nicht installierte werden übersprungen. Versionen werden locker verglichen
   (führende Zahlen + Build-Nummer). Felder:
@@ -126,21 +125,22 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
     `versionTypes` (Standard `["release"]`). Prüfsumme: SHA-512 aus der Modrinth-API.
   - `repo` + `asset` – GitHub `owner/name` und Dateimuster der Jar im Release, z. B. `Example-*.jar`
     (`github`). Installierbar nur mit `SHA256SUMS.txt` im Release, sonst nur Hinweis.
-  - `install` – `false` = nur Hinweis, nie installieren (Standard `true`).
-  - `autoInstall` – siehe oben (Standard `false`).
+  - `enabled` – `false` = Eintrag wird nicht beachtet: nicht geprüft, nicht gemeldet, nicht installiert
+    (Standard `true`, steht nur in der Datei, wenn man ihn setzt).
+  - `autoUpdate` – siehe oben (Standard `false`).
   - `page` – Download-Seite für `source: none`.
 - `resourcePack` – das CyberEnte Resource Pack (Releases im Repo `repo`, gleiche Hauptversion wie
   CyberEnte); `enabled: false` schaltet Java und Bedrock ab.
   - `java` – das Java-Pack:
     - `enabled` – installieren und Java-Spielern beim Join schicken (Prompt aus `resourcepack.prompt` in
       `messages.json`); `false` z. B., wenn das Pack über `server.properties` kommt (Standard `true`).
-    - `autoInstall` – neues Java-Pack ohne Befehl aktivieren (Standard `true`); Spieler bekommen es beim
+    - `autoUpdate` – neues Java-Pack ohne Befehl aktivieren (Standard `true`); Spieler bekommen es beim
       nächsten Join.
     - `required` – Java-Spieler müssen das Pack annehmen, sonst trennt der Client die Verbindung
       (Standard `false`).
   - `bedrock` – Bedrock-Pack und Mappings für Geyser:
     - `enabled` – installieren (Standard `true`).
-    - `autoInstall` – neue Bedrock-Dateien ohne Befehl installieren (Standard `true`); aktiv nach dem Neustart.
+    - `autoUpdate` – neue Bedrock-Dateien ohne Befehl installieren (Standard `true`); aktiv nach dem Neustart.
     - `geyserFolder` – Geysers Ordner (Standard `plugins/Geyser-Spigot`). Fehlt er, wird Bedrock übersprungen.
 
 Ablauf Plugins: GitHub-API `api.github.com/repos/<repo>/releases` bzw. Modrinth-API

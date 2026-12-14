@@ -38,19 +38,19 @@ public record ResourcePackSettings(boolean enabled, String repository, Java java
      * {@code resourcePack.java}.
      *
      * @param enabled install the Java pack and send it to Java players on join
-     * @param autoInstall install a new Java pack after a check without a command
+     * @param autoUpdate install a new Java pack after a check without a command
      * @param required Java players have to accept the pack
      */
-    public record Java(boolean enabled, boolean autoInstall, boolean required) {}
+    public record Java(boolean enabled, boolean autoUpdate, boolean required) {}
 
     /**
      * {@code resourcePack.bedrock}.
      *
      * @param enabled install the Bedrock pack and the mappings into Geyser's folders
-     * @param autoInstall install new Bedrock files after a check without a command
+     * @param autoUpdate install new Bedrock files after a check without a command
      * @param geyserFolder Geyser's plugin folder
      */
-    public record Bedrock(boolean enabled, boolean autoInstall, Path geyserFolder) {}
+    public record Bedrock(boolean enabled, boolean autoUpdate, Path geyserFolder) {}
 
     /** The plugin installs the Java pack and sends it on join. */
     public boolean sendsJava() {
@@ -63,12 +63,12 @@ public record ResourcePackSettings(boolean enabled, String repository, Java java
     }
 
     /** Java part that is installed after a check without a command. */
-    public boolean autoInstallsJava() {
-        return sendsJava() && this.java.autoInstall();
+    public boolean autoUpdatesJava() {
+        return sendsJava() && this.java.autoUpdate();
     }
 
     /** Bedrock part that is installed after a check without a command. */
-    public boolean autoInstallsBedrock() {
-        return usesBedrock() && this.bedrock.autoInstall();
+    public boolean autoUpdatesBedrock() {
+        return usesBedrock() && this.bedrock.autoUpdate();
     }
 }

@@ -122,20 +122,15 @@ public final class ResourcePackTarget implements UpdateTarget {
     }
 
     @Override
-    public boolean installable() {
-        return true;
+    public boolean autoUpdate() {
+        return this.settings.autoUpdatesJava() || this.settings.autoUpdatesBedrock();
     }
 
     @Override
-    public boolean autoInstall() {
-        return this.settings.autoInstallsJava() || this.settings.autoInstallsBedrock();
-    }
-
-    @Override
-    public String autoInstallText() {
+    public String autoUpdateText() {
         List<String> parts = new ArrayList<>();
-        if (this.settings.autoInstallsJava()) parts.add(JAVA);
-        if (this.settings.autoInstallsBedrock()) parts.add(BEDROCK);
+        if (this.settings.autoUpdatesJava()) parts.add(JAVA);
+        if (this.settings.autoUpdatesBedrock()) parts.add(BEDROCK);
         return NAME + " (" + String.join(", ", parts) + ")";
     }
 
@@ -237,10 +232,10 @@ public final class ResourcePackTarget implements UpdateTarget {
         return install(candidate, this.settings.sendsJava(), this.settings.usesBedrock());
     }
 
-    /** Only the parts with {@code autoInstall}. */
+    /** Only the parts with {@code autoUpdate}. */
     @Override
     public InstallOutcome installAutomatically(Candidate candidate) throws IOException {
-        return install(candidate, this.settings.autoInstallsJava(), this.settings.autoInstallsBedrock());
+        return install(candidate, this.settings.autoUpdatesJava(), this.settings.autoUpdatesBedrock());
     }
 
     InstallOutcome install(Candidate candidate, boolean java, boolean bedrock) throws IOException {

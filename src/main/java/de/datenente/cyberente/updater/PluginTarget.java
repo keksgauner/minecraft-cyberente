@@ -33,14 +33,13 @@ import java.util.List;
  * backed up first. Needs a SHA-256 or SHA-512.
  *
  * @param jar the running jar
- * @param installable false if {@code updater.json} says "only report"
+ * @param autoUpdate installed after a check without a command
  */
 public record PluginTarget(
         String name,
         Installed installed,
         UpdateSource source,
-        boolean installable,
-        boolean autoInstall,
+        boolean autoUpdate,
         Path jar,
         Path updateFolder,
         FileInstaller installer)

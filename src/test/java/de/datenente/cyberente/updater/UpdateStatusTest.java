@@ -37,14 +37,13 @@ class UpdateStatusTest {
     static final Candidate UNVERIFIED = strict("3.2.0", Candidates.sha1());
     static final Candidate MAJOR = strict("4.0.0");
 
-    static UpdateStatus checked(boolean installable, Installed installed, UpdateCandidates offered) {
-        UpdateTarget target = new Candidates.Target(new Candidates.Fixed(offered), installable);
+    static UpdateStatus checked(Installed installed, UpdateCandidates offered) {
+        UpdateTarget target = new Candidates.Target(new Candidates.Fixed(offered));
         return UpdateStatus.initial(target, installed).checked(installed, offered);
     }
 
     static UpdateStatus.State state(Candidate compatible, Candidate major) {
-        return checked(true, CURRENT, new UpdateCandidates(compatible, major, major))
-                .state();
+        return checked(CURRENT, new UpdateCandidates(compatible, major, major)).state();
     }
 
     @Test
@@ -55,10 +54,8 @@ class UpdateStatusTest {
         assertEquals(UpdateStatus.State.UP_TO_DATE, state(null, null));
         UpdateCandidates offered = new UpdateCandidates(VERIFIED, null, VERIFIED);
         assertEquals(
-                UpdateStatus.State.HINT_ONLY, checked(false, CURRENT, offered).state());
-        assertEquals(
                 UpdateStatus.State.READY,
-                checked(true, CURRENT, offered).installed("3.2.0").state());
+                checked(CURRENT, offered).installed("3.2.0").state());
     }
 
     @Test
@@ -66,25 +63,24 @@ class UpdateStatusTest {
         Installed unknown = Installed.plugin("dev", null);
         UpdateCandidates offered = new UpdateCandidates(null, null, VERIFIED);
         assertEquals(
-                UpdateStatus.State.NOT_COMPARABLE,
-                checked(true, unknown, offered).state());
-        assertEquals("3.2.0", checked(true, unknown, offered).available());
+                UpdateStatus.State.NOT_COMPARABLE, checked(unknown, offered).state());
+        assertEquals("3.2.0", checked(unknown, offered).available());
     }
 
     @Test
     void failedCheckAndManualSource() {
-        UpdateTarget target = new Candidates.Target(new Candidates.Fixed(UpdateCandidates.NONE), true);
+        UpdateTarget target = new Candidates.Target(new Candidates.Fixed(UpdateCandidates.NONE));
         assertEquals(
                 UpdateStatus.State.CHECK_FAILED,
                 UpdateStatus.initial(target, CURRENT).failed().state());
-        UpdateTarget manual = new Candidates.Target(new ManualSource(URI.create("https://example.org")), false);
+        UpdateTarget manual = new Candidates.Target(new ManualSource(URI.create("https://example.org")));
         assertEquals(
                 UpdateStatus.State.MANUAL, UpdateStatus.initial(manual, CURRENT).state());
     }
 
     @Test
     void rowsAndNotices() {
-        UpdateStatus status = checked(true, CURRENT, new UpdateCandidates(VERIFIED, MAJOR, MAJOR));
+        UpdateStatus status = checked(CURRENT, new UpdateCandidates(VERIFIED, MAJOR, MAJOR));
         MessageLine row = status.row();
         assertEquals("updater.row", row.key());
         assertEquals("Test", row.values().get(0));
@@ -92,6 +88,6 @@ class UpdateStatusTest {
         assertEquals("3.2.0", row.values().get(2));
         assertEquals(MessageLine.of("updater.state.installable"), row.values().get(4));
         assertTrue(status.notice().isPresent());
-        assertTrue(checked(true, CURRENT, UpdateCandidates.NONE).notice().isEmpty());
+        assertTrue(checked(CURRENT, UpdateCandidates.NONE).notice().isEmpty());
     }
 }

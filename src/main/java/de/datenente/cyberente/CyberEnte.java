@@ -193,7 +193,7 @@ public final class CyberEnte extends JavaPlugin {
         this.deathMessages.load();
 
         // Updater (ADR-025/026/027): checks on start and every checkIntervalMinutes, installs per command or
-        // autoInstall
+        // autoUpdate
         this.updaterConfig = new UpdaterConfig(logger, dataDirectory);
         this.updaterState = new UpdaterState(logger, dataDirectory);
         ResourcePackSettings packSettings = this.updaterConfig.getResourcePackSettings();

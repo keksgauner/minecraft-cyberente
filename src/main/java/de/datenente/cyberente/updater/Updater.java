@@ -49,7 +49,7 @@ import org.jspecify.annotations.Nullable;
  * (ADR-025, ADR-026, ADR-027). With {@code checkEnabled} it checks on the plugin start and then every
  * {@code checkIntervalMinutes} on the async scheduler and tells the console and OPs about new versions. Installs on
  * {@code /cyberente update install <target|all>} and, after a check, the targets with
- * {@link UpdateTarget#autoInstall()} (default: only the resource pack). Never restarts the server; after an
+ * {@link UpdateTarget#autoUpdate()} (default: only the resource pack). Never restarts the server; after an
  * installation OPs get a restart notice on every join ({@link PendingRestart}).
  *
  * <p>Threads: HTTP and file I/O only in async tasks; one run at a time ({@link #lock}). Messages to players go
@@ -124,7 +124,7 @@ public final class Updater {
     /**
      * With {@link #checkEnabled}: checks in the background on the plugin start (unless the last check is less than
      * {@link #checkInterval} ago, see {@link #firstCheckDelay}) and then every {@link #checkInterval}; installs the
-     * targets with {@link UpdateTarget#autoInstall()} on its own.
+     * targets with {@link UpdateTarget#autoUpdate()} on its own.
      */
     public void start() {
         if (this.targets.isEmpty()) {
@@ -194,8 +194,8 @@ public final class Updater {
     /** What the updater installs on its own and how often it checks. */
     MessageLine autoLine() {
         List<String> automatic = this.targets.values().stream()
-                .filter(UpdateTarget::autoInstall)
-                .map(UpdateTarget::autoInstallText)
+                .filter(UpdateTarget::autoUpdate)
+                .map(UpdateTarget::autoUpdateText)
                 .toList();
         String targets = automatic.isEmpty() ? NONE : String.join(", ", automatic);
         if (!this.checkEnabled) return MessageLine.of("updater.auto.disabled");
@@ -250,26 +250,26 @@ public final class Updater {
 
     // region Check and install
     /**
-     * One automatic run: check all targets, install the ones with {@link UpdateTarget#autoInstall()}, then tell the
+     * One automatic run: check all targets, install the ones with {@link UpdateTarget#autoUpdate()}, then tell the
      * console and OPs. On later runs only versions that changed since the last run are reported again. Async only.
      */
     void run(boolean startup) {
         if (this.stopped) return;
         Map<String, String> before = availableVersions();
         checkAll();
-        List<MessageLine> installed = autoInstall();
+        List<MessageLine> installed = autoUpdate();
         List<UpdateStatus> results = currentStatuses();
         announce(startup ? results : changedSince(results, before), installed);
     }
 
-    /** Installs the installable targets with {@code autoInstall}; the lines of what happened. */
-    List<MessageLine> autoInstall() {
+    /** Installs the installable targets with {@code autoUpdate}; the lines of what happened. */
+    List<MessageLine> autoUpdate() {
         List<MessageLine> lines = new ArrayList<>();
         synchronized (this.lock) {
             for (UpdateTarget target : this.targets.values()) {
                 if (this.stopped) return List.of();
                 UpdateStatus status = this.statuses.get(target.key());
-                if (status == null || status.state() != UpdateStatus.State.INSTALLABLE || !target.autoInstall()) {
+                if (status == null || status.state() != UpdateStatus.State.INSTALLABLE || !target.autoUpdate()) {
                     continue;
                 }
                 lines.addAll(install(target, status, status.candidates().compatible(), true));
@@ -352,7 +352,6 @@ public final class Updater {
             case CHECK_FAILED -> List.of(MessageLine.of("updater.install.check-failed", name));
             case INSTALLABLE -> install(target, status, compatible, false);
             case READY -> List.of(MessageLine.of("updater.install.already", name, status.available()));
-            case HINT_ONLY -> List.of(MessageLine.of("updater.install.hint-only", name, status.available()));
             case NO_CHECKSUM -> List.of(MessageLine.of("updater.install.no-checksum", name, status.available()));
             case MAJOR_ONLY, NOT_COMPARABLE ->
                 List.of(MessageLine.of("updater.install.manual", name, status.available()));
@@ -367,7 +366,7 @@ public final class Updater {
         };
     }
 
-    /** Installs {@code candidate}; {@code automatic} installs only the parts {@code autoInstall} covers. */
+    /** Installs {@code candidate}; {@code automatic} installs only the parts {@code autoUpdate} covers. */
     List<MessageLine> install(
             UpdateTarget target, UpdateStatus status, @Nullable Candidate candidate, boolean automatic) {
         if (candidate == null) return List.of();

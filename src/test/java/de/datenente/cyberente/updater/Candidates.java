@@ -57,7 +57,7 @@ final class Candidates {
     }
 
     /** A target that only answers the questions of {@link UpdateStatus}. */
-    record Target(UpdateSource source, boolean installable) implements UpdateTarget {
+    record Target(UpdateSource source) implements UpdateTarget {
 
         @Override
         public String name() {

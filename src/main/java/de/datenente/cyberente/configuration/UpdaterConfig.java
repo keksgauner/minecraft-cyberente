@@ -90,7 +90,8 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         List<PluginEntry> entries = new ArrayList<>();
         if (group == null) return entries;
         for (UpdaterObject.PluginOptions options : group) {
-            if (options == null) continue;
+            // "enabled": false = ignored
+            if (options == null || Boolean.FALSE.equals(options.getEnabled())) continue;
             try {
                 entries.add(PluginEntry.of(
                         options.getPlugin(),
@@ -100,8 +101,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         options.getAsset(),
                         options.getLoaders(),
                         options.getVersionTypes(),
-                        options.getInstall(),
-                        options.getAutoInstall(),
+                        options.getAutoUpdate(),
                         options.getPage()));
             } catch (IllegalArgumentException ex) {
                 this.getPluginLogger()
@@ -129,10 +129,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return new ResourcePackSettings(
                 options.isEnabled(),
                 repository,
-                new ResourcePackSettings.Java(java.isEnabled(), java.isAutoInstall(), java.isRequired()),
+                new ResourcePackSettings.Java(java.isEnabled(), java.isAutoUpdate(), java.isRequired()),
                 new ResourcePackSettings.Bedrock(
                         bedrock.isEnabled(),
-                        bedrock.isAutoInstall(),
+                        bedrock.isAutoUpdate(),
                         geyserFolder(bedrock.getGeyserFolder(), defaults.getBedrock())));
     }
 

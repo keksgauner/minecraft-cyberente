@@ -46,7 +46,7 @@ public class UpdaterObject {
     // CyberEnte and CyberEnte-Extended (same fields as plugins, versions compared strictly)
     List<PluginOptions> cyberente = PluginOptions.own();
     // Other plugins: checked on start and every checkIntervalMinutes, installed on /cyberente update install or
-    // with autoInstall. Not installed ones are skipped.
+    // with autoUpdate. Not installed ones are skipped.
     List<PluginOptions> plugins = PluginOptions.defaults();
     // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
     ResourcePackOptions resourcePack = new ResourcePackOptions();
@@ -70,10 +70,10 @@ public class UpdaterObject {
         List<String> loaders;
         // Modrinth version types, default ["release"]
         List<String> versionTypes;
-        // false = only reported, never installed (default true)
-        Boolean install;
+        // false = entry is ignored: not checked, not reported, not installed (default true)
+        Boolean enabled;
         // true = installed after a check without a command (default false)
-        Boolean autoInstall;
+        Boolean autoUpdate;
         // Download page for manual updates (none)
         String page;
 
@@ -83,7 +83,7 @@ public class UpdaterObject {
             options.source = "github";
             options.repo = repo;
             options.asset = asset;
-            options.autoInstall = false;
+            options.autoUpdate = false;
             return options;
         }
 
@@ -101,26 +101,24 @@ public class UpdaterObject {
             options.plugin = plugin;
             options.source = "modrinth";
             options.project = project;
-            options.autoInstall = false;
+            options.autoUpdate = false;
             return options;
         }
 
         /**
-         * The plugins of the CyberEnte server with a source that has checksums. Geyser only publishes beta builds
-         * on Modrinth and Floodgate for Paper is not on Modrinth or GitHub releases: both are only reported.
+         * The plugins of the CyberEnte server. Geyser only publishes beta builds on Modrinth (hence "beta"); Floodgate
+         * for Paper is not on Modrinth or GitHub releases, so it only gets a link.
          */
         static List<PluginOptions> defaults() {
             List<PluginOptions> plugins = new ArrayList<>();
             PluginOptions geyser = modrinth("Geyser-Spigot", "geyser");
             geyser.versionTypes = List.of("release", "beta");
-            geyser.install = false;
             plugins.add(geyser);
             PluginOptions floodgate = new PluginOptions();
             floodgate.plugin = "floodgate";
             floodgate.source = "none";
             floodgate.page = "https://geysermc.org/download";
-            floodgate.install = false;
-            floodgate.autoInstall = false;
+            floodgate.autoUpdate = false;
             plugins.add(floodgate);
             plugins.add(modrinth("ViaVersion", "viaversion"));
             plugins.add(modrinth("ViaBackwards", "viabackwards"));
@@ -154,7 +152,7 @@ public class UpdaterObject {
         // Install the Java pack and send it to Java players on join (false e.g. if it comes from server.properties)
         boolean enabled = true;
         // Activate a new Java pack after a check without a command
-        boolean autoInstall = true;
+        boolean autoUpdate = true;
         // Java players have to accept the pack (the client disconnects otherwise)
         boolean required = false;
     }
@@ -166,7 +164,7 @@ public class UpdaterObject {
         // Install the Bedrock pack and the mappings into Geyser's folders
         boolean enabled = true;
         // Install new Bedrock files after a check without a command (active after the next restart)
-        boolean autoInstall = true;
+        boolean autoUpdate = true;
         // Geyser's folder; the Bedrock pack goes into packs/, the mappings into custom_mappings/
         String geyserFolder = "plugins/Geyser-Spigot";
     }

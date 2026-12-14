@@ -72,11 +72,10 @@ class UpdaterConfigTest {
         // Calculator is an own plugin without a source
         assertTrue(entries.stream().noneMatch(entry -> entry.plugin().equalsIgnoreCase("Calculator")));
         PluginEntry geyser = entries.getFirst();
-        assertFalse(geyser.install());
         assertEquals(List.of("release", "beta"), geyser.versionTypes());
         assertEquals(PluginEntry.SourceType.NONE, entries.get(1).source());
         assertTrue(entries.subList(2, entries.size()).stream()
-                .allMatch(entry -> entry.install() && entry.source() == PluginEntry.SourceType.MODRINTH));
+                .allMatch(entry -> entry.source() == PluginEntry.SourceType.MODRINTH));
         ResourcePackSettings pack = config.getResourcePackSettings();
         assertTrue(pack.sendsJava());
         assertFalse(pack.java().required());
@@ -87,40 +86,43 @@ class UpdaterConfigTest {
         assertEquals(
                 List.of("CyberEnte", "CyberEnte-Extended"),
                 own.stream().map(PluginEntry::plugin).toList());
-        assertTrue(own.stream()
-                .allMatch(entry ->
-                        entry.source() == PluginEntry.SourceType.GITHUB && entry.install() && !entry.autoInstall()));
-        assertTrue(entries.stream().noneMatch(PluginEntry::autoInstall));
-        assertTrue(pack.autoInstallsJava());
-        assertTrue(pack.autoInstallsBedrock());
+        assertTrue(
+                own.stream().allMatch(entry -> entry.source() == PluginEntry.SourceType.GITHUB && !entry.autoUpdate()));
+        assertTrue(entries.stream().noneMatch(PluginEntry::autoUpdate));
+        assertTrue(pack.autoUpdatesJava());
+        assertTrue(pack.autoUpdatesBedrock());
     }
 
     @Test
-    void autoInstallAtTheEntriesAndInterval(@TempDir Path folder) throws IOException {
+    void autoUpdateAtTheEntriesAndInterval(@TempDir Path folder) throws IOException {
         UpdaterConfig config = config(folder, """
                 {"checkIntervalMinutes": 90, "checkEnabled": false,
                  "cyberente": [{"plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
-                                "asset": "CyberEnte-paper.jar", "autoInstall": true}],
+                                "asset": "CyberEnte-paper.jar", "autoUpdate": true}],
                  "plugins": [
-                   {"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoInstall": true},
-                   {"plugin": "Plan", "source": "modrinth", "project": "plan", "install": false, "autoInstall": true}
+                   {"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoUpdate": true},
+                   {"plugin": "Plan", "source": "modrinth", "project": "plan", "enabled": false, "autoUpdate": true},
+                   {"plugin": "BlueMap", "source": "modrinth", "project": "bluemap", "enabled": true}
                  ],
-                 "resourcePack": {"java": {"autoInstall": false}, "bedrock": {"enabled": false}}}
+                 "resourcePack": {"java": {"autoUpdate": false}, "bedrock": {"enabled": false}}}
                 """);
         assertEquals(Duration.ofMinutes(90), config.getCheckInterval());
         assertFalse(config.isCheckEnabled());
         // Extended removed from the group: not updated
         assertEquals(1, config.getOwnEntries().size());
-        assertTrue(config.getOwnEntries().getFirst().autoInstall());
+        assertTrue(config.getOwnEntries().getFirst().autoUpdate());
         List<PluginEntry> entries = config.getPluginEntries();
-        assertTrue(entries.get(0).autoInstall());
-        // "only report" wins over autoInstall
-        assertFalse(entries.get(1).autoInstall());
+        // "enabled": false = ignored
+        assertEquals(
+                List.of("ViaVersion", "BlueMap"),
+                entries.stream().map(PluginEntry::plugin).toList());
+        assertTrue(entries.get(0).autoUpdate());
+        assertFalse(entries.get(1).autoUpdate());
         ResourcePackSettings pack = config.getResourcePackSettings();
         assertTrue(pack.sendsJava());
-        assertFalse(pack.autoInstallsJava());
+        assertFalse(pack.autoUpdatesJava());
         assertFalse(pack.usesBedrock());
-        assertFalse(pack.autoInstallsBedrock());
+        assertFalse(pack.autoUpdatesBedrock());
         assertEquals(
                 Duration.ZERO, config(folder, "{\"checkIntervalMinutes\": -3}").getCheckInterval());
         assertEquals(
@@ -164,7 +166,7 @@ class UpdaterConfigTest {
         assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.bedrock().geyserFolder());
         UpdaterConfig off = config(folder, "{\"resourcePack\": {\"java\": {\"enabled\": false}}}");
         assertFalse(off.getResourcePackSettings().sendsJava());
-        assertFalse(off.getResourcePackSettings().autoInstallsJava());
+        assertFalse(off.getResourcePackSettings().autoUpdatesJava());
         UpdaterConfig nothing = config(folder, "{\"resourcePack\": {\"enabled\": false}}");
         assertFalse(nothing.getResourcePackSettings().usesBedrock());
     }

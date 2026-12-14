@@ -119,8 +119,7 @@ public final class UpdateTargets {
                 plugin.getName(),
                 Installed.plugin(text, version.orElse(null)),
                 entry.createSource(this.http, gameVersion),
-                entry.install(),
-                entry.autoInstall(),
+                entry.autoUpdate(),
                 jar,
                 this.updateFolder,
                 this.installer);

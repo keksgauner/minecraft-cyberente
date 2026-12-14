@@ -189,8 +189,8 @@ class ResourcePackTargetTest {
     void automaticInstallOnlyTouchesTheAutoParts() throws IOException {
         Files.createDirectories(this.geyser);
         ResourcePackTarget javaOnly = target(true, false);
-        assertTrue(javaOnly.autoInstall());
-        assertEquals("ResourcePack (Java)", javaOnly.autoInstallText());
+        assertTrue(javaOnly.autoUpdate());
+        assertEquals("ResourcePack (Java)", javaOnly.autoUpdateText());
         InstallOutcome outcome = javaOnly.installAutomatically(release(true));
         assertEquals("3.0.2", this.store.pack.version());
         assertFalse(outcome.restartNeeded());
@@ -198,7 +198,7 @@ class ResourcePackTargetTest {
         // The command still installs both parts
         assertTrue(javaOnly.install(release(true)).restartNeeded());
         assertTrue(Files.exists(this.geyser.resolve("packs").resolve(ResourcePackTarget.BEDROCK_PACK)));
-        assertFalse(target(false, false).autoInstall());
+        assertFalse(target(false, false).autoUpdate());
     }
 
     @Test

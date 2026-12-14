@@ -46,27 +46,24 @@ public interface UpdateTarget {
 
     UpdateSource source();
 
-    /** False if the configuration says "only report" for this target. */
-    boolean installable();
-
     /** True if {@code candidate} has the checksums this target needs to install it. */
     boolean verifiable(Candidate candidate);
 
     /** Downloads and puts {@code candidate} in place. */
     InstallOutcome install(Candidate candidate) throws IOException;
 
-    /** True if updates are installed after a check without a command ({@code autoInstall}, ADR-027). */
-    default boolean autoInstall() {
+    /** True if updates are installed after a check without a command ({@code autoUpdate}, ADR-027). */
+    default boolean autoUpdate() {
         return false;
     }
 
-    /** Installs the parts {@code autoInstall} covers; plugins install everything. */
+    /** Installs the parts {@code autoUpdate} covers; plugins install everything. */
     default InstallOutcome installAutomatically(Candidate candidate) throws IOException {
         return install(candidate);
     }
 
-    /** What {@code autoInstall} covers, for the overview (e.g. {@code ResourcePack (Java)}). */
-    default String autoInstallText() {
+    /** What {@code autoUpdate} covers, for the overview (e.g. {@code ResourcePack (Java)}). */
+    default String autoUpdateText() {
         return name();
     }
 

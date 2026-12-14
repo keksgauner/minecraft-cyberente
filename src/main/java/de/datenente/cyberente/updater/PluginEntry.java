@@ -50,8 +50,7 @@ public record PluginEntry(
         @Nullable String asset,
         List<String> loaders,
         List<String> versionTypes,
-        boolean install,
-        boolean autoInstall,
+        boolean autoUpdate,
         @Nullable URI page) {
 
     /** Values of {@code source}. */
@@ -92,8 +91,7 @@ public record PluginEntry(
             @Nullable String asset,
             @Nullable List<String> loaders,
             @Nullable List<String> versionTypes,
-            @Nullable Boolean install,
-            @Nullable Boolean autoInstall,
+            @Nullable Boolean autoUpdate,
             @Nullable String page) {
         if (plugin == null || plugin.isBlank()) throw new IllegalArgumentException("'plugin' is missing");
         SourceType type = sourceType(source);
@@ -129,11 +127,16 @@ public record PluginEntry(
                 if (pageUri == null) throw new IllegalArgumentException("'page' (https link) is missing");
             }
         }
-        boolean installable = install == null || install;
-        // "Only report" wins over autoInstall
-        boolean automatic = installable && Boolean.TRUE.equals(autoInstall);
         return new PluginEntry(
-                plugin, type, project, repository, asset, loaderList, typeList, installable, automatic, pageUri);
+                plugin,
+                type,
+                project,
+                repository,
+                asset,
+                loaderList,
+                typeList,
+                Boolean.TRUE.equals(autoUpdate),
+                pageUri);
     }
 
     static SourceType sourceType(@Nullable String source) {
