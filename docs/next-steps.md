@@ -76,15 +76,13 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
 
 ## Arbeitsweise im Repo
 
-- **Branches:** aktuelle Arbeit auf `next-steps-1`; neue größere Themen nach Absprache auf
-  eigenem Branch.
+- **Branches:** Arbeit auf einem Feature-Branch, PR nach `master`; nie auf `master` pushen, nie selbst
+  mergen (Entscheidung des Users, [plan-agent-rules.md](plan-agent-rules.md)).
 - **Build:** `./gradlew build` führt `spotlessApply` und die JUnit-Tests aus. Reine Logik
   (ohne Server) bekommt Tests unter `src/test/java`; `folia-api` ist im Test-Classpath.
-- **Commits:** GPG-signiert (`commit.gpgsign=true`). Läuft die Passphrase-Abfrage ab, schlägt
-  der Commit fehl – den User bitten, GPG zu entsperren, nicht unsigniert committen.
-  Ein Thema pro Commit; jeden Commit bauen können (bei Bedarf in einem `git worktree` prüfen).
-- **PRs:** Die `gh`-CLI ist nicht installiert. PRs über die GitHub-API anlegen bzw. ändern;
-  das Token liefert `git credential fill` (derselbe Zugang wie `git push`), nie ausgeben.
+- **Commits:** semantisch `<type>(<scope>): <subject>` ohne `[AI]`-Kürzel, **ohne** GPG-Signatur
+  (`git commit --no-gpg-sign`, obwohl lokal `commit.gpgsign=true` gesetzt ist). Ein Thema pro Commit; jeden Commit bauen können (bei Bedarf in einem `git worktree` prüfen).
+- **PRs:** über die `gh`-CLI bzw. `gh api` anlegen und ändern; Tokens nie ausgeben.
 - **CI ist der Maßstab:** Läuft Gradle lokal nicht (z. B. ohne Netz), zeigt der CI-Lauf die
   Spotless-Abweichungen als Diff im Log (`gh api …/actions/jobs/<id>/logs`).
 - **Hilfe:** neue Themen in `src/main/resources/storage/help.json` **und** `docs/help.md` (Test prüft beides),
