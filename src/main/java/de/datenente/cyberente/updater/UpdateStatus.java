@@ -121,15 +121,17 @@ public record UpdateStatus(
         return Optional.ofNullable(this.candidates.newest());
     }
 
-    /** One row of {@code /cyberente update check}: target, installed, available, source, state. */
+    /**
+     * One row of {@code /cyberente update check}: target, installed version, the version on offer (only if there
+     * is a newer one), state and source.
+     */
     public MessageLine row() {
-        return MessageLine.of(
-                "updater.row",
-                this.target.name(),
-                this.installed.text(),
-                available(),
-                this.target.source().describe(),
-                MessageLine.of(state().key));
+        String name = this.target.name();
+        String source = this.target.source().describe();
+        MessageLine state = MessageLine.of(state().key);
+        if (!state().isNotice())
+            return MessageLine.of("updater.row.current", name, this.installed.text(), state, source);
+        return MessageLine.of("updater.row", name, this.installed.text(), available(), state, source);
     }
 
     /** A notice for OPs (join, after the startup check), if there is something to do. */

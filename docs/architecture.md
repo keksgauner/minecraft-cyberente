@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: Version 3.2.0 (Branch `feat/updater-startup-check`). Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
+Stand: Version 3.2.0. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Überblick
 
@@ -134,7 +134,8 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 
 ## Updater (`updater/`, ADR-025/026)
 
-- **`Updater`** (Service, per Konstruktor: Logger, `TaskScheduler`, `Messages`, `UpdateHttp`, `FileInstaller`, `PendingRestart`, `LastCheckStore` (`lastCheck` in `updater-state.json`), Liste von `UpdateTarget`s, `UpdaterSettings` (`enabled`, `notify`, `checkOnStart`, Prüf-Intervall)): Prüfung beim Start und alle `checkIntervalMinutes` (async, Timer), Installation per `/cyberente update install <ziel|all>` und automatisch für Ziele mit `UpdateTarget#autoUpdate()` (Resource Pack je Teil Java/Bedrock, ADR-027), ein Lauf zur Zeit, Status pro Ziel (`UpdateStatus` mit Zustand für Übersicht und Hinweise), Meldungen an OPs (`listeners/UpdateNotifyListener` beim Join, auch Neustart-Hinweis) und an `/cyberente update`.
+- **`Updater`** (Service, per Konstruktor: Logger, `TaskScheduler`, `Messages`, `UpdateHttp`, `FileInstaller`, `PendingRestart`, `LastCheckStore` (`lastCheck` in `updater-state.json`), Liste von `UpdateTarget`s, `UpdaterSettings` (`enabled`, `notify`, `checkOnStart`, Prüf-Intervall)): Prüfung beim Start und alle `checkIntervalMinutes` (async, Timer), Installation per `/cyberente update install <ziel|all>` und automatisch für Ziele mit `UpdateTarget#autoUpdate()` (Resource Pack je Teil Java/Bedrock, ADR-027), ein Lauf zur Zeit, Status pro Ziel (`UpdateStatus` mit Zustand für Übersicht und Hinweise), Meldungen an OPs (`listeners/UpdateNotifyListener` beim Join, auch Neustart-Hinweis) und an `/cyberente update`. Die Klasse ist nach Abläufen gegliedert (Regionen *Lifecycle*, *Commands*, *Automatic runs*, *Check and install*, *Statuses*); ihr Javadoc listet, was wann passiert.
+- **Texte und Versand getrennt vom Ablauf:** `UpdateReport` baut alle Zeilen (Übersicht, Ergebnis von `install`, Hinweise nach einer automatischen Prüfung und beim Join) als `MessageLine` – reine Logik, getestet in `UpdateReportTest`. `UpdateOutput` schickt sie auf dem richtigen Thread (Spieler über `runOn`, Konsole global, OPs nur mit `cyberente.update`, nach `stop()` nichts mehr). Befehls-Wörter wertet `commands/UpdateSubcommand` aus (`check`, `install <ziel>`, `install all`, sonst Benutzung mit den Zielen).
 - **Ziele** (`UpdateTarget`): `PluginTarget` (Jar in Paper-Update-Ordner unter dem Namen der laufenden Jar, braucht SHA-256/SHA-512) und `pack/ResourcePackTarget` (Java: Zip einmal laden, SHA-1 prüfen, im `ActivePackStore` merken; Bedrock: `.mcpack` und Mappings in Geysers Ordner, nur mit SHA-256). Verdrahtet in `UpdaterModule` (liest `updater.json`, `updater-state.json`, `secrets.json`, erzeugt `ResourcePackSender` und `Updater`; `CyberEnte` legt nur das Modul an und ruft `start`/`stop`) über `UpdateTargets` (eigene Plugins über GitHub, Fremd-Plugins aus `updater.json`, nicht installierte übersprungen).
 - **Quellen** (Strategy `UpdateSource`): `GitHubSource` (Releases, `ReleaseParser`, SHA-256 aus `SHA256SUMS.txt`, SHA-1 aus der Beschreibung; mit Token Dateien über die Asset-API), `ModrinthSource` (`ModrinthParser`, Filter Loader/MC-Version/`version_type`, SHA-512), `UrlSource` (direkter Jar-Link, Version aus `plugin.yml`, Prüfsumme aus `checksum`/`checksumUrl`, ETag im Speicher, ADR-028), `GeyserMcSource` (GeyserMC-Download-API, SHA-256 gegen die laufende Jar), `ManualSource` (nur Link). `PluginEntry` prüft die Einträge aus `updater.json` und baut die Quelle.
 - **Auswahl:** `UpdateCandidates.select` (gleiche Hauptversion installierbar, höhere nur melden, unlesbare installierte Version nur melden); `Version` liest streng (eigene Plugins, SemVer) oder locker (Fremd-Plugins: führende Zahlen + Build-Nummer).
@@ -169,7 +170,7 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 9. `runGlobalLater(worldLoader::load, WORLD_LOAD_DELAY_TICKS)` (auf Folia übersprungen), `flagRegistry.load()` (async aus der DB, wiederholt bei DB-Ausfall)
 
 **`onDisable`** – jeder Schritt einzeln in try/catch und null-geprüft (falls `onEnable` abbrach):
-1. `taskScheduler.shutdown()` – **zuerst** (bricht auch einen laufenden Neustart-Countdown ab), direkt danach `updater.stop()` (bricht laufende Prüfungen und Downloads ab, danach wird nichts mehr verschoben)
+1. `taskScheduler.shutdown()` – **zuerst** (bricht auch einen laufenden Neustart-Countdown ab), direkt danach `updaterModule.stop()` (bricht laufende Prüfungen und Downloads ab, danach wird nichts mehr verschoben)
 2. Death-Inventare sichern, Sitz-/Auto-/Flaggen-Cleanup (Folia: übersprungen), `afkDetector.removeAll()`, `dayNight.removeAll()`
 3. `databases.close()` – laufende DB-Arbeit wird noch abgeschlossen
 4. `resetRecipes()`

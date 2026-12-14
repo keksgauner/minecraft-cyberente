@@ -57,21 +57,6 @@ class UpdaterTest {
     }
 
     @Test
-    void scheduleNamesBothSwitches() {
-        Duration eightHours = Duration.ofMinutes(480);
-        assertEquals(MessageLine.of("updater.schedule.start-and-interval", "8 h"), Updater.schedule(true, eightHours));
-        assertEquals(MessageLine.of("updater.schedule.start"), Updater.schedule(true, Duration.ZERO));
-        assertEquals(MessageLine.of("updater.schedule.interval", "8 h"), Updater.schedule(false, eightHours));
-        assertEquals(MessageLine.of("updater.schedule.off"), Updater.schedule(false, Duration.ZERO));
-    }
-
-    @Test
-    void intervalText() {
-        assertEquals("8 h", Updater.intervalText(Duration.ofMinutes(480)));
-        assertEquals("90 min", Updater.intervalText(Duration.ofMinutes(90)));
-    }
-
-    @Test
     void laterRunsReportOnlyChangedVersions() {
         Installed current = Installed.plugin("3.1.0", Version.of(3, 1, 0));
         UpdateCandidates offered = new UpdateCandidates(strict("3.2.0", Candidates.sha256()), null, null);

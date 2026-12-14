@@ -30,11 +30,19 @@ import de.datenente.cyberente.updater.Updater;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.bukkit.command.CommandSender;
 
 /**
- * {@code /cyberente update [check|install <target|all>]} (permission {@code cyberente.update}): shows the update
- * overview or installs updates ({@link Updater}).
+ * {@code /cyberente update} (permission {@code cyberente.update}). The words after {@code update}:
+ *
+ * <ul>
+ *   <li>none or {@code check}: check now and show the overview ({@link Updater#check})
+ *   <li>{@code install <target>}: install the update of one target ({@link Updater#install})
+ *   <li>{@code install all}: install every update that can be installed
+ * </ul>
+ *
+ * Anything else shows how to use it, with the targets to choose from.
  */
 final class UpdateSubcommand {
 
@@ -42,11 +50,8 @@ final class UpdateSubcommand {
     static final String CHECK = "check";
     static final String INSTALL = "install";
 
-    /** Positions in {@code /cyberente update install <target>}. */
-    static final int ACTION_INDEX = 1;
-
-    static final int TARGET_INDEX = 2;
-    static final int MAX_ARGUMENTS = 3;
+    /** {@code args[0]} is {@code update}; the words after it start here. */
+    static final int FIRST_WORD = 1;
 
     final Updater updater;
     final Messages messages;
@@ -61,15 +66,30 @@ final class UpdateSubcommand {
             this.messages.send(sender, "common.no-permission");
             return;
         }
-        String action = args.length > ACTION_INDEX ? args[ACTION_INDEX] : CHECK;
-        if (CHECK.equalsIgnoreCase(action) && args.length <= TARGET_INDEX) {
-            this.updater.check(sender);
-        } else if (INSTALL.equalsIgnoreCase(action) && args.length == MAX_ARGUMENTS) {
-            String target = args[TARGET_INDEX];
-            this.updater.install(sender, target);
-        } else {
-            this.messages.send(sender, "updater.usage", String.join("|", choices()));
+        List<String> words = List.of(args).subList(Math.min(FIRST_WORD, args.length), args.length);
+        String action = words.isEmpty() ? CHECK : words.getFirst().toLowerCase(Locale.ROOT);
+        switch (action) {
+            case CHECK -> {
+                if (words.size() <= 1) {
+                    this.updater.check(sender);
+                } else {
+                    showUsage(sender);
+                }
+            }
+            case INSTALL -> {
+                if (words.size() == 2) {
+                    String target = words.get(1);
+                    this.updater.install(sender, target);
+                } else {
+                    showUsage(sender);
+                }
+            }
+            default -> showUsage(sender);
         }
+    }
+
+    void showUsage(CommandSender sender) {
+        this.messages.send(sender, "updater.usage", String.join(", ", this.updater.targetKeys()));
     }
 
     /** Targets for {@code install}: every key and {@code all}. */

@@ -86,8 +86,14 @@ class UpdateStatusTest {
         assertEquals("Test", row.values().get(0));
         assertEquals("3.1.0", row.values().get(1));
         assertEquals("3.2.0", row.values().get(2));
-        assertEquals(MessageLine.of("updater.state.installable"), row.values().get(4));
+        assertEquals(MessageLine.of("updater.state.installable"), row.values().get(3));
         assertTrue(status.notice().isPresent());
-        assertTrue(checked(CURRENT, UpdateCandidates.NONE).notice().isEmpty());
+        UpdateStatus current = checked(CURRENT, UpdateCandidates.NONE);
+        assertTrue(current.notice().isEmpty());
+        // Up to date: no "3.1.0 -> 3.1.0"
+        assertEquals("updater.row.current", current.row().key());
+        assertEquals(
+                MessageLine.of("updater.state.up-to-date"),
+                current.row().values().get(2));
     }
 }
