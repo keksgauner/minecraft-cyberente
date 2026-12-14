@@ -32,6 +32,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -51,6 +52,21 @@ class UpdaterStateTest {
         assertTrue(state.activePack().isEmpty());
         state.activate(PACK);
         assertEquals(PACK, new UpdaterState(LOGGER, folder).activePack().orElseThrow());
+    }
+
+    @Test
+    void lastCheckSurvivesARestart(@TempDir Path folder) throws IOException {
+        UpdaterState state = new UpdaterState(LOGGER, folder);
+        assertTrue(state.lastCheck().isEmpty());
+        Instant time = Instant.parse("2026-12-14T08:00:00Z");
+        state.checked(time);
+        state.activate(PACK);
+        UpdaterState reloaded = new UpdaterState(LOGGER, folder);
+        assertEquals(time, reloaded.lastCheck().orElseThrow());
+        assertEquals(PACK, reloaded.activePack().orElseThrow());
+        Files.writeString(
+                folder.resolve(UpdaterState.FILE_NAME), "{\"lastCheck\": \"gestern\"}", StandardCharsets.UTF_8);
+        assertTrue(new UpdaterState(LOGGER, folder).lastCheck().isEmpty());
     }
 
     @Test

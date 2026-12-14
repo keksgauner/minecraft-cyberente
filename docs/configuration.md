@@ -106,7 +106,10 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
 - `checkEnabled` – automatisch prüfen (Standard `true`): beim Start und danach alle `checkIntervalMinutes`.
   `false` = nur per `/cyberente update`; dann installiert auch `autoInstall` nichts.
 - `checkIntervalMinutes` – Minuten zwischen zwei Prüfungen nach dem Start (Standard `480` = 8 Stunden);
-  `0` = keine regelmäßige Prüfung (nur beim Start). Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
+  `0` = keine regelmäßige Prüfung (nur beim Start). Liegt die letzte Prüfung (`lastCheck` in
+  `updater-state.json`) beim Start weniger als das Intervall zurück, wird nicht sofort geprüft, sondern erst,
+  wenn das Intervall seit der letzten Prüfung um ist – häufige Neustarts kosten so keine Anfragen. Bis dahin
+  gibt es keine Join-Hinweise; `/cyberente update` prüft jederzeit sofort. Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
 - `autoInstall` (an jedem Eintrag) – `true` = nach einer Prüfung **ohne Befehl** installieren. Es gelten
   dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion); `install: false` gewinnt (bleibt
   Hinweis). Plugins werden erst nach dem Neustart aktiv (Neustart-Hinweis), es gibt **keinen automatischen
@@ -166,8 +169,10 @@ Ablauf Resource Pack (`/cyberente update install resourcepack`):
 ## `updater-state.json`
 
 Vom Plugin geschrieben, nicht von Hand ändern: das aktive Java-Pack (`resourcePack.url`, `sha1`,
-`version`), damit es nach einem Neustart ohne Anfrage an GitHub gesendet wird. Löschen = kein Pack,
-bis es wieder per `/cyberente update install resourcepack` aktiviert wird.
+`version`), damit es nach einem Neustart ohne Anfrage an GitHub gesendet wird, und `lastCheck` (Zeit der
+letzten Update-Prüfung, ISO-8601 in UTC). Es ist kein Versions-Cache: installierte Versionen kommen von den
+Plugins selbst, die neuesten nur per Anfrage. Löschen = kein Pack, bis es wieder per
+`/cyberente update install resourcepack` aktiviert wird, und die nächste Prüfung gleich beim Start.
 
 ## `flags.json`
 

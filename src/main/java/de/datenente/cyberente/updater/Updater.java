@@ -28,6 +28,7 @@ import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.io.IOException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -76,6 +77,7 @@ public final class Updater {
     final UpdateHttp http;
     final FileInstaller installer;
     final PendingRestart pendingRestart;
+    final LastCheckStore lastCheck;
     final boolean notifyOps;
     /** Automatic checks (start and periodic); false = only {@code /cyberente update}. */
     final boolean checkEnabled;
@@ -100,6 +102,7 @@ public final class Updater {
             UpdateHttp http,
             FileInstaller installer,
             PendingRestart pendingRestart,
+            LastCheckStore lastCheck,
             List<UpdateTarget> targets,
             boolean notifyOps,
             boolean checkEnabled,
@@ -110,6 +113,7 @@ public final class Updater {
         this.http = http;
         this.installer = installer;
         this.pendingRestart = pendingRestart;
+        this.lastCheck = lastCheck;
         this.notifyOps = notifyOps;
         this.checkEnabled = checkEnabled;
         this.checkInterval = checkInterval.isNegative() ? Duration.ZERO : checkInterval;
@@ -118,8 +122,9 @@ public final class Updater {
 
     // region Lifecycle
     /**
-     * With {@link #checkEnabled}: checks in the background on the plugin start and then every
-     * {@link #checkInterval}; installs the targets with {@link UpdateTarget#autoInstall()} on its own.
+     * With {@link #checkEnabled}: checks in the background on the plugin start (unless the last check is less than
+     * {@link #checkInterval} ago, see {@link #firstCheckDelay}) and then every {@link #checkInterval}; installs the
+     * targets with {@link UpdateTarget#autoInstall()} on its own.
      */
     public void start() {
         if (this.targets.isEmpty()) {
@@ -130,7 +135,15 @@ public final class Updater {
             this.logger.info("Updater: automatic checks are disabled (checkEnabled in updater.json)");
             return;
         }
-        this.scheduler.runAsync(() -> run(true));
+        Optional<Instant> last = this.lastCheck.lastCheck();
+        Duration delay = firstCheckDelay(last, Instant.now(), this.checkInterval);
+        if (delay.isZero()) {
+            this.scheduler.runAsync(() -> run(true));
+            delay = this.checkInterval;
+        } else {
+            this.logger.info(
+                    "Updater: last check at " + last.orElseThrow() + ", next check in " + delay.toMinutes() + " min");
+        }
         if (this.checkInterval.isPositive()) {
             this.timer = this.scheduler.runAsyncTimer(
                     handle -> {
@@ -140,7 +153,7 @@ public final class Updater {
                         }
                         run(false);
                     },
-                    this.checkInterval,
+                    delay,
                     this.checkInterval);
         }
     }
@@ -189,6 +202,17 @@ public final class Updater {
         return this.checkInterval.isPositive()
                 ? MessageLine.of("updater.auto.periodic", targets, intervalText(this.checkInterval))
                 : MessageLine.of("updater.auto.start-only", targets);
+    }
+
+    /**
+     * Time until the first automatic check: zero (check on start) without a periodic check, without an earlier
+     * check, when the interval has passed since it or when it lies in the future (clock changed); otherwise the
+     * rest of the interval since the last check.
+     */
+    static Duration firstCheckDelay(Optional<Instant> last, Instant now, Duration interval) {
+        if (!interval.isPositive() || last.isEmpty() || last.get().isAfter(now)) return Duration.ZERO;
+        Duration since = Duration.between(last.get(), now);
+        return since.compareTo(interval) >= 0 ? Duration.ZERO : interval.minus(since);
     }
 
     /** {@code 8 h}, {@code 90 min}. */
@@ -278,16 +302,26 @@ public final class Updater {
                 .toList();
     }
 
-    /** One check over all targets. Async only. */
+    /** One check over all targets; remembers its time ({@link LastCheckStore}). Async only. */
     List<UpdateStatus> checkAll() {
         List<UpdateStatus> results = new ArrayList<>();
         synchronized (this.lock) {
             for (UpdateTarget target : this.targets.values()) {
-                if (this.stopped) break;
+                if (this.stopped) return results;
                 results.add(check(target));
             }
         }
+        rememberCheck();
         return results;
+    }
+
+    /** Writes the time of the check; a failure only costs an extra check after the next restart. */
+    void rememberCheck() {
+        try {
+            this.lastCheck.checked(Instant.now());
+        } catch (RuntimeException ex) {
+            this.logger.log(Level.WARNING, "Updater: could not save the time of the check", ex);
+        }
     }
 
     UpdateStatus check(UpdateTarget target) {

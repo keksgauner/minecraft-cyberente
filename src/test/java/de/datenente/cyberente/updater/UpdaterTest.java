@@ -28,13 +28,33 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class UpdaterTest {
 
     static final UpdateTarget TARGET = new Candidates.Target(new Candidates.Fixed(UpdateCandidates.NONE), true);
+
+    @Test
+    void firstCheckWaitsForTheRestOfTheInterval() {
+        Instant now = Instant.parse("2026-12-14T12:00:00Z");
+        Duration eightHours = Duration.ofMinutes(480);
+        assertEquals(Duration.ZERO, Updater.firstCheckDelay(Optional.empty(), now, eightHours));
+        assertEquals(
+                Duration.ofHours(6),
+                Updater.firstCheckDelay(Optional.of(now.minus(Duration.ofHours(2))), now, eightHours));
+        assertEquals(Duration.ZERO, Updater.firstCheckDelay(Optional.of(now.minus(eightHours)), now, eightHours));
+        // Clock set back: check now
+        assertEquals(
+                Duration.ZERO, Updater.firstCheckDelay(Optional.of(now.plus(Duration.ofHours(1))), now, eightHours));
+        // Without a periodic check every start checks
+        assertEquals(
+                Duration.ZERO,
+                Updater.firstCheckDelay(Optional.of(now.minus(Duration.ofMinutes(1))), now, Duration.ZERO));
+    }
 
     @Test
     void intervalText() {

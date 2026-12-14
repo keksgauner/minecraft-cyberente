@@ -26,11 +26,14 @@ package de.datenente.cyberente.configuration;
 import de.datenente.cyberente.configuration.mappings.UpdaterStateObject;
 import de.datenente.cyberente.updater.Checksum;
 import de.datenente.cyberente.updater.HashAlgorithm;
+import de.datenente.cyberente.updater.LastCheckStore;
 import de.datenente.cyberente.updater.pack.ActivePack;
 import de.datenente.cyberente.updater.pack.ActivePackStore;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import java.net.URI;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.logging.Logger;
@@ -39,7 +42,7 @@ import java.util.logging.Logger;
  * {@code plugins/CyberEnte/updater-state.json}: what the updater activated, so it survives a restart without
  * asking GitHub (the Java pack sent on join). Read on the main thread, written by async installs.
  */
-public class UpdaterState extends JsonDocument<UpdaterStateObject> implements ActivePackStore {
+public class UpdaterState extends JsonDocument<UpdaterStateObject> implements ActivePackStore, LastCheckStore {
 
     public static final String FILE_NAME = "updater-state.json";
 
@@ -72,6 +75,24 @@ public class UpdaterState extends JsonDocument<UpdaterStateObject> implements Ac
             return Optional.empty();
         }
         return Optional.of(new ActivePack(url, sha1.get().hex(), pack.getVersion()));
+    }
+
+    @Override
+    public synchronized Optional<Instant> lastCheck() {
+        String text = this.getStorage().getLastCheck();
+        if (text == null) return Optional.empty();
+        try {
+            return Optional.of(Instant.parse(text));
+        } catch (DateTimeParseException ex) {
+            // Edited by hand: check again
+            return Optional.empty();
+        }
+    }
+
+    @Override
+    public synchronized void checked(Instant time) {
+        this.getStorage().setLastCheck(time.toString());
+        this.save();
     }
 
     @Override

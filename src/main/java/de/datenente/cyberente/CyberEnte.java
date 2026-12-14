@@ -278,6 +278,7 @@ public final class CyberEnte extends JavaPlugin {
                 http,
                 installer,
                 new PendingRestart(),
+                this.updaterState,
                 targets,
                 this.updaterConfig.isNotify(),
                 this.updaterConfig.isCheckEnabled(),

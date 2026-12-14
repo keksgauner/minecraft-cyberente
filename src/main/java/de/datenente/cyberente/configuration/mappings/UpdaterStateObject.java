@@ -32,6 +32,8 @@ import lombok.Setter;
 public class UpdaterStateObject {
     // The Java pack sent on join; null until the first /cyberente update install resourcepack
     ActivePackObject resourcePack;
+    // Time of the last update check (ISO-8601, UTC); a restart before checkIntervalMinutes passed does not check
+    String lastCheck;
 
     @Getter
     @Setter
