@@ -75,6 +75,7 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
 
 - **Branches:** aktuelle Arbeit auf `next-steps-1`; neue größere Themen nach Absprache auf
   eigenem Branch.
+- **Testserver:** `./gradlew runServer` (Paper) / `./gradlew runFolia` (Folia) mit Extended und NBTAPI, EULA automatisch akzeptiert (siehe README).
 - **Build:** `./gradlew build` führt `spotlessApply` und die JUnit-Tests aus. Reine Logik
   (ohne Server) bekommt Tests unter `src/test/java`; `folia-api` ist im Test-Classpath.
 - **Commits:** GPG-signiert (`commit.gpgsign=true`). Läuft die Passphrase-Abfrage ab, schlägt

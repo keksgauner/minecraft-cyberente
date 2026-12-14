@@ -13,3 +13,7 @@ Thumbs.db
 
 # production
 /build
+
+# local test servers (runServer, runFolia)
+/run/
+/run-folia/

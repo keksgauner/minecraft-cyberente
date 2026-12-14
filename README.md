@@ -96,6 +96,12 @@ cd minecraft-cyberente
 - 🧪 Tests (JUnit 6 + Mockito, ohne laufenden Server; `Material`/Registry sind im Test nicht nutzbar, Bukkit-Typen werden gemockt):
   `./gradlew test` – Berichte unter `build/reports/tests/test`
 
+- 🎮 Testserver mit dem gebauten Plugin (Minecraft 26.2, `localhost:25565`):
+  `./gradlew runServer` (Paper, Ordner `run/`) bzw. `./gradlew runFolia` (Folia, Ordner `run-folia/`).
+  Lädt automatisch CyberEnte-Extended und NBTAPI herunter und **akzeptiert dabei die
+  [Minecraft-EULA](https://aka.ms/MinecraftEULA)**. Ohne MariaDB laufen die Datenbank-Funktionen nicht
+  (Warnungen im Log). Mit `stop` in der Konsole beenden; die Ordner sind in `.gitignore`.
+
 ---
 
 ## 📚 Entwickler-Agenten-Dokumentation
