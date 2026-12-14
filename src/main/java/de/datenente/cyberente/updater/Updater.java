@@ -50,7 +50,7 @@ import org.jspecify.annotations.Nullable;
  * {@code checkIntervalMinutes} above 0 also every
  * {@code checkIntervalMinutes} on the async scheduler and tells the console and OPs about new versions. Installs on
  * {@code /cyberente update install <target|all>} and, after a check, the targets with
- * {@link UpdateTarget#autoUpdate()} (default: only the resource pack). Never restarts the server; after an
+ * {@link UpdateTarget#autoUpdate()} (default: every entry). Never restarts the server; after an
  * installation OPs get a restart notice on every join ({@link PendingRestart}).
  *
  * <p>Threads: HTTP and file I/O only in async tasks; one run at a time ({@link #lock}). Messages to players go

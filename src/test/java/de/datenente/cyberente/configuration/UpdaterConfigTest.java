@@ -99,8 +99,9 @@ class UpdaterConfigTest {
                 List.of("CyberEnte", "CyberEnte-Extended"),
                 own.stream().map(PluginEntry::plugin).toList());
         assertTrue(
-                own.stream().allMatch(entry -> entry.source() == PluginEntry.SourceType.GITHUB && !entry.autoUpdate()));
-        assertTrue(entries.stream().noneMatch(PluginEntry::autoUpdate));
+                own.stream().allMatch(entry -> entry.source() == PluginEntry.SourceType.GITHUB && entry.autoUpdate()));
+        // autoUpdate is on by default
+        assertTrue(entries.stream().allMatch(PluginEntry::autoUpdate));
         assertTrue(pack.autoUpdatesJava());
         assertTrue(pack.autoUpdatesBedrock());
     }
@@ -115,7 +116,8 @@ class UpdaterConfigTest {
                    {"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoUpdate": true,
                     "fileName": "ViaVersion.jar"},
                    {"plugin": "Plan", "source": "modrinth", "project": "plan", "enabled": false, "autoUpdate": true},
-                   {"plugin": "BlueMap", "source": "modrinth", "project": "bluemap", "enabled": true}
+                   {"plugin": "BlueMap", "source": "modrinth", "project": "bluemap", "enabled": true,
+                    "autoUpdate": false}
                  ],
                  "resourcePack": {"java": {"autoUpdate": false}, "bedrock": {"enabled": false}}}
                 """);

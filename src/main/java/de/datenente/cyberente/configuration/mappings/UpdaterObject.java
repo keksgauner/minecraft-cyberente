@@ -48,8 +48,8 @@ public class UpdaterObject {
     int checkIntervalMinutes = 480;
     // CyberEnte and CyberEnte-Extended (same fields as plugins, versions compared strictly)
     List<PluginOptions> cyberente = PluginOptions.own();
-    // Other plugins: checked on start and every checkIntervalMinutes, installed on /cyberente update install or
-    // with autoUpdate. Not installed ones are skipped.
+    // Other plugins: checked on start and every checkIntervalMinutes, installed automatically (autoUpdate, default
+    // true) or on /cyberente update install. Not installed ones are skipped.
     List<PluginOptions> plugins = PluginOptions.defaults();
     // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
     ResourcePackOptions resourcePack = new ResourcePackOptions();
@@ -75,7 +75,7 @@ public class UpdaterObject {
         List<String> versionTypes;
         // false = entry is ignored: not checked, not reported, not installed (default true)
         Boolean enabled;
-        // true = installed after a check without a command (default false)
+        // true = installed after a check without a command; false = only with /cyberente update install (default true)
         Boolean autoUpdate;
         // Download page for manual updates (none)
         String page;
@@ -100,7 +100,6 @@ public class UpdaterObject {
             options.source = "github";
             options.repo = repo;
             options.asset = asset;
-            options.autoUpdate = false;
             return options;
         }
 
@@ -118,7 +117,6 @@ public class UpdaterObject {
             options.plugin = plugin;
             options.source = "modrinth";
             options.project = project;
-            options.autoUpdate = false;
             return options;
         }
 
@@ -127,7 +125,6 @@ public class UpdaterObject {
             options.plugin = plugin;
             options.source = "geysermc";
             options.project = project;
-            options.autoUpdate = false;
             return options;
         }
 

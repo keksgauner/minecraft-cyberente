@@ -65,7 +65,8 @@ Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pac
 `/cyberente update` in [commands.md](commands.md), ADR-025/026/027). **Standardmäßig aus** (`enabled: false`): dann
 prüft und installiert er nichts und schickt auch kein Resource Pack. Eingeschaltet prüft er mit `checkOnStart` **beim Plugin-Start
 und dann alle `checkIntervalMinutes`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
-nur Einträge mit **`autoUpdate: true`** (Standard: nur das Resource Pack). Werte werden beim Start
+alles mit **`autoUpdate: true`** – das ist der **Standard** für jeden Eintrag und das Resource Pack;
+`autoUpdate: false` = nur per Befehl. Werte werden beim Start
 gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprungen.
 
 ```json
@@ -76,20 +77,20 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
   "checkIntervalMinutes": 480,
   "cyberente": [
     { "plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
-      "asset": "CyberEnte-paper.jar", "autoUpdate": false },
+      "asset": "CyberEnte-paper.jar" },
     { "plugin": "CyberEnte-Extended", "source": "github", "repo": "keksgauner/minecraft-cyberente-extended",
-      "asset": "CyberEnte-Extended-paper.jar", "autoUpdate": false }
+      "asset": "CyberEnte-Extended-paper.jar" }
   ],
   "plugins": [
-    { "plugin": "Geyser-Spigot", "source": "geysermc", "project": "geyser", "autoUpdate": false },
-    { "plugin": "floodgate", "source": "geysermc", "project": "floodgate", "autoUpdate": false },
-    { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoUpdate": false },
-    { "plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards", "autoUpdate": false },
-    { "plugin": "ViaRewind", "source": "modrinth", "project": "viarewind", "autoUpdate": false },
-    { "plugin": "InteractionVisualizer", "source": "modrinth", "project": "interactionvisualizer", "autoUpdate": false },
-    { "plugin": "NBTAPI", "source": "modrinth", "project": "nbtapi", "autoUpdate": false },
-    { "plugin": "Plan", "source": "modrinth", "project": "plan", "autoUpdate": false },
-    { "plugin": "BlueMap", "source": "modrinth", "project": "bluemap", "autoUpdate": false }
+    { "plugin": "Geyser-Spigot", "source": "geysermc", "project": "geyser" },
+    { "plugin": "floodgate", "source": "geysermc", "project": "floodgate" },
+    { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion" },
+    { "plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards" },
+    { "plugin": "ViaRewind", "source": "modrinth", "project": "viarewind" },
+    { "plugin": "InteractionVisualizer", "source": "modrinth", "project": "interactionvisualizer" },
+    { "plugin": "NBTAPI", "source": "modrinth", "project": "nbtapi" },
+    { "plugin": "Plan", "source": "modrinth", "project": "plan" },
+    { "plugin": "BlueMap", "source": "modrinth", "project": "bluemap" }
   ],
   "resourcePack": {
     "enabled": true,
@@ -113,11 +114,11 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
   `updater-state.json`) beim Start weniger als das Intervall zurück, wird nicht sofort geprüft, sondern erst,
   wenn das Intervall seit der letzten Prüfung um ist – häufige Neustarts kosten so keine Anfragen. Bis dahin
   gibt es keine Join-Hinweise; `/cyberente update` prüft jederzeit sofort. Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
-- `autoUpdate` (an jedem Eintrag) – `true` = nach einer Prüfung **ohne Befehl** installieren. Es gelten
+- `autoUpdate` (an jedem Eintrag, Standard `true`) – nach einer Prüfung **ohne Befehl** installieren;
+  `false` = nur per `/cyberente update install`. Es gelten
   dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion). Plugins werden erst nach dem Neustart aktiv (Neustart-Hinweis), es gibt **keinen automatischen
   Neustart**. Die Übersicht von `/cyberente update` zeigt, was automatisch installiert wird.
-- `cyberente` – CyberEnte und CyberEnte-Extended, Felder wie bei `plugins` (Standard: GitHub-Releases,
-  `autoUpdate: false`). Versionen werden streng verglichen (SemVer). Ein gelöschter Eintrag oder `enabled: false` wird nicht
+- `cyberente` – CyberEnte und CyberEnte-Extended, Felder wie bei `plugins` (Standard: GitHub-Releases). Versionen werden streng verglichen (SemVer). Ein gelöschter Eintrag oder `enabled: false` wird nicht
   aktualisiert; fehlt Extended auf dem Server, steht eine Warnung im Log.
 - `plugins` – weitere Plugins; nicht installierte werden übersprungen. Versionen werden locker verglichen
   (führende Zahlen + Build-Nummer). Felder:

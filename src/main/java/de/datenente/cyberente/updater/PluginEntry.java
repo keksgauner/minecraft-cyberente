@@ -231,7 +231,8 @@ public record PluginEntry(
                 asset,
                 loaderList,
                 typeList,
-                Boolean.TRUE.equals(autoUpdate),
+                // missing = true (User, 2026-12-14)
+                !Boolean.FALSE.equals(autoUpdate),
                 pageUri,
                 fileName,
                 secret,

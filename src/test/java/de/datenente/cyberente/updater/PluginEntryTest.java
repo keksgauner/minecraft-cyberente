@@ -46,7 +46,7 @@ class PluginEntryTest {
         assertEquals(PluginEntry.SourceType.MODRINTH, entry.source());
         assertEquals(List.of("paper"), entry.loaders());
         assertEquals(List.of("release"), entry.versionTypes());
-        assertFalse(entry.autoUpdate());
+        assertTrue(entry.autoUpdate());
         assertInstanceOf(ModrinthSource.class, entry.createSource(new FakeHttp(), "26.2"));
     }
 
