@@ -45,8 +45,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Updater for CyberEnte, CyberEnte-Extended, other plugins from {@code updater.json} and the resource pack
- * (ADR-025, ADR-026, ADR-027). Checks on the plugin start and then every {@code checkIntervalMinutes} on the async
- * scheduler and tells the console and OPs about new versions. Installs on
+ * (ADR-025, ADR-026, ADR-027). With {@code checkEnabled} it checks on the plugin start and then every
+ * {@code checkIntervalMinutes} on the async scheduler and tells the console and OPs about new versions. Installs on
  * {@code /cyberente update install <target|all>} and, after a check, the targets with
  * {@link UpdateTarget#autoInstall()} (default: only the resource pack). Never restarts the server; after an
  * installation OPs get a restart notice on every join ({@link PendingRestart}).
@@ -77,7 +77,9 @@ public final class Updater {
     final FileInstaller installer;
     final PendingRestart pendingRestart;
     final boolean notifyOps;
-    /** Time between checks after the start; zero = only on start. */
+    /** Automatic checks (start and periodic); false = only {@code /cyberente update}. */
+    final boolean checkEnabled;
+    /** Time between checks after the start; zero = no periodic check. */
     final Duration checkInterval;
     /** Targets by key, in the order of the overview. */
     final Map<String, UpdateTarget> targets = new LinkedHashMap<>();
@@ -100,6 +102,7 @@ public final class Updater {
             PendingRestart pendingRestart,
             List<UpdateTarget> targets,
             boolean notifyOps,
+            boolean checkEnabled,
             Duration checkInterval) {
         this.logger = logger;
         this.scheduler = scheduler;
@@ -108,18 +111,23 @@ public final class Updater {
         this.installer = installer;
         this.pendingRestart = pendingRestart;
         this.notifyOps = notifyOps;
+        this.checkEnabled = checkEnabled;
         this.checkInterval = checkInterval.isNegative() ? Duration.ZERO : checkInterval;
         for (UpdateTarget target : targets) this.targets.putIfAbsent(target.key(), target);
     }
 
     // region Lifecycle
     /**
-     * Checks in the background on the plugin start and then every {@link #checkInterval}; installs the targets
-     * with {@link UpdateTarget#autoInstall()} on its own.
+     * With {@link #checkEnabled}: checks in the background on the plugin start and then every
+     * {@link #checkInterval}; installs the targets with {@link UpdateTarget#autoInstall()} on its own.
      */
     public void start() {
         if (this.targets.isEmpty()) {
             this.logger.warning("Updater: nothing to check");
+            return;
+        }
+        if (!this.checkEnabled) {
+            this.logger.info("Updater: automatic checks are disabled (checkEnabled in updater.json)");
             return;
         }
         this.scheduler.runAsync(() -> run(true));
@@ -177,6 +185,7 @@ public final class Updater {
                 .map(UpdateTarget::autoInstallText)
                 .toList();
         String targets = automatic.isEmpty() ? NONE : String.join(", ", automatic);
+        if (!this.checkEnabled) return MessageLine.of("updater.auto.disabled");
         return this.checkInterval.isPositive()
                 ? MessageLine.of("updater.auto.periodic", targets, intervalText(this.checkInterval))
                 : MessageLine.of("updater.auto.start-only", targets);

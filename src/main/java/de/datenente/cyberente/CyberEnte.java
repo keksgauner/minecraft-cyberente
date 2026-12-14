@@ -250,7 +250,7 @@ public final class CyberEnte extends JavaPlugin {
         safely("recipe reset", getServer()::resetRecipes);
     }
 
-    /** The updater with its targets: own plugins, plugins from updater.json and the resource pack. */
+    /** The updater with its targets: groups cyberente and plugins from updater.json and the resource pack. */
     Updater createUpdater(Logger logger, Path dataDirectory, ResourcePackSettings packSettings) {
         UpdateHttp http = new JavaUpdateHttp();
         FileInstaller installer = new FileInstaller(logger, http, dataDirectory.resolve(UPDATE_BACKUP_FOLDER));
@@ -260,14 +260,11 @@ public final class CyberEnte extends JavaPlugin {
                 http,
                 installer,
                 getServer().getUpdateFolderFile().toPath());
-        List<UpdateTarget> targets = new ArrayList<>(factory.own(
-                this,
-                getFile().toPath(),
-                this.updaterConfig.isAutoInstallPlugin(),
-                this.updaterConfig.isAutoInstallExtended()));
+        String gameVersion = getServer().getMinecraftVersion();
+        List<UpdateTarget> targets = new ArrayList<>(
+                factory.own(this.updaterConfig.getOwnEntries(), this, getFile().toPath(), gameVersion));
         Set<String> own = targets.stream().map(UpdateTarget::name).collect(Collectors.toSet());
-        targets.addAll(factory.others(
-                this.updaterConfig.getPluginEntries(), own, getServer().getMinecraftVersion()));
+        targets.addAll(factory.others(this.updaterConfig.getPluginEntries(), own, gameVersion));
         if (packSettings.enabled()) {
             Version.parse(getPluginMeta().getVersion())
                     .map(version -> new ResourcePackTarget(
@@ -283,6 +280,7 @@ public final class CyberEnte extends JavaPlugin {
                 new PendingRestart(),
                 targets,
                 this.updaterConfig.isNotify(),
+                this.updaterConfig.isCheckEnabled(),
                 this.updaterConfig.getCheckInterval());
     }
 

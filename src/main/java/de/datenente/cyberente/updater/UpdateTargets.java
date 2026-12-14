@@ -36,11 +36,12 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 
 /**
- * Builds the plugin targets from the running server (composition helper): CyberEnte, CyberEnte-Extended and the
- * installed plugins from {@code updater.json}. Plugins that are not installed are skipped.
+ * Builds the plugin targets from the running server (composition helper): the groups {@code cyberente} and
+ * {@code plugins} from {@code updater.json}. Plugins that are not installed are skipped.
  */
 public final class UpdateTargets {
 
+    public static final String PLUGIN_NAME = "CyberEnte";
     public static final String PLUGIN_REPOSITORY = "keksgauner/minecraft-cyberente";
     public static final String PLUGIN_ASSET = "CyberEnte-paper.jar";
 
@@ -64,49 +65,32 @@ public final class UpdateTargets {
     }
 
     /**
-     * CyberEnte and, if installed, CyberEnte-Extended over their GitHub releases (strict versions).
+     * The group {@code cyberente} (CyberEnte, CyberEnte-Extended; strict versions). An entry whose plugin is not
+     * installed is skipped with a warning.
      *
-     * @param pluginJar CyberEnte's jar ({@code JavaPlugin#getFile()} is only visible to the plugin itself)
-     * @param autoPlugin {@code cyberente.autoInstall}
-     * @param autoExtended {@code extended.autoInstall}
+     * @param self CyberEnte itself
+     * @param selfJar CyberEnte's jar ({@code JavaPlugin#getFile()} is only visible to the plugin itself)
+     * @param gameVersion the running Minecraft version (for a Modrinth source)
      */
-    public List<UpdateTarget> own(Plugin plugin, Path pluginJar, boolean autoPlugin, boolean autoExtended) {
+    public List<UpdateTarget> own(List<PluginEntry> entries, Plugin self, Path selfJar, String gameVersion) {
         List<UpdateTarget> targets = new ArrayList<>();
-        targets.add(github(plugin, pluginJar, PLUGIN_REPOSITORY, PLUGIN_ASSET, autoPlugin));
-        Plugin extended = this.plugins.getPlugin(EXTENDED_NAME);
-        if (extended == null) {
-            this.logger.warning("Updater: " + EXTENDED_NAME + " not found, it is not updated");
-        } else {
-            jarOf(extended)
-                    .ifPresent(jar ->
-                            targets.add(github(extended, jar, EXTENDED_REPOSITORY, EXTENDED_ASSET, autoExtended)));
+        for (PluginEntry entry : entries) {
+            boolean isSelf = entry.plugin().equalsIgnoreCase(self.getName());
+            Plugin plugin = isSelf ? self : this.plugins.getPlugin(entry.plugin());
+            if (plugin == null) {
+                this.logger.warning("Updater: " + entry.plugin() + " not found, it is not updated");
+                continue;
+            }
+            Optional<Path> jar = isSelf ? Optional.of(selfJar) : jarOf(plugin);
+            jar.ifPresent(path -> targets.add(target(plugin, path, entry, true, gameVersion)));
         }
         return targets;
     }
 
-    PluginTarget github(Plugin plugin, Path jar, String repository, String asset, boolean autoInstall) {
-        String text = plugin.getPluginMeta().getVersion();
-        Optional<Version> version = Version.parse(text);
-        if (version.isEmpty()) {
-            this.logger.warning("Updater: version '" + text + "' of " + plugin.getName() + " is not readable, "
-                    + "updates are only reported");
-        }
-        UpdateSource source = new GitHubSource(this.http, repository, List.of(asset));
-        return new PluginTarget(
-                plugin.getName(),
-                Installed.plugin(text, version.orElse(null)),
-                source,
-                true,
-                autoInstall,
-                jar,
-                this.updateFolder,
-                this.installer);
-    }
-
     /**
-     * The installed plugins from {@code updater.json} (loose versions).
+     * The installed plugins of the group {@code plugins} (loose versions).
      *
-     * @param skip names already handled (CyberEnte, CyberEnte-Extended)
+     * @param skip names already handled (group {@code cyberente})
      * @param gameVersion the running Minecraft version for Modrinth
      */
     public List<UpdateTarget> others(List<PluginEntry> entries, Set<String> skip, String gameVersion) {
@@ -114,21 +98,32 @@ public final class UpdateTargets {
         for (PluginEntry entry : entries) {
             Plugin plugin = this.plugins.getPlugin(entry.plugin());
             if (plugin == null || skip.contains(plugin.getName())) continue;
-            Optional<Path> jar = jarOf(plugin);
-            if (jar.isEmpty()) continue;
-            String text = plugin.getPluginMeta().getVersion();
-            UpdateSource source = entry.createSource(this.http, gameVersion);
-            targets.add(new PluginTarget(
-                    plugin.getName(),
-                    Installed.plugin(text, Version.parseLoose(text).orElse(null)),
-                    source,
-                    entry.install(),
-                    entry.autoInstall(),
-                    jar.get(),
-                    this.updateFolder,
-                    this.installer));
+            jarOf(plugin).ifPresent(jar -> targets.add(target(plugin, jar, entry, false, gameVersion)));
         }
         return targets;
+    }
+
+    /**
+     * One plugin target.
+     *
+     * @param strict versions as SemVer (own plugins) instead of only the leading numbers (other plugins)
+     */
+    PluginTarget target(Plugin plugin, Path jar, PluginEntry entry, boolean strict, String gameVersion) {
+        String text = plugin.getPluginMeta().getVersion();
+        Optional<Version> version = strict ? Version.parse(text) : Version.parseLoose(text);
+        if (strict && version.isEmpty()) {
+            this.logger.warning("Updater: version '" + text + "' of " + plugin.getName() + " is not readable, "
+                    + "updates are only reported");
+        }
+        return new PluginTarget(
+                plugin.getName(),
+                Installed.plugin(text, version.orElse(null)),
+                entry.createSource(this.http, gameVersion),
+                entry.install(),
+                entry.autoInstall(),
+                jar,
+                this.updateFolder,
+                this.installer);
     }
 
     /** The jar another plugin was loaded from, found through the code source of its main class. */

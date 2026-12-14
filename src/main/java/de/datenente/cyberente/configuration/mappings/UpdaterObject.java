@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.configuration.mappings;
 
+import de.datenente.cyberente.updater.UpdateTargets;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -38,25 +39,17 @@ import lombok.Setter;
 public class UpdaterObject {
     // OPs (cyberente.update) get a message on join when an update is available
     boolean notify = true;
-    // Minutes between checks after the start; 0 = only on start (default 480 = 8 hours)
+    // Check automatically: on start and then every checkIntervalMinutes. false = only /cyberente update
+    boolean checkEnabled = true;
+    // Minutes between the automatic checks after the start; 0 = no periodic check (default 480 = 8 hours)
     int checkIntervalMinutes = 480;
-    // CyberEnte itself (GitHub releases)
-    OwnPluginOptions cyberente = new OwnPluginOptions();
-    // CyberEnte-Extended (GitHub releases)
-    OwnPluginOptions extended = new OwnPluginOptions();
+    // CyberEnte and CyberEnte-Extended (same fields as plugins, versions compared strictly)
+    List<PluginOptions> cyberente = PluginOptions.own();
     // Other plugins: checked on start and every checkIntervalMinutes, installed on /cyberente update install or
     // with autoInstall. Not installed ones are skipped.
     List<PluginOptions> plugins = PluginOptions.defaults();
     // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
     ResourcePackOptions resourcePack = new ResourcePackOptions();
-
-    /** {@code cyberente} and {@code extended}. */
-    @Getter
-    @Setter
-    public static class OwnPluginOptions {
-        // true = installed after a check without a command (active after the next restart)
-        boolean autoInstall = false;
-    }
 
     /** One entry of {@code plugins}; {@code null} fields are left out of the file. */
     @Getter
@@ -83,6 +76,25 @@ public class UpdaterObject {
         Boolean autoInstall;
         // Download page for manual updates (none)
         String page;
+
+        static PluginOptions github(String plugin, String repo, String asset) {
+            PluginOptions options = new PluginOptions();
+            options.plugin = plugin;
+            options.source = "github";
+            options.repo = repo;
+            options.asset = asset;
+            options.autoInstall = false;
+            return options;
+        }
+
+        /** CyberEnte and CyberEnte-Extended over their GitHub releases. */
+        static List<PluginOptions> own() {
+            List<PluginOptions> plugins = new ArrayList<>();
+            plugins.add(github(UpdateTargets.PLUGIN_NAME, UpdateTargets.PLUGIN_REPOSITORY, UpdateTargets.PLUGIN_ASSET));
+            plugins.add(github(
+                    UpdateTargets.EXTENDED_NAME, UpdateTargets.EXTENDED_REPOSITORY, UpdateTargets.EXTENDED_ASSET));
+            return plugins;
+        }
 
         static PluginOptions modrinth(String plugin, String project) {
             PluginOptions options = new PluginOptions();

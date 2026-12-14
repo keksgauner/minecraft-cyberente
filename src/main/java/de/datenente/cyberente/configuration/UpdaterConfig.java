@@ -59,38 +59,37 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return this.getStorage().isNotify();
     }
 
-    /** {@code checkIntervalMinutes}; zero (and, logged, negative values) = only on start. */
+    /** {@code checkEnabled}: check on start and then every {@link #getCheckInterval()}. */
+    public boolean isCheckEnabled() {
+        return this.getStorage().isCheckEnabled();
+    }
+
+    /** {@code checkIntervalMinutes}; zero (and, logged, negative values) = no periodic check. */
     public Duration getCheckInterval() {
         int minutes = this.getStorage().getCheckIntervalMinutes();
         if (minutes < 0) {
             this.getPluginLogger()
-                    .warning("checkIntervalMinutes " + minutes + " in " + FILE_NAME
-                            + " is negative, checking only on start");
+                    .warning(
+                            "checkIntervalMinutes " + minutes + " in " + FILE_NAME + " is negative, no periodic check");
             return Duration.ZERO;
         }
         return Duration.ofMinutes(minutes);
     }
 
-    /** {@code cyberente.autoInstall}. */
-    public boolean isAutoInstallPlugin() {
-        return autoInstall(this.getStorage().getCyberente());
-    }
-
-    /** {@code extended.autoInstall}. */
-    public boolean isAutoInstallExtended() {
-        return autoInstall(this.getStorage().getExtended());
-    }
-
-    static boolean autoInstall(UpdaterObject.@Nullable OwnPluginOptions options) {
-        return options != null && options.isAutoInstall();
+    /** The usable entries of {@code cyberente} (CyberEnte, CyberEnte-Extended). */
+    public List<PluginEntry> getOwnEntries() {
+        return entries(this.getStorage().getCyberente(), "cyberente");
     }
 
     /** The usable entries of {@code plugins}; broken ones are logged and skipped. */
     public List<PluginEntry> getPluginEntries() {
-        List<UpdaterObject.PluginOptions> plugins = this.getStorage().getPlugins();
+        return entries(this.getStorage().getPlugins(), "plugins");
+    }
+
+    List<PluginEntry> entries(@Nullable List<UpdaterObject.PluginOptions> group, String groupName) {
         List<PluginEntry> entries = new ArrayList<>();
-        if (plugins == null) return entries;
-        for (UpdaterObject.PluginOptions options : plugins) {
+        if (group == null) return entries;
+        for (UpdaterObject.PluginOptions options : group) {
             if (options == null) continue;
             try {
                 entries.add(PluginEntry.of(
@@ -106,8 +105,8 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         options.getPage()));
             } catch (IllegalArgumentException ex) {
                 this.getPluginLogger()
-                        .warning("Skipping plugin entry '" + options.getPlugin() + "' in " + FILE_NAME + ": "
-                                + ex.getMessage());
+                        .warning("Skipping entry '" + options.getPlugin() + "' of " + groupName + " in " + FILE_NAME
+                                + ": " + ex.getMessage());
             }
         }
         return entries;

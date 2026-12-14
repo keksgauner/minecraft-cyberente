@@ -62,17 +62,22 @@ nächsten Speichern entfernt; `notify` steht jetzt in [`updater.json`](#updaterj
 ## `updater.json`
 
 Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pack (siehe
-`/cyberente update` in [commands.md](commands.md), ADR-025/026/027). Er prüft **beim Plugin-Start und dann alle
-`checkIntervalMinutes`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
+`/cyberente update` in [commands.md](commands.md), ADR-025/026/027). Mit `checkEnabled` prüft er **beim Plugin-Start
+und dann alle `checkIntervalMinutes`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
 nur Einträge mit **`autoInstall: true`** (Standard: nur das Resource Pack). Werte werden beim Start
 gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprungen.
 
 ```json
 {
   "notify": true,
+  "checkEnabled": true,
   "checkIntervalMinutes": 480,
-  "cyberente": { "autoInstall": false },
-  "extended": { "autoInstall": false },
+  "cyberente": [
+    { "plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
+      "asset": "CyberEnte-paper.jar", "autoInstall": false },
+    { "plugin": "CyberEnte-Extended", "source": "github", "repo": "keksgauner/minecraft-cyberente-extended",
+      "asset": "CyberEnte-Extended-paper.jar", "autoInstall": false }
+  ],
   "plugins": [
     { "plugin": "Geyser-Spigot", "source": "modrinth", "project": "geyser",
       "versionTypes": ["release", "beta"], "install": false, "autoInstall": false },
@@ -98,15 +103,19 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
 - `notify` – OPs (`cyberente.update`) bekommen beim Join eine Liste der Ziele mit neuer Version
   (Standard `true`), online OPs auch eine Meldung nach automatischen Installationen. Die Konsole bekommt
   alles immer. Der Neustart-Hinweis nach einer Installation kommt unabhängig davon.
+- `checkEnabled` – automatisch prüfen (Standard `true`): beim Start und danach alle `checkIntervalMinutes`.
+  `false` = nur per `/cyberente update`; dann installiert auch `autoInstall` nichts.
 - `checkIntervalMinutes` – Minuten zwischen zwei Prüfungen nach dem Start (Standard `480` = 8 Stunden);
-  `0` = nur beim Start. Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
+  `0` = keine regelmäßige Prüfung (nur beim Start). Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
 - `autoInstall` (an jedem Eintrag) – `true` = nach einer Prüfung **ohne Befehl** installieren. Es gelten
   dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion); `install: false` gewinnt (bleibt
   Hinweis). Plugins werden erst nach dem Neustart aktiv (Neustart-Hinweis), es gibt **keinen automatischen
   Neustart**. Die Übersicht von `/cyberente update` zeigt, was automatisch installiert wird.
-- `cyberente`, `extended` – CyberEnte und CyberEnte-Extended (GitHub-Releases); nur `autoInstall`
-  (Standard `false`).
-- `plugins` – weitere Plugins; nicht installierte werden übersprungen. Felder:
+- `cyberente` – CyberEnte und CyberEnte-Extended, Felder wie bei `plugins` (Standard: GitHub-Releases,
+  `autoInstall: false`). Versionen werden streng verglichen (SemVer). Ein gelöschter Eintrag wird nicht
+  aktualisiert; fehlt Extended auf dem Server, steht eine Warnung im Log.
+- `plugins` – weitere Plugins; nicht installierte werden übersprungen. Versionen werden locker verglichen
+  (führende Zahlen + Build-Nummer). Felder:
   - `plugin` – exakter Plugin-Name (wie in `/plugins`).
   - `source` – `modrinth`, `github` oder `none` (keine Quelle mit Prüfsumme, nur Link in `page`).
   - `project` – Modrinth-Slug (`modrinth`). Geprüft werden Versionen für einen der `loaders`

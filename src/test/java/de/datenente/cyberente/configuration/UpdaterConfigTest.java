@@ -82,8 +82,14 @@ class UpdaterConfigTest {
         assertFalse(pack.java().required());
         assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.bedrock().geyserFolder());
         assertEquals(Duration.ofHours(8), config.getCheckInterval());
-        assertFalse(config.isAutoInstallPlugin());
-        assertFalse(config.isAutoInstallExtended());
+        assertTrue(config.isCheckEnabled());
+        List<PluginEntry> own = config.getOwnEntries();
+        assertEquals(
+                List.of("CyberEnte", "CyberEnte-Extended"),
+                own.stream().map(PluginEntry::plugin).toList());
+        assertTrue(own.stream()
+                .allMatch(entry ->
+                        entry.source() == PluginEntry.SourceType.GITHUB && entry.install() && !entry.autoInstall()));
         assertTrue(entries.stream().noneMatch(PluginEntry::autoInstall));
         assertTrue(pack.autoInstallsJava());
         assertTrue(pack.autoInstallsBedrock());
@@ -92,7 +98,9 @@ class UpdaterConfigTest {
     @Test
     void autoInstallAtTheEntriesAndInterval(@TempDir Path folder) throws IOException {
         UpdaterConfig config = config(folder, """
-                {"checkIntervalMinutes": 90, "cyberente": {"autoInstall": true}, "extended": null,
+                {"checkIntervalMinutes": 90, "checkEnabled": false,
+                 "cyberente": [{"plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
+                                "asset": "CyberEnte-paper.jar", "autoInstall": true}],
                  "plugins": [
                    {"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoInstall": true},
                    {"plugin": "Plan", "source": "modrinth", "project": "plan", "install": false, "autoInstall": true}
@@ -100,8 +108,10 @@ class UpdaterConfigTest {
                  "resourcePack": {"java": {"autoInstall": false}, "bedrock": {"enabled": false}}}
                 """);
         assertEquals(Duration.ofMinutes(90), config.getCheckInterval());
-        assertTrue(config.isAutoInstallPlugin());
-        assertFalse(config.isAutoInstallExtended());
+        assertFalse(config.isCheckEnabled());
+        // Extended removed from the group: not updated
+        assertEquals(1, config.getOwnEntries().size());
+        assertTrue(config.getOwnEntries().getFirst().autoInstall());
         List<PluginEntry> entries = config.getPluginEntries();
         assertTrue(entries.get(0).autoInstall());
         // "only report" wins over autoInstall
@@ -133,6 +143,8 @@ class UpdaterConfigTest {
         assertTrue(written.contains("\"resourcePack\""), written);
         assertTrue(written.contains("\"geyserFolder\": \"plugins/Geyser-Spigot\""), written);
         assertTrue(written.contains("\"checkIntervalMinutes\": 480"), written);
+        assertTrue(written.contains("\"checkEnabled\": true"), written);
+        assertTrue(written.contains("CyberEnte-Extended-paper.jar"), written);
         assertTrue(written.contains("\"bedrock\""), written);
         assertFalse(written.contains("BlueMap"), written);
         // Unset optional fields are not written as null
