@@ -35,6 +35,7 @@ import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.configuration.UpdaterConfig;
 import de.datenente.cyberente.configuration.UpdaterState;
+import de.datenente.cyberente.configuration.UpdaterTokensConfig;
 import de.datenente.cyberente.deathmessages.DeathMessages;
 import de.datenente.cyberente.flags.BedrockFlagModel;
 import de.datenente.cyberente.flags.FlagDesigns;
@@ -61,6 +62,7 @@ import de.datenente.cyberente.special.AFKDetector;
 import de.datenente.cyberente.special.DayNight;
 import de.datenente.cyberente.special.PlayTime;
 import de.datenente.cyberente.special.WorldLoader;
+import de.datenente.cyberente.updater.Credentials;
 import de.datenente.cyberente.updater.FileInstaller;
 import de.datenente.cyberente.updater.JavaUpdateHttp;
 import de.datenente.cyberente.updater.PendingRestart;
@@ -256,15 +258,19 @@ public final class CyberEnte extends JavaPlugin {
     Updater createUpdater(Logger logger, Path dataDirectory, ResourcePackSettings packSettings) {
         UpdateHttp http = new JavaUpdateHttp();
         FileInstaller installer = new FileInstaller(logger, http, dataDirectory.resolve(UPDATE_BACKUP_FOLDER));
-        UpdateTargets factory = new UpdateTargets(
-                logger,
-                getServer().getPluginManager(),
-                http,
-                installer,
-                getServer().getUpdateFolderFile().toPath());
         List<UpdateTarget> targets = new ArrayList<>();
-        // Updater off (default): no targets, nothing is looked up
+        // Updater off (default): no targets, nothing is looked up, no token file
         if (this.updaterConfig.isEnabled()) {
+            Credentials credentials = new UpdaterTokensConfig(logger, dataDirectory).getCredentials();
+            if (!credentials.names().isEmpty())
+                logger.info("Updater: tokens " + String.join(", ", credentials.names()));
+            UpdateTargets factory = new UpdateTargets(
+                    logger,
+                    getServer().getPluginManager(),
+                    http,
+                    installer,
+                    getServer().getUpdateFolderFile().toPath(),
+                    credentials);
             String gameVersion = getServer().getMinecraftVersion();
             targets.addAll(factory.own(
                     this.updaterConfig.getOwnEntries(), this, getFile().toPath(), gameVersion));

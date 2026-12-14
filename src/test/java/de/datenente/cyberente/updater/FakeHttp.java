@@ -32,12 +32,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** Answers from a map instead of the network; remembers the requested links. */
 final class FakeHttp implements UpdateHttp {
 
     final Map<URI, byte[]> answers = new HashMap<>();
     final List<URI> requests = new ArrayList<>();
+    /** Every request with its credential and accept header. */
+    final List<UpdateRequest> sent = new ArrayList<>();
+    /** HEAD answers: ETag per URI. */
+    final Map<URI, String> validators = new HashMap<>();
 
     void put(URI uri, String body) {
         this.answers.put(uri, body.getBytes(StandardCharsets.UTF_8));
@@ -48,16 +53,23 @@ final class FakeHttp implements UpdateHttp {
     }
 
     @Override
-    public String text(URI uri, long maxBytes) throws IOException {
-        return new String(body(uri), StandardCharsets.UTF_8);
+    public String text(UpdateRequest request, long maxBytes) throws IOException {
+        return new String(body(request), StandardCharsets.UTF_8);
     }
 
     @Override
-    public void download(URI uri, Path target, long maxBytes) throws IOException {
-        Files.write(target, body(uri));
+    public void download(UpdateRequest request, Path target, long maxBytes) throws IOException {
+        Files.write(target, body(request));
     }
 
-    byte[] body(URI uri) throws IOException {
+    @Override
+    public Optional<String> validator(UpdateRequest request) {
+        return Optional.ofNullable(this.validators.get(request.uri()));
+    }
+
+    byte[] body(UpdateRequest request) throws IOException {
+        URI uri = request.uri();
+        this.sent.add(request);
         this.requests.add(uri);
         byte[] body = this.answers.get(uri);
         if (body == null) throw new IOException("HTTP 404 for " + uri);

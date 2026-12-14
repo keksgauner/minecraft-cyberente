@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A GitHub release as far as the updater needs it.
@@ -49,8 +50,23 @@ public record Release(String tag, boolean draft, boolean prerelease, URI pageUrl
         assets = List.copyOf(assets);
     }
 
-    /** A file attached to a release. */
-    public record Asset(String name, URI downloadUrl, long size) {}
+    /**
+     * A file attached to a release.
+     *
+     * @param downloadUrl public link (only works for public repositories)
+     * @param apiUrl the file over the API; with a token and {@code Accept: application/octet-stream} also for private
+     *     repositories
+     */
+    public record Asset(
+            String name,
+            URI downloadUrl,
+            long size,
+            @Nullable URI apiUrl) {
+
+        public Asset(String name, URI downloadUrl, long size) {
+            this(name, downloadUrl, size, null);
+        }
+    }
 
     public Optional<Version> version() {
         return Version.parse(this.tag);

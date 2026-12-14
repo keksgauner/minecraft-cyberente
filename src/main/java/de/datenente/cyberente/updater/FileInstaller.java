@@ -122,7 +122,7 @@ public final class FileInstaller {
 
     /** True if the download matches every expected hash; a mismatch is logged. */
     boolean download(Candidate.Artifact artifact, Path temporary, long maxBytes) throws IOException {
-        this.http.download(artifact.download(), temporary, maxBytes);
+        this.http.download(artifact.fetch(), temporary, maxBytes);
         Optional<Checksum> wrong = mismatch(artifact, Checksums.hashes(temporary));
         wrong.ifPresent(expected -> this.logger.warning(artifact.name() + ": " + expected.algorithm()
                 + " mismatch (expected " + expected.hex() + "), download discarded"));

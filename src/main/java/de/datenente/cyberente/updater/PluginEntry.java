@@ -40,8 +40,11 @@ import org.jspecify.annotations.Nullable;
  * @param asset file name pattern of the release file, e.g. {@code Example-*.jar} (source {@code github})
  * @param loaders Modrinth loaders that fit the server
  * @param versionTypes Modrinth version types that count
- * @param install false: only reported, never installed
+ * @param autoUpdate installed after a check without a command
  * @param page download page for manual updates (source {@code none})
+ * @param fileName name of the jar in {@code plugins/} after an update; {@code null} = keep it
+ * @param token name of a token in {@code updater-tokens.json}; {@code null} = the default of the service
+ * @param link the direct download (source {@code url})
  */
 public record PluginEntry(
         String plugin,
@@ -53,14 +56,43 @@ public record PluginEntry(
         List<String> versionTypes,
         boolean autoUpdate,
         @Nullable URI page,
-        @Nullable String fileName) {
+        @Nullable String fileName,
+        @Nullable String token,
+        @Nullable Link link) {
 
     /** Values of {@code source}. */
     public enum SourceType {
         MODRINTH,
         GITHUB,
+        URL,
         NONE
     }
+
+    /**
+     * A checked direct download (source {@code url}).
+     *
+     * @param checksumUrl file with the SHA-256/SHA-512 of the jar
+     * @param checksum the SHA-256/SHA-512 itself
+     * @param requireChecksum false: installable even without a checksum (opt-in)
+     */
+    public record Link(
+            URI url, @Nullable URI checksumUrl, @Nullable Checksum checksum, boolean requireChecksum) {}
+
+    /** The raw access fields from the file: token and the fields of source {@code url}. */
+    public record Access(
+            @Nullable String token,
+            @Nullable String url,
+            @Nullable String checksumUrl,
+            @Nullable String checksum,
+            @Nullable Boolean requireChecksum) {
+
+        public static final Access NONE = new Access(null, null, null, null, null);
+    }
+
+    /** Characters of a plugin name kept in a generated file name. */
+    static final Pattern UNSAFE_FILE_CHARACTERS = Pattern.compile("[^A-Za-z0-9._+-]");
+
+    static final String JAR = ".jar";
 
     /** Paper servers: Modrinth versions marked for Paper. */
     public static final List<String> DEFAULT_LOADERS = List.of("paper");
@@ -83,6 +115,32 @@ public record PluginEntry(
         versionTypes = List.copyOf(versionTypes);
     }
 
+    /** {@link #of(String, String, String, String, String, List, List, Boolean, String, String, Access)} without access. */
+    public static PluginEntry of(
+            @Nullable String plugin,
+            @Nullable String source,
+            @Nullable String project,
+            @Nullable String repository,
+            @Nullable String asset,
+            @Nullable List<String> loaders,
+            @Nullable List<String> versionTypes,
+            @Nullable Boolean autoUpdate,
+            @Nullable String page,
+            @Nullable String fileName) {
+        return of(
+                plugin,
+                source,
+                project,
+                repository,
+                asset,
+                loaders,
+                versionTypes,
+                autoUpdate,
+                page,
+                fileName,
+                Access.NONE);
+    }
+
     /**
      * Checks the raw values from the file.
      *
@@ -98,7 +156,8 @@ public record PluginEntry(
             @Nullable List<String> versionTypes,
             @Nullable Boolean autoUpdate,
             @Nullable String page,
-            @Nullable String fileName) {
+            @Nullable String fileName,
+            Access access) {
         if (plugin == null || plugin.isBlank()) throw new IllegalArgumentException("'plugin' is missing");
         SourceType type = sourceType(source);
         List<String> loaderList = lowerCase(loaders, DEFAULT_LOADERS);
@@ -108,7 +167,19 @@ public record PluginEntry(
                 throw new IllegalArgumentException("unknown version type '" + versionType + "'");
             }
         }
-        URI pageUri = page == null ? null : https(page);
+        URI pageUri = page == null ? null : https("page", page);
+        String token = access.token();
+        if (token != null && !Credentials.NAME.matcher(token).matches()) {
+            throw new IllegalArgumentException("'token' must be a token name like 'github'");
+        }
+        if (token != null && type == SourceType.NONE) {
+            throw new IllegalArgumentException("'token' is not used with source none");
+        }
+        Link link = type == SourceType.URL ? link(access) : null;
+        if (type != SourceType.URL
+                && (access.url() != null || access.checksumUrl() != null || access.checksum() != null)) {
+            throw new IllegalArgumentException("'url', 'checksumUrl' and 'checksum' are only used with source url");
+        }
         if (fileName != null && !FILE_NAME.matcher(fileName).matches()) {
             throw new IllegalArgumentException("'fileName' must be a plain jar name like 'Example.jar'");
         }
@@ -135,6 +206,9 @@ public record PluginEntry(
             case NONE -> {
                 if (pageUri == null) throw new IllegalArgumentException("'page' (https link) is missing");
             }
+            case URL -> {
+                // checked in link(access)
+            }
         }
         return new PluginEntry(
                 plugin,
@@ -146,7 +220,24 @@ public record PluginEntry(
                 typeList,
                 Boolean.TRUE.equals(autoUpdate),
                 pageUri,
-                fileName);
+                fileName,
+                token,
+                link);
+    }
+
+    static Link link(Access access) {
+        if (access.url() == null) throw new IllegalArgumentException("'url' (https link to the jar) is missing");
+        URI url = https("url", access.url());
+        URI checksumUrl = access.checksumUrl() == null ? null : https("checksumUrl", access.checksumUrl());
+        Checksum checksum = null;
+        if (access.checksum() != null) {
+            try {
+                checksum = UrlSource.checksumOf(access.checksum());
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("'checksum' must be a SHA-256 or SHA-512 in hex", ex);
+            }
+        }
+        return new Link(url, checksumUrl, checksum, !Boolean.FALSE.equals(access.requireChecksum()));
     }
 
     static SourceType sourceType(@Nullable String source) {
@@ -154,7 +245,7 @@ public record PluginEntry(
         try {
             return SourceType.valueOf(source.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("unknown source '" + source + "' (modrinth, github or none)", ex);
+            throw new IllegalArgumentException("unknown source '" + source + "' (modrinth, github, url or none)", ex);
         }
     }
 
@@ -165,25 +256,75 @@ public record PluginEntry(
                 .toList();
     }
 
-    static URI https(String page) {
+    static URI https(String field, String link) {
         URI uri;
         try {
-            uri = URI.create(page);
+            uri = URI.create(link);
         } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("'page' is no valid link", ex);
+            throw new IllegalArgumentException("'" + field + "' is no valid link", ex);
         }
-        if (!HTTPS.equalsIgnoreCase(uri.getScheme())) throw new IllegalArgumentException("'page' must use https");
+        if (!HTTPS.equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) {
+            throw new IllegalArgumentException("'" + field + "' must be an https link");
+        }
+        if (uri.getRawUserInfo() != null) {
+            throw new IllegalArgumentException("'" + field + "' must not contain a login, use updater-tokens.json");
+        }
         return uri;
     }
 
-    /** The update source for this entry (strategy). */
+    /** The update source for this entry without tokens. */
     public UpdateSource createSource(UpdateHttp http, String gameVersion) {
+        return createSource(http, gameVersion, Credentials.NONE);
+    }
+
+    /**
+     * The update source for this entry (strategy).
+     *
+     * @throws IllegalArgumentException if {@code token} names a missing token or one of another service
+     */
+    public UpdateSource createSource(UpdateHttp http, String gameVersion, Credentials credentials) {
         return switch (this.source) {
             case MODRINTH ->
-                new ModrinthSource(http, required(this.project), this.loaders, this.versionTypes, gameVersion);
-            case GITHUB -> new GitHubSource(http, required(this.repository), List.of(required(this.asset)));
+                new ModrinthSource(
+                        http,
+                        required(this.project),
+                        this.loaders,
+                        this.versionTypes,
+                        gameVersion,
+                        credentials
+                                .forSource(Credentials.Service.MODRINTH, this.token, null)
+                                .orElse(null));
+            case GITHUB ->
+                new GitHubSource(
+                        http,
+                        required(this.repository),
+                        List.of(required(this.asset)),
+                        credentials
+                                .forSource(Credentials.Service.GITHUB, this.token, null)
+                                .orElse(null));
+            case URL -> {
+                Link direct = required(this.link);
+                yield new UrlSource(
+                        http,
+                        direct.url(),
+                        direct.checksumUrl(),
+                        direct.checksum(),
+                        direct.requireChecksum(),
+                        credentials
+                                .forSource(Credentials.Service.URL, this.token, direct.url())
+                                .orElse(null),
+                        downloadName(direct.url()));
+            }
             case NONE -> new ManualSource(required(this.page));
         };
+    }
+
+    /** The file name of the link if it is a plain jar name, else the plugin name with {@code .jar}. */
+    String downloadName(URI url) {
+        String path = url.getPath() == null ? "" : url.getPath();
+        String last = path.substring(path.lastIndexOf(PATH_SEPARATOR) + 1);
+        if (FILE_NAME.matcher(last).matches()) return last;
+        return UNSAFE_FILE_CHARACTERS.matcher(this.plugin).replaceAll("_") + JAR;
     }
 
     static <T> T required(@Nullable T value) {

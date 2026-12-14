@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Versions of a Modrinth project (API v2, no token). Only versions for one of the configured loaders, the
@@ -59,8 +60,21 @@ public final class ModrinthSource implements UpdateSource {
     /** The running Minecraft version, e.g. {@code 26.2} ({@code Bukkit.getMinecraftVersion()}). */
     final String gameVersion;
 
+    /** Token for {@code api.modrinth.com} (unlisted or private projects); {@code null} = anonymous. */
+    final @Nullable Credential credential;
+
     public ModrinthSource(
             UpdateHttp http, String project, List<String> loaders, List<String> versionTypes, String gameVersion) {
+        this(http, project, loaders, versionTypes, gameVersion, null);
+    }
+
+    public ModrinthSource(
+            UpdateHttp http,
+            String project,
+            List<String> loaders,
+            List<String> versionTypes,
+            String gameVersion,
+            @Nullable Credential credential) {
         if (!PROJECT.matcher(project).matches())
             throw new IllegalArgumentException("Not a Modrinth project: " + project);
         if (loaders.isEmpty() || versionTypes.isEmpty()) {
@@ -74,6 +88,7 @@ public final class ModrinthSource implements UpdateSource {
         this.loaders = List.copyOf(loaders);
         this.versionTypes = List.copyOf(versionTypes);
         this.gameVersion = gameVersion;
+        this.credential = credential;
     }
 
     static List<String> concat(List<String> first, List<String> second) {
@@ -96,7 +111,7 @@ public final class ModrinthSource implements UpdateSource {
 
     @Override
     public UpdateCandidates check(Installed installed) throws IOException {
-        String json = this.http.text(versionsUri(), MAX_LIST_BYTES);
+        String json = this.http.text(UpdateRequest.of(versionsUri(), this.credential), MAX_LIST_BYTES);
         List<ModrinthParser.ModrinthVersion> versions;
         try {
             versions = ModrinthParser.parse(json);

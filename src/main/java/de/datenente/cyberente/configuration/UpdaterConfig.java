@@ -114,7 +114,13 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         options.getVersionTypes(),
                         options.getAutoUpdate(),
                         options.getPage(),
-                        options.getFileName()));
+                        options.getFileName(),
+                        new PluginEntry.Access(
+                                options.getToken(),
+                                options.getUrl(),
+                                options.getChecksumUrl(),
+                                options.getChecksum(),
+                                options.getRequireChecksum())));
             } catch (IllegalArgumentException ex) {
                 this.getPluginLogger()
                         .warning("Skipping entry '" + options.getPlugin() + "' of " + groupName + " in " + FILE_NAME

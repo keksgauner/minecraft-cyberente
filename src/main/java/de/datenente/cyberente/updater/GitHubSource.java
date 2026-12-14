@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Releases of a GitHub repository (REST API, no token). Drafts, pre-releases and tags with a suffix are skipped;
@@ -60,13 +61,24 @@ public final class GitHubSource implements UpdateSource {
     /** File name patterns of the release files; a release needs all of them. */
     final List<String> assetGlobs;
 
+    /** Token for {@code api.github.com} (private repositories, higher rate limit); {@code null} = anonymous. */
+    final @Nullable Credential credential;
+
     public GitHubSource(UpdateHttp http, String repository, List<String> assetGlobs) {
+        this(http, repository, assetGlobs, null);
+    }
+
+    /**
+     * @param credential with it, the release files are downloaded over the API (works for private repositories)
+     */
+    public GitHubSource(UpdateHttp http, String repository, List<String> assetGlobs, @Nullable Credential credential) {
         if (!REPOSITORY.matcher(repository).matches()) {
             throw new IllegalArgumentException("Not a GitHub repository: " + repository);
         }
         this.http = http;
         this.repository = repository;
         this.assetGlobs = List.copyOf(assetGlobs);
+        this.credential = credential;
     }
 
     public URI releasesUri() {
@@ -75,7 +87,7 @@ public final class GitHubSource implements UpdateSource {
 
     @Override
     public UpdateCandidates check(Installed installed) throws IOException {
-        String json = this.http.text(releasesUri(), MAX_LIST_BYTES);
+        String json = this.http.text(UpdateRequest.of(releasesUri(), this.credential), MAX_LIST_BYTES);
         List<Release> releases;
         try {
             releases = ReleaseParser.parse(json);
@@ -112,9 +124,17 @@ public final class GitHubSource implements UpdateSource {
             if (asset.isEmpty()) return Optional.empty();
             List<Checksum> checksums = new ArrayList<>();
             Checksums.sha1InDescription(release.body(), asset.get().name()).ifPresent(checksums::add);
-            files.add(new Candidate.Artifact(asset.get().name(), asset.get().downloadUrl(), checksums));
+            files.add(new Candidate.Artifact(
+                    asset.get().name(), asset.get().downloadUrl(), checksums, fetch(asset.get())));
         }
         return Optional.of(new Candidate(versionText(release.tag()), version.get(), release.pageUrl(), files));
+    }
+
+    /** How a release file is downloaded: with a token over the API (private repositories), else its public link. */
+    UpdateRequest fetch(Release.Asset asset) {
+        URI api = asset.apiUrl();
+        if (this.credential == null || api == null) return UpdateRequest.of(asset.downloadUrl());
+        return new UpdateRequest(api, this.credential, UpdateRequest.OCTET_STREAM);
     }
 
     /** The tag without the leading {@code v}. */
@@ -126,7 +146,7 @@ public final class GitHubSource implements UpdateSource {
     Candidate withSha256(Release release, Candidate candidate) throws IOException {
         Optional<Release.Asset> sums = release.asset(Checksums.FILE_NAME);
         if (sums.isEmpty()) return candidate;
-        String content = this.http.text(sums.get().downloadUrl(), MAX_CHECKSUM_BYTES);
+        String content = this.http.text(fetch(sums.get()), MAX_CHECKSUM_BYTES);
         List<Candidate.Artifact> files = new ArrayList<>();
         for (Candidate.Artifact file : candidate.files()) {
             files.add(file.with(Checksums.sha256(content, file.name()).stream().toList()));

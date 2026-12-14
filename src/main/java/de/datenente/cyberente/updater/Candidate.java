@@ -49,10 +49,19 @@ public record Candidate(String versionText, @Nullable Version version, URI page,
      * @param name file name at the source
      * @param checksums all expected hashes; every one has to match the download
      */
-    public record Artifact(String name, URI download, List<Checksum> checksums) {
+    /**
+     * @param download public link (shown, sent to Java clients for the resource pack)
+     * @param fetch how the updater downloads it (with a token: over the API of a private repository)
+     */
+    public record Artifact(String name, URI download, List<Checksum> checksums, UpdateRequest fetch) {
 
         public Artifact {
             checksums = List.copyOf(checksums);
+        }
+
+        /** Downloaded anonymously from {@code download}. */
+        public Artifact(String name, URI download, List<Checksum> checksums) {
+            this(name, download, checksums, UpdateRequest.of(download));
         }
 
         public Optional<Checksum> checksum(HashAlgorithm algorithm) {
@@ -71,7 +80,7 @@ public record Candidate(String versionText, @Nullable Version version, URI page,
         public Artifact with(List<Checksum> more) {
             List<Checksum> all = new ArrayList<>(this.checksums);
             all.addAll(more);
-            return new Artifact(this.name, this.download, all);
+            return new Artifact(this.name, this.download, all, this.fetch);
         }
     }
 

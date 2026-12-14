@@ -11,6 +11,7 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  │    └─ PaperFoliaTaskScheduler      eine Implementierung für beide Plattformen
  ├─ MySQLConfig, StorageConfig        JSON-Configs (mysql.json, storage.json)
  ├─ UpdaterConfig, UpdaterState      updater.json (Fremd-Plugins, Resource Pack), updater-state.json (aktives Pack)
+ ├─ UpdaterTokensConfig             updater-tokens.json (benannte Tokens, nur wenn der Updater an ist)
  ├─ messages/Messages                 alle Spielertexte aus messages.json (Jar + Plugin-Ordner)
  ├─ hibernate/Databases               HibernateConnection + eigener DB-Executor + Watchdog
  │    ├─ PlayerDatabase               async Repository (SQLPlayer) + Bestenlisten
@@ -135,10 +136,11 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 
 - **`Updater`** (Service, per Konstruktor: Logger, `TaskScheduler`, `Messages`, `UpdateHttp`, `FileInstaller`, `PendingRestart`, `LastCheckStore` (`lastCheck` in `updater-state.json`), Liste von `UpdateTarget`s, `UpdaterSettings` (`enabled`, `notify`, `checkOnStart`, Prüf-Intervall)): Prüfung beim Start und alle `checkIntervalMinutes` (async, Timer), Installation per `/cyberente update install <ziel|all>` und automatisch für Ziele mit `UpdateTarget#autoUpdate()` (Resource Pack je Teil Java/Bedrock, ADR-027), ein Lauf zur Zeit, Status pro Ziel (`UpdateStatus` mit Zustand für Übersicht und Hinweise), Meldungen an OPs (`listeners/UpdateNotifyListener` beim Join, auch Neustart-Hinweis) und an `/cyberente update`.
 - **Ziele** (`UpdateTarget`): `PluginTarget` (Jar in Paper-Update-Ordner unter dem Namen der laufenden Jar, braucht SHA-256/SHA-512) und `pack/ResourcePackTarget` (Java: Zip einmal laden, SHA-1 prüfen, im `ActivePackStore` merken; Bedrock: `.mcpack` und Mappings in Geysers Ordner, nur mit SHA-256). Erzeugt in `CyberEnte#createUpdater` über `UpdateTargets` (eigene Plugins über GitHub, Fremd-Plugins aus `updater.json`, nicht installierte übersprungen).
-- **Quellen** (Strategy `UpdateSource`): `GitHubSource` (Releases, `ReleaseParser`, SHA-256 aus `SHA256SUMS.txt`, SHA-1 aus der Beschreibung), `ModrinthSource` (`ModrinthParser`, Filter Loader/MC-Version/`version_type`, SHA-512), `ManualSource` (nur Link). `PluginEntry` prüft die Einträge aus `updater.json` und baut die Quelle.
+- **Quellen** (Strategy `UpdateSource`): `GitHubSource` (Releases, `ReleaseParser`, SHA-256 aus `SHA256SUMS.txt`, SHA-1 aus der Beschreibung; mit Token Dateien über die Asset-API), `ModrinthSource` (`ModrinthParser`, Filter Loader/MC-Version/`version_type`, SHA-512), `UrlSource` (direkter Jar-Link, Version aus `plugin.yml`, Prüfsumme aus `checksum`/`checksumUrl`, ETag im Speicher, ADR-028), `ManualSource` (nur Link). `PluginEntry` prüft die Einträge aus `updater.json` und baut die Quelle.
 - **Auswahl:** `UpdateCandidates.select` (gleiche Hauptversion installierbar, höhere nur melden, unlesbare installierte Version nur melden); `Version` liest streng (eigene Plugins, SemVer) oder locker (Fremd-Plugins: führende Zahlen + Build-Nummer).
 - **`FileInstaller`** (ohne Bukkit-API): Download in temporäre Datei neben dem Ziel, alle erwarteten Hashes prüfen (`Checksums`), Backup nach `plugins/CyberEnte/backup/` (`UpdateFiles`), atomares Verschieben; nach `stop()` wird nichts mehr verschoben.
-- **`UpdateHttp`** / `JavaUpdateHttp`: JDK-HttpClient, nur HTTPS (keine Weiterleitung auf HTTP), User-Agent `CyberEnte-Updater`, Timeouts, Größenlimit; GitHub-Header nur an `api.github.com`; in Tests ersetzt.
+- **`UpdateHttp`** / `JavaUpdateHttp`: JDK-HttpClient, nur HTTPS (jede Weiterleitung geprüft, selbst verfolgt), User-Agent `CyberEnte-Updater`, Timeouts, Größenlimit; GitHub-Header nur an `api.github.com`; Anfragen als `UpdateRequest` (URI, `Credential`, Accept); in Tests ersetzt.
+- **Tokens** (ADR-028): `configuration/UpdaterTokensConfig` liest `updater-tokens.json` zu `Credentials`; `PluginEntry#createSource` holt daraus das `Credential` des Eintrags (Header nur für einen Host).
 - **`pack/ResourcePackSender`** schickt das aktive Java-Pack beim Join (`listeners/ResourcePackListener`, feste Pack-UUID, `required` aus der Config, Prompt aus `messages.json`), Bedrock-Spieler ausgenommen; warnt beim Start, wenn `server.properties` auch ein Pack setzt.
 
 ## Neustart (`restart/`)

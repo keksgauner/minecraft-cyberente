@@ -37,6 +37,7 @@ import de.datenente.cyberente.updater.Installed;
 import de.datenente.cyberente.updater.MessageLine;
 import de.datenente.cyberente.updater.UpdateCandidates;
 import de.datenente.cyberente.updater.UpdateHttp;
+import de.datenente.cyberente.updater.UpdateRequest;
 import de.datenente.cyberente.updater.Version;
 import java.io.IOException;
 import java.net.URI;
@@ -70,14 +71,14 @@ class ResourcePackTargetTest {
         final Map<URI, byte[]> answers = new HashMap<>();
 
         @Override
-        public String text(URI uri, long maxBytes) {
-            return new String(this.answers.get(uri), StandardCharsets.UTF_8);
+        public String text(UpdateRequest request, long maxBytes) {
+            return new String(this.answers.get(request.uri()), StandardCharsets.UTF_8);
         }
 
         @Override
-        public void download(URI uri, Path target, long maxBytes) throws IOException {
-            byte[] body = this.answers.get(uri);
-            if (body == null) throw new IOException("HTTP 404 for " + uri);
+        public void download(UpdateRequest request, Path target, long maxBytes) throws IOException {
+            byte[] body = this.answers.get(request.uri());
+            if (body == null) throw new IOException("HTTP 404 for " + request.uri());
             Files.write(target, body);
         }
     }

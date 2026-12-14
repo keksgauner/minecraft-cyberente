@@ -29,7 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class PluginEntryTest {
@@ -84,5 +86,72 @@ class PluginEntryTest {
                     IllegalArgumentException.class,
                     () -> PluginEntry.of("X", "modrinth", "x", null, null, null, null, null, null, fileName));
         }
+    }
+
+    static PluginEntry url(String link, PluginEntry.Access access) {
+        return PluginEntry.of("Example", "url", null, null, null, null, null, null, null, null, access);
+    }
+
+    @Test
+    void urlSourceWithToken() {
+        PluginEntry entry = url(
+                "https://downloads.example.org/files/Example-1.2.jar",
+                new PluginEntry.Access(
+                        "site", "https://downloads.example.org/files/Example-1.2.jar", null, null, false));
+        assertEquals(PluginEntry.SourceType.URL, entry.source());
+        assertFalse(entry.link().requireChecksum());
+        assertEquals("Example-1.2.jar", entry.downloadName(entry.link().url()));
+        assertEquals("Example.jar", entry.downloadName(URI.create("https://example.org/download?id=5")));
+        Credentials credentials = new Credentials(Map.of(
+                "site",
+                new Credentials.Token(
+                        "site", Credentials.Service.URL, "abc", "downloads.example.org", "Authorization", "Bearer")));
+        UrlSource source = assertInstanceOf(UrlSource.class, entry.createSource(new FakeHttp(), "26.2", credentials));
+        assertEquals("Bearer abc", source.credential.value());
+        // a missing token is reported when the targets are built
+        assertThrows(IllegalArgumentException.class, () -> entry.createSource(new FakeHttp(), "26.2"));
+    }
+
+    @Test
+    void brokenAccessIsRejected() {
+        assertThrows(
+                IllegalArgumentException.class, () -> url(null, new PluginEntry.Access(null, null, null, null, null)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> url(null, new PluginEntry.Access(null, "http://example.org/x.jar", null, null, null)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> url(null, new PluginEntry.Access(null, "https://user:pw@example.org/x.jar", null, null, null)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> url(null, new PluginEntry.Access(null, "https://example.org/x.jar", null, "abc", null)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PluginEntry.of(
+                        "floodgate",
+                        "none",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        "https://geysermc.org/download",
+                        null,
+                        new PluginEntry.Access("github", null, null, null, null)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PluginEntry.of(
+                        "X",
+                        "modrinth",
+                        "x",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        new PluginEntry.Access(null, "https://example.org/x.jar", null, null, null)));
     }
 }

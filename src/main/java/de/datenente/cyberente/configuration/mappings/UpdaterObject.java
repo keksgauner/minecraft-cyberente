@@ -60,7 +60,7 @@ public class UpdaterObject {
     public static class PluginOptions {
         // Exact plugin name
         String plugin;
-        // modrinth | github | none
+        // modrinth | github | url | none
         String source;
         // Modrinth slug (modrinth)
         String project;
@@ -80,6 +80,16 @@ public class UpdaterObject {
         String page;
         // Optional: name of the jar in plugins/ after an update, e.g. "ViaVersion.jar" (default: keep the name)
         String fileName;
+        // Optional: name of a token in updater-tokens.json (default: the token named like the service, if any)
+        String token;
+        // https link to the jar (url)
+        String url;
+        // https link to a file with the SHA-256/SHA-512 of the jar (url, optional)
+        String checksumUrl;
+        // SHA-256/SHA-512 of the jar in hex (url, optional)
+        String checksum;
+        // false = installable without a checksum (url, default true)
+        Boolean requireChecksum;
 
         static PluginOptions github(String plugin, String repo, String asset) {
             PluginOptions options = new PluginOptions();

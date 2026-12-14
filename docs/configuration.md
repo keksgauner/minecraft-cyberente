@@ -124,12 +124,28 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
 - `plugins` – weitere Plugins; nicht installierte werden übersprungen. Versionen werden locker verglichen
   (führende Zahlen + Build-Nummer). Felder:
   - `plugin` – exakter Plugin-Name (wie in `/plugins`).
-  - `source` – `modrinth`, `github` oder `none` (keine Quelle mit Prüfsumme, nur Link in `page`).
+  - `source` – `modrinth`, `github`, `url` (direkter Link auf die Jar) oder `none` (keine Quelle mit
+    Prüfsumme, nur Link in `page`).
   - `project` – Modrinth-Slug (`modrinth`). Geprüft werden Versionen für einen der `loaders`
     (Standard `["paper"]`, sonst z. B. `spigot`, `bukkit`) und die laufende Minecraft-Version, nur
     `versionTypes` (Standard `["release"]`). Prüfsumme: SHA-512 aus der Modrinth-API.
   - `repo` + `asset` – GitHub `owner/name` und Dateimuster der Jar im Release, z. B. `Example-*.jar`
-    (`github`). Installierbar nur mit `SHA256SUMS.txt` im Release, sonst nur Hinweis.
+    (`github`). Installierbar nur mit `SHA256SUMS.txt` im Release, sonst nur Hinweis. Private Repos gehen
+    mit einem GitHub-Token (siehe [`updater-tokens.json`](#updater-tokensjson)).
+  - `url` – direkter https-Link auf die Jar (`url`). Bei jeder Prüfung lädt der Updater die Jar und liest
+    die Version aus `paper-plugin.yml`/`plugin.yml`; schickt der Server `ETag`/`Last-Modified`, wird sie
+    nur nach einer Änderung neu geladen. Keine Zugangsdaten in den Link schreiben (`user:pass@` wird
+    abgelehnt, auch keine Tokens im `?…`-Teil – der Link kann im Log stehen), dafür gibt es `token`.
+    - `checksum` – SHA-256 oder SHA-512 der Jar (hex), oder
+    - `checksumUrl` – https-Link auf eine Datei mit dem Hash (nur der Hash oder `sha256sum`-Zeilen mit
+      Dateinamen). Passt der Download nicht, schlägt die Prüfung fehl.
+    - `requireChecksum` – Standard `true`: ohne `checksum`/`checksumUrl` nur Hinweis. `false` (Opt-in) =
+      auch ohne Prüfsumme installierbar; dann muss die installierte Datei die geprüfte sein (SHA-256 der
+      Prüfung), schützt aber nur über HTTPS, nicht vor einer manipulierten Datei auf dem Server.
+  - `token` – optional: Name eines Tokens aus `updater-tokens.json` (für `github`, `modrinth`, `url`).
+    Ohne Angabe nimmt `github` den Token `github`, `modrinth` den Token `modrinth` und `url` den ersten
+    `url`-Token für den Host des Links. Ein unbekannter oder unpassender Name überspringt den Eintrag
+    (Warnung im Log).
   - `enabled` – `false` = Eintrag wird nicht beachtet: nicht geprüft, nicht gemeldet, nicht installiert
     (Standard `true`, steht nur in der Datei, wenn man ihn setzt).
   - `autoUpdate` – siehe oben (Standard `false`).
@@ -175,6 +191,35 @@ Ablauf Resource Pack (`/cyberente update install resourcepack`):
   installierte Version liest das Plugin aus `manifest.json` im `.mcpack`.
 - `server.properties` bleibt unverändert. Ist dort `resource-pack` gesetzt und `java.enabled` an, warnt
   das Log beim Start (Spieler bekämen zwei Packs) – dann `resource-pack` leeren oder `java.enabled` auf `false`.
+
+## `updater-tokens.json`
+
+Tokens für den Updater, getrennt von `updater.json` (die kann man so ohne Geheimnisse weitergeben). Nur
+gelesen, wenn der Updater an ist; beim ersten Start mit einem leeren `github`-Token angelegt und beim Laden
+auf „nur Besitzer“ (`rw-------`) gesetzt. Ein leerer `token` wird ignoriert; im Log stehen nur die Namen.
+Änderungen brauchen einen Neustart.
+
+```json
+{
+  "tokens": {
+    "github": { "service": "github", "token": "github_pat_…" },
+    "arbeit": { "service": "github", "token": "github_pat_…" },
+    "modrinth": { "service": "modrinth", "token": "mrp_…" },
+    "meineseite": { "service": "url", "token": "…", "host": "downloads.example.org" }
+  }
+}
+```
+
+- Der Schlüssel ist der Name (Buchstaben, Ziffern, `_`, `-`); `github` und `modrinth` sind die Standard-Tokens
+  ihres Dienstes, andere wählt ein Eintrag in `updater.json` mit `"token": "<name>"`.
+- `service` – `github` (Header `Authorization: Bearer …` nur an `api.github.com`; private Repos werden dann
+  über die API geladen, mehr Anfragen pro Stunde), `modrinth` (nur an `api.modrinth.com`) oder `url`.
+- Für `url`: `host` (Pflicht, ohne `https://`) – nur dorthin geht der Token; `header` (Standard
+  `Authorization`) und `scheme` (Standard `Bearer`, `""` = nur der Token, z. B. für `"header": "X-Api-Key"`).
+- Ein Token geht nie an einen anderen Host, auch nicht bei einer Weiterleitung (GitHub leitet Downloads auf
+  einen Speicher-Host um – der bekommt keinen Token).
+- GitHub: am besten ein Fine-grained Token nur für die nötigen Repos mit „Contents: read-only“.
+- Das Resource Pack nutzt keine Tokens: Java-Clients laden es selbst über den öffentlichen Link.
 
 ## `updater-state.json`
 

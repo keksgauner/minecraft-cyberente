@@ -48,6 +48,7 @@ public final class ReleaseParser {
     static final String ASSET_NAME = "name";
     static final String ASSET_URL = "browser_download_url";
     static final String ASSET_SIZE = "size";
+    static final String ASSET_API_URL = "url";
 
     private ReleaseParser() {}
 
@@ -90,7 +91,7 @@ public final class ReleaseParser {
                         && size.getAsJsonPrimitive().isNumber()
                 ? size.getAsLong()
                 : 0L;
-        return Optional.of(new Release.Asset(name, url, bytes));
+        return Optional.of(new Release.Asset(name, url, bytes, uri(string(json, ASSET_API_URL))));
     }
 
     static @Nullable String string(JsonObject json, String key) {

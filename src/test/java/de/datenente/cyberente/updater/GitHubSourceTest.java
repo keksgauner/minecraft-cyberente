@@ -87,6 +87,35 @@ class GitHubSourceTest {
     }
 
     @Test
+    void tokenUsesTheApiForListAndFiles() throws IOException {
+        FakeHttp http = new FakeHttp();
+        Credential token = new Credential(Credentials.GITHUB_HOST, "Authorization", "Bearer secret");
+        GitHubSource source =
+                new GitHubSource(http, UpdateTargets.PLUGIN_REPOSITORY, List.of(UpdateTargets.PLUGIN_ASSET), token);
+        String api = "https://api.github.com/repos/keksgauner/minecraft-cyberente/releases/assets/";
+        String release = "{\"tag_name\": \"v3.2.0\", \"html_url\": \"" + BASE + "/tag/v3.2.0\", \"assets\": ["
+                + "{\"name\": \"CyberEnte-paper.jar\", \"url\": \"" + api + "1\", \"browser_download_url\": \""
+                + BASE + "/download/v3.2.0/CyberEnte-paper.jar\"},"
+                + "{\"name\": \"SHA256SUMS.txt\", \"url\": \"" + api + "2\", \"browser_download_url\": \""
+                + BASE + "/download/v3.2.0/SHA256SUMS.txt\"}]}";
+        http.put(source.releasesUri(), "[" + release + "]");
+        http.put(URI.create(api + "2"), SHA256 + "  CyberEnte-paper.jar\n");
+
+        Candidate compatible =
+                source.check(Installed.plugin("3.1.0", Version.of(3, 1, 0))).compatible();
+
+        assertEquals(token, http.sent.getFirst().credential());
+        UpdateRequest checksums = http.sent.get(1);
+        assertEquals(URI.create(api + "2"), checksums.uri());
+        assertEquals(UpdateRequest.OCTET_STREAM, checksums.accept());
+        assertEquals(token, checksums.credential());
+        Candidate.Artifact jar = compatible.files().getFirst();
+        // shown and sent to clients: the public link; downloaded by the updater: over the API with the token
+        assertEquals(URI.create(BASE + "/download/v3.2.0/CyberEnte-paper.jar"), jar.download());
+        assertEquals(new UpdateRequest(URI.create(api + "1"), token, UpdateRequest.OCTET_STREAM), jar.fetch());
+    }
+
+    @Test
     void errorAnswerIsAnIoProblem() {
         FakeHttp http = new FakeHttp();
         GitHubSource source = source(http);

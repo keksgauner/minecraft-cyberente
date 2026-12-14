@@ -54,10 +54,18 @@ public final class UpdateTargets {
     final UpdateHttp http;
     final FileInstaller installer;
     final Path updateFolder;
+    /** Tokens from updater-tokens.json. */
+    final Credentials credentials;
 
     public UpdateTargets(
-            Logger logger, PluginManager plugins, UpdateHttp http, FileInstaller installer, Path updateFolder) {
+            Logger logger,
+            PluginManager plugins,
+            UpdateHttp http,
+            FileInstaller installer,
+            Path updateFolder,
+            Credentials credentials) {
         this.logger = logger;
+        this.credentials = credentials;
         this.plugins = plugins;
         this.http = http;
         this.installer = installer;
@@ -82,7 +90,7 @@ public final class UpdateTargets {
                 continue;
             }
             Optional<Path> jar = isSelf ? Optional.of(selfJar) : jarOf(plugin);
-            jar.ifPresent(path -> targets.add(target(plugin, path, entry, true, gameVersion)));
+            jar.flatMap(path -> target(plugin, path, entry, true, gameVersion)).ifPresent(targets::add);
         }
         return targets;
     }
@@ -98,7 +106,9 @@ public final class UpdateTargets {
         for (PluginEntry entry : entries) {
             Plugin plugin = this.plugins.getPlugin(entry.plugin());
             if (plugin == null || skip.contains(plugin.getName())) continue;
-            jarOf(plugin).ifPresent(jar -> targets.add(target(plugin, jar, entry, false, gameVersion)));
+            jarOf(plugin)
+                    .flatMap(jar -> target(plugin, jar, entry, false, gameVersion))
+                    .ifPresent(targets::add);
         }
         return targets;
     }
@@ -108,22 +118,30 @@ public final class UpdateTargets {
      *
      * @param strict versions as SemVer (own plugins) instead of only the leading numbers (other plugins)
      */
-    PluginTarget target(Plugin plugin, Path jar, PluginEntry entry, boolean strict, String gameVersion) {
+    Optional<PluginTarget> target(Plugin plugin, Path jar, PluginEntry entry, boolean strict, String gameVersion) {
+        UpdateSource source;
+        try {
+            source = entry.createSource(this.http, gameVersion, this.credentials);
+        } catch (IllegalArgumentException ex) {
+            // e.g. "token" names a token missing in updater-tokens.json
+            this.logger.warning("Updater: " + entry.plugin() + " skipped: " + ex.getMessage());
+            return Optional.empty();
+        }
         String text = plugin.getPluginMeta().getVersion();
         Optional<Version> version = strict ? Version.parse(text) : Version.parseLoose(text);
         if (strict && version.isEmpty()) {
             this.logger.warning("Updater: version '" + text + "' of " + plugin.getName() + " is not readable, "
                     + "updates are only reported");
         }
-        return new PluginTarget(
+        return Optional.of(new PluginTarget(
                 plugin.getName(),
                 Installed.plugin(text, version.orElse(null)),
-                entry.createSource(this.http, gameVersion),
+                source,
                 entry.autoUpdate(),
                 entry.fileName(),
                 jar,
                 this.updateFolder,
-                this.installer);
+                this.installer));
     }
 
     /** The jar another plugin was loaded from, found through the code source of its main class. */
