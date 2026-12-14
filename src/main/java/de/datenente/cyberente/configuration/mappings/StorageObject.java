@@ -50,8 +50,10 @@ public class StorageObject {
     int flagMaxPerChunk = 8;
     int flagMaxDisplays = 128;
     int flagUpdatePeriod = 4;
-    // Auto updater over GitHub releases (only the same major version is installed). Changes need a restart.
-    UpdaterOptions updater = new UpdaterOptions();
+    // /cyberente restart: "stop" (default; the host panel restarts the server), "auto" (restart script
+    // from spigot.yml if it exists, else stop) or "restart".
+    // The updater has its own file (updater.json); an old "updater" key here is ignored and removed.
+    RestartOptions restart = new RestartOptions();
 
     @Getter
     @Setter
@@ -79,16 +81,12 @@ public class StorageObject {
         }
     }
 
-    /** {@code "updater"} in storage.json; Gson keeps these defaults for keys missing in the file. */
+    /** {@code "restart"} in storage.json; Gson keeps the default for a missing key. */
     @Getter
     @Setter
-    public static class UpdaterOptions {
-        // OPs get a message on join and after a check when an update is available or downloaded
-        boolean notify = true;
-        // Download compatible updates (minor/patch) into the update folder; active after the next restart
-        boolean autoDownload = true;
-        // Hours between two checks, at least 1
-        int checkIntervalHours = 6;
+    public static class RestartOptions {
+        // stop | auto | restart
+        String mode = "stop";
     }
 
     @Getter

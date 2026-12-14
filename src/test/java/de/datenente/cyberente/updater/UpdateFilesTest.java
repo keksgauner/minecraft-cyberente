@@ -53,6 +53,9 @@ class UpdateFilesTest {
         assertEquals(
                 BACKUP.resolve("CyberEnte-paper-3.1.0-SNAPSHOT.jar"),
                 UpdateFiles.backup(BACKUP, running, "3.1.0-SNAPSHOT"));
-        assertEquals(BACKUP.resolve("plugin-1.0_x.jar"), UpdateFiles.backup(BACKUP, Path.of("plugin"), "1.0/x"));
+        assertEquals(BACKUP.resolve("plugin-1.0_x"), UpdateFiles.backup(BACKUP, Path.of("plugin"), "1.0/x"));
+        assertEquals(
+                BACKUP.resolve("geyser_mappings-3.0.1.json"),
+                UpdateFiles.backup(BACKUP, Path.of("geyser_mappings.json"), "3.0.1"));
     }
 }

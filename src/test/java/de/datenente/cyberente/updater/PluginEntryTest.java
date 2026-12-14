@@ -1,0 +1,82 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 - 2026 KeksGauner, CyberEnte
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.datenente.cyberente.updater;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class PluginEntryTest {
+
+    static PluginEntry modrinth(String project, List<String> loaders, List<String> types) {
+        return PluginEntry.of("ViaVersion", "Modrinth", project, null, null, loaders, types, null, null);
+    }
+
+    @Test
+    void modrinthWithDefaults() {
+        PluginEntry entry = modrinth("viaversion", null, null);
+        assertEquals(PluginEntry.SourceType.MODRINTH, entry.source());
+        assertEquals(List.of("paper"), entry.loaders());
+        assertEquals(List.of("release"), entry.versionTypes());
+        assertTrue(entry.install());
+        assertInstanceOf(ModrinthSource.class, entry.createSource(new FakeHttp(), "26.2"));
+    }
+
+    @Test
+    void githubAndNone() {
+        PluginEntry github =
+                PluginEntry.of("Example", "github", null, "owner/example", "Example-*.jar", null, null, false, null);
+        assertFalse(github.install());
+        assertInstanceOf(GitHubSource.class, github.createSource(new FakeHttp(), "26.2"));
+        PluginEntry none = PluginEntry.of(
+                "floodgate", "none", null, null, null, null, null, false, "https://geysermc.org/download");
+        UpdateSource source = none.createSource(new FakeHttp(), "26.2");
+        assertFalse(source.automatic());
+    }
+
+    @Test
+    void brokenEntriesAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> modrinth(null, null, null));
+        assertThrows(IllegalArgumentException.class, () -> modrinth("via version", null, null));
+        assertThrows(IllegalArgumentException.class, () -> modrinth("viaversion", List.of("pa per"), null));
+        assertThrows(IllegalArgumentException.class, () -> modrinth("viaversion", null, List.of("nightly")));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PluginEntry.of("X", "ftp", null, null, null, null, null, null, null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PluginEntry.of("X", "github", null, "owner/x", "../x.jar", null, null, null, null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PluginEntry.of("X", "none", null, null, null, null, null, null, "http://example.org"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PluginEntry.of(" ", "modrinth", "x", null, null, null, null, null, null));
+    }
+}

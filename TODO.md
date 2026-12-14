@@ -10,7 +10,10 @@
 - [ ] Bedrock mit Resource Pack v3.0.2: Fahrer im Auto sichtbar, Flaggen hell genug (Farbstoff-Farben, leichtes Eigenleuchten – nachts nicht zu grell?), Flaggen-Modell wehend (Mast, Säule, Wand, `4x2`)
 - [ ] Farbige Schilder erneut bearbeiten (Fake-Update + `openSign`), auch auf Bedrock
 - [ ] Paper, Folia, Canvas und gegen MariaDB
-- [ ] Auto-Updater live: `/cyberente update` (Konsole und OP), Download in `plugins/update/` und Tausch durch Paper beim Neustart (auch für das Paper-Plugin und Extended), Backup in `plugins/CyberEnte/backup/`, Join-Hinweis; erstes Release mit `SHA256SUMS.txt` nötig (Branch `feat/auto-updater`)
+- [ ] Updater live (3.2.0): eine Prüfung beim Start (Konsolen-Hinweis, kein Download), Join-Hinweis für OPs (`notify` in `updater.json`), `/cyberente update` (Konsole und OP, Übersicht mit Quelle und Zustand), `/cyberente update install <ziel|all>` → Jar in `plugins/update/` und Tausch durch Paper beim Neustart (CyberEnte, Extended, ein Modrinth-Plugin wie ViaVersion), Backup in `plugins/CyberEnte/backup/`; Brigadier-Auswahl der Ziele auf Java und Bedrock; `updater` verschwindet aus `storage.json`, `updater.json` wird angelegt
+- [ ] Modrinth live: Loader-/MC-Version-Filter (`26.2`) liefert für ViaVersion, ViaBackwards, ViaRewind, InteractionVisualizer, NBTAPI, Plan, BlueMap die richtige Datei (BlueMap: `-paper`), Versionsvergleich mit den echten Plugin-Versionen (Plan `5.9 build …`, InteractionVisualizer `2026.x.y.0`), Geyser nur als Hinweis, Floodgate nur Link
+- [ ] Resource Pack live: `/cyberente update install resourcepack` → Java-Pack-Prompt beim Join (Text aus `messages.json`, `required` an/aus, Bedrock-Spieler bekommen keinen Java-Prompt), nach Neustart ohne API-Aufruf weiter gesendet (`updater-state.json`), neue Version → Client lädt neu; Bedrock-Dateien erst ab einem Pack-Release mit `SHA256SUMS.txt` (vorher nur Hinweis), danach `packs/` + `custom_mappings/` mit Backup und Version aus `manifest.json`; Warnung bei `resource-pack` in `server.properties`
+- [ ] Neustart: Hinweis mit Klick (schlägt `/cyberente restart` vor) bei jedem OP-Join nach einer Installation; `/cyberente restart` (30 s, eigene Sekunden, `cancel`), Ansagen; `restart.mode` `auto` mit/ohne `settings.restart-script` in `spigot.yml`, `restart`, `stop`; auf Paper und Folia (`Bukkit.restart()` auf Folia unklar)
 - [ ] Schnellmenü `/menu` auf Java und Bedrock, Quick Actions nach Neustart, Menü-Item – [quick-menu.md](docs/concepts/quick-menu.md#noch-zu-prüfen-live)
 
 ## 🐣 Features
@@ -30,5 +33,6 @@
 ## 🧹 Technik
 
 - [ ] **Connection-Pool** für Hibernate – Sache von CyberEnte-Extended
-- [ ] **Updater-Signatur** – Jar in der Release-CI signieren und vor dem Ablegen prüfen; die Prüfsumme liegt im selben Release (ADR-025)
+- [ ] **Updater-Signatur** – Jar (und Pack) in der Release-CI signieren und vor dem Ablegen prüfen; die Prüfsumme liegt im selben Release (ADR-025/026), offen
+- [ ] **Pack-Release mit `SHA256SUMS.txt`** – Release-Workflow im Resource-Pack-Repo hängt die Datei ab dem nächsten Release an; erst dann installiert der Updater die Bedrock-Dateien (ADR-026)
 - [ ] **Mindest-Version von Extended** – das Plugin kennt keine; bei Bedarf in `paper-plugin.yml`/beim Start prüfen, der Updater hält beide nur in derselben Hauptversion

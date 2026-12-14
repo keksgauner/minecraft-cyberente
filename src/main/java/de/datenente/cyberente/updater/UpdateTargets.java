@@ -30,11 +30,15 @@ import java.security.CodeSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.logging.Logger;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 
-/** The plugins the updater looks after: CyberEnte itself and, if installed, CyberEnte-Extended. */
+/**
+ * Builds the plugin targets from the running server (composition helper): CyberEnte, CyberEnte-Extended and the
+ * installed plugins from {@code updater.json}. Plugins that are not installed are skipped.
+ */
 public final class UpdateTargets {
 
     public static final String PLUGIN_REPOSITORY = "keksgauner/minecraft-cyberente";
@@ -44,47 +48,95 @@ public final class UpdateTargets {
     public static final String EXTENDED_REPOSITORY = "keksgauner/minecraft-cyberente-extended";
     public static final String EXTENDED_ASSET = "CyberEnte-Extended-paper.jar";
 
-    private UpdateTargets() {}
+    final Logger logger;
+    final PluginManager plugins;
+    final UpdateHttp http;
+    final FileInstaller installer;
+    final Path updateFolder;
 
-    /**
-     * @param plugin CyberEnte
-     * @param pluginJar its jar ({@code JavaPlugin#getFile()} is only visible to the plugin itself)
-     */
-    public static List<UpdateTarget> of(Plugin plugin, Path pluginJar, PluginManager plugins, Logger logger) {
-        List<UpdateTarget> targets = new ArrayList<>();
-        target(plugin, pluginJar, PLUGIN_REPOSITORY, PLUGIN_ASSET, logger).ifPresent(targets::add);
-        Plugin extended = plugins.getPlugin(EXTENDED_NAME);
-        if (extended == null) {
-            logger.warning("Updater: " + EXTENDED_NAME + " not found, it is not updated");
-        } else {
-            jarOf(extended, logger)
-                    .flatMap(jar -> target(extended, jar, EXTENDED_REPOSITORY, EXTENDED_ASSET, logger))
-                    .ifPresent(targets::add);
-        }
-        return List.copyOf(targets);
+    public UpdateTargets(
+            Logger logger, PluginManager plugins, UpdateHttp http, FileInstaller installer, Path updateFolder) {
+        this.logger = logger;
+        this.plugins = plugins;
+        this.http = http;
+        this.installer = installer;
+        this.updateFolder = updateFolder;
     }
 
-    static Optional<UpdateTarget> target(Plugin plugin, Path jar, String repository, String asset, Logger logger) {
-        String version = plugin.getPluginMeta().getVersion();
-        Optional<Version> current = Version.parse(version);
-        if (current.isEmpty()) {
-            logger.warning("Updater: version '" + version + "' of " + plugin.getName() + " is not readable, skipped");
-            return Optional.empty();
+    /**
+     * CyberEnte and, if installed, CyberEnte-Extended over their GitHub releases (strict versions).
+     *
+     * @param pluginJar CyberEnte's jar ({@code JavaPlugin#getFile()} is only visible to the plugin itself)
+     */
+    public List<UpdateTarget> own(Plugin plugin, Path pluginJar) {
+        List<UpdateTarget> targets = new ArrayList<>();
+        targets.add(github(plugin, pluginJar, PLUGIN_REPOSITORY, PLUGIN_ASSET));
+        Plugin extended = this.plugins.getPlugin(EXTENDED_NAME);
+        if (extended == null) {
+            this.logger.warning("Updater: " + EXTENDED_NAME + " not found, it is not updated");
+        } else {
+            jarOf(extended).ifPresent(jar -> targets.add(github(extended, jar, EXTENDED_REPOSITORY, EXTENDED_ASSET)));
         }
-        return Optional.of(new UpdateTarget(plugin.getName(), repository, asset, current.get(), jar));
+        return targets;
+    }
+
+    PluginTarget github(Plugin plugin, Path jar, String repository, String asset) {
+        String text = plugin.getPluginMeta().getVersion();
+        Optional<Version> version = Version.parse(text);
+        if (version.isEmpty()) {
+            this.logger.warning("Updater: version '" + text + "' of " + plugin.getName() + " is not readable, "
+                    + "updates are only reported");
+        }
+        UpdateSource source = new GitHubSource(this.http, repository, List.of(asset));
+        return new PluginTarget(
+                plugin.getName(),
+                Installed.plugin(text, version.orElse(null)),
+                source,
+                true,
+                jar,
+                this.updateFolder,
+                this.installer);
+    }
+
+    /**
+     * The installed plugins from {@code updater.json} (loose versions).
+     *
+     * @param skip names already handled (CyberEnte, CyberEnte-Extended)
+     * @param gameVersion the running Minecraft version for Modrinth
+     */
+    public List<UpdateTarget> others(List<PluginEntry> entries, Set<String> skip, String gameVersion) {
+        List<UpdateTarget> targets = new ArrayList<>();
+        for (PluginEntry entry : entries) {
+            Plugin plugin = this.plugins.getPlugin(entry.plugin());
+            if (plugin == null || skip.contains(plugin.getName())) continue;
+            Optional<Path> jar = jarOf(plugin);
+            if (jar.isEmpty()) continue;
+            String text = plugin.getPluginMeta().getVersion();
+            UpdateSource source = entry.createSource(this.http, gameVersion);
+            targets.add(new PluginTarget(
+                    plugin.getName(),
+                    Installed.plugin(text, Version.parseLoose(text).orElse(null)),
+                    source,
+                    entry.install(),
+                    jar.get(),
+                    this.updateFolder,
+                    this.installer));
+        }
+        return targets;
     }
 
     /** The jar another plugin was loaded from, found through the code source of its main class. */
-    static Optional<Path> jarOf(Plugin plugin, Logger logger) {
+    Optional<Path> jarOf(Plugin plugin) {
         CodeSource source = plugin.getClass().getProtectionDomain().getCodeSource();
         if (source == null || source.getLocation() == null) {
-            logger.warning("Updater: jar of " + plugin.getName() + " not found, it is not updated");
+            this.logger.warning("Updater: jar of " + plugin.getName() + " not found, it is not updated");
             return Optional.empty();
         }
         try {
             return Optional.of(Path.of(source.getLocation().toURI()));
         } catch (URISyntaxException | IllegalArgumentException | FileSystemNotFoundException ex) {
-            logger.warning("Updater: jar of " + plugin.getName() + " not usable (" + ex.getMessage() + "), skipped");
+            this.logger.warning(
+                    "Updater: jar of " + plugin.getName() + " not usable (" + ex.getMessage() + "), skipped");
             return Optional.empty();
         }
     }

@@ -24,11 +24,10 @@
 package de.datenente.cyberente.configuration;
 
 import de.datenente.cyberente.configuration.mappings.StorageObject;
-import de.datenente.cyberente.updater.UpdaterSettings;
+import de.datenente.cyberente.restart.RestartMode;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -50,9 +49,6 @@ public class StorageConfig extends JsonDocument<StorageObject> {
 
     /** Upper bound for flagUpdatePeriod in ticks: slower waves would look jerky. */
     static final int MAX_FLAG_UPDATE_PERIOD = 20;
-
-    /** Shortest time between two update checks in hours (GitHub allows 60 requests per hour without token). */
-    static final int MIN_UPDATE_INTERVAL_HOURS = 1;
 
     public StorageConfig(Logger pluginLogger, Path dataDirectory) {
         super(pluginLogger, dataDirectory, StorageObject.class, "storage.json");
@@ -110,14 +106,17 @@ public class StorageConfig extends JsonDocument<StorageObject> {
     }
 
     /**
-     * Updater: switches from {@code "updater"}, the interval at least one hour
+     * {@code /cyberente restart}: {@code "restart": {"mode": ...}}; unknown values mean {@code stop} (logged)
      */
-    public UpdaterSettings getUpdaterSettings() {
-        StorageObject.UpdaterOptions options = this.getStorage().getUpdater();
-        // "updater": null in the file -> defaults
-        if (options == null) options = new StorageObject.UpdaterOptions();
-        int hours = Math.max(MIN_UPDATE_INTERVAL_HOURS, options.getCheckIntervalHours());
-        return new UpdaterSettings(options.isNotify(), options.isAutoDownload(), Duration.ofHours(hours));
+    public RestartMode getRestartMode() {
+        StorageObject.RestartOptions options = this.getStorage().getRestart();
+        // "restart": null in the file -> default
+        String mode = options == null ? null : options.getMode();
+        if (mode == null) return RestartMode.STOP;
+        return RestartMode.parse(mode).orElseGet(() -> {
+            this.getPluginLogger().warning("Unknown restart mode '" + mode + "' in storage.json, using stop");
+            return RestartMode.STOP;
+        });
     }
 
     /**

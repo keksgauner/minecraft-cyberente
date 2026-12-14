@@ -24,6 +24,10 @@
 package de.datenente.cyberente.updater;
 
 import java.net.URI;
+import java.nio.file.FileSystems;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.nio.file.PathMatcher;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,8 +38,12 @@ import java.util.Optional;
  * @param draft drafts are never installed (and not visible without a token anyway)
  * @param prerelease set by the release workflow for tags with a suffix
  * @param pageUrl the release page, for manual installs
+ * @param body the release description (Markdown); the release workflows write the SHA-1 of each file into it
  */
-public record Release(String tag, boolean draft, boolean prerelease, URI pageUrl, List<Asset> assets) {
+public record Release(String tag, boolean draft, boolean prerelease, URI pageUrl, String body, List<Asset> assets) {
+
+    /** Prefix for {@link java.nio.file.FileSystem#getPathMatcher}. */
+    static final String GLOB = "glob:";
 
     public Release {
         assets = List.copyOf(assets);
@@ -50,6 +58,23 @@ public record Release(String tag, boolean draft, boolean prerelease, URI pageUrl
 
     public Optional<Asset> asset(String name) {
         return this.assets.stream().filter(asset -> asset.name().equals(name)).findFirst();
+    }
+
+    /** The first asset whose name matches the glob (e.g. {@code ViaVersion-*.jar}; without wildcards: the name). */
+    public Optional<Asset> assetMatching(String glob) {
+        PathMatcher matcher = FileSystems.getDefault().getPathMatcher(GLOB + glob);
+        return this.assets.stream()
+                .filter(asset -> matches(matcher, asset.name()))
+                .findFirst();
+    }
+
+    static boolean matches(PathMatcher matcher, String name) {
+        try {
+            return matcher.matches(Path.of(name));
+        } catch (InvalidPathException ex) {
+            // An asset name that is no valid file name is never a match
+            return false;
+        }
     }
 
     /** A stable release: no draft, not marked as pre-release and no suffix in the tag. */

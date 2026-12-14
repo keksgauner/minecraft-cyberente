@@ -1,0 +1,120 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 - 2026 KeksGauner, CyberEnte
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.datenente.cyberente.configuration.mappings;
+
+import java.util.ArrayList;
+import java.util.List;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/**
+ * {@code plugins/CyberEnte/updater.json}. Gson keeps the defaults below for keys missing in the file; the file is
+ * saved once on start, so new keys show up. Changes need a restart.
+ */
+@Getter
+@Setter
+public class UpdaterObject {
+    // OPs (cyberente.update) get a message on join when an update is available
+    boolean notify = true;
+    // Other plugins: checked on start, installed only on /cyberente update install. Not installed ones are skipped.
+    List<PluginOptions> plugins = PluginOptions.defaults();
+    // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
+    ResourcePackOptions resourcePack = new ResourcePackOptions();
+
+    /** One entry of {@code plugins}; {@code null} fields are left out of the file. */
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class PluginOptions {
+        // Exact plugin name
+        String plugin;
+        // modrinth | github | none
+        String source;
+        // Modrinth slug (modrinth)
+        String project;
+        // owner/name (github)
+        String repo;
+        // File name pattern of the release file, e.g. "Example-*.jar" (github)
+        String asset;
+        // Modrinth loaders, default ["paper"]
+        List<String> loaders;
+        // Modrinth version types, default ["release"]
+        List<String> versionTypes;
+        // false = only reported, never installed (default true)
+        Boolean install;
+        // Download page for manual updates (none)
+        String page;
+
+        static PluginOptions modrinth(String plugin, String project) {
+            PluginOptions options = new PluginOptions();
+            options.plugin = plugin;
+            options.source = "modrinth";
+            options.project = project;
+            return options;
+        }
+
+        /**
+         * The plugins of the CyberEnte server with a source that has checksums. Geyser only publishes beta builds
+         * on Modrinth and Floodgate for Paper is not on Modrinth or GitHub releases: both are only reported.
+         */
+        static List<PluginOptions> defaults() {
+            List<PluginOptions> plugins = new ArrayList<>();
+            PluginOptions geyser = modrinth("Geyser-Spigot", "geyser");
+            geyser.versionTypes = List.of("release", "beta");
+            geyser.install = false;
+            plugins.add(geyser);
+            PluginOptions floodgate = new PluginOptions();
+            floodgate.plugin = "floodgate";
+            floodgate.source = "none";
+            floodgate.page = "https://geysermc.org/download";
+            floodgate.install = false;
+            plugins.add(floodgate);
+            plugins.add(modrinth("ViaVersion", "viaversion"));
+            plugins.add(modrinth("ViaBackwards", "viabackwards"));
+            plugins.add(modrinth("ViaRewind", "viarewind"));
+            plugins.add(modrinth("InteractionVisualizer", "interactionvisualizer"));
+            plugins.add(modrinth("NBTAPI", "nbtapi"));
+            plugins.add(modrinth("Plan", "plan"));
+            plugins.add(modrinth("BlueMap", "bluemap"));
+            return plugins;
+        }
+    }
+
+    /** {@code resourcePack}. */
+    @Getter
+    @Setter
+    public static class ResourcePackOptions {
+        // Check and install the pack at all
+        boolean enabled = true;
+        // GitHub repository with the pack releases
+        String repo = "keksgauner/minecraft-cyberente-resource-pack";
+        // join = the plugin sends the Java pack on join, off = not sent
+        String java = "join";
+        // Java players have to accept the pack
+        boolean required = false;
+        // Geyser's folder; the Bedrock pack goes into packs/, the mappings into custom_mappings/
+        String geyserFolder = "plugins/Geyser-Spigot";
+    }
+}

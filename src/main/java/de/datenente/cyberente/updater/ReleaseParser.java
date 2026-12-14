@@ -43,6 +43,7 @@ public final class ReleaseParser {
     static final String DRAFT = "draft";
     static final String PRERELEASE = "prerelease";
     static final String PAGE = "html_url";
+    static final String BODY = "body";
     static final String ASSETS = "assets";
     static final String ASSET_NAME = "name";
     static final String ASSET_URL = "browser_download_url";
@@ -74,7 +75,9 @@ public final class ReleaseParser {
                 if (element.isJsonObject()) asset(element.getAsJsonObject()).ifPresent(assets::add);
             }
         }
-        return Optional.of(new Release(tag, bool(json, DRAFT), bool(json, PRERELEASE), page, assets));
+        String body = string(json, BODY);
+        return Optional.of(
+                new Release(tag, bool(json, DRAFT), bool(json, PRERELEASE), page, body == null ? "" : body, assets));
     }
 
     static Optional<Release.Asset> asset(JsonObject json) {

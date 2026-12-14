@@ -23,26 +23,40 @@
  */
 package de.datenente.cyberente.updater;
 
-import java.net.URI;
-import java.nio.file.Path;
+import java.io.IOException;
+import java.util.List;
+import java.util.Locale;
 
 /**
- * A plugin the updater keeps up to date.
- *
- * @param name plugin name for messages and logs
- * @param repository GitHub repository {@code owner/name} whose releases are checked
- * @param assetName release file with the plugin jar
- * @param current the running version
- * @param jar the running jar; the update gets its file name
+ * Something the updater looks after: a plugin jar ({@link PluginTarget}) or the resource pack. All methods may
+ * do blocking I/O and run on async threads only.
  */
-public record UpdateTarget(String name, String repository, String assetName, Version current, Path jar) {
+public interface UpdateTarget {
 
-    static final String API = "https://api.github.com/repos/";
+    /** Name for messages and logs, e.g. {@code ViaVersion}. */
+    String name();
 
-    /** Releases per request; enough to find the newest of the current and the next major version. */
-    static final int RELEASES_PER_PAGE = 30;
+    /** Name for {@code /cyberente update install <key>}: lower case, no spaces. */
+    default String key() {
+        return name().toLowerCase(Locale.ROOT);
+    }
 
-    public URI releasesUri() {
-        return URI.create(API + this.repository + "/releases?per_page=" + RELEASES_PER_PAGE);
+    /** What is installed now (may read files). */
+    Installed installed();
+
+    UpdateSource source();
+
+    /** False if the configuration says "only report" for this target. */
+    boolean installable();
+
+    /** True if {@code candidate} has the checksums this target needs to install it. */
+    boolean verifiable(Candidate candidate);
+
+    /** Downloads and puts {@code candidate} in place. */
+    InstallOutcome install(Candidate candidate) throws IOException;
+
+    /** Extra lines for the overview (e.g. the SHA-1 of the resource pack). */
+    default List<MessageLine> details(UpdateCandidates candidates) {
+        return List.of();
     }
 }

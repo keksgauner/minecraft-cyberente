@@ -23,74 +23,75 @@
  */
 package de.datenente.cyberente.updater;
 
-import static de.datenente.cyberente.updater.Releases.JAR;
-import static de.datenente.cyberente.updater.Releases.stable;
+import static de.datenente.cyberente.updater.Candidates.strict;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Path;
-import java.util.List;
+import java.net.URI;
 import org.junit.jupiter.api.Test;
 
 class UpdateStatusTest {
 
-    static final Version CURRENT = version("3.1.0");
-    static final UpdateTarget TARGET =
-            new UpdateTarget("CyberEnte", UpdateTargets.PLUGIN_REPOSITORY, JAR, CURRENT, Path.of("CyberEnte.jar"));
-    static final Release COMPATIBLE = stable("v3.2.0");
-    static final Release MAJOR = stable("v4.0.0");
+    static final Installed CURRENT = Installed.plugin("3.1.0", Version.of(3, 1, 0));
+    static final Candidate VERIFIED = strict("3.2.0", Candidates.sha256());
+    static final Candidate UNVERIFIED = strict("3.2.0", Candidates.sha1());
+    static final Candidate MAJOR = strict("4.0.0");
 
-    static Version version(String text) {
-        return Version.parse(text).orElseThrow();
+    static UpdateStatus checked(boolean installable, Installed installed, UpdateCandidates offered) {
+        UpdateTarget target = new Candidates.Target(new Candidates.Fixed(offered), installable);
+        return UpdateStatus.initial(target, installed).checked(installed, offered);
     }
 
-    static List<String> keys(List<UpdateStatus.Line> lines) {
-        return lines.stream().map(UpdateStatus.Line::key).toList();
-    }
-
-    @Test
-    void upToDate() {
-        UpdateStatus status = UpdateStatus.initial(TARGET);
-        assertEquals(List.of(UpdateStatus.Line.of("updater.up-to-date", "CyberEnte", CURRENT)), status.report());
-        assertTrue(status.notices().isEmpty());
+    static UpdateStatus.State state(Candidate compatible, Candidate major) {
+        return checked(true, CURRENT, new UpdateCandidates(compatible, major, major))
+                .state();
     }
 
     @Test
-    void availableAndMajor() {
-        UpdateStatus status = new UpdateStatus(TARGET, new UpdateCandidates(COMPATIBLE, MAJOR), null, null);
-        assertFalse(status.isDownloaded());
-        List<UpdateStatus.Line> expected = List.of(
-                UpdateStatus.Line.of("updater.available", "CyberEnte", version("3.2.0"), CURRENT),
-                UpdateStatus.Line.of("updater.major", "CyberEnte", version("4.0.0"), MAJOR.pageUrl()));
-        assertEquals(expected, status.report());
-        assertEquals(expected, status.notices());
+    void states() {
+        assertEquals(UpdateStatus.State.INSTALLABLE, state(VERIFIED, null));
+        assertEquals(UpdateStatus.State.NO_CHECKSUM, state(UNVERIFIED, null));
+        assertEquals(UpdateStatus.State.MAJOR_ONLY, state(null, MAJOR));
+        assertEquals(UpdateStatus.State.UP_TO_DATE, state(null, null));
+        UpdateCandidates offered = new UpdateCandidates(VERIFIED, null, VERIFIED);
+        assertEquals(
+                UpdateStatus.State.HINT_ONLY, checked(false, CURRENT, offered).state());
+        assertEquals(
+                UpdateStatus.State.READY,
+                checked(true, CURRENT, offered).installed("3.2.0").state());
     }
 
     @Test
-    void downloadedIsReady() {
-        UpdateStatus status = new UpdateStatus(TARGET, new UpdateCandidates(COMPATIBLE, null), version("3.2.0"), null);
-        assertTrue(status.isDownloaded());
-        assertEquals(List.of("updater.ready"), keys(status.report()));
-        assertEquals(List.of("updater.ready"), keys(status.notices()));
+    void unreadableVersionIsNotComparable() {
+        Installed unknown = Installed.plugin("dev", null);
+        UpdateCandidates offered = new UpdateCandidates(null, null, VERIFIED);
+        assertEquals(
+                UpdateStatus.State.NOT_COMPARABLE,
+                checked(true, unknown, offered).state());
+        assertEquals("3.2.0", checked(true, unknown, offered).available());
     }
 
     @Test
-    void olderDownloadIsNotReady() {
-        UpdateStatus status = new UpdateStatus(TARGET, new UpdateCandidates(COMPATIBLE, null), version("3.1.5"), null);
-        assertFalse(status.isDownloaded());
-        assertEquals(List.of("updater.available"), keys(status.notices()));
+    void failedCheckAndManualSource() {
+        UpdateTarget target = new Candidates.Target(new Candidates.Fixed(UpdateCandidates.NONE), true);
+        assertEquals(
+                UpdateStatus.State.CHECK_FAILED,
+                UpdateStatus.initial(target, CURRENT).failed().state());
+        UpdateTarget manual = new Candidates.Target(new ManualSource(URI.create("https://example.org")), false);
+        assertEquals(
+                UpdateStatus.State.MANUAL, UpdateStatus.initial(manual, CURRENT).state());
     }
 
     @Test
-    void problemsOnlyInTheReport() {
-        UpdateStatus mismatch = new UpdateStatus(
-                TARGET, new UpdateCandidates(COMPATIBLE, null), null, UpdateStatus.Problem.CHECKSUM_MISMATCH);
-        assertEquals(List.of("updater.available", "updater.checksum-mismatch"), keys(mismatch.report()));
-        assertEquals(List.of("updater.available"), keys(mismatch.notices()));
-
-        UpdateStatus failed = new UpdateStatus(TARGET, UpdateCandidates.NONE, null, UpdateStatus.Problem.CHECK_FAILED);
-        assertEquals(List.of("updater.check-failed", "updater.up-to-date"), keys(failed.report()));
-        assertTrue(failed.notices().isEmpty());
+    void rowsAndNotices() {
+        UpdateStatus status = checked(true, CURRENT, new UpdateCandidates(VERIFIED, MAJOR, MAJOR));
+        MessageLine row = status.row();
+        assertEquals("updater.row", row.key());
+        assertEquals("Test", row.values().get(0));
+        assertEquals("3.1.0", row.values().get(1));
+        assertEquals("3.2.0", row.values().get(2));
+        assertEquals(MessageLine.of("updater.state.installable"), row.values().get(4));
+        assertTrue(status.notice().isPresent());
+        assertTrue(checked(true, CURRENT, UpdateCandidates.NONE).notice().isEmpty());
     }
 }

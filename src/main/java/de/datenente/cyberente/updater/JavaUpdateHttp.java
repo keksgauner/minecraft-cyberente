@@ -39,11 +39,15 @@ import java.util.Locale;
 
 /**
  * {@link UpdateHttp} with the JDK client: HTTPS only (GitHub redirects asset downloads to its storage host,
- * redirects to plain HTTP are not followed), a generic user agent, no token, timeouts and a size limit.
+ * redirects to plain HTTP are not followed), a generic user agent without personal data, no token, timeouts and
+ * a size limit.
  */
 public final class JavaUpdateHttp implements UpdateHttp {
 
     static final String USER_AGENT = "CyberEnte-Updater";
+    /** The GitHub API gets its own media type and API version; other hosts only the user agent. */
+    static final String GITHUB_API_HOST = URI.create(GitHubSource.API).getHost();
+
     static final String ACCEPT = "application/vnd.github+json";
     static final String API_VERSION_HEADER = "X-GitHub-Api-Version";
     static final String API_VERSION = "2022-11-28";
@@ -87,13 +91,12 @@ public final class JavaUpdateHttp implements UpdateHttp {
         if (uri.getScheme() == null || !HTTPS.equals(uri.getScheme().toLowerCase(Locale.ROOT))) {
             throw new IOException("Only HTTPS is allowed: " + uri);
         }
-        HttpRequest request = HttpRequest.newBuilder(uri)
-                .timeout(REQUEST_TIMEOUT)
-                .header("User-Agent", USER_AGENT)
-                .header("Accept", ACCEPT)
-                .header(API_VERSION_HEADER, API_VERSION)
-                .GET()
-                .build();
+        HttpRequest.Builder builder =
+                HttpRequest.newBuilder(uri).timeout(REQUEST_TIMEOUT).header("User-Agent", USER_AGENT);
+        if (GITHUB_API_HOST.equalsIgnoreCase(uri.getHost())) {
+            builder.header("Accept", ACCEPT).header(API_VERSION_HEADER, API_VERSION);
+        }
+        HttpRequest request = builder.GET().build();
         HttpResponse<InputStream> response;
         try {
             response = this.client.send(request, HttpResponse.BodyHandlers.ofInputStream());

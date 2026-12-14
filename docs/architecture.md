@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: Version 3.0.0 (`master`). Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
+Stand: Version 3.2.0 (Branch `feat/updater-startup-check`). Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Überblick
 
@@ -10,6 +10,7 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  ├─ scheduler/TaskScheduler           Strategy-Interface für alle Tasks
  │    └─ PaperFoliaTaskScheduler      eine Implementierung für beide Plattformen
  ├─ MySQLConfig, StorageConfig        JSON-Configs (mysql.json, storage.json)
+ ├─ UpdaterConfig, UpdaterState      updater.json (Fremd-Plugins, Resource Pack), updater-state.json (aktives Pack)
  ├─ messages/Messages                 alle Spielertexte aus messages.json (Jar + Plugin-Ordner)
  ├─ hibernate/Databases               HibernateConnection + eigener DB-Executor + Watchdog
  │    ├─ PlayerDatabase               async Repository (SQLPlayer) + Bestenlisten
@@ -19,7 +20,8 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  ├─ flags/    FlagDesigns, FlagItem, FlagRegistry (+ Modell, Welle, Bedrock-Modell)
  ├─ deathmessages/ DeathMessages, DeathCategory
  ├─ menu/     QuickMenu (Dialoge für /menu), QuickActionsDatapack
- ├─ updater/  Updater (GitHub-Releases, Update-Ordner), UpdateClient, UpdateHttp (ADR-025)
+ ├─ updater/  Updater, Ziele (PluginTarget, pack/ResourcePackTarget), Quellen (GitHub, Modrinth), FileInstaller (ADR-025/026)
+ ├─ restart/  ServerRestart (/cyberente restart, Countdown), RestartMode
  └─ listeners/*, commands/* (+ commands/stats, commands/worlds)   Abhängigkeiten per Konstruktor
 ```
 
@@ -129,12 +131,19 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 - `QuickActionsDatapack` schreibt ein Datapack mit einem Dialog im Tag `minecraft:quick_actions`; dessen Knopf sendet die Custom-Click-ID `cyberente:menu`, `listeners/QuickMenuListener` öffnet dann das Menü (ADR-023).
 - Bedrock: Geyser übersetzt Dialoge in Formulare, kein Floodgate-Code nötig.
 
-## Auto-Updater (`updater/`, ADR-025)
+## Updater (`updater/`, ADR-025/026)
 
-- **`Updater`** (Service, per Konstruktor: Logger, `TaskScheduler`, `Messages`, `UpdateHttp`, Update- und Backup-Ordner, `UpdateTarget`s, `UpdaterSettings`): Async-Timer, ein Lauf zur Zeit, Status pro Plugin (`UpdateStatus`), Meldungen an OPs (`listeners/UpdateNotifyListener` beim Join) und an `/cyberente update`.
-- **`UpdateClient`** (ohne Bukkit-API): Release-Liste holen (`ReleaseParser`), Kandidaten wählen (`UpdateCandidates`: gleiche Hauptversion installierbar, höhere nur melden), Download in eine temporäre Datei, SHA-256 gegen `SHA256SUMS.txt` (`Checksums`), Backup, atomares Verschieben (`UpdateFiles`).
-- **`UpdateHttp`** / `JavaUpdateHttp`: JDK-HttpClient, nur HTTPS, Timeouts, Größenlimit; in Tests ersetzt.
-- **`UpdateTargets`**: CyberEnte (`getFile()`) und, falls geladen, CyberEnte-Extended (Jar über die Code-Source); `Version` liest SemVer (Suffix = Pre-Release).
+- **`Updater`** (Service, per Konstruktor: Logger, `TaskScheduler`, `Messages`, `UpdateHttp`, `FileInstaller`, `PendingRestart`, Liste von `UpdateTarget`s, `notify`): eine Prüfung beim Start (async), Installation nur per `/cyberente update install <ziel|all>`, ein Lauf zur Zeit, Status pro Ziel (`UpdateStatus` mit Zustand für Übersicht und Hinweise), Meldungen an OPs (`listeners/UpdateNotifyListener` beim Join, auch Neustart-Hinweis) und an `/cyberente update`.
+- **Ziele** (`UpdateTarget`): `PluginTarget` (Jar in Paper-Update-Ordner unter dem Namen der laufenden Jar, braucht SHA-256/SHA-512) und `pack/ResourcePackTarget` (Java: Zip einmal laden, SHA-1 prüfen, im `ActivePackStore` merken; Bedrock: `.mcpack` und Mappings in Geysers Ordner, nur mit SHA-256). Erzeugt in `CyberEnte#createUpdater` über `UpdateTargets` (eigene Plugins über GitHub, Fremd-Plugins aus `updater.json`, nicht installierte übersprungen).
+- **Quellen** (Strategy `UpdateSource`): `GitHubSource` (Releases, `ReleaseParser`, SHA-256 aus `SHA256SUMS.txt`, SHA-1 aus der Beschreibung), `ModrinthSource` (`ModrinthParser`, Filter Loader/MC-Version/`version_type`, SHA-512), `ManualSource` (nur Link). `PluginEntry` prüft die Einträge aus `updater.json` und baut die Quelle.
+- **Auswahl:** `UpdateCandidates.select` (gleiche Hauptversion installierbar, höhere nur melden, unlesbare installierte Version nur melden); `Version` liest streng (eigene Plugins, SemVer) oder locker (Fremd-Plugins: führende Zahlen + Build-Nummer).
+- **`FileInstaller`** (ohne Bukkit-API): Download in temporäre Datei neben dem Ziel, alle erwarteten Hashes prüfen (`Checksums`), Backup nach `plugins/CyberEnte/backup/` (`UpdateFiles`), atomares Verschieben; nach `stop()` wird nichts mehr verschoben.
+- **`UpdateHttp`** / `JavaUpdateHttp`: JDK-HttpClient, nur HTTPS (keine Weiterleitung auf HTTP), User-Agent `CyberEnte-Updater`, Timeouts, Größenlimit; GitHub-Header nur an `api.github.com`; in Tests ersetzt.
+- **`pack/ResourcePackSender`** schickt das aktive Java-Pack beim Join (`listeners/ResourcePackListener`, feste Pack-UUID, `required` aus der Config, Prompt aus `messages.json`), Bedrock-Spieler ausgenommen; warnt beim Start, wenn `server.properties` auch ein Pack setzt.
+
+## Neustart (`restart/`)
+
+- **`ServerRestart`** (Service): `/cyberente restart [sekunden|cancel]`, Countdown per `runGlobalTimer` (1 s), Broadcasts nach `Countdown.announces`, am Ende `Bukkit.restart()` oder `Bukkit.shutdown()` je nach `RestartMode` (`storage.json` `restart.mode`; `auto` prüft `settings.restart-script` aus `spigot.yml`, gelesen async beim Start des Countdowns).
 
 ## Chat & Nachrichten
 
@@ -148,17 +157,17 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 
 **`onEnable`**
 1. `ServerPlatform`, `PaperFoliaTaskScheduler`
-2. `MySQLConfig`, `StorageConfig`
+2. `MySQLConfig`, `StorageConfig`, `Messages`
 3. `Databases` → `openDatabaseConnection()` → `startDatabaseConnectTask()`
 4. `AFKDetector`, `DayNight`, `PlayTime`, `WorldLoader`, `BedrockPlayers` erzeugen
-5. Flaggen: `FlagDesigns.load()`, `FlagItem`, `FlagRegistry`; Todesnachrichten: `DeathMessages.load()`; `Updater` (Ziele aus `UpdateTargets`)
+5. Flaggen: `FlagDesigns.load()`, `FlagItem`, `FlagRegistry`; Todesnachrichten: `DeathMessages.load()`; `UpdaterConfig`, `UpdaterState`, `ResourcePackSender` (Warnung bei `resource-pack` in `server.properties`), `Updater` (`createUpdater`), `ServerRestart`
 6. `registerListeners()`, `registerCommands()` (Befehle über Paper-Brigadier im Lifecycle-Event `COMMANDS`, siehe ADR-021)
 7. Rezepte (`BreadRecipe`, `PotionRecipe`)
-8. Timer starten: PlayTime, AFK-Check, DayNight, Updater (erste Prüfung nach 1 Minute)
+8. Timer starten: PlayTime, AFK-Check, DayNight; Updater prüft einmal (async)
 9. `runGlobalLater(worldLoader::load, WORLD_LOAD_DELAY_TICKS)` (auf Folia übersprungen), `flagRegistry.load()` (async aus der DB, wiederholt bei DB-Ausfall)
 
 **`onDisable`** – jeder Schritt einzeln in try/catch und null-geprüft (falls `onEnable` abbrach):
-1. `taskScheduler.shutdown()` – **zuerst**, direkt danach `updater.stop()` (bricht laufende Downloads ab, danach wird nichts mehr verschoben)
+1. `taskScheduler.shutdown()` – **zuerst** (bricht auch einen laufenden Neustart-Countdown ab), direkt danach `updater.stop()` (bricht laufende Prüfungen und Downloads ab, danach wird nichts mehr verschoben)
 2. Death-Inventare sichern, Sitz-/Auto-/Flaggen-Cleanup (Folia: übersprungen), `afkDetector.removeAll()`, `dayNight.removeAll()`
 3. `databases.close()` – laufende DB-Arbeit wird noch abgeschlossen
 4. `resetRecipes()`

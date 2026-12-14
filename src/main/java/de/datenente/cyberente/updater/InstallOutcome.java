@@ -23,13 +23,23 @@
  */
 package de.datenente.cyberente.updater;
 
-import java.time.Duration;
+import java.util.List;
 
 /**
- * The updater switches from {@code storage.json} ({@code updater}; {@code notifyOps} is the key {@code notify}).
+ * Result of {@link UpdateTarget#install}.
  *
- * @param notifyOps OPs get a message on join and after a check when an update is available or downloaded
- * @param autoDownload the periodic check downloads compatible updates (same major version)
- * @param interval time between two checks
+ * @param result the overall result; {@code INSTALLED} if at least one file was put in place
+ * @param restartNeeded true if the change only becomes active after a server restart
+ * @param notes extra messages, e.g. which part of the resource pack was skipped
  */
-public record UpdaterSettings(boolean notifyOps, boolean autoDownload, Duration interval) {}
+public record InstallOutcome(FileInstaller.Result result, boolean restartNeeded, List<MessageLine> notes) {
+
+    public InstallOutcome {
+        notes = List.copyOf(notes);
+    }
+
+    /** True if the new version is in place (now or already before). */
+    public boolean done() {
+        return this.result == FileInstaller.Result.INSTALLED || this.result == FileInstaller.Result.ALREADY_PRESENT;
+    }
+}

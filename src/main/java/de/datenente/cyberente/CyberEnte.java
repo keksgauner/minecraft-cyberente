@@ -33,6 +33,8 @@ import de.datenente.cyberente.commands.stats.SeenCommand;
 import de.datenente.cyberente.commands.worlds.WorldsCommand;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.configuration.UpdaterConfig;
+import de.datenente.cyberente.configuration.UpdaterState;
 import de.datenente.cyberente.deathmessages.DeathMessages;
 import de.datenente.cyberente.flags.BedrockFlagModel;
 import de.datenente.cyberente.flags.FlagDesigns;
@@ -52,15 +54,24 @@ import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.recipes.BreadRecipe;
 import de.datenente.cyberente.recipes.PotionRecipe;
+import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.special.AFKDetector;
 import de.datenente.cyberente.special.DayNight;
 import de.datenente.cyberente.special.PlayTime;
 import de.datenente.cyberente.special.WorldLoader;
+import de.datenente.cyberente.updater.FileInstaller;
 import de.datenente.cyberente.updater.JavaUpdateHttp;
+import de.datenente.cyberente.updater.PendingRestart;
+import de.datenente.cyberente.updater.UpdateHttp;
+import de.datenente.cyberente.updater.UpdateTarget;
 import de.datenente.cyberente.updater.UpdateTargets;
 import de.datenente.cyberente.updater.Updater;
+import de.datenente.cyberente.updater.Version;
+import de.datenente.cyberente.updater.pack.ResourcePackSender;
+import de.datenente.cyberente.updater.pack.ResourcePackSettings;
+import de.datenente.cyberente.updater.pack.ResourcePackTarget;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.nio.file.Path;
@@ -68,8 +79,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 import lombok.Getter;
 import org.bukkit.command.Command;
 import org.bukkit.generator.ChunkGenerator;
@@ -98,6 +111,8 @@ public final class CyberEnte extends JavaPlugin {
 
     MySQLConfig mySQLConfig;
     StorageConfig storageConfig;
+    UpdaterConfig updaterConfig;
+    UpdaterState updaterState;
     Databases databases;
 
     AFKDetector afkDetector;
@@ -113,6 +128,8 @@ public final class CyberEnte extends JavaPlugin {
     Messages messages;
     QuickMenu quickMenu;
     Updater updater;
+    ResourcePackSender resourcePackSender;
+    ServerRestart serverRestart;
 
     StairSittingListener stairSittingListener;
     VehicleListener vehicleListener;
@@ -175,16 +192,16 @@ public final class CyberEnte extends JavaPlugin {
         this.deathMessages = new DeathMessages(logger, dataDirectory);
         this.deathMessages.load();
 
-        // Updater (GitHub releases, same major version only, active after the next restart)
-        this.updater = new Updater(
-                logger,
-                this.taskScheduler,
-                this.messages,
-                new JavaUpdateHttp(),
-                getServer().getUpdateFolderFile().toPath(),
-                dataDirectory.resolve(UPDATE_BACKUP_FOLDER),
-                UpdateTargets.of(this, getFile().toPath(), getServer().getPluginManager(), logger),
-                this.storageConfig.getUpdaterSettings());
+        // Updater (ADR-025/026): checks once on start, installs only on /cyberente update install
+        this.updaterConfig = new UpdaterConfig(logger, dataDirectory);
+        this.updaterState = new UpdaterState(logger, dataDirectory);
+        ResourcePackSettings packSettings = this.updaterConfig.getResourcePackSettings();
+        this.resourcePackSender =
+                new ResourcePackSender(packSettings, this.updaterState, this.messages, this.bedrockPlayers);
+        this.resourcePackSender.warnAboutServerPack(getServer().getResourcePack(), logger);
+        this.updater = createUpdater(logger, dataDirectory, packSettings);
+        this.serverRestart =
+                new ServerRestart(logger, this.taskScheduler, this.messages, this.storageConfig.getRestartMode());
 
         registerListeners();
         registerCommands();
@@ -230,6 +247,37 @@ public final class CyberEnte extends JavaPlugin {
 
         // 4. Recipes
         safely("recipe reset", getServer()::resetRecipes);
+    }
+
+    /** The updater with its targets: own plugins, plugins from updater.json and the resource pack. */
+    Updater createUpdater(Logger logger, Path dataDirectory, ResourcePackSettings packSettings) {
+        UpdateHttp http = new JavaUpdateHttp();
+        FileInstaller installer = new FileInstaller(logger, http, dataDirectory.resolve(UPDATE_BACKUP_FOLDER));
+        UpdateTargets factory = new UpdateTargets(
+                logger,
+                getServer().getPluginManager(),
+                http,
+                installer,
+                getServer().getUpdateFolderFile().toPath());
+        List<UpdateTarget> targets = new ArrayList<>(factory.own(this, getFile().toPath()));
+        Set<String> own = targets.stream().map(UpdateTarget::name).collect(Collectors.toSet());
+        targets.addAll(factory.others(
+                this.updaterConfig.getPluginEntries(), own, getServer().getMinecraftVersion()));
+        if (packSettings.enabled()) {
+            Version.parse(getPluginMeta().getVersion())
+                    .map(version -> new ResourcePackTarget(
+                            logger, packSettings, http, installer, this.updaterState, version.major()))
+                    .ifPresent(targets::add);
+        }
+        return new Updater(
+                logger,
+                this.taskScheduler,
+                this.messages,
+                http,
+                installer,
+                new PendingRestart(),
+                targets,
+                this.updaterConfig.isNotify());
     }
 
     /** Writes the quick actions datapack into the main world (async; active after the next restart). */
@@ -285,6 +333,7 @@ public final class CyberEnte extends JavaPlugin {
         }
         pluginManager.registerEvents(new JoinLeaveListener(this.messages), this);
         pluginManager.registerEvents(new UpdateNotifyListener(this.updater), this);
+        pluginManager.registerEvents(new ResourcePackListener(this.resourcePackSender), this);
         pluginManager.registerEvents(new PlayerSessionListener(this.databases, this.afkDetector, this.dayNight), this);
         pluginManager.registerEvents(new MoveListener(this.afkDetector), this);
         pluginManager.registerEvents(new ReplantListener(), this);
@@ -343,7 +392,8 @@ public final class CyberEnte extends JavaPlugin {
 
         // The help lists all commands above, so it is created last
         HelpMenu helpMenu = new HelpMenu(this.quickMenu, this.messages);
-        commands.add(new CyberEnteCommand(commands, helpMenu, this.bedrockPlayers, this.updater, this.messages));
+        commands.add(new CyberEnteCommand(
+                commands, helpMenu, this.bedrockPlayers, this.updater, this.serverRestart, this.messages));
         // Brigadier: the client gets the whole command tree (Bedrock via Geyser as choice lists)
         getLifecycleManager()
                 .registerEventHandler(

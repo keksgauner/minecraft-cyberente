@@ -35,10 +35,8 @@ Welten, Welt-Gruppen und Feature-Schalter:
   "flagMaxPerChunk": 8,
   "flagMaxDisplays": 128,
   "flagUpdatePeriod": 4,
-  "updater": {
-    "notify": true,
-    "autoDownload": true,
-    "checkIntervalHours": 6
+  "restart": {
+    "mode": "auto"
   }
 }
 ```
@@ -51,30 +49,98 @@ Welten, Welt-Gruppen und Feature-Schalter:
 - `flagMaxPerChunk` – höchstens so viele Flaggen pro Chunk (Standard `8`); ein Limit pro Spieler gibt es nicht.
 - `flagMaxDisplays` – Entwürfe, die mehr Block-Displays brauchen, werden beim Laden übersprungen (Standard `128`).
 - `flagUpdatePeriod` – alle wie viele Ticks die Flaggen-Welle neu berechnet wird (Standard `4`, 1–20); der Client interpoliert dazwischen.
+- `restart.mode` – wie `/cyberente restart` den Server beendet (Standard `stop`, weil der Server unter einem Panel läuft, das ihn nach dem Stopp selbst neu startet):
+  `stop` = immer Stopp; `auto` = Neustart über das Restart-Skript, wenn in `spigot.yml` `settings.restart-script` gesetzt ist
+  und die Datei existiert, sonst Stopp; `restart` = immer `Bukkit.restart()` (ohne Skript stoppt der
+  Server). Bereits gespeichertes `auto` bleibt unverändert. Unbekannte Werte → `stop`.
 
 Die Flaggen-Werte werden beim Start gelesen, Änderungen brauchen einen Neustart.
 
-### Updater
+Der frühere Block `updater` (`notify`, `autoDownload`, `checkIntervalHours`) wird ignoriert und beim
+nächsten Speichern entfernt; `notify` steht jetzt in [`updater.json`](#updaterjson).
 
-`updater` steuert den Auto-Updater (CyberEnte und CyberEnte-Extended über GitHub-Releases, siehe
-`/cyberente update` in [commands.md](commands.md)). Werte werden beim Start gelesen.
+## `updater.json`
 
-- `notify` – OPs (`cyberente.update`) bekommen beim Join und nach einer Prüfung eine Meldung, wenn ein
-  Update verfügbar oder heruntergeladen ist (Standard `true`).
-- `autoDownload` – kompatible Updates (gleiche Hauptversion, also Minor/Patch) bei der regelmäßigen
-  Prüfung automatisch herunterladen (Standard `true`). Aus: nur melden, `/cyberente update install`
-  lädt von Hand.
-- `checkIntervalHours` – Stunden zwischen zwei Prüfungen (Standard `6`, mindestens `1`). Die erste
-  Prüfung läuft eine Minute nach dem Start.
+Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pack (siehe
+`/cyberente update` in [commands.md](commands.md), ADR-025/026). Er prüft **einmal beim Plugin-Start** im
+Hintergrund; installiert wird nur per `/cyberente update install <ziel|all>`. Werte werden beim Start
+gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprungen.
 
-Ablauf: GitHub-API `api.github.com/repos/keksgauner/<repo>/releases` (HTTPS, ohne Token). Entwürfe,
-Pre-Releases und Tags mit Suffix (`v3.2.0-SNAPSHOT`) werden übersprungen. Die Jar wird in
-`plugins/update/` (Ordner aus `bukkit.yml`, `settings.update-folder`) unter dem Namen der laufenden
-Jar abgelegt, erst nachdem ihre SHA-256 zur `SHA256SUMS.txt` des Releases passt; Paper tauscht sie
-beim nächsten Start aus. Die alte Jar wird vorher nach `plugins/CyberEnte/backup/<name>-<version>.jar`
-kopiert – zurück geht es, indem man diese Datei wieder in `plugins/` legt. Releases ohne
-`SHA256SUMS.txt` werden nicht installiert. Eine neue Hauptversion wird nur gemeldet. Der Server wird
-nie automatisch neu gestartet.
+```json
+{
+  "notify": true,
+  "plugins": [
+    { "plugin": "Geyser-Spigot", "source": "modrinth", "project": "geyser",
+      "versionTypes": ["release", "beta"], "install": false },
+    { "plugin": "floodgate", "source": "none", "install": false, "page": "https://geysermc.org/download" },
+    { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion" },
+    { "plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards" },
+    { "plugin": "ViaRewind", "source": "modrinth", "project": "viarewind" },
+    { "plugin": "InteractionVisualizer", "source": "modrinth", "project": "interactionvisualizer" },
+    { "plugin": "NBTAPI", "source": "modrinth", "project": "nbtapi" },
+    { "plugin": "Plan", "source": "modrinth", "project": "plan" },
+    { "plugin": "BlueMap", "source": "modrinth", "project": "bluemap" }
+  ],
+  "resourcePack": {
+    "enabled": true,
+    "repo": "keksgauner/minecraft-cyberente-resource-pack",
+    "java": "join",
+    "required": false,
+    "geyserFolder": "plugins/Geyser-Spigot"
+  }
+}
+```
+
+- `notify` – OPs (`cyberente.update`) bekommen beim Join eine Liste der Ziele mit neuer Version
+  (Standard `true`). Die Konsole bekommt sie nach der Prüfung beim Start immer. Der Neustart-Hinweis
+  nach einer Installation kommt unabhängig davon.
+- `plugins` – weitere Plugins; nicht installierte werden übersprungen. Felder:
+  - `plugin` – exakter Plugin-Name (wie in `/plugins`).
+  - `source` – `modrinth`, `github` oder `none` (keine Quelle mit Prüfsumme, nur Link in `page`).
+  - `project` – Modrinth-Slug (`modrinth`). Geprüft werden Versionen für einen der `loaders`
+    (Standard `["paper"]`, sonst z. B. `spigot`, `bukkit`) und die laufende Minecraft-Version, nur
+    `versionTypes` (Standard `["release"]`). Prüfsumme: SHA-512 aus der Modrinth-API.
+  - `repo` + `asset` – GitHub `owner/name` und Dateimuster der Jar im Release, z. B. `Example-*.jar`
+    (`github`). Installierbar nur mit `SHA256SUMS.txt` im Release, sonst nur Hinweis.
+  - `install` – `false` = nur Hinweis, nie installieren (Standard `true`).
+  - `page` – Download-Seite für `source: none`.
+- `resourcePack` – das CyberEnte Resource Pack (Releases im Repo `repo`, gleiche Hauptversion wie
+  CyberEnte):
+  - `enabled` – Pack prüfen und installieren (Standard `true`).
+  - `java` – `join`: das Plugin schickt Java-Spielern das aktive Pack beim Join (Prompt aus
+    `resourcepack.prompt` in `messages.json`); `off`: nicht senden.
+  - `required` – Java-Spieler müssen das Pack annehmen, sonst trennt der Client die Verbindung
+    (Standard `false`).
+  - `geyserFolder` – Geysers Ordner (Standard `plugins/Geyser-Spigot`). Fehlt er, wird Bedrock übersprungen.
+
+Ablauf Plugins: GitHub-API `api.github.com/repos/<repo>/releases` bzw. Modrinth-API
+`api.modrinth.com/v2/project/<slug>/version` (HTTPS, ohne Token, User-Agent `CyberEnte-Updater`).
+Entwürfe, Pre-Releases und Tags mit Suffix (`v3.2.0-SNAPSHOT`) werden übersprungen. Nur dieselbe
+Hauptversion wird installiert, eine neue nur gemeldet; ist die installierte Version nicht lesbar, gibt es
+nur einen Hinweis. Die Jar wird in `plugins/update/` (Ordner aus `bukkit.yml`, `settings.update-folder`)
+unter dem Namen der laufenden Jar abgelegt, erst nachdem ihre Prüfsumme passt; Paper tauscht sie beim
+nächsten Start aus. Die alte Jar wird vorher nach `plugins/CyberEnte/backup/<name>-<version>.jar`
+kopiert – zurück geht es, indem man diese Datei wieder in `plugins/` legt. Der Server wird nie
+automatisch neu gestartet; OPs bekommen bis zum Neustart bei jedem Join einen Hinweis.
+
+Ablauf Resource Pack (`/cyberente update install resourcepack`):
+
+- **Java:** Das Zip wird einmal geladen und gegen die SHA-1 aus der Release-Beschreibung (und SHA-256
+  aus `SHA256SUMS.txt`, falls vorhanden) geprüft. Passt sie, merkt sich das Plugin Link, SHA-1 und
+  Version in `updater-state.json` und schickt das Pack ab dem nächsten Join (ohne Neustart). Passt sie
+  nicht, bleibt das alte Pack aktiv. Durch die neue SHA-1 lädt der Client das Pack neu.
+- **Bedrock:** `CyberEnte-ResourcePack-Bedrock.mcpack` kommt nach `<geyserFolder>/packs/`,
+  `geyser_mappings.json` nach `<geyserFolder>/custom_mappings/` (alte Dateien vorher nach `backup/`).
+  Nur mit `SHA256SUMS.txt` im Release, sonst nur ein Hinweis. Geyser lädt sie nach dem Neustart; die
+  installierte Version liest das Plugin aus `manifest.json` im `.mcpack`.
+- `server.properties` bleibt unverändert. Ist dort `resource-pack` gesetzt und `java` auf `join`, warnt
+  das Log beim Start (Spieler bekämen zwei Packs) – dann `resource-pack` leeren oder `java` auf `off`.
+
+## `updater-state.json`
+
+Vom Plugin geschrieben, nicht von Hand ändern: das aktive Java-Pack (`resourcePack.url`, `sha1`,
+`version`), damit es nach einem Neustart ohne Anfrage an GitHub gesendet wird. Löschen = kein Pack,
+bis es wieder per `/cyberente update install resourcepack` aktiviert wird.
 
 ## `flags.json`
 
