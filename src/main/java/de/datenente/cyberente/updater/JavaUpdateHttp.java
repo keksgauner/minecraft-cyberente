@@ -43,7 +43,7 @@ import java.util.Set;
 
 /**
  * {@link UpdateHttp} with the JDK client: HTTPS only on every hop (GitHub redirects asset downloads to its storage
- * host), redirects followed by hand so a token from {@code updater-tokens.json} only reaches its own host (ADR-028), a
+ * host), redirects followed by hand so a secret from {@code secrets.json} only reaches its own host (ADR-028), a
  * generic user agent without personal data, timeouts and a size limit.
  */
 public final class JavaUpdateHttp implements UpdateHttp {

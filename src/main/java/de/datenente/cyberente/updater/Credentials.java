@@ -33,9 +33,8 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The named tokens from {@code updater-tokens.json} (ADR-028). A plugin entry picks one with {@code "token": "<name>"};
- * without it a GitHub or Modrinth entry uses the token named {@code github} or {@code modrinth}, a {@code url} entry
- * the first {@code url} token for its host. A token only ever goes to the host of its service.
+ * The secrets from {@code secrets.json} (ADR-028). A plugin entry uses one with {@code "useSecret": true} and
+ * {@code "secretKey": "<key>"}; without them it is anonymous. A token only ever goes to the host of its service.
  */
 public final class Credentials {
 
@@ -80,7 +79,7 @@ public final class Credentials {
     static final String AUTHORIZATION = "Authorization";
     static final String BEARER = "Bearer";
 
-    /** Token names: letters, digits, {@code _} and {@code -}. */
+    /** Keys: letters, digits, {@code _} and {@code -}. */
     public static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]{1,32}");
 
     /** Header names (RFC 9110 token characters, without the rare ones). */
@@ -92,7 +91,7 @@ public final class Credentials {
         this.tokens = Map.copyOf(new LinkedHashMap<>(tokens));
     }
 
-    /** The token names, for log messages. */
+    /** The keys, for log messages. */
     public List<String> names() {
         return this.tokens.keySet().stream().sorted().toList();
     }
@@ -100,29 +99,21 @@ public final class Credentials {
     /**
      * The credential for a source.
      *
-     * @param name the entry's {@code token}; {@code null} = the default of the service
-     * @param url only for {@link Service#URL}: the download link (its host has to match the token)
-     * @throws IllegalArgumentException if a named token is missing, belongs to another service or host
+     * @param key the entry's {@code secretKey} if {@code useSecret} is on; {@code null} = anonymous
+     * @param url only for {@link Service#URL}: the download link (its host has to match the secret)
+     * @throws IllegalArgumentException if the secret is missing (or empty), belongs to another service or host
      */
-    public Optional<Credential> forSource(Service service, @Nullable String name, @Nullable URI url) {
-        Optional<Token> token = name == null ? defaultFor(service, url) : Optional.ofNullable(this.tokens.get(name));
-        if (name != null && token.isEmpty()) throw new IllegalArgumentException("unknown token '" + name + "'");
-        if (token.isEmpty()) return Optional.empty();
-        Token chosen = token.get();
+    public Optional<Credential> forSource(Service service, @Nullable String key, @Nullable URI url) {
+        if (key == null) return Optional.empty();
+        Token chosen = this.tokens.get(key);
+        if (chosen == null) {
+            throw new IllegalArgumentException("secret '" + key + "' is missing or empty in secrets.json");
+        }
         if (chosen.service() != service) {
             throw new IllegalArgumentException(
-                    "token '" + chosen.name() + "' is for " + chosen.service().key());
+                    "secret '" + key + "' is for " + chosen.service().key());
         }
         return Optional.of(credential(chosen, url));
-    }
-
-    Optional<Token> defaultFor(Service service, @Nullable URI url) {
-        if (service != Service.URL) return Optional.ofNullable(this.tokens.get(service.key()));
-        if (url == null || url.getHost() == null) return Optional.empty();
-        String host = url.getHost().toLowerCase(Locale.ROOT);
-        return this.tokens.values().stream()
-                .filter(token -> token.service() == Service.URL && host.equals(token.host()))
-                .findFirst();
     }
 
     static Credential credential(Token token, @Nullable URI url) {
@@ -134,7 +125,7 @@ public final class Credentials {
                 String host = token.host();
                 if (host == null || url == null || url.getHost() == null || !host.equalsIgnoreCase(url.getHost())) {
                     throw new IllegalArgumentException(
-                            "token '" + token.name() + "' belongs to host " + host + ", not to " + url);
+                            "secret '" + token.name() + "' belongs to host " + host + ", not to " + url);
                 }
                 String value = token.scheme().isEmpty() ? token.token() : token.scheme() + " " + token.token();
                 yield new Credential(host, token.header(), value);

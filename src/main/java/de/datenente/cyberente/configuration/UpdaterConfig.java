@@ -116,7 +116,8 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         options.getPage(),
                         options.getFileName(),
                         new PluginEntry.Access(
-                                options.getToken(),
+                                options.getUseSecret(),
+                                options.getSecretKey(),
                                 options.getUrl(),
                                 options.getChecksumUrl(),
                                 options.getChecksum(),
@@ -147,7 +148,11 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return new ResourcePackSettings(
                 options.isEnabled(),
                 repository,
-                new ResourcePackSettings.Java(java.isEnabled(), java.isAutoUpdate(), java.isRequired()),
+                new ResourcePackSettings.Java(
+                        java.isEnabled(),
+                        java.isAutoUpdate(),
+                        java.isRequired(),
+                        java.getPrompt() == null ? List.of() : java.getPrompt()),
                 new ResourcePackSettings.Bedrock(
                         bedrock.isEnabled(),
                         bedrock.isAutoUpdate(),

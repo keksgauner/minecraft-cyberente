@@ -24,6 +24,7 @@
 package de.datenente.cyberente.configuration.mappings;
 
 import de.datenente.cyberente.updater.UpdateTargets;
+import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -60,9 +61,9 @@ public class UpdaterObject {
     public static class PluginOptions {
         // Exact plugin name
         String plugin;
-        // modrinth | github | url | none
+        // modrinth | github | geysermc | url | none
         String source;
-        // Modrinth slug (modrinth)
+        // Modrinth slug (modrinth), geyser or floodgate (geysermc)
         String project;
         // owner/name (github)
         String repo;
@@ -80,8 +81,10 @@ public class UpdaterObject {
         String page;
         // Optional: name of the jar in plugins/ after an update, e.g. "ViaVersion.jar" (default: keep the name)
         String fileName;
-        // Optional: name of a token in updater-tokens.json (default: the token named like the service, if any)
-        String token;
+        // true = log in with the secret secretKey from secrets.json (github, modrinth, url)
+        Boolean useSecret;
+        // Key of the secret in secrets.json; stays in the file when useSecret is false
+        String secretKey;
         // https link to the jar (url)
         String url;
         // https link to a file with the SHA-256/SHA-512 of the jar (url, optional)
@@ -119,21 +122,20 @@ public class UpdaterObject {
             return options;
         }
 
-        /**
-         * The plugins of the CyberEnte server. Geyser only publishes beta builds on Modrinth (hence "beta"); Floodgate
-         * for Paper is not on Modrinth or GitHub releases, so it only gets a link.
-         */
+        static PluginOptions geysermc(String plugin, String project) {
+            PluginOptions options = new PluginOptions();
+            options.plugin = plugin;
+            options.source = "geysermc";
+            options.project = project;
+            options.autoUpdate = false;
+            return options;
+        }
+
+        /** The plugins of the CyberEnte server; Geyser and Floodgate over the GeyserMC download API. */
         static List<PluginOptions> defaults() {
             List<PluginOptions> plugins = new ArrayList<>();
-            PluginOptions geyser = modrinth("Geyser-Spigot", "geyser");
-            geyser.versionTypes = List.of("release", "beta");
-            plugins.add(geyser);
-            PluginOptions floodgate = new PluginOptions();
-            floodgate.plugin = "floodgate";
-            floodgate.source = "none";
-            floodgate.page = "https://geysermc.org/download";
-            floodgate.autoUpdate = false;
-            plugins.add(floodgate);
+            plugins.add(geysermc("Geyser-Spigot", "geyser"));
+            plugins.add(geysermc("floodgate", "floodgate"));
             plugins.add(modrinth("ViaVersion", "viaversion"));
             plugins.add(modrinth("ViaBackwards", "viabackwards"));
             plugins.add(modrinth("ViaRewind", "viarewind"));
@@ -169,6 +171,8 @@ public class UpdaterObject {
         boolean autoUpdate = true;
         // Java players have to accept the pack (the client disconnects otherwise)
         boolean required = false;
+        // The question on the client before the download (MiniMessage, one entry per line)
+        List<String> prompt = new ArrayList<>(ResourcePackSettings.DEFAULT_PROMPT);
     }
 
     /** {@code resourcePack.bedrock}. */

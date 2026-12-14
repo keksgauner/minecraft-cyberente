@@ -81,10 +81,8 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
       "asset": "CyberEnte-Extended-paper.jar", "autoUpdate": false }
   ],
   "plugins": [
-    { "plugin": "Geyser-Spigot", "source": "modrinth", "project": "geyser",
-      "versionTypes": ["release", "beta"], "autoUpdate": false },
-    { "plugin": "floodgate", "source": "none", "autoUpdate": false,
-      "page": "https://geysermc.org/download" },
+    { "plugin": "Geyser-Spigot", "source": "geysermc", "project": "geyser", "autoUpdate": false },
+    { "plugin": "floodgate", "source": "geysermc", "project": "floodgate", "autoUpdate": false },
     { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoUpdate": false },
     { "plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards", "autoUpdate": false },
     { "plugin": "ViaRewind", "source": "modrinth", "project": "viarewind", "autoUpdate": false },
@@ -124,46 +122,47 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
 - `plugins` – weitere Plugins; nicht installierte werden übersprungen. Versionen werden locker verglichen
   (führende Zahlen + Build-Nummer). Felder:
   - `plugin` – exakter Plugin-Name (wie in `/plugins`).
-  - `source` – `modrinth`, `github`, `url` (direkter Link auf die Jar) oder `none` (keine Quelle mit
-    Prüfsumme, nur Link in `page`).
+  - `source` – `modrinth`, `github`, `geysermc` (Geyser/Floodgate), `url` (direkter Link auf die Jar)
+    oder `none` (keine Quelle mit Prüfsumme, nur Link in `page`).
+  - `project` bei `geysermc` – `geyser` oder `floodgate`. Gefragt wird die GeyserMC-Download-API
+    (`download.geysermc.org/v2/projects/<project>/versions/latest/builds/latest`), geladen die
+    Spigot/Paper-Datei mit ihrer SHA-256. Weil Geyser in der Jar nur `2.12.2-SNAPSHOT` ohne Build-Nummer
+    angibt, gilt ein Build als neu, wenn seine SHA-256 von der laufenden Jar abweicht (Version mit Build,
+    z. B. `2.12.2 (Build 1335)`). Die Links `…/downloads/spigot` sind die richtigen für Paper,
+    `…/downloads/standalone` ist der eigenständige Geyser-Server.
   - `project` – Modrinth-Slug (`modrinth`). Geprüft werden Versionen für einen der `loaders`
     (Standard `["paper"]`, sonst z. B. `spigot`, `bukkit`) und die laufende Minecraft-Version, nur
     `versionTypes` (Standard `["release"]`). Prüfsumme: SHA-512 aus der Modrinth-API.
   - `repo` + `asset` – GitHub `owner/name` und Dateimuster der Jar im Release, z. B. `Example-*.jar`
     (`github`). Installierbar nur mit `SHA256SUMS.txt` im Release, sonst nur Hinweis. Private Repos gehen
-    mit einem GitHub-Token (siehe [`updater-tokens.json`](#updater-tokensjson)).
+    mit einem GitHub-Token (siehe [`secrets.json`](#secretsjson)).
   - `url` – direkter https-Link auf die Jar (`url`). Bei jeder Prüfung lädt der Updater die Jar und liest
     die Version aus `paper-plugin.yml`/`plugin.yml`; schickt der Server `ETag`/`Last-Modified`, wird sie
     nur nach einer Änderung neu geladen. Keine Zugangsdaten in den Link schreiben (`user:pass@` wird
-    abgelehnt, auch keine Tokens im `?…`-Teil – der Link kann im Log stehen), dafür gibt es `token`.
+    abgelehnt, auch keine Tokens im `?…`-Teil – der Link kann im Log stehen), dafür gibt es `useSecret`.
     - `checksum` – SHA-256 oder SHA-512 der Jar (hex), oder
     - `checksumUrl` – https-Link auf eine Datei mit dem Hash (nur der Hash oder `sha256sum`-Zeilen mit
       Dateinamen). Passt der Download nicht, schlägt die Prüfung fehl.
     - `requireChecksum` – Standard `true`: ohne `checksum`/`checksumUrl` nur Hinweis. `false` (Opt-in) =
       auch ohne Prüfsumme installierbar; dann muss die installierte Datei die geprüfte sein (SHA-256 der
       Prüfung), schützt aber nur über HTTPS, nicht vor einer manipulierten Datei auf dem Server.
-  - `token` – optional: Name eines Tokens aus `updater-tokens.json` (für `github`, `modrinth`, `url`).
-    Ohne Angabe nimmt `github` den Token `github`, `modrinth` den Token `modrinth` und `url` den ersten
-    `url`-Token für den Host des Links. Ein unbekannter oder unpassender Name überspringt den Eintrag
-    (Warnung im Log).
-  - `enabled` – `false` = Eintrag wird nicht beachtet: nicht geprüft, nicht gemeldet, nicht installiert
-    (Standard `true`, steht nur in der Datei, wenn man ihn setzt).
-  - `autoUpdate` – siehe oben (Standard `false`).
-  - `page` – Download-Seite für `source: none`.
-  - `fileName` – optional: so soll die Jar in `plugins/` heißen, z. B. `ViaVersion.jar` (nur ein Name mit
-    `.jar`, ohne Ordner). Ohne Angabe behält sie ihren Namen. Weicht er ab, legt der Updater die neue Jar
-    direkt unter diesem Namen in `plugins/` und entfernt die laufende Jar (vorher Backup) – Paper tauscht über
-    `plugins/update/` nur gleichnamige Jars. Gibt es den Namen schon oder lässt sich die laufende Jar nicht
-    entfernen (z. B. Windows), geht die Jar wie sonst unter dem alten Namen nach `plugins/update/` (Hinweis).
+  - `useSecret` + `secretKey` – mit einem Geheimnis aus [`secrets.json`](#secretsjson) anmelden (für
+    `github`, `modrinth`, `url`): `"useSecret": true, "secretKey": "github-privat"`. Ohne `useSecret`
+    (Standard `false`) wird anonym gefragt; `secretKey` darf stehen bleiben, um ihn später wieder
+    einzuschalten. Fehlt das Geheimnis, ist es leer oder gehört es zu einem anderen Dienst/Host, wird der
+    Eintrag übersprungen (Warnung im Log).
 - `resourcePack` – das CyberEnte Resource Pack (Releases im Repo `repo`, gleiche Hauptversion wie
   CyberEnte); `enabled: false` schaltet Java und Bedrock ab.
   - `java` – das Java-Pack:
-    - `enabled` – installieren und Java-Spielern beim Join schicken (Prompt aus `resourcepack.prompt` in
-      `messages.json`); `false` z. B., wenn das Pack über `server.properties` kommt (Standard `true`).
+    - `enabled` – installieren und Java-Spielern beim Join schicken; `false` z. B., wenn das Pack über
+      `server.properties` kommt (Standard `true`).
     - `autoUpdate` – neues Java-Pack ohne Befehl aktivieren (Standard `true`); Spieler bekommen es beim
       nächsten Join.
     - `required` – Java-Spieler müssen das Pack annehmen, sonst trennt der Client die Verbindung
       (Standard `false`).
+    - `prompt` – die Abfrage im Client vor dem Download, MiniMessage, ein Eintrag pro Zeile. Standard:
+      „CyberEnte – Resource Pack / Texturen für Autos, Flaggen, Brot und Cola. / Bitte annehmen, sonst
+      sehen einige Dinge falsch aus.“ Leer = Standard. Änderung braucht einen Neustart.
   - `bedrock` – Bedrock-Pack und Mappings für Geyser:
     - `enabled` – installieren (Standard `true`).
     - `autoUpdate` – neue Bedrock-Dateien ohne Befehl installieren (Standard `true`); aktiv nach dem Neustart.
@@ -185,6 +184,8 @@ Ablauf Resource Pack (`/cyberente update install resourcepack`):
   aus `SHA256SUMS.txt`, falls vorhanden) geprüft. Passt sie, merkt sich das Plugin Link, SHA-1 und
   Version in `updater-state.json` und schickt das Pack ab dem nächsten Join (ohne Neustart). Passt sie
   nicht, bleibt das alte Pack aktiv. Durch die neue SHA-1 lädt der Client das Pack neu.
+  Als **neu** gilt ein Release mit höherer Version **oder** mit gleicher Version und anderer SHA-1 für das
+  Java-Zip (Datei im Release neu hochgeladen). Die Übersicht zeigt aktive und veröffentlichte SHA-1.
 - **Bedrock:** `CyberEnte-ResourcePack-Bedrock.mcpack` kommt nach `<geyserFolder>/packs/`,
   `geyser_mappings.json` nach `<bedrock.geyserFolder>/custom_mappings/` (alte Dateien vorher nach `backup/`).
   Nur mit `SHA256SUMS.txt` im Release, sonst nur ein Hinweis. Geyser lädt sie nach dem Neustart; die
@@ -192,26 +193,44 @@ Ablauf Resource Pack (`/cyberente update install resourcepack`):
 - `server.properties` bleibt unverändert. Ist dort `resource-pack` gesetzt und `java.enabled` an, warnt
   das Log beim Start (Spieler bekämen zwei Packs) – dann `resource-pack` leeren oder `java.enabled` auf `false`.
 
-## `updater-tokens.json`
+## `secrets.json`
 
-Tokens für den Updater, getrennt von `updater.json` (die kann man so ohne Geheimnisse weitergeben). Nur
-gelesen, wenn der Updater an ist; beim ersten Start mit einem leeren `github`-Token angelegt und beim Laden
-auf „nur Besitzer“ (`rw-------`) gesetzt. Ein leerer `token` wird ignoriert; im Log stehen nur die Namen.
-Änderungen brauchen einen Neustart.
+Geheimnisse (Tokens) für den Updater, getrennt von `updater.json` – die kann man so ohne Geheimnisse
+weitergeben. Nur gelesen, wenn der Updater an ist; beim ersten Start mit je einer leeren **Vorlage** pro
+Dienst angelegt und beim Laden auf „nur Besitzer“ (`rw-------`) gesetzt. Ein Geheimnis mit leerem `token`
+wird ignoriert (die Vorlagen tun also nichts); im Log stehen nur die Schlüssel, nie die Werte. Änderungen
+brauchen einen Neustart.
+
+So sieht die neue Datei aus:
 
 ```json
 {
-  "tokens": {
-    "github": { "service": "github", "token": "github_pat_…" },
-    "arbeit": { "service": "github", "token": "github_pat_…" },
-    "modrinth": { "service": "modrinth", "token": "mrp_…" },
+  "secrets": {
+    "vorlage-github": { "service": "github", "token": "" },
+    "vorlage-modrinth": { "service": "modrinth", "token": "" },
+    "vorlage-url": { "service": "url", "token": "", "host": "", "header": "Authorization", "scheme": "Bearer" }
+  }
+}
+```
+
+Ein Geheimnis hinzufügen: Vorlage kopieren, eigenen Schlüssel geben, `token` (bei `url` auch `host`)
+eintragen und im Eintrag in `updater.json` mit `useSecret` + `secretKey` verwenden. Beispiel:
+
+```json
+{
+  "secrets": {
+    "github-privat": { "service": "github", "token": "github_pat_…" },
     "meineseite": { "service": "url", "token": "…", "host": "downloads.example.org" }
   }
 }
 ```
 
-- Der Schlüssel ist der Name (Buchstaben, Ziffern, `_`, `-`); `github` und `modrinth` sind die Standard-Tokens
-  ihres Dienstes, andere wählt ein Eintrag in `updater.json` mit `"token": "<name>"`.
+```json
+{ "plugin": "MeinPlugin", "source": "github", "repo": "keksgauner/mein-plugin", "asset": "MeinPlugin-*.jar",
+  "useSecret": true, "secretKey": "github-privat" }
+```
+
+- Schlüssel: Buchstaben, Ziffern, `_`, `-` (max. 32).
 - `service` – `github` (Header `Authorization: Bearer …` nur an `api.github.com`; private Repos werden dann
   über die API geladen, mehr Anfragen pro Stunde), `modrinth` (nur an `api.modrinth.com`) oder `url`.
 - Für `url`: `host` (Pflicht, ohne `https://`) – nur dorthin geht der Token; `header` (Standard
@@ -219,7 +238,7 @@ auf „nur Besitzer“ (`rw-------`) gesetzt. Ein leerer `token` wird ignoriert;
 - Ein Token geht nie an einen anderen Host, auch nicht bei einer Weiterleitung (GitHub leitet Downloads auf
   einen Speicher-Host um – der bekommt keinen Token).
 - GitHub: am besten ein Fine-grained Token nur für die nötigen Repos mit „Contents: read-only“.
-- Das Resource Pack nutzt keine Tokens: Java-Clients laden es selbst über den öffentlichen Link.
+- Das Resource Pack und `geysermc` nutzen keine Geheimnisse (öffentlich).
 
 ## `updater-state.json`
 

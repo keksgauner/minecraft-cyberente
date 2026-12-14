@@ -105,7 +105,19 @@ public final class ResourcePackTarget implements UpdateTarget {
             int pluginMajor) {
         this.logger = logger;
         this.settings = settings;
-        this.source = new GitHubSource(http, settings.repository(), List.of(JAVA_ZIP, BEDROCK_PACK, MAPPINGS));
+        GitHubSource releases =
+                new GitHubSource(http, settings.repository(), List.of(JAVA_ZIP, BEDROCK_PACK, MAPPINGS));
+        this.source = new UpdateSource() {
+            @Override
+            public UpdateCandidates check(Installed installed) throws IOException {
+                return withChangedJavaPack(releases.check(installed));
+            }
+
+            @Override
+            public String describe() {
+                return releases.describe();
+            }
+        };
         this.installer = installer;
         this.store = store;
         this.pluginMajor = pluginMajor;
@@ -200,12 +212,40 @@ public final class ResourcePackTarget implements UpdateTarget {
         return java || (bedrockNeeded(candidate) && bedrockVerifiable(candidate));
     }
 
+    /** The Java pack is missing, has another version or another SHA-1 (re-uploaded release file). */
     boolean javaNeeded(Candidate candidate) {
         if (!this.settings.sendsJava()) return false;
-        return this.store
-                .activePack()
-                .map(active -> !active.version().equals(candidate.versionText()))
-                .orElse(true);
+        Optional<ActivePack> active = this.store.activePack();
+        return active.isEmpty()
+                || !active.get().version().equals(candidate.versionText())
+                || javaSha1Changed(candidate, active.get());
+    }
+
+    /** The release has the active version but a different SHA-1 for the Java zip. */
+    static boolean javaSha1Changed(Candidate candidate, ActivePack active) {
+        return active.version().equals(candidate.versionText())
+                && candidate
+                        .file(JAVA_ZIP)
+                        .flatMap(zip -> zip.checksum(HashAlgorithm.SHA1))
+                        .map(sha1 -> !sha1.matches(active.sha1()))
+                        .orElse(false);
+    }
+
+    /**
+     * Version comparison misses a release file uploaded again under the same version; with a changed SHA-1 the
+     * newest release of the compatible major counts as an update for the Java pack.
+     */
+    UpdateCandidates withChangedJavaPack(UpdateCandidates candidates) {
+        Candidate newest = candidates.newest();
+        Optional<ActivePack> active = this.store.activePack();
+        if (candidates.compatible() != null || newest == null || active.isEmpty() || !this.settings.sendsJava()) {
+            return candidates;
+        }
+        Version version = newest.version();
+        if (version == null || version.major() != this.pluginMajor || !javaSha1Changed(newest, active.get())) {
+            return candidates;
+        }
+        return new UpdateCandidates(newest, candidates.major(), newest);
     }
 
     boolean bedrockNeeded(Candidate candidate) {

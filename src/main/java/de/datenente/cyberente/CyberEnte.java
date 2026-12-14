@@ -32,10 +32,10 @@ import de.datenente.cyberente.commands.stats.PlaytimeCommand;
 import de.datenente.cyberente.commands.stats.SeenCommand;
 import de.datenente.cyberente.commands.worlds.WorldsCommand;
 import de.datenente.cyberente.configuration.MySQLConfig;
+import de.datenente.cyberente.configuration.SecretsConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.configuration.UpdaterConfig;
 import de.datenente.cyberente.configuration.UpdaterState;
-import de.datenente.cyberente.configuration.UpdaterTokensConfig;
 import de.datenente.cyberente.deathmessages.DeathMessages;
 import de.datenente.cyberente.flags.BedrockFlagModel;
 import de.datenente.cyberente.flags.FlagDesigns;
@@ -201,8 +201,7 @@ public final class CyberEnte extends JavaPlugin {
         ResourcePackSettings configuredPack = this.updaterConfig.getResourcePackSettings();
         // Updater off (default): no pack either
         ResourcePackSettings packSettings = this.updaterConfig.isEnabled() ? configuredPack : configuredPack.disabled();
-        this.resourcePackSender =
-                new ResourcePackSender(packSettings, this.updaterState, this.messages, this.bedrockPlayers);
+        this.resourcePackSender = new ResourcePackSender(packSettings, this.updaterState, this.bedrockPlayers);
         this.resourcePackSender.warnAboutServerPack(getServer().getResourcePack(), logger);
         this.updater = createUpdater(logger, dataDirectory, packSettings);
         this.serverRestart =
@@ -259,11 +258,11 @@ public final class CyberEnte extends JavaPlugin {
         UpdateHttp http = new JavaUpdateHttp();
         FileInstaller installer = new FileInstaller(logger, http, dataDirectory.resolve(UPDATE_BACKUP_FOLDER));
         List<UpdateTarget> targets = new ArrayList<>();
-        // Updater off (default): no targets, nothing is looked up, no token file
+        // Updater off (default): no targets, nothing is looked up, no secrets file
         if (this.updaterConfig.isEnabled()) {
-            Credentials credentials = new UpdaterTokensConfig(logger, dataDirectory).getCredentials();
+            Credentials credentials = new SecretsConfig(logger, dataDirectory).getCredentials();
             if (!credentials.names().isEmpty())
-                logger.info("Updater: tokens " + String.join(", ", credentials.names()));
+                logger.info("Updater: secrets " + String.join(", ", credentials.names()));
             UpdateTargets factory = new UpdateTargets(
                     logger,
                     getServer().getPluginManager(),

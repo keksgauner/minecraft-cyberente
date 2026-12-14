@@ -38,16 +38,16 @@ import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class UpdaterTokensConfigTest {
+class SecretsConfigTest {
 
-    static final Logger LOGGER = Logger.getLogger(UpdaterTokensConfigTest.class.getName());
+    static final Logger LOGGER = Logger.getLogger(SecretsConfigTest.class.getName());
 
     @Test
-    void newFileHasAnEmptyGithubTokenAndIsOwnerOnly(@TempDir Path folder) throws IOException {
-        UpdaterTokensConfig config = new UpdaterTokensConfig(LOGGER, folder);
+    void newFileHasEmptyTemplatesAndIsOwnerOnly(@TempDir Path folder) throws IOException {
+        SecretsConfig config = new SecretsConfig(LOGGER, folder);
         assertTrue(config.getCredentials().names().isEmpty());
-        Path file = folder.resolve(UpdaterTokensConfig.FILE_NAME);
-        assertTrue(Files.readString(file, StandardCharsets.UTF_8).contains("\"github\""));
+        Path file = folder.resolve(SecretsConfig.FILE_NAME);
+        assertTrue(Files.readString(file, StandardCharsets.UTF_8).contains("\"vorlage-github\""));
         if (file.getFileSystem().supportedFileAttributeViews().contains("posix")) {
             assertFalse(Files.getPosixFilePermissions(file).contains(PosixFilePermission.OTHERS_READ));
             assertFalse(Files.getPosixFilePermissions(file).contains(PosixFilePermission.GROUP_READ));
@@ -56,9 +56,9 @@ class UpdaterTokensConfigTest {
 
     @Test
     void tokensAreReadAndBrokenOnesSkipped(@TempDir Path folder) throws IOException {
-        Files.writeString(folder.resolve(UpdaterTokensConfig.FILE_NAME), """
+        Files.writeString(folder.resolve(SecretsConfig.FILE_NAME), """
                 {
-                  "tokens": {
+                  "secrets": {
                     "github": { "service": "github", "token": "ghp_abc" },
                     "site": { "service": "url", "token": "k1", "host": "Downloads.example.org", "scheme": "" },
                     "nohost": { "service": "url", "token": "k2" },
@@ -68,14 +68,14 @@ class UpdaterTokensConfigTest {
                   }
                 }
                 """, StandardCharsets.UTF_8);
-        Credentials credentials = new UpdaterTokensConfig(LOGGER, folder).getCredentials();
+        Credentials credentials = new SecretsConfig(LOGGER, folder).getCredentials();
         assertEquals(List.of("github", "site"), credentials.names());
         assertEquals(
                 "k1",
                 credentials
                         .forSource(
                                 Credentials.Service.URL,
-                                null,
+                                "site",
                                 java.net.URI.create("https://downloads.example.org/x.jar"))
                         .orElseThrow()
                         .value());

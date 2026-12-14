@@ -24,6 +24,7 @@
 package de.datenente.cyberente.updater;
 
 import java.net.URI;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -35,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  * whether it may be installed or is only reported.
  *
  * @param plugin exact plugin name ({@code Plugin#getName()})
- * @param project Modrinth slug or ID (source {@code modrinth})
+ * @param project Modrinth slug or ID (source {@code modrinth}), {@code geyser}/{@code floodgate} (source {@code geysermc})
  * @param repository GitHub {@code owner/name} (source {@code github})
  * @param asset file name pattern of the release file, e.g. {@code Example-*.jar} (source {@code github})
  * @param loaders Modrinth loaders that fit the server
@@ -43,7 +44,7 @@ import org.jspecify.annotations.Nullable;
  * @param autoUpdate installed after a check without a command
  * @param page download page for manual updates (source {@code none})
  * @param fileName name of the jar in {@code plugins/} after an update; {@code null} = keep it
- * @param token name of a token in {@code updater-tokens.json}; {@code null} = the default of the service
+ * @param secret key in {@code secrets.json} ({@code useSecret} on); {@code null} = anonymous
  * @param link the direct download (source {@code url})
  */
 public record PluginEntry(
@@ -57,13 +58,14 @@ public record PluginEntry(
         boolean autoUpdate,
         @Nullable URI page,
         @Nullable String fileName,
-        @Nullable String token,
+        @Nullable String secret,
         @Nullable Link link) {
 
     /** Values of {@code source}. */
     public enum SourceType {
         MODRINTH,
         GITHUB,
+        GEYSERMC,
         URL,
         NONE
     }
@@ -78,15 +80,16 @@ public record PluginEntry(
     public record Link(
             URI url, @Nullable URI checksumUrl, @Nullable Checksum checksum, boolean requireChecksum) {}
 
-    /** The raw access fields from the file: token and the fields of source {@code url}. */
+    /** The raw access fields from the file: the secret and the fields of source {@code url}. */
     public record Access(
-            @Nullable String token,
+            @Nullable Boolean useSecret,
+            @Nullable String secretKey,
             @Nullable String url,
             @Nullable String checksumUrl,
             @Nullable String checksum,
             @Nullable Boolean requireChecksum) {
 
-        public static final Access NONE = new Access(null, null, null, null, null);
+        public static final Access NONE = new Access(null, null, null, null, null, null);
     }
 
     /** Characters of a plugin name kept in a generated file name. */
@@ -168,12 +171,17 @@ public record PluginEntry(
             }
         }
         URI pageUri = page == null ? null : https("page", page);
-        String token = access.token();
-        if (token != null && !Credentials.NAME.matcher(token).matches()) {
-            throw new IllegalArgumentException("'token' must be a token name like 'github'");
+        String key = access.secretKey();
+        if (key != null && !Credentials.NAME.matcher(key).matches()) {
+            throw new IllegalArgumentException(
+                    "'secretKey' must use letters, digits, '_' or '-' like 'github-private'");
         }
-        if (token != null && type == SourceType.NONE) {
-            throw new IllegalArgumentException("'token' is not used with source none");
+        boolean useSecret = Boolean.TRUE.equals(access.useSecret());
+        if (useSecret && key == null) throw new IllegalArgumentException("'useSecret' needs 'secretKey'");
+        // secretKey without useSecret stays in the file, switched off
+        String secret = useSecret ? key : null;
+        if (secret != null && (type == SourceType.NONE || type == SourceType.GEYSERMC)) {
+            throw new IllegalArgumentException("'useSecret' is not used with source " + source);
         }
         Link link = type == SourceType.URL ? link(access) : null;
         if (type != SourceType.URL
@@ -209,6 +217,11 @@ public record PluginEntry(
             case URL -> {
                 // checked in link(access)
             }
+            case GEYSERMC -> {
+                if (project == null || !GeyserMcSource.PROJECT.matcher(project).matches()) {
+                    throw new IllegalArgumentException("'project' (geyser or floodgate) is missing or invalid");
+                }
+            }
         }
         return new PluginEntry(
                 plugin,
@@ -221,7 +234,7 @@ public record PluginEntry(
                 Boolean.TRUE.equals(autoUpdate),
                 pageUri,
                 fileName,
-                token,
+                secret,
                 link);
     }
 
@@ -245,7 +258,8 @@ public record PluginEntry(
         try {
             return SourceType.valueOf(source.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("unknown source '" + source + "' (modrinth, github, url or none)", ex);
+            throw new IllegalArgumentException(
+                    "unknown source '" + source + "' (modrinth, github, geysermc, url or none)", ex);
         }
     }
 
@@ -267,22 +281,24 @@ public record PluginEntry(
             throw new IllegalArgumentException("'" + field + "' must be an https link");
         }
         if (uri.getRawUserInfo() != null) {
-            throw new IllegalArgumentException("'" + field + "' must not contain a login, use updater-tokens.json");
+            throw new IllegalArgumentException("'" + field + "' must not contain a login, use secrets.json");
         }
         return uri;
     }
 
-    /** The update source for this entry without tokens. */
+    /** The update source for this entry without secrets. */
     public UpdateSource createSource(UpdateHttp http, String gameVersion) {
-        return createSource(http, gameVersion, Credentials.NONE);
+        return createSource(http, gameVersion, Credentials.NONE, null);
     }
 
     /**
      * The update source for this entry (strategy).
      *
-     * @throws IllegalArgumentException if {@code token} names a missing token or one of another service
+     * @param installedJar the running jar (source {@code geysermc} compares its SHA-256)
+     * @throws IllegalArgumentException if {@code secretKey} names a missing secret or one of another service
      */
-    public UpdateSource createSource(UpdateHttp http, String gameVersion, Credentials credentials) {
+    public UpdateSource createSource(
+            UpdateHttp http, String gameVersion, Credentials credentials, @Nullable Path installedJar) {
         return switch (this.source) {
             case MODRINTH ->
                 new ModrinthSource(
@@ -292,7 +308,7 @@ public record PluginEntry(
                         this.versionTypes,
                         gameVersion,
                         credentials
-                                .forSource(Credentials.Service.MODRINTH, this.token, null)
+                                .forSource(Credentials.Service.MODRINTH, this.secret, null)
                                 .orElse(null));
             case GITHUB ->
                 new GitHubSource(
@@ -300,7 +316,7 @@ public record PluginEntry(
                         required(this.repository),
                         List.of(required(this.asset)),
                         credentials
-                                .forSource(Credentials.Service.GITHUB, this.token, null)
+                                .forSource(Credentials.Service.GITHUB, this.secret, null)
                                 .orElse(null));
             case URL -> {
                 Link direct = required(this.link);
@@ -311,10 +327,11 @@ public record PluginEntry(
                         direct.checksum(),
                         direct.requireChecksum(),
                         credentials
-                                .forSource(Credentials.Service.URL, this.token, direct.url())
+                                .forSource(Credentials.Service.URL, this.secret, direct.url())
                                 .orElse(null),
                         downloadName(direct.url()));
             }
+            case GEYSERMC -> new GeyserMcSource(http, required(this.project), installedJar);
             case NONE -> new ManualSource(required(this.page));
         };
     }

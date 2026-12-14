@@ -49,29 +49,28 @@ class CredentialsTest {
     }
 
     @Test
-    void defaultAndNamedGithubToken() {
+    void onlyWithAKey() {
         Credentials credentials = credentials();
-        Credential standard =
-                credentials.forSource(Credentials.Service.GITHUB, null, null).orElseThrow();
-        assertEquals(new Credential("api.github.com", "Authorization", "Bearer ghp1"), standard);
+        assertEquals(Optional.empty(), credentials.forSource(Credentials.Service.GITHUB, null, null));
+        assertEquals(
+                new Credential("api.github.com", "Authorization", "Bearer ghp1"),
+                credentials
+                        .forSource(Credentials.Service.GITHUB, "github", null)
+                        .orElseThrow());
         assertEquals(
                 "Bearer ghp2",
                 credentials
                         .forSource(Credentials.Service.GITHUB, "work", null)
                         .orElseThrow()
                         .value());
-        assertEquals(Optional.empty(), credentials.forSource(Credentials.Service.MODRINTH, null, null));
     }
 
     @Test
-    void urlTokenOnlyForItsHost() {
+    void urlSecretOnlyForItsHost() {
         Credentials credentials = credentials();
         assertEquals(
                 new Credential("downloads.example.org", "X-Api-Key", "abc"),
-                credentials.forSource(Credentials.Service.URL, null, FILE).orElseThrow());
-        assertEquals(
-                Optional.empty(),
-                credentials.forSource(Credentials.Service.URL, null, URI.create("https://other.example.org/x.jar")));
+                credentials.forSource(Credentials.Service.URL, "site", FILE).orElseThrow());
         assertThrows(
                 IllegalArgumentException.class,
                 () -> credentials.forSource(

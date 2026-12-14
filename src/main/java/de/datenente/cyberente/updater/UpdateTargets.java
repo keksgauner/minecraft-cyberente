@@ -54,7 +54,7 @@ public final class UpdateTargets {
     final UpdateHttp http;
     final FileInstaller installer;
     final Path updateFolder;
-    /** Tokens from updater-tokens.json. */
+    /** Secrets from secrets.json. */
     final Credentials credentials;
 
     public UpdateTargets(
@@ -121,9 +121,9 @@ public final class UpdateTargets {
     Optional<PluginTarget> target(Plugin plugin, Path jar, PluginEntry entry, boolean strict, String gameVersion) {
         UpdateSource source;
         try {
-            source = entry.createSource(this.http, gameVersion, this.credentials);
+            source = entry.createSource(this.http, gameVersion, this.credentials, jar);
         } catch (IllegalArgumentException ex) {
-            // e.g. "token" names a token missing in updater-tokens.json
+            // e.g. "secretKey" names a secret missing in secrets.json
             this.logger.warning("Updater: " + entry.plugin() + " skipped: " + ex.getMessage());
             return Optional.empty();
         }

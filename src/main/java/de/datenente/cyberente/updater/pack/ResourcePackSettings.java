@@ -24,6 +24,7 @@
 package de.datenente.cyberente.updater.pack;
 
 import java.nio.file.Path;
+import java.util.List;
 
 /**
  * {@code resourcePack} from {@code updater.json} (ADR-026, ADR-027): one block for the Java pack and one for the
@@ -40,8 +41,25 @@ public record ResourcePackSettings(boolean enabled, String repository, Java java
      * @param enabled install the Java pack and send it to Java players on join
      * @param autoUpdate install a new Java pack after a check without a command
      * @param required Java players have to accept the pack
+     * @param prompt the question on the client, MiniMessage lines
      */
-    public record Java(boolean enabled, boolean autoUpdate, boolean required) {}
+    public record Java(boolean enabled, boolean autoUpdate, boolean required, List<String> prompt) {
+
+        public Java {
+            prompt = prompt.isEmpty() ? DEFAULT_PROMPT : List.copyOf(prompt);
+        }
+
+        /** With the default prompt. */
+        public Java(boolean enabled, boolean autoUpdate, boolean required) {
+            this(enabled, autoUpdate, required, DEFAULT_PROMPT);
+        }
+    }
+
+    /** The question shown on the client before it downloads the pack. */
+    public static final List<String> DEFAULT_PROMPT = List.of(
+            "<gold><bold>CyberEnte</bold></gold> <gray>\u2013 Resource Pack</gray>",
+            "<white>Texturen für Autos, Flaggen, Brot und Cola.</white>",
+            "<gray>Bitte annehmen, sonst sehen einige Dinge falsch aus.</gray>");
 
     /**
      * {@code resourcePack.bedrock}.

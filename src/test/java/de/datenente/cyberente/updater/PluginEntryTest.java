@@ -97,7 +97,7 @@ class PluginEntryTest {
         PluginEntry entry = url(
                 "https://downloads.example.org/files/Example-1.2.jar",
                 new PluginEntry.Access(
-                        "site", "https://downloads.example.org/files/Example-1.2.jar", null, null, false));
+                        true, "site", "https://downloads.example.org/files/Example-1.2.jar", null, null, false));
         assertEquals(PluginEntry.SourceType.URL, entry.source());
         assertFalse(entry.link().requireChecksum());
         assertEquals("Example-1.2.jar", entry.downloadName(entry.link().url()));
@@ -106,7 +106,8 @@ class PluginEntryTest {
                 "site",
                 new Credentials.Token(
                         "site", Credentials.Service.URL, "abc", "downloads.example.org", "Authorization", "Bearer")));
-        UrlSource source = assertInstanceOf(UrlSource.class, entry.createSource(new FakeHttp(), "26.2", credentials));
+        UrlSource source =
+                assertInstanceOf(UrlSource.class, entry.createSource(new FakeHttp(), "26.2", credentials, null));
         assertEquals("Bearer abc", source.credential.value());
         // a missing token is reported when the targets are built
         assertThrows(IllegalArgumentException.class, () -> entry.createSource(new FakeHttp(), "26.2"));
@@ -115,16 +116,19 @@ class PluginEntryTest {
     @Test
     void brokenAccessIsRejected() {
         assertThrows(
-                IllegalArgumentException.class, () -> url(null, new PluginEntry.Access(null, null, null, null, null)));
+                IllegalArgumentException.class,
+                () -> url(null, new PluginEntry.Access(null, null, null, null, null, null)));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> url(null, new PluginEntry.Access(null, "http://example.org/x.jar", null, null, null)));
+                () -> url(null, new PluginEntry.Access(null, null, "http://example.org/x.jar", null, null, null)));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> url(null, new PluginEntry.Access(null, "https://user:pw@example.org/x.jar", null, null, null)));
+                () -> url(
+                        null,
+                        new PluginEntry.Access(null, null, "https://user:pw@example.org/x.jar", null, null, null)));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> url(null, new PluginEntry.Access(null, "https://example.org/x.jar", null, "abc", null)));
+                () -> url(null, new PluginEntry.Access(null, null, "https://example.org/x.jar", null, "abc", null)));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> PluginEntry.of(
@@ -138,7 +142,7 @@ class PluginEntryTest {
                         null,
                         "https://geysermc.org/download",
                         null,
-                        new PluginEntry.Access("github", null, null, null, null)));
+                        new PluginEntry.Access(true, "github", null, null, null, null)));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> PluginEntry.of(
@@ -152,6 +156,47 @@ class PluginEntryTest {
                         null,
                         null,
                         null,
-                        new PluginEntry.Access(null, "https://example.org/x.jar", null, null, null)));
+                        new PluginEntry.Access(null, null, "https://example.org/x.jar", null, null, null)));
+    }
+
+    @Test
+    void secretKeyWithoutUseSecretIsOff() {
+        PluginEntry entry = PluginEntry.of(
+                "Example",
+                "github",
+                null,
+                "owner/example",
+                "Example-*.jar",
+                null,
+                null,
+                null,
+                null,
+                null,
+                new PluginEntry.Access(false, "github-private", null, null, null, null));
+        assertEquals(null, entry.secret());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PluginEntry.of(
+                        "Example",
+                        "github",
+                        null,
+                        "owner/example",
+                        "Example-*.jar",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        new PluginEntry.Access(true, null, null, null, null, null)));
+    }
+
+    @Test
+    void geysermcSource() {
+        PluginEntry entry =
+                PluginEntry.of("Geyser-Spigot", "geysermc", "geyser", null, null, null, null, null, null, null);
+        assertInstanceOf(GeyserMcSource.class, entry.createSource(new FakeHttp(), "26.2"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PluginEntry.of("Geyser-Spigot", "geysermc", null, null, null, null, null, null, null, null));
     }
 }

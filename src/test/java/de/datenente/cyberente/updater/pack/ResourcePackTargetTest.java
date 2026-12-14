@@ -235,4 +235,20 @@ class ResourcePackTargetTest {
                 MessageLine.of("updater.pack.sha1-mismatch"),
                 target.details(offered).getFirst().values().get(4));
     }
+
+    @Test
+    void sameVersionWithOtherSha1IsAnUpdate() throws IOException {
+        ResourcePackTarget target = target();
+        this.store.pack = new ActivePack(URI.create(BASE + ResourcePackTarget.JAVA_ZIP), "a".repeat(40), "3.0.2");
+        UpdateCandidates none = new UpdateCandidates(null, null, release(false));
+
+        UpdateCandidates changed = target.withChangedJavaPack(none);
+
+        assertEquals("3.0.2", changed.compatible().versionText());
+        assertTrue(target.javaNeeded(release(false)));
+        // same SHA-1: nothing to do
+        this.store.pack = new ActivePack(URI.create(BASE + ResourcePackTarget.JAVA_ZIP), hex("SHA-1", ZIP), "3.0.2");
+        assertEquals(none, target.withChangedJavaPack(none));
+        assertFalse(target.javaNeeded(release(false)));
+    }
 }

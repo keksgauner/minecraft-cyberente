@@ -30,35 +30,46 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * {@code plugins/CyberEnte/updater-tokens.json}: named tokens for the updater (ADR-028), apart from {@code updater.json}
- * so that file can be shared without secrets. An empty {@code token} is ignored.
+ * {@code plugins/CyberEnte/secrets.json}: named secrets (ADR-028), apart from {@code updater.json} so that file can be
+ * shared without them. An entry in {@code updater.json} uses one with {@code "useSecret": true} and
+ * {@code "secretKey": "<key>"}. A secret with an empty {@code token} is ignored, so the templates do nothing.
  */
 @Getter
 @Setter
-public class UpdaterTokensObject {
-    // Name -> token. "github" and "modrinth" are the defaults of their service; others are picked per entry with
-    // "token": "<name>" in updater.json
-    Map<String, TokenOptions> tokens = defaults();
+public class SecretsObject {
+    // Key -> secret. Copy a template, give it its own key and fill in the token
+    Map<String, SecretOptions> secrets = templates();
 
-    static Map<String, TokenOptions> defaults() {
-        Map<String, TokenOptions> tokens = new LinkedHashMap<>();
-        TokenOptions github = new TokenOptions();
-        github.service = "github";
-        github.token = "";
-        tokens.put("github", github);
-        return tokens;
+    /** One template per service, empty and therefore ignored. */
+    static Map<String, SecretOptions> templates() {
+        Map<String, SecretOptions> secrets = new LinkedHashMap<>();
+        secrets.put("vorlage-github", secret("github"));
+        secrets.put("vorlage-modrinth", secret("modrinth"));
+        SecretOptions url = secret("url");
+        url.host = "";
+        url.header = "Authorization";
+        url.scheme = "Bearer";
+        secrets.put("vorlage-url", url);
+        return secrets;
     }
 
-    /** One token; {@code null} fields are left out of the file. */
+    static SecretOptions secret(String service) {
+        SecretOptions secret = new SecretOptions();
+        secret.service = service;
+        secret.token = "";
+        return secret;
+    }
+
+    /** One secret; {@code null} fields are left out of the file. */
     @Getter
     @Setter
     @NoArgsConstructor
-    public static class TokenOptions {
+    public static class SecretOptions {
         // github | modrinth | url
         String service;
-        // The secret (GitHub: fine-grained token with "Contents: read")
+        // The secret (GitHub: fine-grained token with "Contents: read-only")
         String token;
-        // url: the host the token is sent to, e.g. downloads.example.org
+        // url: the only host the token is sent to, without https://
         String host;
         // url: header name, default "Authorization"
         String header;

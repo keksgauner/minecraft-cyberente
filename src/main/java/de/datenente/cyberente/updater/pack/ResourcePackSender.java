@@ -23,13 +23,14 @@
  */
 package de.datenente.cyberente.updater.pack;
 
-import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
+import de.datenente.cyberente.utils.Message;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.logging.Logger;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 
 /**
@@ -44,22 +45,22 @@ public final class ResourcePackSender {
 
     final ResourcePackSettings settings;
     final ActivePackStore store;
-    final Messages messages;
     final BedrockPlayers bedrockPlayers;
+    /** {@code resourcePack.java.prompt} from {@code updater.json}, parsed once. */
+    final Component prompt;
 
-    public ResourcePackSender(
-            ResourcePackSettings settings, ActivePackStore store, Messages messages, BedrockPlayers bedrockPlayers) {
+    public ResourcePackSender(ResourcePackSettings settings, ActivePackStore store, BedrockPlayers bedrockPlayers) {
         this.settings = settings;
         this.store = store;
-        this.messages = messages;
         this.bedrockPlayers = bedrockPlayers;
+        this.prompt = Message.text(String.join("\n", settings.java().prompt()));
     }
 
     /** Logs a warning if {@code server.properties} sends a pack as well (players would get two). */
     public void warnAboutServerPack(String serverPack, Logger logger) {
         if (this.settings.sendsJava() && !serverPack.isBlank()) {
             logger.warning("resource-pack is set in server.properties and updater.json sends the CyberEnte pack on "
-                    + "join: players get two packs. Clear resource-pack or set resourcePack.java to \"off\".");
+                    + "join: players get two packs. Clear resource-pack or set resourcePack.java.enabled to false.");
         }
     }
 
@@ -73,7 +74,7 @@ public final class ResourcePackSender {
         player.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
                 .packs(info)
                 .required(this.settings.java().required())
-                .prompt(this.messages.text("resourcepack.prompt"))
+                .prompt(this.prompt)
                 .replace(false)
                 .build());
     }

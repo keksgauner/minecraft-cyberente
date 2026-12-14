@@ -71,14 +71,23 @@ class UpdaterConfigTest {
                 entries.stream().map(PluginEntry::plugin).toList());
         // Calculator is an own plugin without a source
         assertTrue(entries.stream().noneMatch(entry -> entry.plugin().equalsIgnoreCase("Calculator")));
-        PluginEntry geyser = entries.getFirst();
-        assertEquals(List.of("release", "beta"), geyser.versionTypes());
-        assertEquals(PluginEntry.SourceType.NONE, entries.get(1).source());
+        // Geyser and Floodgate over the GeyserMC download API
+        assertEquals(PluginEntry.SourceType.GEYSERMC, entries.get(0).source());
+        assertEquals("geyser", entries.get(0).project());
+        assertEquals(PluginEntry.SourceType.GEYSERMC, entries.get(1).source());
+        assertEquals("floodgate", entries.get(1).project());
         assertTrue(entries.subList(2, entries.size()).stream()
                 .allMatch(entry -> entry.source() == PluginEntry.SourceType.MODRINTH));
         ResourcePackSettings pack = config.getResourcePackSettings();
         assertTrue(pack.sendsJava());
         assertFalse(pack.java().required());
+        assertEquals(ResourcePackSettings.DEFAULT_PROMPT, pack.java().prompt());
+        // the prompt is valid MiniMessage
+        net.kyori.adventure.text.minimessage.MiniMessage strict =
+                net.kyori.adventure.text.minimessage.MiniMessage.builder()
+                        .strict(true)
+                        .build();
+        pack.java().prompt().forEach(strict::deserialize);
         assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.bedrock().geyserFolder());
         assertEquals(Duration.ofHours(8), config.getCheckInterval());
         assertTrue(config.isCheckOnStart());

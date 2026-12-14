@@ -23,8 +23,8 @@
  */
 package de.datenente.cyberente.configuration;
 
-import de.datenente.cyberente.configuration.mappings.UpdaterTokensObject;
-import de.datenente.cyberente.configuration.mappings.UpdaterTokensObject.TokenOptions;
+import de.datenente.cyberente.configuration.mappings.SecretsObject;
+import de.datenente.cyberente.configuration.mappings.SecretsObject.SecretOptions;
 import de.datenente.cyberente.updater.Credentials;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import java.io.IOException;
@@ -40,12 +40,12 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Reads {@code updater-tokens.json} (ADR-028). The file is limited to its owner where the file system allows it; token
- * values are never logged, only names.
+ * Reads {@code secrets.json} (ADR-028). The file is limited to its owner where the file system allows it; secret
+ * values are never logged, only keys.
  */
-public class UpdaterTokensConfig extends JsonDocument<UpdaterTokensObject> {
+public class SecretsConfig extends JsonDocument<SecretsObject> {
 
-    public static final String FILE_NAME = "updater-tokens.json";
+    public static final String FILE_NAME = "secrets.json";
 
     /** A host name without scheme, port or path. */
     static final Pattern HOST = Pattern.compile("[A-Za-z0-9.-]{1,253}");
@@ -57,8 +57,8 @@ public class UpdaterTokensConfig extends JsonDocument<UpdaterTokensObject> {
     static final Set<PosixFilePermission> OWNER_ONLY =
             Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
 
-    public UpdaterTokensConfig(Logger pluginLogger, Path dataDirectory) {
-        super(pluginLogger, dataDirectory, UpdaterTokensObject.class, FILE_NAME);
+    public SecretsConfig(Logger pluginLogger, Path dataDirectory) {
+        super(pluginLogger, dataDirectory, SecretsObject.class, FILE_NAME);
     }
 
     @Override
@@ -73,10 +73,11 @@ public class UpdaterTokensConfig extends JsonDocument<UpdaterTokensObject> {
         }
     }
 
-    /** The usable tokens; broken entries are skipped with a warning (without their value). */
+    /** The usable secrets; broken entries are skipped with a warning (without their value). */
     public Credentials getCredentials() {
-        UpdaterTokensObject storage = this.getStorage();
-        Map<String, TokenOptions> raw = storage == null || storage.getTokens() == null ? Map.of() : storage.getTokens();
+        SecretsObject storage = this.getStorage();
+        Map<String, SecretOptions> raw =
+                storage == null || storage.getSecrets() == null ? Map.of() : storage.getSecrets();
         Map<String, Credentials.Token> tokens = new LinkedHashMap<>();
         raw.forEach((name, options) -> {
             if (options == null
@@ -86,20 +87,20 @@ public class UpdaterTokensConfig extends JsonDocument<UpdaterTokensObject> {
                 tokens.put(name, token(name, options));
             } catch (IllegalArgumentException ex) {
                 this.getPluginLogger()
-                        .warning("Skipping token '" + name + "' in " + FILE_NAME + ": " + ex.getMessage());
+                        .warning("Skipping secret '" + name + "' in " + FILE_NAME + ": " + ex.getMessage());
             }
         });
         return new Credentials(tokens);
     }
 
     /**
-     * One checked token.
+     * One checked secret.
      *
      * @throws IllegalArgumentException with the reason (never containing the token)
      */
-    static Credentials.Token token(String name, TokenOptions options) {
+    static Credentials.Token token(String name, SecretOptions options) {
         if (!Credentials.NAME.matcher(name).matches()) {
-            throw new IllegalArgumentException("name must use letters, digits, '_' or '-' (max. 32)");
+            throw new IllegalArgumentException("key must use letters, digits, '_' or '-' (max. 32)");
         }
         Credentials.Service service = service(options.getService());
         String secret = options.getToken().strip();

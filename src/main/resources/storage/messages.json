@@ -268,11 +268,6 @@
   "ping.usage": "<red>Befehl wurde falsch eingegeben!</red> <green>/ping [spieler]</green>",
   "playtime.show": "<yellow>{0}</yellow> <gray>hat</gray> <white>{1}</white> <gray>gespielt.</gray> <dark_gray>(Erster Besuch: {2})</dark_gray>",
   "playtime.top-header": "<gold>Meiste Spielzeit:</gold>",
-  "resourcepack.prompt": [
-    "<gold><bold>CyberEnte</bold></gold> <gray>\u2013 Resource Pack</gray>",
-    "<white>Texturen für Autos, Flaggen, Brot und Cola.</white>",
-    "<gray>Bitte annehmen, sonst sehen einige Dinge falsch aus.</gray>"
-  ],
   "restart.already-running": "<red>Es läuft schon ein Neustart (noch {0} s).</red> <gray>Abbrechen mit /cyberente restart cancel</gray>",
   "restart.cancelled": "<green>Der Neustart wurde abgebrochen.</green>",
   "restart.cancelled-by-you": "<green>Neustart abgebrochen.</green>",
@@ -336,7 +331,7 @@
   "updater.pack.no-geyser": "<gray>Bedrock: Ordner {0} fehlt, übersprungen.</gray>",
   "updater.pack.sha1": "<gray>  Java-Pack SHA-1: aktiv {0} ({1}), Release {2} ({3}):</gray> {4}",
   "updater.pack.sha1-match": "<green>stimmt</green>",
-  "updater.pack.sha1-mismatch": "<red>weicht ab</red>",
+  "updater.pack.sha1-mismatch": "<yellow>weicht ab \u2013 gilt als Update</yellow>",
   "updater.pack.sha1-other-version": "<yellow>andere Version</yellow>",
   "updater.pack.sha1-unknown": "<gray>unbekannt</gray>",
   "updater.restart-pending": "<gold>Neustart nötig \u2013 installiert: {0}.</gold> <click:suggest_command:'/cyberente restart'><hover:show_text:'Befehl vorschlagen (wird nicht ausgeführt)'><aqua>[/cyberente restart]</aqua></hover></click>",
