@@ -8,6 +8,12 @@ plugins {
 group = project.property("group")
 version = project.property("version")
 
+// Versions shared by compileOnly and the test server (runServer/runFolia)
+def serverVersion = "26.2"
+def nbtApiVersion = "2.16.1"
+// Release of CyberEnte-Extended the test server downloads (required dependency)
+def extendedTag = "v3.0.1"
+
 repositories {
     mavenCentral()
     maven {
@@ -40,7 +46,7 @@ dependencies {
 
     compileOnly("net.objecthunter:exp4j:0.4.8")
 
-    compileOnly("de.tr7zw:item-nbt-api-plugin:2.16.1")
+    compileOnly("de.tr7zw:item-nbt-api-plugin:${nbtApiVersion}")
 
     // Tests (pure logic: & codes, flag grid and wave)
     testImplementation("dev.folia:folia-api:26.2.build.7-beta")
@@ -66,13 +72,26 @@ shadowJar {
      */
 }
 
-tasks {
-    runServer {
-        // Configure the Minecraft version for our task.
-        // This is the only required configuration besides applying the plugin.
-        // Your plugin's jar (or shadowJar if present) will be used automatically.
-        minecraftVersion("26.2")
+// Local test servers with the plugin jar: ./gradlew runServer (Paper, folder run/) and ./gradlew runFolia
+// (Folia, folder run-folia/). Only what CyberEnte needs to run is downloaded; without MariaDB the database
+// features stay off.
+runPaper.folia.registerTask()
+
+tasks.withType(xyz.jpenilla.runpaper.task.RunServer).configureEach {
+    minecraftVersion(serverVersion)
+    // Accepts the Minecraft EULA (https://aka.ms/MinecraftEULA) for the local test server
+    jvmArgs("-Dcom.mojang.eula.agree=true")
+    downloadPlugins {
+        github("keksgauner", "minecraft-cyberente-extended", extendedTag, "CyberEnte-Extended-paper.jar")
+        modrinth("nbtapi", nbtApiVersion)
     }
+}
+
+tasks.named("runFolia") {
+    runDirectory.set(layout.projectDirectory.dir("run-folia"))
+}
+
+tasks {
     build {
         dependsOn(spotlessApply)
         dependsOn(shadowJar)

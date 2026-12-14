@@ -78,6 +78,7 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
 
 - **Branches:** Arbeit auf einem Feature-Branch, PR nach `master`; nie auf `master` pushen, nie selbst
   mergen (Entscheidung des Users, [plan-agent-rules.md](plan-agent-rules.md)).
+- **Testserver:** `./gradlew runServer` (Paper) / `./gradlew runFolia` (Folia) mit Extended und NBTAPI, EULA automatisch akzeptiert (siehe README).
 - **Build:** `./gradlew build` führt `spotlessApply` und die JUnit-Tests aus. Reine Logik
   (ohne Server) bekommt Tests unter `src/test/java`; `folia-api` ist im Test-Classpath.
 - **Commits:** semantisch `<type>(<scope>): <subject>` ohne `[AI]`-Kürzel, **ohne** GPG-Signatur
