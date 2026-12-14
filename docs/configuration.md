@@ -62,13 +62,16 @@ nächsten Speichern entfernt; `notify` steht jetzt in [`updater.json`](#updaterj
 ## `updater.json`
 
 Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pack (siehe
-`/cyberente update` in [commands.md](commands.md), ADR-025/026). Er prüft **einmal beim Plugin-Start** im
-Hintergrund; installiert wird nur per `/cyberente update install <ziel|all>`. Werte werden beim Start
+`/cyberente update` in [commands.md](commands.md), ADR-025/026/027). Er prüft **beim Plugin-Start und dann alle
+`checkIntervalHours`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
+nur die Ziele aus `autoInstall` (Standard: nur das Resource Pack). Werte werden beim Start
 gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprungen.
 
 ```json
 {
   "notify": true,
+  "autoInstall": ["resourcepack"],
+  "checkIntervalHours": 8,
   "plugins": [
     { "plugin": "Geyser-Spigot", "source": "modrinth", "project": "geyser",
       "versionTypes": ["release", "beta"], "install": false },
@@ -94,6 +97,14 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
 - `notify` – OPs (`cyberente.update`) bekommen beim Join eine Liste der Ziele mit neuer Version
   (Standard `true`). Die Konsole bekommt sie nach der Prüfung beim Start immer. Der Neustart-Hinweis
   nach einer Installation kommt unabhängig davon.
+- `autoInstall` – Ziele, die der Updater nach einer Prüfung **ohne Befehl** installiert: Schlüssel wie bei
+  `/cyberente update install` (`cyberente`, `cyberente-extended`, `resourcepack`, Plugin-Namen in
+  Kleinbuchstaben) oder `all` für alles Installierbare. `[]` = nur per Befehl. Standard `["resourcepack"]`.
+  Es gelten dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion, `install: false` bleibt
+  Hinweis); Plugins werden erst nach dem Neustart aktiv (Neustart-Hinweis), es gibt **keinen automatischen
+  Neustart**. Unbekannte Schlüssel stehen als Warnung im Log. Online-OPs bekommen eine Meldung (mit `notify`).
+- `checkIntervalHours` – Stunden zwischen zwei Prüfungen nach dem Start (Standard `8`); `0` = nur beim Start.
+  Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
 - `plugins` – weitere Plugins; nicht installierte werden übersprungen. Felder:
   - `plugin` – exakter Plugin-Name (wie in `/plugins`).
   - `source` – `modrinth`, `github` oder `none` (keine Quelle mit Prüfsumme, nur Link in `page`).

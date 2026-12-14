@@ -77,12 +77,14 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 
 ## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
 
-- Beim Start prüft das Plugin einmal, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended
-  (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub) und das Resource Pack. OPs bekommen
+- Beim Start und danach alle 8 Stunden (`checkIntervalHours` in `updater.json`, 0 = nur beim Start)
+  prüft das Plugin, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub) und das Resource Pack. OPs bekommen
   beim Join einen Hinweis.
 - `/cyberente update` zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es installierbar ist
   oder nur ein Hinweis.
-- Installiert wird nur mit `/cyberente update install <ziel|all>` und nur mit Prüfsumme. Gleiche
+- Installiert wird mit `/cyberente update install <ziel|all>` und nur mit Prüfsumme. Automatisch nur
+  die Ziele aus `autoInstall` in `updater.json` (Standard: nur das Resource Pack, `all` = alles
+  Installierbare). Gleiche
   Hauptversion (z. B. 3.1 → 3.2) ist installierbar, eine neue Hauptversion wird nur gemeldet.
 - Plugins landen in `plugins/update/` und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in
   `plugins/CyberEnte/backup/`.

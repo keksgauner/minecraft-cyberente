@@ -192,7 +192,7 @@ public final class CyberEnte extends JavaPlugin {
         this.deathMessages = new DeathMessages(logger, dataDirectory);
         this.deathMessages.load();
 
-        // Updater (ADR-025/026): checks once on start, installs only on /cyberente update install
+        // Updater (ADR-025/026/027): checks on start and periodically, installs per command or via autoInstall
         this.updaterConfig = new UpdaterConfig(logger, dataDirectory);
         this.updaterState = new UpdaterState(logger, dataDirectory);
         ResourcePackSettings packSettings = this.updaterConfig.getResourcePackSettings();
@@ -277,7 +277,8 @@ public final class CyberEnte extends JavaPlugin {
                 installer,
                 new PendingRestart(),
                 targets,
-                this.updaterConfig.isNotify());
+                this.updaterConfig.isNotify(),
+                this.updaterConfig.getAutoUpdate());
     }
 
     /** Writes the quick actions datapack into the main world (async; active after the next restart). */

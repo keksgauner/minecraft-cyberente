@@ -38,7 +38,13 @@ import lombok.Setter;
 public class UpdaterObject {
     // OPs (cyberente.update) get a message on join when an update is available
     boolean notify = true;
-    // Other plugins: checked on start, installed only on /cyberente update install. Not installed ones are skipped.
+    // Targets installed automatically after a check (keys as in /cyberente update install, or "all");
+    // [] = only per command. Default: only the resource pack
+    List<String> autoInstall = new ArrayList<>(List.of("resourcepack"));
+    // Hours between checks after the start; 0 = only on start
+    int checkIntervalHours = 8;
+    // Other plugins: checked on start (and every checkIntervalHours), installed on /cyberente update install or via
+    // autoInstall. Not installed ones are skipped.
     List<PluginOptions> plugins = PluginOptions.defaults();
     // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
     ResourcePackOptions resourcePack = new ResourcePackOptions();

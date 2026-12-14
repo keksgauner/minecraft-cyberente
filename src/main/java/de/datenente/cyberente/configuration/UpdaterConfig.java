@@ -24,12 +24,14 @@
 package de.datenente.cyberente.configuration;
 
 import de.datenente.cyberente.configuration.mappings.UpdaterObject;
+import de.datenente.cyberente.updater.AutoUpdate;
 import de.datenente.cyberente.updater.GitHubSource;
 import de.datenente.cyberente.updater.PluginEntry;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
@@ -55,6 +57,20 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     /** OPs get update notices on join. */
     public boolean isNotify() {
         return this.getStorage().isNotify();
+    }
+
+    /** {@code autoInstall} and {@code checkIntervalHours}; a negative interval means "only on start" (logged). */
+    public AutoUpdate getAutoUpdate() {
+        UpdaterObject storage = this.getStorage();
+        List<String> keys = storage.getAutoInstall();
+        int hours = storage.getCheckIntervalHours();
+        if (hours < 0) {
+            this.getPluginLogger()
+                    .warning("checkIntervalHours " + hours + " in " + FILE_NAME
+                            + " is negative, checking only on start");
+            hours = 0;
+        }
+        return AutoUpdate.of(keys == null ? List.of() : keys, Duration.ofHours(hours));
     }
 
     /** The usable entries of {@code plugins}; broken ones are logged and skipped. */

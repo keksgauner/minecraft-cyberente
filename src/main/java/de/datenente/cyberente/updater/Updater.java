@@ -24,6 +24,7 @@
 package de.datenente.cyberente.updater;
 
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -31,7 +32,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -42,9 +45,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Updater for CyberEnte, CyberEnte-Extended, other plugins from {@code updater.json} and the resource pack
- * (ADR-025, ADR-026). Checks once on the plugin start on the async scheduler and tells the console and OPs
- * about new versions. Installs only on {@code /cyberente update install <target|all>}. Never restarts the
- * server; after an installation OPs get a restart notice on every join ({@link PendingRestart}).
+ * (ADR-025, ADR-026, ADR-027). Checks on the plugin start and, if configured, every {@link AutoUpdate#interval()}
+ * on the async scheduler and tells the console and OPs about new versions. Installs on
+ * {@code /cyberente update install <target|all>} and, after a check, the targets listed in
+ * {@link AutoUpdate#targets()} (default: only the resource pack). Never restarts the server; after an
+ * installation OPs get a restart notice on every join ({@link PendingRestart}).
  *
  * <p>Threads: HTTP and file I/O only in async tasks; one run at a time ({@link #lock}). Messages to players go
  * through {@link TaskScheduler#runOn}, to the console through the global scheduler.
@@ -67,6 +72,7 @@ public final class Updater {
     final FileInstaller installer;
     final PendingRestart pendingRestart;
     final boolean notifyOps;
+    final AutoUpdate autoUpdate;
     /** Targets by key, in the order of the overview. */
     final Map<String, UpdateTarget> targets = new LinkedHashMap<>();
 
@@ -76,6 +82,8 @@ public final class Updater {
     final Object lock = new Object();
 
     volatile boolean stopped;
+    /** The periodic check, if {@link AutoUpdate#periodic()}. */
+    volatile @Nullable TaskHandle timer;
 
     public Updater(
             Logger logger,
@@ -85,7 +93,8 @@ public final class Updater {
             FileInstaller installer,
             PendingRestart pendingRestart,
             List<UpdateTarget> targets,
-            boolean notifyOps) {
+            boolean notifyOps,
+            AutoUpdate autoUpdate) {
         this.logger = logger;
         this.scheduler = scheduler;
         this.messages = messages;
@@ -93,22 +102,45 @@ public final class Updater {
         this.installer = installer;
         this.pendingRestart = pendingRestart;
         this.notifyOps = notifyOps;
+        this.autoUpdate = autoUpdate;
         for (UpdateTarget target : targets) this.targets.putIfAbsent(target.key(), target);
     }
 
     // region Lifecycle
-    /** Checks once in the background on the plugin start; installs nothing. */
+    /**
+     * Checks in the background on the plugin start and then every {@link AutoUpdate#interval()}; installs the
+     * targets of {@link AutoUpdate#targets()} on its own.
+     */
     public void start() {
         if (this.targets.isEmpty()) {
             this.logger.warning("Updater: nothing to check");
             return;
         }
-        this.scheduler.runAsync(() -> announce(checkAll()));
+        Set<String> unknown = this.autoUpdate.unknown(this.targets.keySet());
+        if (!unknown.isEmpty()) {
+            this.logger.warning("Updater: autoInstall contains unknown targets " + unknown + ", possible: "
+                    + this.targets.keySet());
+        }
+        this.scheduler.runAsync(() -> run(true));
+        if (this.autoUpdate.periodic()) {
+            this.timer = this.scheduler.runAsyncTimer(
+                    handle -> {
+                        if (this.stopped) {
+                            handle.cancel();
+                            return;
+                        }
+                        run(false);
+                    },
+                    this.autoUpdate.interval(),
+                    this.autoUpdate.interval());
+        }
     }
 
     /** Stops running checks and downloads; afterwards nothing is checked, moved or sent (ADR-007). */
     public void stop() {
         this.stopped = true;
+        TaskHandle running = this.timer;
+        if (running != null) running.cancel();
         this.installer.stop();
         this.http.close();
     }
@@ -131,9 +163,23 @@ public final class Updater {
                 lines.add(status.row());
                 lines.addAll(status.target().details(status.candidates()));
             }
+            lines.add(autoLine());
             lines.add(MessageLine.of("updater.footer"));
             reply(sender, MessageLine.of("updater.header"), lines);
         });
+    }
+
+    /** What the updater installs on its own and how often it checks. */
+    MessageLine autoLine() {
+        String targets = this.autoUpdate.targets().isEmpty()
+                ? "-"
+                : String.join(", ", this.autoUpdate.targets().stream().sorted().toList());
+        return this.autoUpdate.periodic()
+                ? MessageLine.of(
+                        "updater.auto.periodic",
+                        targets,
+                        this.autoUpdate.interval().toHours())
+                : MessageLine.of("updater.auto.start-only", targets);
     }
 
     /** {@code /cyberente update install <key|all>}: checks the target(s) and installs compatible updates. */
@@ -164,6 +210,61 @@ public final class Updater {
     // endregion
 
     // region Check and install
+    /**
+     * One automatic run: check all targets, install the ones from {@link AutoUpdate#targets()}, then tell the
+     * console and OPs. On later runs only versions that changed since the last run are reported again. Async only.
+     */
+    void run(boolean startup) {
+        if (this.stopped) return;
+        Map<String, String> before = availableVersions();
+        checkAll();
+        List<MessageLine> installed = autoInstall();
+        List<UpdateStatus> results = currentStatuses();
+        announce(startup ? results : changedSince(results, before), installed);
+    }
+
+    /** Installs the installable targets that {@link AutoUpdate} includes; the lines of what happened. */
+    List<MessageLine> autoInstall() {
+        List<MessageLine> lines = new ArrayList<>();
+        synchronized (this.lock) {
+            for (UpdateTarget target : this.targets.values()) {
+                if (this.stopped) return List.of();
+                UpdateStatus status = this.statuses.get(target.key());
+                if (status == null
+                        || status.state() != UpdateStatus.State.INSTALLABLE
+                        || !this.autoUpdate.includes(target)) {
+                    continue;
+                }
+                lines.addAll(install(target, status, status.candidates().compatible()));
+            }
+        }
+        return lines;
+    }
+
+    /** The last status of every target, in the order of the overview. */
+    List<UpdateStatus> currentStatuses() {
+        List<UpdateStatus> results = new ArrayList<>();
+        for (String key : this.targets.keySet()) {
+            UpdateStatus status = this.statuses.get(key);
+            if (status != null) results.add(status);
+        }
+        return results;
+    }
+
+    Map<String, String> availableVersions() {
+        Map<String, String> versions = new LinkedHashMap<>();
+        for (UpdateStatus status : currentStatuses())
+            versions.put(status.target().key(), status.available());
+        return versions;
+    }
+
+    /** The statuses whose available version differs from {@code before}. */
+    static List<UpdateStatus> changedSince(List<UpdateStatus> results, Map<String, String> before) {
+        return results.stream()
+                .filter(status -> !Objects.equals(before.get(status.target().key()), status.available()))
+                .toList();
+    }
+
     /** One check over all targets. Async only. */
     List<UpdateStatus> checkAll() {
         List<UpdateStatus> results = new ArrayList<>();
@@ -251,8 +352,11 @@ public final class Updater {
     // endregion
 
     // region Messages
-    /** After the startup check: notices to the log and, if enabled, to the OPs already online. */
-    void announce(List<UpdateStatus> results) {
+    /**
+     * After an automatic run: notices and automatic installations to the log and, if enabled, to the OPs already
+     * online.
+     */
+    void announce(List<UpdateStatus> results, List<MessageLine> installed) {
         List<MessageLine> rows = new ArrayList<>();
         for (UpdateStatus status : results) {
             status.notice().ifPresent(rows::add);
@@ -262,8 +366,13 @@ public final class Updater {
                         + status.target().source().describe() + "): " + status.state());
             }
         }
-        if (rows.isEmpty() || !this.notifyOps || this.stopped) return;
-        List<MessageLine> notices = withHeader(rows);
+        List<MessageLine> notices = new ArrayList<>(rows.isEmpty() ? List.of() : withHeader(rows));
+        if (!installed.isEmpty()) {
+            notices.add(MessageLine.of("updater.auto.installed-header"));
+            notices.addAll(installed);
+            if (this.pendingRestart.isPending()) notices.add(restartNotice());
+        }
+        if (notices.isEmpty() || !this.notifyOps || this.stopped) return;
         this.scheduler.runGlobal(() -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 this.scheduler.runOn(player, () -> sendIfAllowed(player, notices), null);

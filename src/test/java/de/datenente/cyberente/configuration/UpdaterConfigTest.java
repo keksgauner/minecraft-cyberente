@@ -27,13 +27,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.datenente.cyberente.updater.AutoUpdate;
 import de.datenente.cyberente.updater.PluginEntry;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -80,6 +83,24 @@ class UpdaterConfigTest {
         assertTrue(pack.sendsJava());
         assertFalse(pack.required());
         assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.geyserFolder());
+        AutoUpdate auto = config.getAutoUpdate();
+        assertEquals(Set.of("resourcepack"), auto.targets());
+        assertEquals(Duration.ofHours(8), auto.interval());
+    }
+
+    @Test
+    void autoInstallAndInterval(@TempDir Path folder) throws IOException {
+        AutoUpdate auto = config(folder, """
+                        {"autoInstall": ["all"], "checkIntervalHours": 0}""").getAutoUpdate();
+        assertEquals(Set.of("all"), auto.targets());
+        assertFalse(auto.periodic());
+        AutoUpdate off = config(folder, """
+                        {"autoInstall": [], "checkIntervalHours": -3}""").getAutoUpdate();
+        assertTrue(off.targets().isEmpty());
+        assertEquals(Duration.ZERO, off.interval());
+        AutoUpdate missing = config(folder, """
+                        {"autoInstall": null}""").getAutoUpdate();
+        assertTrue(missing.targets().isEmpty());
     }
 
     @Test
