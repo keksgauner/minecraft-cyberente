@@ -34,6 +34,8 @@ Folia-Regeln bleiben in `docs/folia.md` (nur verlinken, nicht doppeln). ADRs ble
   erst danach als ADR in `decisions.md` eintragen. Fragen gesammelt stellen.
 - **Nichts Produktives ohne konkrete Freigabe:** keine Installation auf dem Server, kein Neustart, keine Änderung an
   Live-Configs, Welten oder Datenbank. Tags und Releases (Plugin, Resource Pack, Extended) nur auf ausdrücklichen Wunsch.
+  Achtung: Ein Merge auf `master` mit einer Version ohne Tag (`gradle.properties`, im Pack `package.json`)
+  erstellt automatisch Tag `v<version>` und Release (`release.yaml`) – die Version also nur auf Wunsch anheben.
 - **Ehrlich berichten:** Prüfstufen getrennt nennen – Quellstand → Build → Tests → live installiert → von Spielern
   abgenommen (Java **und** Bedrock). Keine Folia-/Canvas-Unterstützung behaupten, nur weil `folia-supported` gesetzt
   ist. Tests nie überspringen, um grün zu werden. Abschluss mit echten Commit-SHAs und Prüfstand.
