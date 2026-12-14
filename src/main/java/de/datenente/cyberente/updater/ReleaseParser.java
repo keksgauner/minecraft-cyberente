@@ -43,10 +43,12 @@ public final class ReleaseParser {
     static final String DRAFT = "draft";
     static final String PRERELEASE = "prerelease";
     static final String PAGE = "html_url";
+    static final String BODY = "body";
     static final String ASSETS = "assets";
     static final String ASSET_NAME = "name";
     static final String ASSET_URL = "browser_download_url";
     static final String ASSET_SIZE = "size";
+    static final String ASSET_API_URL = "url";
 
     private ReleaseParser() {}
 
@@ -74,7 +76,9 @@ public final class ReleaseParser {
                 if (element.isJsonObject()) asset(element.getAsJsonObject()).ifPresent(assets::add);
             }
         }
-        return Optional.of(new Release(tag, bool(json, DRAFT), bool(json, PRERELEASE), page, assets));
+        String body = string(json, BODY);
+        return Optional.of(
+                new Release(tag, bool(json, DRAFT), bool(json, PRERELEASE), page, body == null ? "" : body, assets));
     }
 
     static Optional<Release.Asset> asset(JsonObject json) {
@@ -87,7 +91,7 @@ public final class ReleaseParser {
                         && size.getAsJsonPrimitive().isNumber()
                 ? size.getAsLong()
                 : 0L;
-        return Optional.of(new Release.Asset(name, url, bytes));
+        return Optional.of(new Release.Asset(name, url, bytes, uri(string(json, ASSET_API_URL))));
     }
 
     static @Nullable String string(JsonObject json, String key) {

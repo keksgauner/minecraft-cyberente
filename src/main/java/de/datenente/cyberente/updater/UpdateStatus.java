@@ -23,105 +23,117 @@
  */
 package de.datenente.cyberente.updater;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What the updater knows about one plugin after its last check, and which messages follow from it.
+ * What the updater knows about one target after its last check, and which messages follow from it.
  *
- * @param candidates the releases found by the last successful check
- * @param downloaded the version waiting in the update folder, if any
- * @param problem what went wrong in the last run, if anything
+ * @param installed what was installed at the check
+ * @param candidates what the source offered at the last successful check
+ * @param verifiable the compatible version has the checksums the target needs (computed on the async check,
+ *     because the resource pack reads files for it)
+ * @param ready the version installed since the start (waiting for a restart or already active), if any
+ * @param checkFailed true if the last check failed (then {@code candidates} are the ones from before)
  */
 public record UpdateStatus(
         UpdateTarget target,
+        Installed installed,
         UpdateCandidates candidates,
-        @Nullable Version downloaded,
-        @Nullable Problem problem) {
+        boolean verifiable,
+        @Nullable String ready,
+        boolean checkFailed) {
 
-    /** Problems of the last run, each with its message key. */
-    public enum Problem {
-        CHECK_FAILED("updater.check-failed"),
-        NO_CHECKSUM("updater.no-checksum"),
-        CHECKSUM_MISMATCH("updater.checksum-mismatch"),
-        DOWNLOAD_FAILED("updater.download-failed");
+    /** Shown when there is no version to name. */
+    static final String NONE = "-";
+
+    /** The state of a target in the overview, each with its message key. */
+    public enum State {
+        NOT_CHECKED("updater.state.not-checked"),
+        CHECK_FAILED("updater.state.check-failed"),
+        MANUAL("updater.state.manual"),
+        UP_TO_DATE("updater.state.up-to-date"),
+        READY("updater.state.ready"),
+        INSTALLABLE("updater.state.installable"),
+        NO_CHECKSUM("updater.state.no-checksum"),
+        MAJOR_ONLY("updater.state.major"),
+        NOT_COMPARABLE("updater.state.not-comparable");
 
         final String key;
 
-        Problem(String key) {
+        State(String key) {
             this.key = key;
         }
-    }
 
-    /** A message: key in messages.json and its values. */
-    public record Line(String key, List<Object> values) {
-
-        public Line {
-            values = List.copyOf(values);
-        }
-
-        static Line of(String key, Object... values) {
-            return new Line(key, List.of(values));
+        /** True if OPs get a notice for it (something new is there or waits for a restart). */
+        public boolean isNotice() {
+            return this != NOT_CHECKED && this != CHECK_FAILED && this != MANUAL && this != UP_TO_DATE;
         }
     }
 
-    public static UpdateStatus initial(UpdateTarget target) {
-        return new UpdateStatus(target, UpdateCandidates.NONE, null, null);
+    public static UpdateStatus initial(UpdateTarget target, Installed installed) {
+        return new UpdateStatus(target, installed, UpdateCandidates.NONE, false, null, false);
     }
 
-    /** True if the compatible update is already in the update folder. */
-    public boolean isDownloaded() {
-        return this.downloaded != null
-                && this.candidates
-                        .compatibleVersion()
-                        .filter(this.downloaded::equals)
-                        .isPresent();
+    /** After a successful check. May read files (resource pack), so async only. */
+    public UpdateStatus checked(Installed now, UpdateCandidates offered) {
+        Candidate compatible = offered.compatible();
+        boolean canVerify = compatible != null && this.target.verifiable(compatible);
+        return new UpdateStatus(this.target, now, offered, canVerify, this.ready, false);
     }
 
-    /** The answer to {@code /cyberente update}: everything, including "up to date" and problems. */
-    public List<Line> report() {
-        List<Line> lines = new ArrayList<>();
-        String name = this.target.name();
-        if (this.problem == Problem.CHECK_FAILED) lines.add(Line.of(this.problem.key, name));
-        Version compatible = this.candidates.compatibleVersion().orElse(null);
-        if (compatible == null) {
-            lines.add(Line.of("updater.up-to-date", name, this.target.current()));
-        } else if (isDownloaded()) {
-            lines.add(ready(compatible));
-        } else {
-            lines.add(available(compatible));
-            if (this.problem != null && this.problem != Problem.CHECK_FAILED) {
-                lines.add(Line.of(this.problem.key, name, compatible));
-            }
+    public UpdateStatus failed() {
+        return new UpdateStatus(this.target, this.installed, this.candidates, this.verifiable, this.ready, true);
+    }
+
+    public UpdateStatus installed(String version) {
+        return new UpdateStatus(
+                this.target, this.installed, this.candidates, this.verifiable, version, this.checkFailed);
+    }
+
+    public State state() {
+        if (!this.target.source().automatic()) return State.MANUAL;
+        if (this.checkFailed && this.candidates.equals(UpdateCandidates.NONE)) return State.CHECK_FAILED;
+        Candidate compatible = this.candidates.compatible();
+        if (compatible != null) {
+            if (compatible.versionText().equals(this.ready)) return State.READY;
+            if (!this.verifiable) return State.NO_CHECKSUM;
+            return State.INSTALLABLE;
         }
-        major().ifPresent(lines::add);
-        return List.copyOf(lines);
+        if (this.candidates.major() != null) return State.MAJOR_ONLY;
+        Candidate newest = this.candidates.newest();
+        if (this.installed.compatibleMajor() == null
+                && newest != null
+                && !newest.versionText().equals(this.installed.text())) {
+            return State.NOT_COMPARABLE;
+        }
+        return State.UP_TO_DATE;
     }
 
-    /** Messages for OPs (join, after a check): only pending updates. */
-    public List<Line> notices() {
-        List<Line> lines = new ArrayList<>();
-        this.candidates
-                .compatibleVersion()
-                .ifPresent(version -> lines.add(isDownloaded() ? ready(version) : available(version)));
-        major().ifPresent(lines::add);
-        return List.copyOf(lines);
+    /** The version shown as "available": the compatible one, else a new major one, else the newest one. */
+    public String available() {
+        return offered().map(Candidate::versionText).orElse(NONE);
     }
 
-    Line ready(Version version) {
-        return Line.of("updater.ready", this.target.name(), version);
+    Optional<Candidate> offered() {
+        if (this.candidates.compatible() != null) return Optional.of(this.candidates.compatible());
+        if (this.candidates.major() != null) return Optional.of(this.candidates.major());
+        return Optional.ofNullable(this.candidates.newest());
     }
 
-    Line available(Version version) {
-        return Line.of("updater.available", this.target.name(), version, this.target.current());
+    /** One row of {@code /cyberente update check}: target, installed, available, source, state. */
+    public MessageLine row() {
+        return MessageLine.of(
+                "updater.row",
+                this.target.name(),
+                this.installed.text(),
+                available(),
+                this.target.source().describe(),
+                MessageLine.of(state().key));
     }
 
-    Optional<Line> major() {
-        Release release = this.candidates.major();
-        if (release == null) return Optional.empty();
-        return release.version()
-                .map(version -> Line.of("updater.major", this.target.name(), version, release.pageUrl()));
+    /** A notice for OPs (join, after the startup check), if there is something to do. */
+    public Optional<MessageLine> notice() {
+        return state().isNotice() ? Optional.of(row()) : Optional.empty();
     }
 }

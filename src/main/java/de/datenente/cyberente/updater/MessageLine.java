@@ -23,31 +23,19 @@
  */
 package de.datenente.cyberente.updater;
 
-import java.net.URI;
-import java.util.ArrayList;
 import java.util.List;
 
-/** Test data: releases like the release workflow creates them. */
-final class Releases {
+/**
+ * A message of the updater: key in messages.json and its values. A value that is itself a {@code MessageLine}
+ * is rendered as a component (e.g. the state in a row of the overview).
+ */
+public record MessageLine(String key, List<Object> values) {
 
-    static final String JAR = "CyberEnte-paper.jar";
-    static final String BASE = "https://github.com/keksgauner/minecraft-cyberente/releases";
-
-    private Releases() {}
-
-    static Release stable(String tag) {
-        return release(tag, false, false, JAR, Checksums.FILE_NAME);
+    public MessageLine {
+        values = List.copyOf(values);
     }
 
-    static Release release(String tag, boolean draft, boolean prerelease, String... assetNames) {
-        List<Release.Asset> assets = new ArrayList<>();
-        for (String name : assetNames) {
-            assets.add(new Release.Asset(name, asset(tag, name), 1L));
-        }
-        return new Release(tag, draft, prerelease, URI.create(BASE + "/tag/" + tag), assets);
-    }
-
-    static URI asset(String tag, String name) {
-        return URI.create(BASE + "/download/" + tag + "/" + name);
+    public static MessageLine of(String key, Object... values) {
+        return new MessageLine(key, List.of(values));
     }
 }

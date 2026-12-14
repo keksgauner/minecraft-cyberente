@@ -30,6 +30,7 @@ import de.datenente.cyberente.commands.help.HelpTopics;
 import de.datenente.cyberente.menu.HelpMenu;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
+import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.utils.Message;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -47,8 +48,8 @@ import org.jetbrains.annotations.NotNull;
  * {@code /cyberente [help|hilfe] [topic]}: lists the plugin commands and help topics the sender may use, or
  * shows a short guide for a feature without a command of its own ({@link HelpTopics}).
  *
- * <p>{@code /cyberente update [check|install]} (permission {@code cyberente.update}): checks for plugin
- * updates or downloads a compatible one ({@link Updater}).
+ * <p>{@code /cyberente update [check|install <target|all>]} and {@code /cyberente restart [seconds|cancel]} are
+ * handled by {@link UpdateSubcommand} and {@link RestartSubcommand}.
  *
  * <p>Bedrock players get the help as dialogs ({@link HelpMenu}): the chat help relies on click and
  * hover events, which Bedrock does not have.
@@ -62,17 +63,12 @@ public class CyberEnteCommand extends Command implements TreeCommand {
     static final String TOPIC_TOKEN = "%topic%";
     static final String LINE_TOKEN = "%line%";
 
-    static final String UPDATE = "update";
-    static final String UPDATE_CHECK = "check";
-    static final String UPDATE_INSTALL = "install";
-    /** Words of {@code /cyberente update <action>}: the subcommand and the action. */
-    static final int MAX_UPDATE_ARGUMENTS = 2;
-
     final List<Command> commands;
 
     final HelpMenu helpMenu;
     final BedrockPlayers bedrockPlayers;
-    final Updater updater;
+    final UpdateSubcommand update;
+    final RestartSubcommand restart;
     final Messages messages;
 
     /**
@@ -83,6 +79,7 @@ public class CyberEnteCommand extends Command implements TreeCommand {
             HelpMenu helpMenu,
             BedrockPlayers bedrockPlayers,
             Updater updater,
+            ServerRestart restart,
             Messages messages) {
         super(
                 "cyberente",
@@ -94,7 +91,8 @@ public class CyberEnteCommand extends Command implements TreeCommand {
                 commands.stream().sorted(Comparator.comparing(Command::getName)).toList();
         this.helpMenu = helpMenu;
         this.bedrockPlayers = bedrockPlayers;
-        this.updater = updater;
+        this.update = new UpdateSubcommand(updater, messages);
+        this.restart = new RestartSubcommand(restart, messages);
         this.messages = messages;
     }
 
@@ -103,8 +101,12 @@ public class CyberEnteCommand extends Command implements TreeCommand {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         String subcommand = args.length >= 1 ? args[0] : HELP.getFirst();
-        if (UPDATE.equalsIgnoreCase(subcommand)) {
-            update(sender, args);
+        if (UpdateSubcommand.NAME.equalsIgnoreCase(subcommand)) {
+            this.update.execute(sender, args);
+            return true;
+        }
+        if (RestartSubcommand.NAME.equalsIgnoreCase(subcommand)) {
+            this.restart.execute(sender, args);
             return true;
         }
         String topicName = args.length == 2 ? args[1] : null;
@@ -130,23 +132,6 @@ public class CyberEnteCommand extends Command implements TreeCommand {
             this.messages.send(sender, "common.usage", this.getUsage());
         }
         return true;
-    }
-
-    void update(CommandSender sender, String[] args) {
-        if (!sender.hasPermission(Updater.PERMISSION)) {
-            this.messages.send(sender, "common.no-permission");
-            return;
-        }
-        String action = args.length >= MAX_UPDATE_ARGUMENTS ? args[1] : UPDATE_CHECK;
-        if (args.length > MAX_UPDATE_ARGUMENTS) {
-            this.messages.send(sender, "updater.usage");
-        } else if (UPDATE_CHECK.equalsIgnoreCase(action)) {
-            this.updater.check(sender);
-        } else if (UPDATE_INSTALL.equalsIgnoreCase(action)) {
-            this.updater.install(sender);
-        } else {
-            this.messages.send(sender, "updater.usage");
-        }
     }
 
     void sendOverview(CommandSender sender) {
@@ -206,7 +191,7 @@ public class CyberEnteCommand extends Command implements TreeCommand {
             }
             root.then(literal);
         }
-        root.then(
-                nodes.choices(nodes.literal(UPDATE, Updater.PERMISSION), List.of(UPDATE_CHECK, UPDATE_INSTALL), null));
+        root.then(this.update.node(nodes));
+        root.then(this.restart.node(nodes));
     }
 }

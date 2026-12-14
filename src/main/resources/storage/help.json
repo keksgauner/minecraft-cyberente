@@ -110,13 +110,15 @@
       "name": "update",
       "aliases": ["updates"],
       "permission": "cyberente.update",
-      "title": "Plugin-Updates",
+      "title": "Updates und Neustart",
       "lines": [
-        "Das Plugin sucht beim Start und alle paar Stunden nach neuen Versionen auf GitHub (für CyberEnte und CyberEnte-Extended).",
-        "Updates mit gleicher Hauptversion (z. B. 3.1 \u2192 3.2) lädt es in den Ordner <white>plugins/update</white>, aktiv werden sie beim nächsten Neustart.",
-        "Den Neustart machst du selbst; die alte Jar liegt dann in <white>plugins/CyberEnte/backup</white>.",
-        "Eine neue Hauptversion (z. B. 4.0) wird nur gemeldet und von Hand installiert.",
-        "<yellow>/cyberente update</yellow> prüft jetzt, <yellow>/cyberente update install</yellow> lädt ein kompatibles Update sofort."
+        "Der Updater ist standardmäßig aus: <white>enabled</white> in <white>updater.json</white> auf <white>true</white> setzen und neu starten.",
+        "Beim Start und danach alle 8 Stunden (<white>checkOnStart</white> und <white>checkIntervalMinutes</white> in <white>updater.json</white>, 0 = nicht regelmäßig) prüft das Plugin, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended (GitHub), weitere Plugins aus <white>updater.json</white> (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen beim Join einen Hinweis.",
+        "<yellow>/cyberente update</yellow> zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es installierbar ist oder nur ein Hinweis.",
+        "Installiert wird mit <yellow>/cyberente update install \\<ziel|all></yellow> und nur mit Prüfsumme. Automatisch alles mit <white>autoUpdate: true</white> in <white>updater.json</white> (Standard für jeden Eintrag und das Resource Pack; <white>false</white> = nur per Befehl). Gleiche Hauptversion (z. B. 3.1 \u2192 3.2) ist installierbar, eine neue Hauptversion wird nur gemeldet.",
+        "Plugins landen in <white>plugins/update</white> und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in <white>plugins/CyberEnte/backup</white>.",
+        "Resource Pack: Java-Spieler bekommen das neue Pack beim nächsten Join, die Bedrock-Dateien liegen bei Geyser und brauchen einen Neustart.",
+        "Bis zum Neustart erinnert dich ein Hinweis beim Join. <yellow>/cyberente restart [sekunden|cancel]</yellow> beendet den Server mit Countdown (Standard 30 Sekunden); das Panel startet ihn danach neu."
       ]
     }
   ]

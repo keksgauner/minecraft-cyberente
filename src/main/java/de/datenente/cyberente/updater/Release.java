@@ -24,8 +24,13 @@
 package de.datenente.cyberente.updater;
 
 import java.net.URI;
+import java.nio.file.FileSystems;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.nio.file.PathMatcher;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A GitHub release as far as the updater needs it.
@@ -34,15 +39,34 @@ import java.util.Optional;
  * @param draft drafts are never installed (and not visible without a token anyway)
  * @param prerelease set by the release workflow for tags with a suffix
  * @param pageUrl the release page, for manual installs
+ * @param body the release description (Markdown); the release workflows write the SHA-1 of each file into it
  */
-public record Release(String tag, boolean draft, boolean prerelease, URI pageUrl, List<Asset> assets) {
+public record Release(String tag, boolean draft, boolean prerelease, URI pageUrl, String body, List<Asset> assets) {
+
+    /** Prefix for {@link java.nio.file.FileSystem#getPathMatcher}. */
+    static final String GLOB = "glob:";
 
     public Release {
         assets = List.copyOf(assets);
     }
 
-    /** A file attached to a release. */
-    public record Asset(String name, URI downloadUrl, long size) {}
+    /**
+     * A file attached to a release.
+     *
+     * @param downloadUrl public link (only works for public repositories)
+     * @param apiUrl the file over the API; with a token and {@code Accept: application/octet-stream} also for private
+     *     repositories
+     */
+    public record Asset(
+            String name,
+            URI downloadUrl,
+            long size,
+            @Nullable URI apiUrl) {
+
+        public Asset(String name, URI downloadUrl, long size) {
+            this(name, downloadUrl, size, null);
+        }
+    }
 
     public Optional<Version> version() {
         return Version.parse(this.tag);
@@ -50,6 +74,23 @@ public record Release(String tag, boolean draft, boolean prerelease, URI pageUrl
 
     public Optional<Asset> asset(String name) {
         return this.assets.stream().filter(asset -> asset.name().equals(name)).findFirst();
+    }
+
+    /** The first asset whose name matches the glob (e.g. {@code ViaVersion-*.jar}; without wildcards: the name). */
+    public Optional<Asset> assetMatching(String glob) {
+        PathMatcher matcher = FileSystems.getDefault().getPathMatcher(GLOB + glob);
+        return this.assets.stream()
+                .filter(asset -> matches(matcher, asset.name()))
+                .findFirst();
+    }
+
+    static boolean matches(PathMatcher matcher, String name) {
+        try {
+            return matcher.matches(Path.of(name));
+        } catch (InvalidPathException ex) {
+            // An asset name that is no valid file name is never a match
+            return false;
+        }
     }
 
     /** A stable release: no draft, not marked as pre-release and no suffix in the tag. */

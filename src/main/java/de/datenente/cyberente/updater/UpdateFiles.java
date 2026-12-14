@@ -24,24 +24,24 @@
 package de.datenente.cyberente.updater;
 
 import java.nio.file.Path;
-import java.util.Locale;
 
 /**
  * Where the updater puts its files. Paper replaces a plugin jar on the next start with the file of the same
  * name in the update folder ({@code plugins/update/}), so the download gets the name of the running jar, not
- * the one of the release asset.
+ * the one of the release asset. Downloads first go to a temporary file next to the target, so the final move
+ * stays in one folder and is atomic.
  */
 public final class UpdateFiles {
 
-    /** Suffix of the file being downloaded; it is renamed to the jar name only after the checksum matched. */
+    /** Suffix of the file being downloaded; it gets its real name only after the checksum matched. */
     static final String DOWNLOAD_SUFFIX = ".download";
-
-    static final String JAR_EXTENSION = ".jar";
 
     /** Characters allowed in the version part of a backup file name; others become {@code _}. */
     static final String UNSAFE_CHARACTERS = "[^0-9A-Za-z.-]";
 
     static final String REPLACEMENT = "_";
+
+    static final char EXTENSION_SEPARATOR = '.';
 
     private UpdateFiles() {}
 
@@ -55,13 +55,13 @@ public final class UpdateFiles {
         return target.resolveSibling(target.getFileName() + DOWNLOAD_SUFFIX);
     }
 
-    /** Copy of the running jar, e.g. {@code backup/CyberEnte-paper-3.1.0.jar}. */
-    public static Path backup(Path backupFolder, Path runningJar, String version) {
-        String name = runningJar.getFileName().toString();
-        String base = name.toLowerCase(Locale.ROOT).endsWith(JAR_EXTENSION)
-                ? name.substring(0, name.length() - JAR_EXTENSION.length())
-                : name;
+    /** Copy of a replaced file with its version, e.g. {@code backup/CyberEnte-paper-3.1.0.jar}. */
+    public static Path backup(Path backupFolder, Path file, String version) {
+        String name = file.getFileName().toString();
+        int dot = name.lastIndexOf(EXTENSION_SEPARATOR);
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String extension = dot > 0 ? name.substring(dot) : "";
         String safeVersion = version.replaceAll(UNSAFE_CHARACTERS, REPLACEMENT);
-        return backupFolder.resolve(base + "-" + safeVersion + JAR_EXTENSION);
+        return backupFolder.resolve(base + "-" + safeVersion + extension);
     }
 }

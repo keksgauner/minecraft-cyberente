@@ -24,14 +24,14 @@
 package de.datenente.cyberente.configuration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.datenente.cyberente.updater.UpdaterSettings;
+import de.datenente.cyberente.restart.RestartMode;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -45,25 +45,41 @@ class StorageConfigTest {
         return new StorageConfig(LOGGER, folder);
     }
 
+    static String written(Path folder) throws IOException {
+        return Files.readString(folder.resolve("storage.json"), StandardCharsets.UTF_8);
+    }
+
     @Test
-    void updaterDefaultsAreWrittenIntoOldFiles(@TempDir Path folder) throws IOException {
+    void restartDefaultIsWrittenIntoOldFiles(@TempDir Path folder) throws IOException {
         StorageConfig config = config(folder, "{\"chickenRewardEnabled\": false}");
-        assertEquals(new UpdaterSettings(true, true, Duration.ofHours(6)), config.getUpdaterSettings());
-        String written = Files.readString(folder.resolve("storage.json"), StandardCharsets.UTF_8);
-        assertTrue(written.contains("\"checkIntervalHours\": 6"), written);
+        assertEquals(RestartMode.STOP, config.getRestartMode());
+        assertTrue(written(folder).contains("\"mode\": \"stop\""), written(folder));
     }
 
     @Test
-    void updaterKeysMayBeMissingOrNull(@TempDir Path folder) throws IOException {
-        StorageConfig partial = config(folder, "{\"updater\": {\"autoDownload\": false}}");
-        assertEquals(new UpdaterSettings(true, false, Duration.ofHours(6)), partial.getUpdaterSettings());
-        StorageConfig empty = config(folder, "{\"updater\": null}");
-        assertEquals(new UpdaterSettings(true, true, Duration.ofHours(6)), empty.getUpdaterSettings());
+    void savedAutoStaysAuto(@TempDir Path folder) throws IOException {
+        StorageConfig config = config(folder, "{\"restart\": {\"mode\": \"auto\"}}");
+        assertEquals(RestartMode.AUTO, config.getRestartMode());
+        assertTrue(written(folder).contains("\"mode\": \"auto\""), written(folder));
     }
 
     @Test
-    void intervalIsAtLeastOneHour(@TempDir Path folder) throws IOException {
-        StorageConfig config = config(folder, "{\"updater\": {\"notify\": false, \"checkIntervalHours\": 0}}");
-        assertEquals(new UpdaterSettings(false, true, Duration.ofHours(1)), config.getUpdaterSettings());
+    void restartModeIsRead(@TempDir Path folder) throws IOException {
+        assertEquals(
+                RestartMode.STOP,
+                config(folder, "{\"restart\": {\"mode\": \"stop\"}}").getRestartMode());
+        assertEquals(
+                RestartMode.STOP,
+                config(folder, "{\"restart\": {\"mode\": \"reboot\"}}").getRestartMode());
+        assertEquals(RestartMode.STOP, config(folder, "{\"restart\": null}").getRestartMode());
+    }
+
+    @Test
+    void oldUpdaterKeyIsIgnoredAndDropped(@TempDir Path folder) throws IOException {
+        StorageConfig config =
+                config(folder, "{\"updater\": {\"notify\": false, \"autoDownload\": true, \"checkIntervalHours\": 6}}");
+        assertEquals(RestartMode.STOP, config.getRestartMode());
+        assertFalse(written(folder).contains("updater"), written(folder));
+        assertFalse(written(folder).contains("checkIntervalHours"), written(folder));
     }
 }

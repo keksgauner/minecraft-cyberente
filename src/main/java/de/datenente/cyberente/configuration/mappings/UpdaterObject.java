@@ -1,0 +1,186 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 - 2026 KeksGauner, CyberEnte
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.datenente.cyberente.configuration.mappings;
+
+import de.datenente.cyberente.updater.UpdateTargets;
+import de.datenente.cyberente.updater.pack.ResourcePackSettings;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/**
+ * {@code plugins/CyberEnte/updater.json}. Gson keeps the defaults below for keys missing in the file; the file is
+ * saved once on start, so new keys show up. Changes need a restart.
+ */
+@Getter
+@Setter
+public class UpdaterObject {
+    // The whole updater: checks, installations and the resource pack. Off by default
+    boolean enabled = false;
+    // true = OPs (cyberente.update) get the notices on join and while online; false = only the console
+    boolean notify = true;
+    // Check on the plugin start
+    boolean checkOnStart = true;
+    // Minutes between automatic checks; 0 = no periodic check (default 480 = 8 hours)
+    int checkIntervalMinutes = 480;
+    // CyberEnte and CyberEnte-Extended (same fields as plugins, versions compared strictly)
+    List<PluginOptions> cyberente = PluginOptions.own();
+    // Other plugins: checked on start and every checkIntervalMinutes, installed automatically (autoUpdate, default
+    // true) or on /cyberente update install. Not installed ones are skipped.
+    List<PluginOptions> plugins = PluginOptions.defaults();
+    // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
+    ResourcePackOptions resourcePack = new ResourcePackOptions();
+
+    /** One entry of {@code plugins}; {@code null} fields are left out of the file. */
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class PluginOptions {
+        // Exact plugin name
+        String plugin;
+        // modrinth | github | geysermc | url | none
+        String source;
+        // Modrinth slug (modrinth), geyser or floodgate (geysermc)
+        String project;
+        // owner/name (github)
+        String repo;
+        // File name pattern of the release file, e.g. "Example-*.jar" (github)
+        String asset;
+        // Modrinth loaders, default ["paper"]
+        List<String> loaders;
+        // Modrinth version types, default ["release"]
+        List<String> versionTypes;
+        // false = entry is ignored: not checked, not reported, not installed (default true)
+        Boolean enabled;
+        // true = installed after a check without a command; false = only with /cyberente update install (default true)
+        Boolean autoUpdate;
+        // Download page for manual updates (none)
+        String page;
+        // Optional: name of the jar in plugins/ after an update, e.g. "ViaVersion.jar" (default: keep the name)
+        String fileName;
+        // true = log in with the secret secretKey from secrets.json (github, modrinth, url)
+        Boolean useSecret;
+        // Key of the secret in secrets.json; stays in the file when useSecret is false
+        String secretKey;
+        // https link to the jar (url)
+        String url;
+        // https link to a file with the SHA-256/SHA-512 of the jar (url, optional)
+        String checksumUrl;
+        // SHA-256/SHA-512 of the jar in hex (url, optional)
+        String checksum;
+        // false = installable without a checksum (url, default true)
+        Boolean requireChecksum;
+
+        static PluginOptions github(String plugin, String repo, String asset) {
+            PluginOptions options = new PluginOptions();
+            options.plugin = plugin;
+            options.source = "github";
+            options.repo = repo;
+            options.asset = asset;
+            return options;
+        }
+
+        /** CyberEnte and CyberEnte-Extended over their GitHub releases. */
+        static List<PluginOptions> own() {
+            List<PluginOptions> plugins = new ArrayList<>();
+            plugins.add(github(UpdateTargets.PLUGIN_NAME, UpdateTargets.PLUGIN_REPOSITORY, UpdateTargets.PLUGIN_ASSET));
+            plugins.add(github(
+                    UpdateTargets.EXTENDED_NAME, UpdateTargets.EXTENDED_REPOSITORY, UpdateTargets.EXTENDED_ASSET));
+            return plugins;
+        }
+
+        static PluginOptions modrinth(String plugin, String project) {
+            PluginOptions options = new PluginOptions();
+            options.plugin = plugin;
+            options.source = "modrinth";
+            options.project = project;
+            return options;
+        }
+
+        static PluginOptions geysermc(String plugin, String project) {
+            PluginOptions options = new PluginOptions();
+            options.plugin = plugin;
+            options.source = "geysermc";
+            options.project = project;
+            return options;
+        }
+
+        /** The plugins of the CyberEnte server; Geyser and Floodgate over the GeyserMC download API. */
+        static List<PluginOptions> defaults() {
+            List<PluginOptions> plugins = new ArrayList<>();
+            plugins.add(geysermc("Geyser-Spigot", "geyser"));
+            plugins.add(geysermc("floodgate", "floodgate"));
+            plugins.add(modrinth("ViaVersion", "viaversion"));
+            plugins.add(modrinth("ViaBackwards", "viabackwards"));
+            plugins.add(modrinth("ViaRewind", "viarewind"));
+            plugins.add(modrinth("InteractionVisualizer", "interactionvisualizer"));
+            plugins.add(modrinth("NBTAPI", "nbtapi"));
+            plugins.add(modrinth("Plan", "plan"));
+            plugins.add(modrinth("BlueMap", "bluemap"));
+            return plugins;
+        }
+    }
+
+    /** {@code resourcePack}. */
+    @Getter
+    @Setter
+    public static class ResourcePackOptions {
+        // Check and install the pack at all
+        boolean enabled = true;
+        // GitHub repository with the pack releases
+        String repo = "keksgauner/minecraft-cyberente-resource-pack";
+        // Java pack: sent by the plugin on join
+        JavaOptions java = new JavaOptions();
+        // Bedrock pack and mappings for Geyser
+        BedrockOptions bedrock = new BedrockOptions();
+    }
+
+    /** {@code resourcePack.java}. */
+    @Getter
+    @Setter
+    public static class JavaOptions {
+        // Install the Java pack and send it to Java players on join (false e.g. if it comes from server.properties)
+        boolean enabled = true;
+        // Activate a new Java pack after a check without a command
+        boolean autoUpdate = true;
+        // Java players have to accept the pack (the client disconnects otherwise)
+        boolean required = false;
+        // The question on the client before the download (MiniMessage, one entry per line)
+        List<String> prompt = new ArrayList<>(ResourcePackSettings.DEFAULT_PROMPT);
+    }
+
+    /** {@code resourcePack.bedrock}. */
+    @Getter
+    @Setter
+    public static class BedrockOptions {
+        // Install the Bedrock pack and the mappings into Geyser's folders
+        boolean enabled = true;
+        // Install new Bedrock files after a check without a command (active after the next restart)
+        boolean autoUpdate = true;
+        // Geyser's folder; the Bedrock pack goes into packs/, the mappings into custom_mappings/
+        String geyserFolder = "plugins/Geyser-Spigot";
+    }
+}
