@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.commands.brigadier;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -95,6 +96,11 @@ public final class Nodes {
     /** A player name; Bedrock shows a player picker. Only parsed, the command resolves the name itself. */
     public RequiredArgumentBuilder<CommandSourceStack, PlayerSelectorArgumentResolver> player(String name) {
         return Commands.argument(name, ArgumentTypes.player()).executes(this::run);
+    }
+
+    /** A whole number in a range; the client checks the range while typing. */
+    public RequiredArgumentBuilder<CommandSourceStack, Integer> integer(String name, int min, int max) {
+        return Commands.argument(name, IntegerArgumentType.integer(min, max)).executes(this::run);
     }
 
     /** Free text up to the end; suggestions come from the command's {@link Command#tabComplete}. */

@@ -75,12 +75,21 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 - Farben und Styles im Chat: `<red>`, `<bold>`, `<gradient:red:blue>`, `<rainbow>` …
 - `@Name` pingt einen Spieler mit Sound. Auf Java sind Links anklickbar.
 
-## 🔄 Plugin-Updates (nur OPs) – `/cyberente help update` (oder `updates`)
+## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
 
-- Das Plugin sucht beim Start und alle paar Stunden auf GitHub nach neuen Versionen von CyberEnte und
-  CyberEnte-Extended.
-- Updates mit gleicher Hauptversion (z. B. 3.1 → 3.2) landen in `plugins/update/` und werden beim
-  nächsten Neustart aktiv. Den Neustart machst du selbst; die alte Jar liegt dann in
+- Der Updater ist standardmäßig aus: `enabled` in `updater.json` auf `true` setzen und neu starten.
+- Beim Start und danach alle 8 Stunden (`checkOnStart` und `checkIntervalMinutes` in `updater.json`, 0 = nicht regelmäßig)
+  prüft das Plugin, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen
+  beim Join einen Hinweis.
+- `/cyberente update` zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es installierbar ist
+  oder nur ein Hinweis.
+- Installiert wird mit `/cyberente update install <ziel|all>` und nur mit Prüfsumme. Automatisch alles
+  mit `autoUpdate: true` in `updater.json` (Standard für jeden Eintrag und das Resource Pack;
+  `autoUpdate: false` = nur per Befehl). Gleiche
+  Hauptversion (z. B. 3.1 → 3.2) ist installierbar, eine neue Hauptversion wird nur gemeldet.
+- Plugins landen in `plugins/update/` und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in
   `plugins/CyberEnte/backup/`.
-- Eine neue Hauptversion (z. B. 4.0) wird nur gemeldet und von Hand installiert.
-- `/cyberente update` prüft jetzt, `/cyberente update install` lädt ein kompatibles Update sofort.
+- Resource Pack: Java-Spieler bekommen das neue Pack beim nächsten Join, die Bedrock-Dateien liegen bei
+  Geyser und brauchen einen Neustart.
+- Bis zum Neustart erinnert dich ein Hinweis beim Join. `/cyberente restart [sekunden|cancel]` beendet
+  den Server mit Countdown (Standard 30 Sekunden); das Panel startet ihn danach neu.

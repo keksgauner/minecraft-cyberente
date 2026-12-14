@@ -26,10 +26,17 @@ package de.datenente.cyberente.updater;
 import java.time.Duration;
 
 /**
- * The updater switches from {@code storage.json} ({@code updater}; {@code notifyOps} is the key {@code notify}).
+ * The switches at the top of {@code updater.json} (ADR-027). The component is {@code notifyOps}, not
+ * {@code notify}: a record accessor {@code notify()} would clash with {@link Object#notify()}.
  *
- * @param notifyOps OPs get a message on join and after a check when an update is available or downloaded
- * @param autoDownload the periodic check downloads compatible updates (same major version)
- * @param interval time between two checks
+ * @param enabled the updater at all (default false): off = no checks, no installations, no resource pack
+ * @param notifyOps OPs get the notices (on join and while online); false = only the console
+ * @param checkOnStart check on the plugin start
+ * @param checkInterval time between the automatic checks; zero = no periodic check
  */
-public record UpdaterSettings(boolean notifyOps, boolean autoDownload, Duration interval) {}
+public record UpdaterSettings(boolean enabled, boolean notifyOps, boolean checkOnStart, Duration checkInterval) {
+
+    public UpdaterSettings {
+        if (checkInterval.isNegative()) checkInterval = Duration.ZERO;
+    }
+}

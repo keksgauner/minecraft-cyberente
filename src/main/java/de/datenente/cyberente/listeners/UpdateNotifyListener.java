@@ -29,7 +29,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 
-/** Tells OPs ({@code cyberente.update}) on join about pending plugin updates. */
+/** Tells OPs ({@code cyberente.update}) on join about new versions and a pending restart after an update. */
 public class UpdateNotifyListener implements Listener {
 
     final Updater updater;

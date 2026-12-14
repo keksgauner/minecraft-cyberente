@@ -23,9 +23,8 @@
  */
 package de.datenente.cyberente.updater;
 
-import static de.datenente.cyberente.updater.Releases.JAR;
-import static de.datenente.cyberente.updater.Releases.release;
-import static de.datenente.cyberente.updater.Releases.stable;
+import static de.datenente.cyberente.updater.Candidates.loose;
+import static de.datenente.cyberente.updater.Candidates.strict;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -34,68 +33,75 @@ import org.junit.jupiter.api.Test;
 
 class UpdateCandidatesTest {
 
-    static final Version CURRENT = Version.parse("3.1.0").orElseThrow();
+    static final Installed CURRENT = Installed.plugin("3.1.0", Version.of(3, 1, 0));
 
-    static String tag(Release release) {
-        return release == null ? null : release.tag();
+    static String text(Candidate candidate) {
+        return candidate == null ? null : candidate.versionText();
     }
 
     @Test
-    void newestStableOfTheSameMajor() {
-        List<Release> releases =
-                List.of(stable("v3.0.0"), stable("v3.1.1"), stable("v3.2.0"), stable("v3.1.5"), stable("v2.9.0"));
-        UpdateCandidates candidates = UpdateCandidates.select(CURRENT, releases, JAR);
-        assertEquals("v3.2.0", tag(candidates.compatible()));
-        assertNull(candidates.major());
-        assertEquals("3.2.0", candidates.compatibleVersion().orElseThrow().toString());
-    }
-
-    @Test
-    void skipsDraftsPreReleasesAndOddTags() {
-        List<Release> releases = List.of(
-                stable("v3.1.1"),
-                release("v3.5.0", true, false, JAR),
-                release("v3.4.0", false, true, JAR),
-                release("v3.3.0-SNAPSHOT", false, false, JAR),
-                release("nightly", false, false, JAR));
-        assertEquals(
-                "v3.1.1", tag(UpdateCandidates.select(CURRENT, releases, JAR).compatible()));
-    }
-
-    @Test
-    void higherMajorIsOnlyReported() {
-        List<Release> releases =
-                List.of(stable("v3.1.2"), stable("v4.0.0"), stable("v5.1.0"), release("v6.0.0-rc1", false, true, JAR));
-        UpdateCandidates candidates = UpdateCandidates.select(CURRENT, releases, JAR);
-        assertEquals("v3.1.2", tag(candidates.compatible()));
-        assertEquals("v5.1.0", tag(candidates.major()));
-    }
-
-    @Test
-    void onlyMajorUpdate() {
-        UpdateCandidates candidates = UpdateCandidates.select(CURRENT, List.of(stable("v4.0.0")), JAR);
-        assertNull(candidates.compatible());
-        assertEquals("4.0.0", candidates.majorVersion().orElseThrow().toString());
-    }
-
-    @Test
-    void compatibleNeedsTheJar() {
-        List<Release> releases = List.of(stable("v3.1.1"), release("v3.2.0", false, false, "Anderes.jar"));
-        assertEquals(
-                "v3.1.1", tag(UpdateCandidates.select(CURRENT, releases, JAR).compatible()));
+    void newestOfTheSameMajorIsCompatible() {
+        UpdateCandidates selected = UpdateCandidates.select(
+                CURRENT, List.of(strict("3.0.0"), strict("3.2.0"), strict("3.1.1"), strict("4.0.0")));
+        assertEquals("3.2.0", text(selected.compatible()));
+        assertEquals("4.0.0", text(selected.major()));
+        assertEquals("4.0.0", text(selected.newest()));
     }
 
     @Test
     void nothingNewer() {
-        List<Release> releases = List.of(stable("v3.1.0"), stable("v3.0.9"), stable("v2.0.0"));
-        assertEquals(UpdateCandidates.NONE, UpdateCandidates.select(CURRENT, releases, JAR));
-        assertEquals(UpdateCandidates.NONE, UpdateCandidates.select(CURRENT, List.of(), JAR));
+        assertEquals(UpdateCandidates.NONE, UpdateCandidates.select(CURRENT, List.of()));
+        UpdateCandidates selected = UpdateCandidates.select(CURRENT, List.of(strict("3.1.0"), strict("3.0.9")));
+        assertNull(selected.compatible());
+        assertNull(selected.major());
+        assertEquals("3.1.0", text(selected.newest()));
     }
 
     @Test
     void snapshotGetsItsRelease() {
-        Version snapshot = Version.parse("3.1.0-SNAPSHOT").orElseThrow();
-        UpdateCandidates candidates = UpdateCandidates.select(snapshot, List.of(stable("v3.1.0")), JAR);
-        assertEquals("v3.1.0", tag(candidates.compatible()));
+        Installed snapshot = Installed.plugin(
+                "3.2.0-SNAPSHOT", Version.parse("3.2.0-SNAPSHOT").orElseThrow());
+        assertEquals(
+                "3.2.0",
+                text(UpdateCandidates.select(snapshot, List.of(strict("3.2.0"))).compatible()));
+    }
+
+    @Test
+    void unreadableInstalledVersionIsOnlyReported() {
+        Installed unknown = Installed.plugin("git-abc", null);
+        UpdateCandidates selected = UpdateCandidates.select(unknown, List.of(strict("3.2.0")));
+        assertNull(selected.compatible());
+        assertEquals("3.2.0", text(selected.newest()));
+    }
+
+    @Test
+    void nothingInstalledButCompatibleMajor() {
+        // The resource pack: nothing active yet, the major of the plugin decides
+        Installed pack = new Installed(Installed.NOTHING, null, 3);
+        UpdateCandidates selected =
+                UpdateCandidates.select(pack, List.of(strict("3.0.1"), strict("3.0.2"), strict("4.0.0")));
+        assertEquals("3.0.2", text(selected.compatible()));
+        assertEquals("4.0.0", text(selected.major()));
+    }
+
+    @Test
+    void looseVersionsOfOtherPlugins() {
+        Installed plan = Installed.plugin(
+                "5.9 build 3904", Version.parseLoose("5.9 build 3904").orElseThrow());
+        UpdateCandidates selected =
+                UpdateCandidates.select(plan, List.of(loose("5.9+build.3945"), loose("5.9+build.3904"), loose("x")));
+        assertEquals("5.9+build.3945", text(selected.compatible()));
+        Installed blueMap = Installed.plugin("5.31", Version.parseLoose("5.31").orElseThrow());
+        assertNull(
+                UpdateCandidates.select(blueMap, List.of(loose("5.31-paper"))).compatible());
+    }
+
+    @Test
+    void replaceSwapsTheSameVersion() {
+        Candidate plain = strict("3.2.0");
+        Candidate verified = strict("3.2.0", Candidates.sha256());
+        UpdateCandidates selected = new UpdateCandidates(plain, null, plain).replace(verified);
+        assertEquals(verified, selected.compatible());
+        assertEquals(verified, selected.newest());
     }
 }

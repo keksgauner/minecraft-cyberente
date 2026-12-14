@@ -105,8 +105,13 @@ class ReleaseParserTest {
     @Test
     void suffixTagIsNotStableEvenWithoutFlag() {
         // Older releases (before the workflow set the flag) are not marked as pre-release
-        assertFalse(Releases.release("v2.0.0-SNAPSHOT", false, false).isStable());
-        assertFalse(Releases.release("latest", false, false).isStable());
+        assertFalse(release("v2.0.0-SNAPSHOT").isStable());
+        assertFalse(release("latest").isStable());
+        assertTrue(release("v2.0.0").isStable());
+    }
+
+    static Release release(String tag) {
+        return new Release(tag, false, false, URI.create("https://example.org/" + tag), "", List.of());
     }
 
     @Test

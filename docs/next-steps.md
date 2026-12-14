@@ -1,6 +1,6 @@
 # Weitermachen – Stand und nächste Schritte
 
-Stand: 2026-12-01. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
+Stand: 2026-12-13. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
 fortgesetzt werden. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Nächste Punkte
@@ -9,11 +9,14 @@ Auf die Frage „Was sind die nächsten Punkte?“ gilt diese Liste, in dieser R
 Punkte entfernen und den Stand anpassen.
 
 1. **Version 3.0.0 fertig testen** – offene Testpunkte in [TODO.md](../TODO.md); Resource Pack
-   `v3.0.2` taggen (Release) und auf dem Server tauschen.
+   `v3.0.2` (Release vorhanden) auf dem Server tauschen.
 2. **Schnellmenü fertig testen** – `/menu` öffnet auf Bedrock; offen: Untermenüs, Quick Actions
-   (Datapack, Neustart nötig), Menü-Item, Umstellung auf `paper-plugin.yml` (ADR-024); Prüfpunkte im [Konzept](concepts/quick-menu.md#noch-zu-prüfen-live) und in PR #11.
-3. **Auto-Updater live testen** – Branch `feat/auto-updater`; Testpunkte in [TODO.md](../TODO.md). Braucht ein
-   Release mit `SHA256SUMS.txt` (ab dem nächsten Tag automatisch).
+   (Datapack, Neustart nötig), Menü-Item, Umstellung auf `paper-plugin.yml` (ADR-024); Prüfpunkte im [Konzept](concepts/quick-menu.md#noch-zu-prüfen-live) und in PR #11 (gemergt).
+3. **Version 3.2.0 live testen** – PR #15 (Branch `feat/updater-startup-check`): Updater standardmäßig aus (`enabled`), Geheimnisse in `secrets.json` (`useSecret`/`secretKey`), Quellen `url` und `geysermc` (ADR-028), Pack-Prompt in `updater.json` und SHA-1-Erkennung (ADR-029), Prüfung beim Start und alle 480 min, automatisch nur Einträge mit `autoUpdate: true` (Standard Resource Pack Java + Bedrock, ADR-027), sonst Installation per
+   `/cyberente update install <ziel|all>`, Fremd-Plugins aus `updater.json` (Modrinth), Resource Pack (Java beim
+   Join, Bedrock zu Geyser), Neustart-Hinweis, `/cyberente restart` (ADR-026); Testpunkte in [TODO.md](../TODO.md).
+   Ein Server mit 3.1.0 lädt das nächste Release noch selbst herunter (dort gibt es den
+   automatischen Download noch). Für Bedrock-Installationen braucht das Pack-Release `SHA256SUMS.txt`.
 4. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
 5. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
 6. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
@@ -23,9 +26,9 @@ Punkte entfernen und den Stand anpassen.
 | Was | Wo | Status |
 |---|---|---|
 | Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
-| Resource Pack 3.0.2: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen, hellere, leicht leuchtende Flaggen auf Bedrock | `master` | Tag `v3.0.2` fehlt noch (Bedrock lädt das Pack nur bei neuer Version neu) |
-| Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml` | `next-steps-1` (PR #11) | umgesetzt; `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
-| Auto-Updater (GitHub-Releases, gleiche Hauptversion, Update-Ordner, `/cyberente update`, ADR-025) | `feat/auto-updater` | umgesetzt, gebaut und getestet (Unit-Tests), nicht live getestet |
+| Resource Pack 3.0.2: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen, hellere, leicht leuchtende Flaggen auf Bedrock | `master` (Release `v3.0.2`) | auf dem Server tauschen; nächstes Pack-Release bringt `SHA256SUMS.txt` |
+| Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml`, Updater mit periodischer Prüfung und automatischem Download | `master` (Tag `v3.1.0`) | `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
+| Version 3.2.0: Updater prüft beim Start und alle 8 h, Installation per Befehl, automatisch für Einträge mit `autoUpdate` (Standard an, ADR-025/027); Fremd-Plugins (Modrinth/GitHub) und Resource Pack über `updater.json`, Java-Pack beim Join, Neustart-Hinweis, `/cyberente restart`, `restart.mode` (ADR-026) | `feat/updater-startup-check` (PR) | umgesetzt, Unit-Tests lokal, Ergebnis der CI im PR, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
@@ -73,16 +76,14 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
 
 ## Arbeitsweise im Repo
 
-- **Branches:** aktuelle Arbeit auf `next-steps-1`; neue größere Themen nach Absprache auf
-  eigenem Branch.
+- **Branches:** Arbeit auf einem Feature-Branch, PR nach `master`; nie auf `master` pushen, nie selbst
+  mergen (Entscheidung des Users, [plan-agent-rules.md](plan-agent-rules.md)).
 - **Testserver:** `./gradlew runServer` (Paper) / `./gradlew runFolia` (Folia) mit Extended und NBTAPI, EULA automatisch akzeptiert (siehe README).
 - **Build:** `./gradlew build` führt `spotlessApply` und die JUnit-Tests aus. Reine Logik
   (ohne Server) bekommt Tests unter `src/test/java`; `folia-api` ist im Test-Classpath.
-- **Commits:** GPG-signiert (`commit.gpgsign=true`). Läuft die Passphrase-Abfrage ab, schlägt
-  der Commit fehl – den User bitten, GPG zu entsperren, nicht unsigniert committen.
-  Ein Thema pro Commit; jeden Commit bauen können (bei Bedarf in einem `git worktree` prüfen).
-- **PRs:** Die `gh`-CLI ist nicht installiert. PRs über die GitHub-API anlegen bzw. ändern;
-  das Token liefert `git credential fill` (derselbe Zugang wie `git push`), nie ausgeben.
+- **Commits:** semantisch `<type>(<scope>): <subject>` ohne `[AI]`-Kürzel, **ohne** GPG-Signatur
+  (`git commit --no-gpg-sign`, obwohl lokal `commit.gpgsign=true` gesetzt ist). Ein Thema pro Commit; jeden Commit bauen können (bei Bedarf in einem `git worktree` prüfen).
+- **PRs:** über die `gh`-CLI bzw. `gh api` anlegen und ändern; Tokens nie ausgeben.
 - **CI ist der Maßstab:** Läuft Gradle lokal nicht (z. B. ohne Netz), zeigt der CI-Lauf die
   Spotless-Abweichungen als Diff im Log (`gh api …/actions/jobs/<id>/logs`).
 - **Hilfe:** neue Themen in `src/main/resources/storage/help.json` **und** `docs/help.md` (Test prüft beides),
@@ -152,5 +153,16 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   (Schleichen statt Shift, „Rechtsklick bzw. Benutzen“).
 - **Update-Ordner von Paper:** Paper tauscht beim Start nur eine Jar, die in `plugins/update/` **genauso
   heißt** wie die Jar in `plugins/` – der Updater nimmt daher den Namen der laufenden Jar, nicht den des
-  Release-Assets. Record-Komponenten dürfen nicht `notify`/`wait` heißen (kollidiert mit `Object`), daher
-  `UpdaterSettings#notifyOps` für den Config-Schlüssel `notify`.
+  Release-Assets. Record-Komponenten dürfen nicht `notify`/`wait` heißen (kollidiert mit `Object`); der
+  Config-Schlüssel `notify` liegt daher in einer Lombok-Klasse (`UpdaterObject#isNotify`).
+- **Modrinth:** Geyser veröffentlicht dort nur `beta`-Builds, Floodgate für Paper gar nicht (nur
+  Fabric/NeoForge) und GeyserMC hat keine GitHub-Releases – beide stehen in `updater.json` nur als Hinweis.
+  BlueMap hat je Loader eine eigene Datei (`-paper`/`-spigot`), daher Standard-Loader nur `paper`.
+  Versionsnummern fremder Plugins sind kein SemVer (`5.31-paper`, `5.9+build.3904`, `2026.1.5.0`) –
+  `Version.parseLoose` vergleicht nur Zahlen (+ Build-Nummer), ein Suffix ist dort kein Pre-Release.
+- **`List.of(...).contains(null)`** wirft NPE (auch in `ResourcePackTarget#oldest` getroffen) –
+  `stream().anyMatch(Objects::isNull)` nehmen.
+- **`settings.restart-script`:** Paper hat dafür keine API (`Bukkit.spigot().getConfig()` ist zum Entfernen
+  markiert); `RestartMode.restartScript` liest `spigot.yml` selbst. `Bukkit.restart()` stoppt ohne Skript.
+- **MessagesTest:** String-Literale wie `"a.b"` gelten als Nachrichtenschlüssel – Dateinamen auf `.json`,
+  `.yml` u. ä. sind ausgenommen, URLs immer mit `https://` am Anfang schreiben.

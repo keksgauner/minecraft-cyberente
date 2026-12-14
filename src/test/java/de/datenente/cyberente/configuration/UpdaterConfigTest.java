@@ -1,0 +1,192 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 - 2026 KeksGauner, CyberEnte
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.datenente.cyberente.configuration;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.datenente.cyberente.updater.PluginEntry;
+import de.datenente.cyberente.updater.pack.ResourcePackSettings;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.logging.Logger;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class UpdaterConfigTest {
+
+    static final Logger LOGGER = Logger.getLogger(UpdaterConfigTest.class.getName());
+
+    static UpdaterConfig config(Path folder, String json) throws IOException {
+        Files.writeString(folder.resolve(UpdaterConfig.FILE_NAME), json, StandardCharsets.UTF_8);
+        return new UpdaterConfig(LOGGER, folder);
+    }
+
+    static String written(Path folder) throws IOException {
+        return Files.readString(folder.resolve(UpdaterConfig.FILE_NAME), StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void newFileHasTheServerPlugins(@TempDir Path folder) {
+        UpdaterConfig config = new UpdaterConfig(LOGGER, folder);
+        assertTrue(config.isNotify());
+        List<PluginEntry> entries = config.getPluginEntries();
+        assertEquals(
+                List.of(
+                        "Geyser-Spigot",
+                        "floodgate",
+                        "ViaVersion",
+                        "ViaBackwards",
+                        "ViaRewind",
+                        "InteractionVisualizer",
+                        "NBTAPI",
+                        "Plan",
+                        "BlueMap"),
+                entries.stream().map(PluginEntry::plugin).toList());
+        // Calculator is an own plugin without a source
+        assertTrue(entries.stream().noneMatch(entry -> entry.plugin().equalsIgnoreCase("Calculator")));
+        // Geyser and Floodgate over the GeyserMC download API
+        assertEquals(PluginEntry.SourceType.GEYSERMC, entries.get(0).source());
+        assertEquals("geyser", entries.get(0).project());
+        assertEquals(PluginEntry.SourceType.GEYSERMC, entries.get(1).source());
+        assertEquals("floodgate", entries.get(1).project());
+        assertTrue(entries.subList(2, entries.size()).stream()
+                .allMatch(entry -> entry.source() == PluginEntry.SourceType.MODRINTH));
+        ResourcePackSettings pack = config.getResourcePackSettings();
+        assertTrue(pack.sendsJava());
+        assertFalse(pack.java().required());
+        assertEquals(ResourcePackSettings.DEFAULT_PROMPT, pack.java().prompt());
+        // the prompt is valid MiniMessage
+        net.kyori.adventure.text.minimessage.MiniMessage strict =
+                net.kyori.adventure.text.minimessage.MiniMessage.builder()
+                        .strict(true)
+                        .build();
+        pack.java().prompt().forEach(strict::deserialize);
+        assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.bedrock().geyserFolder());
+        assertEquals(Duration.ofHours(8), config.getCheckInterval());
+        assertTrue(config.isCheckOnStart());
+        // The whole updater is off until switched on
+        assertFalse(config.isEnabled());
+        assertFalse(config.getSettings().enabled());
+        List<PluginEntry> own = config.getOwnEntries();
+        assertEquals(
+                List.of("CyberEnte", "CyberEnte-Extended"),
+                own.stream().map(PluginEntry::plugin).toList());
+        assertTrue(
+                own.stream().allMatch(entry -> entry.source() == PluginEntry.SourceType.GITHUB && entry.autoUpdate()));
+        // autoUpdate is on by default
+        assertTrue(entries.stream().allMatch(PluginEntry::autoUpdate));
+        assertTrue(pack.autoUpdatesJava());
+        assertTrue(pack.autoUpdatesBedrock());
+    }
+
+    @Test
+    void autoUpdateAtTheEntriesAndInterval(@TempDir Path folder) throws IOException {
+        UpdaterConfig config = config(folder, """
+                {"enabled": true, "checkIntervalMinutes": 90, "checkOnStart": false,
+                 "cyberente": [{"plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
+                                "asset": "CyberEnte-paper.jar", "autoUpdate": true}],
+                 "plugins": [
+                   {"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoUpdate": true,
+                    "fileName": "ViaVersion.jar"},
+                   {"plugin": "Plan", "source": "modrinth", "project": "plan", "enabled": false, "autoUpdate": true},
+                   {"plugin": "BlueMap", "source": "modrinth", "project": "bluemap", "enabled": true,
+                    "autoUpdate": false}
+                 ],
+                 "resourcePack": {"java": {"autoUpdate": false}, "bedrock": {"enabled": false}}}
+                """);
+        assertEquals(Duration.ofMinutes(90), config.getCheckInterval());
+        assertFalse(config.isCheckOnStart());
+        assertTrue(config.isEnabled());
+        // Extended removed from the group: not updated
+        assertEquals(1, config.getOwnEntries().size());
+        assertTrue(config.getOwnEntries().getFirst().autoUpdate());
+        List<PluginEntry> entries = config.getPluginEntries();
+        // "enabled": false = ignored
+        assertEquals(
+                List.of("ViaVersion", "BlueMap"),
+                entries.stream().map(PluginEntry::plugin).toList());
+        assertTrue(entries.get(0).autoUpdate());
+        assertEquals("ViaVersion.jar", entries.get(0).fileName());
+        assertFalse(entries.get(1).autoUpdate());
+        ResourcePackSettings pack = config.getResourcePackSettings();
+        assertTrue(pack.sendsJava());
+        assertFalse(pack.autoUpdatesJava());
+        assertFalse(pack.usesBedrock());
+        assertFalse(pack.autoUpdatesBedrock());
+        assertEquals(
+                Duration.ZERO, config(folder, "{\"checkIntervalMinutes\": -3}").getCheckInterval());
+        assertEquals(
+                Duration.ZERO, config(folder, "{\"checkIntervalMinutes\": 0}").getCheckInterval());
+    }
+
+    @Test
+    void missingKeysAreCompletedAndOwnListsKept(@TempDir Path folder) throws IOException {
+        UpdaterConfig config = config(folder, """
+                {"notify": false, "plugins": [
+                  {"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion"},
+                  {"plugin": "Kaputt", "source": "ftp"}
+                ]}
+                """);
+        assertFalse(config.isNotify());
+        assertEquals(
+                List.of("ViaVersion"),
+                config.getPluginEntries().stream().map(PluginEntry::plugin).toList());
+        String written = written(folder);
+        assertTrue(written.contains("\"resourcePack\""), written);
+        assertTrue(written.contains("\"geyserFolder\": \"plugins/Geyser-Spigot\""), written);
+        assertTrue(written.contains("\"checkIntervalMinutes\": 480"), written);
+        assertTrue(written.contains("\"checkOnStart\": true"), written);
+        // "enabled" is the first key, above "notify"
+        assertTrue(written.indexOf("\"enabled\": false") < written.indexOf("\"notify\""), written);
+        assertTrue(written.contains("CyberEnte-Extended-paper.jar"), written);
+        assertTrue(written.contains("\"bedrock\""), written);
+        assertFalse(written.contains("BlueMap"), written);
+        // Unset optional fields are not written as null
+        assertFalse(written.contains("null"), written);
+    }
+
+    @Test
+    void oddPackValuesFallBack(@TempDir Path folder) throws IOException {
+        UpdaterConfig config = config(folder, """
+                {"resourcePack": {"enabled": true, "repo": "kein repo", "java": {"required": true},
+                 "bedrock": {"geyserFolder": " "}}}
+                """);
+        ResourcePackSettings pack = config.getResourcePackSettings();
+        assertEquals("keksgauner/minecraft-cyberente-resource-pack", pack.repository());
+        assertTrue(pack.java().required());
+        assertTrue(pack.java().enabled());
+        assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.bedrock().geyserFolder());
+        UpdaterConfig off = config(folder, "{\"resourcePack\": {\"java\": {\"enabled\": false}}}");
+        assertFalse(off.getResourcePackSettings().sendsJava());
+        assertFalse(off.getResourcePackSettings().autoUpdatesJava());
+        UpdaterConfig nothing = config(folder, "{\"resourcePack\": {\"enabled\": false}}");
+        assertFalse(nothing.getResourcePackSettings().usesBedrock());
+    }
+}

@@ -26,15 +26,34 @@ package de.datenente.cyberente.updater;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.Optional;
 
 /** The HTTP calls of the updater; an interface so tests can run without network. Blocking, call async. */
 public interface UpdateHttp extends AutoCloseable {
 
     /** The body of a GET request as UTF-8 text. */
-    String text(URI uri, long maxBytes) throws IOException;
+    String text(UpdateRequest request, long maxBytes) throws IOException;
 
     /** Saves the body of a GET request to {@code target} (replaced if it exists). */
-    void download(URI uri, Path target, long maxBytes) throws IOException;
+    void download(UpdateRequest request, Path target, long maxBytes) throws IOException;
+
+    /**
+     * {@code ETag} (or else {@code Last-Modified}) of a HEAD request: unchanged = same file as before. Empty if the
+     * server sends neither.
+     */
+    default Optional<String> validator(UpdateRequest request) throws IOException {
+        return Optional.empty();
+    }
+
+    /** Anonymous GET as UTF-8 text. */
+    default String text(URI uri, long maxBytes) throws IOException {
+        return text(UpdateRequest.of(uri), maxBytes);
+    }
+
+    /** Anonymous GET into a file. */
+    default void download(URI uri, Path target, long maxBytes) throws IOException {
+        download(UpdateRequest.of(uri), target, maxBytes);
+    }
 
     /** Stops running requests (plugin disable); no calls afterwards. */
     @Override

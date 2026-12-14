@@ -25,48 +25,65 @@ package de.datenente.cyberente.updater;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The releases newer than the running version, picked from a release list.
+ * What a source offers compared to the installed version.
  *
- * @param compatible the newest stable release with the same major version and the jar asset; may be installed
- * @param major the newest stable release with a higher major version; only reported, installed by hand
+ * @param compatible the newest newer version with the compatible major version; may be installed
+ * @param major the newest version with a higher major version; only reported, installed by hand
+ * @param newest the newest version at all, for the overview (also when the installed version is not readable)
  */
 public record UpdateCandidates(
-        @Nullable Release compatible, @Nullable Release major) {
+        @Nullable Candidate compatible,
+        @Nullable Candidate major,
+        @Nullable Candidate newest) {
 
-    public static final UpdateCandidates NONE = new UpdateCandidates(null, null);
+    public static final UpdateCandidates NONE = new UpdateCandidates(null, null, null);
+
+    static final Comparator<Candidate> BY_VERSION = Comparator.comparing(UpdateCandidates::versionOf);
 
     /**
-     * Picks the candidates. Drafts, pre-releases (flag or suffix in the tag) and tags that are no version are
-     * skipped; a compatible release also needs the asset {@code assetName}.
+     * Selection by version number. A version is newer if it is above the installed one; without an installed
+     * version every version is newer. Only the compatible major version may be installed, a higher one is only
+     * reported. Without a compatible major (unreadable plugin version) nothing is installable.
+     *
+     * @param available versions in any order; those without a readable version are ignored
      */
-    public static UpdateCandidates select(Version current, List<Release> releases, String assetName) {
-        Comparator<Release> byVersion =
-                Comparator.comparing(release -> release.version().orElseThrow());
-        List<Release> newer = releases.stream()
-                .filter(Release::isStable)
-                .filter(release -> release.version().orElseThrow().isNewerThan(current))
+    public static UpdateCandidates select(Installed installed, List<Candidate> available) {
+        List<Candidate> readable = available.stream()
+                .filter(candidate -> candidate.version() != null)
                 .toList();
-        Release compatible = newer.stream()
-                .filter(release -> release.version().orElseThrow().sameMajor(current))
-                .filter(release -> release.asset(assetName).isPresent())
-                .max(byVersion)
+        Candidate newest = readable.stream().max(BY_VERSION).orElse(null);
+        Integer compatibleMajor = installed.compatibleMajor();
+        if (compatibleMajor == null) return new UpdateCandidates(null, null, newest);
+        Version current = installed.version();
+        List<Candidate> newer = readable.stream()
+                .filter(candidate -> current == null || versionOf(candidate).isNewerThan(current))
+                .toList();
+        Candidate compatible = newer.stream()
+                .filter(candidate -> versionOf(candidate).major() == compatibleMajor)
+                .max(BY_VERSION)
                 .orElse(null);
-        Release major = newer.stream()
-                .filter(release -> release.version().orElseThrow().major() > current.major())
-                .max(byVersion)
+        Candidate major = newer.stream()
+                .filter(candidate -> versionOf(candidate).major() > compatibleMajor)
+                .max(BY_VERSION)
                 .orElse(null);
-        return new UpdateCandidates(compatible, major);
+        return new UpdateCandidates(compatible, major, newest);
     }
 
-    public Optional<Version> compatibleVersion() {
-        return this.compatible == null ? Optional.empty() : this.compatible.version();
+    static Version versionOf(Candidate candidate) {
+        return Objects.requireNonNull(candidate.version());
     }
 
-    public Optional<Version> majorVersion() {
-        return this.major == null ? Optional.empty() : this.major.version();
+    /** The candidates with {@code verified} in place of the version with the same text (checksums added). */
+    public UpdateCandidates replace(Candidate verified) {
+        return new UpdateCandidates(
+                same(this.compatible, verified), same(this.major, verified), same(this.newest, verified));
+    }
+
+    static @Nullable Candidate same(@Nullable Candidate candidate, Candidate verified) {
+        return candidate != null && candidate.versionText().equals(verified.versionText()) ? verified : candidate;
     }
 }

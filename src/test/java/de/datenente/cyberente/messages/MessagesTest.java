@@ -55,7 +55,10 @@ class MessagesTest {
 
     static boolean isKeyLiteral(String literal) {
         if (literal.startsWith("cyberente.")) return false;
-        return !literal.endsWith(".json") && !literal.endsWith(".dat") && !literal.endsWith(".mcmeta");
+        return !literal.endsWith(".json")
+                && !literal.endsWith(".dat")
+                && !literal.endsWith(".mcmeta")
+                && !literal.endsWith(".yml");
     }
 
     static boolean isDynamic(String key) {
