@@ -24,22 +24,31 @@
 package de.datenente.cyberente.updater;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A plugin jar: CyberEnte, CyberEnte-Extended or another plugin from {@code updater.json}. The new jar goes into
  * Paper's update folder under the name of the running jar (Paper swaps it on the next start); the running jar is
  * backed up first. Needs a SHA-256 or SHA-512.
  *
- * @param jar the running jar
+ * <p>With {@code fileName} different from the running jar's name the new jar is put directly into the plugins
+ * folder under that name and the running jar is removed (backed up first): Paper's update folder only swaps jars
+ * with the same name. Works where a loaded jar may be deleted (Linux); otherwise the jar goes into the update
+ * folder under the old name with a note.
+ *
  * @param autoUpdate installed after a check without a command
+ * @param fileName wanted name of the jar in the plugins folder; {@code null} = keep the name
+ * @param jar the running jar
  */
 public record PluginTarget(
         String name,
         Installed installed,
         UpdateSource source,
         boolean autoUpdate,
+        @Nullable String fileName,
         Path jar,
         Path updateFolder,
         FileInstaller installer)
@@ -56,9 +65,47 @@ public record PluginTarget(
     @Override
     public InstallOutcome install(Candidate candidate) throws IOException {
         Candidate.Artifact jarFile = candidate.files().getFirst();
+        if (!renames()) return intoUpdateFolder(jarFile, List.of());
+        Path renamed = this.jar.resolveSibling(requireFileName());
+        if (Files.exists(renamed)) {
+            return intoUpdateFolder(
+                    jarFile,
+                    List.of(MessageLine.of("updater.install.file-name-taken", this.name, renamed.getFileName())));
+        }
+        FileInstaller.Result result =
+                this.installer.install(jarFile, renamed, this.jar, this.installed.text(), MAX_JAR_BYTES);
+        if (result != FileInstaller.Result.INSTALLED) return new InstallOutcome(result, true, List.of());
+        try {
+            Files.delete(this.jar);
+        } catch (IOException ex) {
+            // The running jar could not be removed (e.g. locked): two jars of one plugin must not stay
+            Files.deleteIfExists(renamed);
+            return intoUpdateFolder(
+                    jarFile,
+                    List.of(MessageLine.of("updater.install.rename-failed", this.name, renamed.getFileName())));
+        }
+        // An older download under the old name would never be swapped in now
+        Files.deleteIfExists(UpdateFiles.target(this.updateFolder, this.jar));
+        return new InstallOutcome(
+                result, true, List.of(MessageLine.of("updater.install.renamed", this.name, renamed.getFileName())));
+    }
+
+    /** True if {@code fileName} asks for another name than the running jar has. */
+    boolean renames() {
+        return this.fileName != null
+                && !this.fileName.equals(this.jar.getFileName().toString());
+    }
+
+    String requireFileName() {
+        if (this.fileName == null) throw new IllegalStateException("Checked in renames()");
+        return this.fileName;
+    }
+
+    /** The usual way: new jar under the running jar's name into Paper's update folder. */
+    InstallOutcome intoUpdateFolder(Candidate.Artifact jarFile, List<MessageLine> notes) throws IOException {
         Path destination = UpdateFiles.target(this.updateFolder, this.jar);
         FileInstaller.Result result =
                 this.installer.install(jarFile, destination, this.jar, this.installed.text(), MAX_JAR_BYTES);
-        return new InstallOutcome(result, true, List.of());
+        return new InstallOutcome(result, true, notes);
     }
 }

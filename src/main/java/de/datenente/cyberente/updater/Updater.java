@@ -78,6 +78,9 @@ public final class Updater {
     final FileInstaller installer;
     final PendingRestart pendingRestart;
     final LastCheckStore lastCheck;
+    /** The whole updater; off = commands only answer that it is off. */
+    final boolean enabled;
+
     final boolean notifyOps;
     /** Automatic checks (start and periodic); false = only {@code /cyberente update}. */
     final boolean checkEnabled;
@@ -104,9 +107,7 @@ public final class Updater {
             PendingRestart pendingRestart,
             LastCheckStore lastCheck,
             List<UpdateTarget> targets,
-            boolean notifyOps,
-            boolean checkEnabled,
-            Duration checkInterval) {
+            UpdaterSettings settings) {
         this.logger = logger;
         this.scheduler = scheduler;
         this.messages = messages;
@@ -114,9 +115,10 @@ public final class Updater {
         this.installer = installer;
         this.pendingRestart = pendingRestart;
         this.lastCheck = lastCheck;
-        this.notifyOps = notifyOps;
-        this.checkEnabled = checkEnabled;
-        this.checkInterval = checkInterval.isNegative() ? Duration.ZERO : checkInterval;
+        this.enabled = settings.enabled();
+        this.notifyOps = settings.notifyOps();
+        this.checkEnabled = settings.checkEnabled();
+        this.checkInterval = settings.checkInterval();
         for (UpdateTarget target : targets) this.targets.putIfAbsent(target.key(), target);
     }
 
@@ -127,6 +129,10 @@ public final class Updater {
      * targets with {@link UpdateTarget#autoUpdate()} on its own.
      */
     public void start() {
+        if (!this.enabled) {
+            this.logger.info("Updater: disabled (enabled in updater.json)");
+            return;
+        }
         if (this.targets.isEmpty()) {
             this.logger.warning("Updater: nothing to check");
             return;
@@ -176,6 +182,10 @@ public final class Updater {
     // region Commands
     /** {@code /cyberente update [check]}: checks now and answers with the overview, installs nothing. */
     public void check(CommandSender sender) {
+        if (!this.enabled) {
+            this.messages.send(sender, "updater.disabled");
+            return;
+        }
         this.messages.send(sender, "updater.checking");
         this.scheduler.runAsync(() -> {
             List<UpdateStatus> results = checkAll();
@@ -223,6 +233,10 @@ public final class Updater {
 
     /** {@code /cyberente update install <key|all>}: checks the target(s) and installs compatible updates. */
     public void install(CommandSender sender, String key) {
+        if (!this.enabled) {
+            this.messages.send(sender, "updater.disabled");
+            return;
+        }
         String wanted = key.toLowerCase(Locale.ROOT);
         List<UpdateTarget> chosen = ALL.equals(wanted)
                 ? List.copyOf(this.targets.values())
@@ -430,7 +444,7 @@ public final class Updater {
 
     /** On join, for OPs: the restart notice and (with {@code notify}) pending updates. */
     public void notifyJoin(Player player) {
-        if (this.stopped) return;
+        if (this.stopped || !this.enabled) return;
         List<MessageLine> rows = new ArrayList<>();
         if (this.notifyOps) {
             for (String key : this.targets.keySet()) {

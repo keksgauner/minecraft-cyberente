@@ -27,6 +27,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -51,7 +52,8 @@ public record PluginEntry(
         List<String> loaders,
         List<String> versionTypes,
         boolean autoUpdate,
-        @Nullable URI page) {
+        @Nullable URI page,
+        @Nullable String fileName) {
 
     /** Values of {@code source}. */
     public enum SourceType {
@@ -73,6 +75,9 @@ public record PluginEntry(
 
     static final String HTTPS = "https";
 
+    /** {@code fileName}: a jar name without folders, e.g. {@code ViaVersion.jar}. */
+    static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._+-]{0,123}\\.jar");
+
     public PluginEntry {
         loaders = List.copyOf(loaders);
         versionTypes = List.copyOf(versionTypes);
@@ -92,7 +97,8 @@ public record PluginEntry(
             @Nullable List<String> loaders,
             @Nullable List<String> versionTypes,
             @Nullable Boolean autoUpdate,
-            @Nullable String page) {
+            @Nullable String page,
+            @Nullable String fileName) {
         if (plugin == null || plugin.isBlank()) throw new IllegalArgumentException("'plugin' is missing");
         SourceType type = sourceType(source);
         List<String> loaderList = lowerCase(loaders, DEFAULT_LOADERS);
@@ -103,6 +109,9 @@ public record PluginEntry(
             }
         }
         URI pageUri = page == null ? null : https(page);
+        if (fileName != null && !FILE_NAME.matcher(fileName).matches()) {
+            throw new IllegalArgumentException("'fileName' must be a plain jar name like 'Example.jar'");
+        }
         switch (type) {
             case MODRINTH -> {
                 if (project == null || !ModrinthSource.PROJECT.matcher(project).matches()) {
@@ -136,7 +145,8 @@ public record PluginEntry(
                 loaderList,
                 typeList,
                 Boolean.TRUE.equals(autoUpdate),
-                pageUri);
+                pageUri,
+                fileName);
     }
 
     static SourceType sourceType(@Nullable String source) {

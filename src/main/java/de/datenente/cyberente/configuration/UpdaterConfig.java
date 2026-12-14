@@ -26,6 +26,7 @@ package de.datenente.cyberente.configuration;
 import de.datenente.cyberente.configuration.mappings.UpdaterObject;
 import de.datenente.cyberente.updater.GitHubSource;
 import de.datenente.cyberente.updater.PluginEntry;
+import de.datenente.cyberente.updater.UpdaterSettings;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import java.nio.file.InvalidPathException;
@@ -57,6 +58,16 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     /** OPs get update notices on join. */
     public boolean isNotify() {
         return this.getStorage().isNotify();
+    }
+
+    /** {@code enabled}: the whole updater (default false). */
+    public boolean isEnabled() {
+        return this.getStorage().isEnabled();
+    }
+
+    /** The switches at the top of the file. */
+    public UpdaterSettings getSettings() {
+        return new UpdaterSettings(isEnabled(), isNotify(), isCheckEnabled(), getCheckInterval());
     }
 
     /** {@code checkEnabled}: check on start and then every {@link #getCheckInterval()}. */
@@ -102,7 +113,8 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         options.getLoaders(),
                         options.getVersionTypes(),
                         options.getAutoUpdate(),
-                        options.getPage()));
+                        options.getPage(),
+                        options.getFileName()));
             } catch (IllegalArgumentException ex) {
                 this.getPluginLogger()
                         .warning("Skipping entry '" + options.getPlugin() + "' of " + groupName + " in " + FILE_NAME

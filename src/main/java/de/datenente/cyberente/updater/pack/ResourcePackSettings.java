@@ -52,6 +52,11 @@ public record ResourcePackSettings(boolean enabled, String repository, Java java
      */
     public record Bedrock(boolean enabled, boolean autoUpdate, Path geyserFolder) {}
 
+    /** The same settings with the pack switched off (updater disabled). */
+    public ResourcePackSettings disabled() {
+        return new ResourcePackSettings(false, this.repository, this.java, this.bedrock);
+    }
+
     /** The plugin installs the Java pack and sends it on join. */
     public boolean sendsJava() {
         return this.enabled && this.java.enabled();

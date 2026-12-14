@@ -196,7 +196,9 @@ public final class CyberEnte extends JavaPlugin {
         // autoUpdate
         this.updaterConfig = new UpdaterConfig(logger, dataDirectory);
         this.updaterState = new UpdaterState(logger, dataDirectory);
-        ResourcePackSettings packSettings = this.updaterConfig.getResourcePackSettings();
+        ResourcePackSettings configuredPack = this.updaterConfig.getResourcePackSettings();
+        // Updater off (default): no pack either
+        ResourcePackSettings packSettings = this.updaterConfig.isEnabled() ? configuredPack : configuredPack.disabled();
         this.resourcePackSender =
                 new ResourcePackSender(packSettings, this.updaterState, this.messages, this.bedrockPlayers);
         this.resourcePackSender.warnAboutServerPack(getServer().getResourcePack(), logger);
@@ -260,11 +262,15 @@ public final class CyberEnte extends JavaPlugin {
                 http,
                 installer,
                 getServer().getUpdateFolderFile().toPath());
-        String gameVersion = getServer().getMinecraftVersion();
-        List<UpdateTarget> targets = new ArrayList<>(
-                factory.own(this.updaterConfig.getOwnEntries(), this, getFile().toPath(), gameVersion));
-        Set<String> own = targets.stream().map(UpdateTarget::name).collect(Collectors.toSet());
-        targets.addAll(factory.others(this.updaterConfig.getPluginEntries(), own, gameVersion));
+        List<UpdateTarget> targets = new ArrayList<>();
+        // Updater off (default): no targets, nothing is looked up
+        if (this.updaterConfig.isEnabled()) {
+            String gameVersion = getServer().getMinecraftVersion();
+            targets.addAll(factory.own(
+                    this.updaterConfig.getOwnEntries(), this, getFile().toPath(), gameVersion));
+            Set<String> own = targets.stream().map(UpdateTarget::name).collect(Collectors.toSet());
+            targets.addAll(factory.others(this.updaterConfig.getPluginEntries(), own, gameVersion));
+        }
         if (packSettings.enabled()) {
             Version.parse(getPluginMeta().getVersion())
                     .map(version -> new ResourcePackTarget(
@@ -280,9 +286,7 @@ public final class CyberEnte extends JavaPlugin {
                 new PendingRestart(),
                 this.updaterState,
                 targets,
-                this.updaterConfig.isNotify(),
-                this.updaterConfig.isCheckEnabled(),
-                this.updaterConfig.getCheckInterval());
+                this.updaterConfig.getSettings());
     }
 
     /** Writes the quick actions datapack into the main world (async; active after the next restart). */

@@ -62,13 +62,15 @@ nächsten Speichern entfernt; `notify` steht jetzt in [`updater.json`](#updaterj
 ## `updater.json`
 
 Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pack (siehe
-`/cyberente update` in [commands.md](commands.md), ADR-025/026/027). Mit `checkEnabled` prüft er **beim Plugin-Start
+`/cyberente update` in [commands.md](commands.md), ADR-025/026/027). **Standardmäßig aus** (`enabled: false`): dann
+prüft und installiert er nichts und schickt auch kein Resource Pack. Eingeschaltet und mit `checkEnabled` prüft er **beim Plugin-Start
 und dann alle `checkIntervalMinutes`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
 nur Einträge mit **`autoUpdate: true`** (Standard: nur das Resource Pack). Werte werden beim Start
 gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprungen.
 
 ```json
 {
+  "enabled": false,
   "notify": true,
   "checkEnabled": true,
   "checkIntervalMinutes": 480,
@@ -100,6 +102,8 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
 }
 ```
 
+- `enabled` – der ganze Updater (Standard `false`): Prüfungen, Installationen und das Resource Pack (auch das
+  Senden des Java-Packs beim Join). Aus = `/cyberente update` meldet nur, dass er aus ist.
 - `notify` – OPs (`cyberente.update`) bekommen beim Join eine Liste der Ziele mit neuer Version
   (Standard `true`), online OPs auch eine Meldung nach automatischen Installationen. Die Konsole bekommt
   alles immer. Der Neustart-Hinweis nach einer Installation kommt unabhängig davon.
@@ -129,6 +133,11 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
     (Standard `true`, steht nur in der Datei, wenn man ihn setzt).
   - `autoUpdate` – siehe oben (Standard `false`).
   - `page` – Download-Seite für `source: none`.
+  - `fileName` – optional: so soll die Jar in `plugins/` heißen, z. B. `ViaVersion.jar` (nur ein Name mit
+    `.jar`, ohne Ordner). Ohne Angabe behält sie ihren Namen. Weicht er ab, legt der Updater die neue Jar
+    direkt unter diesem Namen in `plugins/` und entfernt die laufende Jar (vorher Backup) – Paper tauscht über
+    `plugins/update/` nur gleichnamige Jars. Gibt es den Namen schon oder lässt sich die laufende Jar nicht
+    entfernen (z. B. Windows), geht die Jar wie sonst unter dem alten Namen nach `plugins/update/` (Hinweis).
 - `resourcePack` – das CyberEnte Resource Pack (Releases im Repo `repo`, gleiche Hauptversion wie
   CyberEnte); `enabled: false` schaltet Java und Bedrock ab.
   - `java` – das Java-Pack:

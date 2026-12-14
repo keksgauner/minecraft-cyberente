@@ -82,6 +82,9 @@ class UpdaterConfigTest {
         assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.bedrock().geyserFolder());
         assertEquals(Duration.ofHours(8), config.getCheckInterval());
         assertTrue(config.isCheckEnabled());
+        // The whole updater is off until switched on
+        assertFalse(config.isEnabled());
+        assertFalse(config.getSettings().enabled());
         List<PluginEntry> own = config.getOwnEntries();
         assertEquals(
                 List.of("CyberEnte", "CyberEnte-Extended"),
@@ -96,11 +99,12 @@ class UpdaterConfigTest {
     @Test
     void autoUpdateAtTheEntriesAndInterval(@TempDir Path folder) throws IOException {
         UpdaterConfig config = config(folder, """
-                {"checkIntervalMinutes": 90, "checkEnabled": false,
+                {"enabled": true, "checkIntervalMinutes": 90, "checkEnabled": false,
                  "cyberente": [{"plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
                                 "asset": "CyberEnte-paper.jar", "autoUpdate": true}],
                  "plugins": [
-                   {"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoUpdate": true},
+                   {"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoUpdate": true,
+                    "fileName": "ViaVersion.jar"},
                    {"plugin": "Plan", "source": "modrinth", "project": "plan", "enabled": false, "autoUpdate": true},
                    {"plugin": "BlueMap", "source": "modrinth", "project": "bluemap", "enabled": true}
                  ],
@@ -108,6 +112,7 @@ class UpdaterConfigTest {
                 """);
         assertEquals(Duration.ofMinutes(90), config.getCheckInterval());
         assertFalse(config.isCheckEnabled());
+        assertTrue(config.isEnabled());
         // Extended removed from the group: not updated
         assertEquals(1, config.getOwnEntries().size());
         assertTrue(config.getOwnEntries().getFirst().autoUpdate());
@@ -117,6 +122,7 @@ class UpdaterConfigTest {
                 List.of("ViaVersion", "BlueMap"),
                 entries.stream().map(PluginEntry::plugin).toList());
         assertTrue(entries.get(0).autoUpdate());
+        assertEquals("ViaVersion.jar", entries.get(0).fileName());
         assertFalse(entries.get(1).autoUpdate());
         ResourcePackSettings pack = config.getResourcePackSettings();
         assertTrue(pack.sendsJava());
@@ -146,6 +152,8 @@ class UpdaterConfigTest {
         assertTrue(written.contains("\"geyserFolder\": \"plugins/Geyser-Spigot\""), written);
         assertTrue(written.contains("\"checkIntervalMinutes\": 480"), written);
         assertTrue(written.contains("\"checkEnabled\": true"), written);
+        // "enabled" is the first key, above "notify"
+        assertTrue(written.indexOf("\"enabled\": false") < written.indexOf("\"notify\""), written);
         assertTrue(written.contains("CyberEnte-Extended-paper.jar"), written);
         assertTrue(written.contains("\"bedrock\""), written);
         assertFalse(written.contains("BlueMap"), written);

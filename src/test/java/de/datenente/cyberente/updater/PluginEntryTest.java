@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test;
 class PluginEntryTest {
 
     static PluginEntry modrinth(String project, List<String> loaders, List<String> types) {
-        return PluginEntry.of("ViaVersion", "Modrinth", project, null, null, loaders, types, null, null);
+        return PluginEntry.of("ViaVersion", "Modrinth", project, null, null, loaders, types, null, null, null);
     }
 
     @Test
@@ -50,12 +50,13 @@ class PluginEntryTest {
 
     @Test
     void githubAndNone() {
-        PluginEntry github =
-                PluginEntry.of("Example", "github", null, "owner/example", "Example-*.jar", null, null, true, null);
+        PluginEntry github = PluginEntry.of(
+                "Example", "github", null, "owner/example", "Example-*.jar", null, null, true, null, "Example.jar");
         assertTrue(github.autoUpdate());
+        assertEquals("Example.jar", github.fileName());
         assertInstanceOf(GitHubSource.class, github.createSource(new FakeHttp(), "26.2"));
         PluginEntry none = PluginEntry.of(
-                "floodgate", "none", null, null, null, null, null, null, "https://geysermc.org/download");
+                "floodgate", "none", null, null, null, null, null, null, "https://geysermc.org/download", null);
         UpdateSource source = none.createSource(new FakeHttp(), "26.2");
         assertFalse(source.automatic());
     }
@@ -68,15 +69,20 @@ class PluginEntryTest {
         assertThrows(IllegalArgumentException.class, () -> modrinth("viaversion", null, List.of("nightly")));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> PluginEntry.of("X", "ftp", null, null, null, null, null, null, null));
+                () -> PluginEntry.of("X", "ftp", null, null, null, null, null, null, null, null));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> PluginEntry.of("X", "github", null, "owner/x", "../x.jar", null, null, null, null));
+                () -> PluginEntry.of("X", "github", null, "owner/x", "../x.jar", null, null, null, null, null));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> PluginEntry.of("X", "none", null, null, null, null, null, null, "http://example.org"));
+                () -> PluginEntry.of("X", "none", null, null, null, null, null, null, "http://example.org", null));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> PluginEntry.of(" ", "modrinth", "x", null, null, null, null, null, null));
+                () -> PluginEntry.of(" ", "modrinth", "x", null, null, null, null, null, null, null));
+        for (String fileName : List.of("../x.jar", "plugins/x.jar", "x.zip", ".jar", "x y.jar")) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> PluginEntry.of("X", "modrinth", "x", null, null, null, null, null, null, fileName));
+        }
     }
 }

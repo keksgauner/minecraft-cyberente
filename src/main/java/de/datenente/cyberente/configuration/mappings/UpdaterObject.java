@@ -37,6 +37,8 @@ import lombok.Setter;
 @Getter
 @Setter
 public class UpdaterObject {
+    // The whole updater: checks, installations and the resource pack. Off by default
+    boolean enabled = false;
     // OPs (cyberente.update) get a message on join when an update is available
     boolean notify = true;
     // Check automatically: on start and then every checkIntervalMinutes. false = only /cyberente update
@@ -76,6 +78,8 @@ public class UpdaterObject {
         Boolean autoUpdate;
         // Download page for manual updates (none)
         String page;
+        // Optional: name of the jar in plugins/ after an update, e.g. "ViaVersion.jar" (default: keep the name)
+        String fileName;
 
         static PluginOptions github(String plugin, String repo, String asset) {
             PluginOptions options = new PluginOptions();

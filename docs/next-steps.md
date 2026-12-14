@@ -12,7 +12,7 @@ Punkte entfernen und den Stand anpassen.
    `v3.0.2` (Release vorhanden) auf dem Server tauschen.
 2. **Schnellmenü fertig testen** – `/menu` öffnet auf Bedrock; offen: Untermenüs, Quick Actions
    (Datapack, Neustart nötig), Menü-Item, Umstellung auf `paper-plugin.yml` (ADR-024); Prüfpunkte im [Konzept](concepts/quick-menu.md#noch-zu-prüfen-live) und in PR #11 (gemergt).
-3. **Version 3.2.0 live testen** – PR #15 (Branch `feat/updater-startup-check`): Prüfung beim Start und alle 480 min, automatisch nur Einträge mit `autoUpdate: true` (Standard Resource Pack Java + Bedrock, ADR-027), sonst Installation per
+3. **Version 3.2.0 live testen** – PR #15 (Branch `feat/updater-startup-check`): Updater standardmäßig aus (`enabled`), Prüfung beim Start und alle 480 min, automatisch nur Einträge mit `autoUpdate: true` (Standard Resource Pack Java + Bedrock, ADR-027), sonst Installation per
    `/cyberente update install <ziel|all>`, Fremd-Plugins aus `updater.json` (Modrinth), Resource Pack (Java beim
    Join, Bedrock zu Geyser), Neustart-Hinweis, `/cyberente restart` (ADR-026); Testpunkte in [TODO.md](../TODO.md).
    Ein Server mit 3.1.0 lädt das nächste Release noch selbst herunter (dort gibt es den

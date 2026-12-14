@@ -120,6 +120,7 @@ public final class UpdateTargets {
                 Installed.plugin(text, version.orElse(null)),
                 entry.createSource(this.http, gameVersion),
                 entry.autoUpdate(),
+                entry.fileName(),
                 jar,
                 this.updateFolder,
                 this.installer);
