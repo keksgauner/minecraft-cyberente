@@ -24,7 +24,6 @@
 package de.datenente.cyberente.configuration;
 
 import de.datenente.cyberente.configuration.mappings.UpdaterObject;
-import de.datenente.cyberente.updater.AutoUpdate;
 import de.datenente.cyberente.updater.GitHubSource;
 import de.datenente.cyberente.updater.PluginEntry;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
@@ -35,6 +34,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
+import org.jspecify.annotations.Nullable;
 
 /**
  * {@code plugins/CyberEnte/updater.json}: other plugins and the resource pack for the updater (ADR-026). Read on
@@ -59,18 +59,30 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return this.getStorage().isNotify();
     }
 
-    /** {@code autoInstall} and {@code checkIntervalHours}; a negative interval means "only on start" (logged). */
-    public AutoUpdate getAutoUpdate() {
-        UpdaterObject storage = this.getStorage();
-        List<String> keys = storage.getAutoInstall();
-        int hours = storage.getCheckIntervalHours();
-        if (hours < 0) {
+    /** {@code checkIntervalMinutes}; zero (and, logged, negative values) = only on start. */
+    public Duration getCheckInterval() {
+        int minutes = this.getStorage().getCheckIntervalMinutes();
+        if (minutes < 0) {
             this.getPluginLogger()
-                    .warning("checkIntervalHours " + hours + " in " + FILE_NAME
+                    .warning("checkIntervalMinutes " + minutes + " in " + FILE_NAME
                             + " is negative, checking only on start");
-            hours = 0;
+            return Duration.ZERO;
         }
-        return AutoUpdate.of(keys == null ? List.of() : keys, Duration.ofHours(hours));
+        return Duration.ofMinutes(minutes);
+    }
+
+    /** {@code cyberente.autoInstall}. */
+    public boolean isAutoInstallPlugin() {
+        return autoInstall(this.getStorage().getCyberente());
+    }
+
+    /** {@code extended.autoInstall}. */
+    public boolean isAutoInstallExtended() {
+        return autoInstall(this.getStorage().getExtended());
+    }
+
+    static boolean autoInstall(UpdaterObject.@Nullable OwnPluginOptions options) {
+        return options != null && options.isAutoInstall();
     }
 
     /** The usable entries of {@code plugins}; broken ones are logged and skipped. */
@@ -90,6 +102,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         options.getLoaders(),
                         options.getVersionTypes(),
                         options.getInstall(),
+                        options.getAutoInstall(),
                         options.getPage()));
             } catch (IllegalArgumentException ex) {
                 this.getPluginLogger()
@@ -106,29 +119,30 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         UpdaterObject.ResourcePackOptions options = this.getStorage().getResourcePack();
         // "resourcePack": null in the file -> defaults
         if (options == null) options = defaults;
-        boolean enabled = options.isEnabled();
         String repository = options.getRepo();
         if (repository == null || !GitHubSource.REPOSITORY.matcher(repository).matches()) {
             this.getPluginLogger().warning("resourcePack.repo in " + FILE_NAME + " is invalid, using the default");
             repository = defaults.getRepo();
         }
-        String java = options.getJava();
-        ResourcePackSettings.JavaDelivery delivery = ResourcePackSettings.JavaDelivery.parse(java)
-                .orElseGet(() -> {
-                    this.getPluginLogger()
-                            .warning("resourcePack.java '" + java + "' in " + FILE_NAME + " is unknown, using join");
-                    return ResourcePackSettings.JavaDelivery.JOIN;
-                });
+        UpdaterObject.JavaOptions java = options.getJava() == null ? defaults.getJava() : options.getJava();
+        UpdaterObject.BedrockOptions bedrock =
+                options.getBedrock() == null ? defaults.getBedrock() : options.getBedrock();
         return new ResourcePackSettings(
-                enabled, repository, delivery, options.isRequired(), geyserFolder(options.getGeyserFolder(), defaults));
+                options.isEnabled(),
+                repository,
+                new ResourcePackSettings.Java(java.isEnabled(), java.isAutoInstall(), java.isRequired()),
+                new ResourcePackSettings.Bedrock(
+                        bedrock.isEnabled(),
+                        bedrock.isAutoInstall(),
+                        geyserFolder(bedrock.getGeyserFolder(), defaults.getBedrock())));
     }
 
-    Path geyserFolder(String folder, UpdaterObject.ResourcePackOptions defaults) {
+    Path geyserFolder(@Nullable String folder, UpdaterObject.BedrockOptions defaults) {
         try {
             if (folder != null && !folder.isBlank()) return Path.of(folder);
         } catch (InvalidPathException ex) {
             this.getPluginLogger()
-                    .warning("resourcePack.geyserFolder in " + FILE_NAME + " is invalid, using the default");
+                    .warning("resourcePack.bedrock.geyserFolder in " + FILE_NAME + " is invalid, using the default");
         }
         return Path.of(defaults.getGeyserFolder());
     }

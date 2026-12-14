@@ -27,6 +27,7 @@ import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,7 +35,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -45,10 +45,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Updater for CyberEnte, CyberEnte-Extended, other plugins from {@code updater.json} and the resource pack
- * (ADR-025, ADR-026, ADR-027). Checks on the plugin start and, if configured, every {@link AutoUpdate#interval()}
- * on the async scheduler and tells the console and OPs about new versions. Installs on
- * {@code /cyberente update install <target|all>} and, after a check, the targets listed in
- * {@link AutoUpdate#targets()} (default: only the resource pack). Never restarts the server; after an
+ * (ADR-025, ADR-026, ADR-027). Checks on the plugin start and then every {@code checkIntervalMinutes} on the async
+ * scheduler and tells the console and OPs about new versions. Installs on
+ * {@code /cyberente update install <target|all>} and, after a check, the targets with
+ * {@link UpdateTarget#autoInstall()} (default: only the resource pack). Never restarts the server; after an
  * installation OPs get a restart notice on every join ({@link PendingRestart}).
  *
  * <p>Threads: HTTP and file I/O only in async tasks; one run at a time ({@link #lock}). Messages to players go
@@ -62,6 +62,11 @@ public final class Updater {
     /** {@code /cyberente update install all}. */
     public static final String ALL = "all";
 
+    /** Shown when no target is installed automatically. */
+    static final String NONE = "-";
+
+    static final long MINUTES_PER_HOUR = 60L;
+
     /** Notices on join come after the join messages. */
     static final long JOIN_NOTICE_DELAY_TICKS = 60L;
 
@@ -72,7 +77,8 @@ public final class Updater {
     final FileInstaller installer;
     final PendingRestart pendingRestart;
     final boolean notifyOps;
-    final AutoUpdate autoUpdate;
+    /** Time between checks after the start; zero = only on start. */
+    final Duration checkInterval;
     /** Targets by key, in the order of the overview. */
     final Map<String, UpdateTarget> targets = new LinkedHashMap<>();
 
@@ -82,7 +88,7 @@ public final class Updater {
     final Object lock = new Object();
 
     volatile boolean stopped;
-    /** The periodic check, if {@link AutoUpdate#periodic()}. */
+    /** The periodic check, if {@link #checkInterval} is positive. */
     volatile @Nullable TaskHandle timer;
 
     public Updater(
@@ -94,7 +100,7 @@ public final class Updater {
             PendingRestart pendingRestart,
             List<UpdateTarget> targets,
             boolean notifyOps,
-            AutoUpdate autoUpdate) {
+            Duration checkInterval) {
         this.logger = logger;
         this.scheduler = scheduler;
         this.messages = messages;
@@ -102,27 +108,22 @@ public final class Updater {
         this.installer = installer;
         this.pendingRestart = pendingRestart;
         this.notifyOps = notifyOps;
-        this.autoUpdate = autoUpdate;
+        this.checkInterval = checkInterval.isNegative() ? Duration.ZERO : checkInterval;
         for (UpdateTarget target : targets) this.targets.putIfAbsent(target.key(), target);
     }
 
     // region Lifecycle
     /**
-     * Checks in the background on the plugin start and then every {@link AutoUpdate#interval()}; installs the
-     * targets of {@link AutoUpdate#targets()} on its own.
+     * Checks in the background on the plugin start and then every {@link #checkInterval}; installs the targets
+     * with {@link UpdateTarget#autoInstall()} on its own.
      */
     public void start() {
         if (this.targets.isEmpty()) {
             this.logger.warning("Updater: nothing to check");
             return;
         }
-        Set<String> unknown = this.autoUpdate.unknown(this.targets.keySet());
-        if (!unknown.isEmpty()) {
-            this.logger.warning("Updater: autoInstall contains unknown targets " + unknown + ", possible: "
-                    + this.targets.keySet());
-        }
         this.scheduler.runAsync(() -> run(true));
-        if (this.autoUpdate.periodic()) {
+        if (this.checkInterval.isPositive()) {
             this.timer = this.scheduler.runAsyncTimer(
                     handle -> {
                         if (this.stopped) {
@@ -131,8 +132,8 @@ public final class Updater {
                         }
                         run(false);
                     },
-                    this.autoUpdate.interval(),
-                    this.autoUpdate.interval());
+                    this.checkInterval,
+                    this.checkInterval);
         }
     }
 
@@ -171,15 +172,20 @@ public final class Updater {
 
     /** What the updater installs on its own and how often it checks. */
     MessageLine autoLine() {
-        String targets = this.autoUpdate.targets().isEmpty()
-                ? "-"
-                : String.join(", ", this.autoUpdate.targets().stream().sorted().toList());
-        return this.autoUpdate.periodic()
-                ? MessageLine.of(
-                        "updater.auto.periodic",
-                        targets,
-                        this.autoUpdate.interval().toHours())
+        List<String> automatic = this.targets.values().stream()
+                .filter(UpdateTarget::autoInstall)
+                .map(UpdateTarget::autoInstallText)
+                .toList();
+        String targets = automatic.isEmpty() ? NONE : String.join(", ", automatic);
+        return this.checkInterval.isPositive()
+                ? MessageLine.of("updater.auto.periodic", targets, intervalText(this.checkInterval))
                 : MessageLine.of("updater.auto.start-only", targets);
+    }
+
+    /** {@code 8 h}, {@code 90 min}. */
+    static String intervalText(Duration interval) {
+        long minutes = interval.toMinutes();
+        return minutes % MINUTES_PER_HOUR == 0 ? minutes / MINUTES_PER_HOUR + " h" : minutes + " min";
     }
 
     /** {@code /cyberente update install <key|all>}: checks the target(s) and installs compatible updates. */
@@ -211,7 +217,7 @@ public final class Updater {
 
     // region Check and install
     /**
-     * One automatic run: check all targets, install the ones from {@link AutoUpdate#targets()}, then tell the
+     * One automatic run: check all targets, install the ones with {@link UpdateTarget#autoInstall()}, then tell the
      * console and OPs. On later runs only versions that changed since the last run are reported again. Async only.
      */
     void run(boolean startup) {
@@ -223,19 +229,17 @@ public final class Updater {
         announce(startup ? results : changedSince(results, before), installed);
     }
 
-    /** Installs the installable targets that {@link AutoUpdate} includes; the lines of what happened. */
+    /** Installs the installable targets with {@code autoInstall}; the lines of what happened. */
     List<MessageLine> autoInstall() {
         List<MessageLine> lines = new ArrayList<>();
         synchronized (this.lock) {
             for (UpdateTarget target : this.targets.values()) {
                 if (this.stopped) return List.of();
                 UpdateStatus status = this.statuses.get(target.key());
-                if (status == null
-                        || status.state() != UpdateStatus.State.INSTALLABLE
-                        || !this.autoUpdate.includes(target)) {
+                if (status == null || status.state() != UpdateStatus.State.INSTALLABLE || !target.autoInstall()) {
                     continue;
                 }
-                lines.addAll(install(target, status, status.candidates().compatible()));
+                lines.addAll(install(target, status, status.candidates().compatible(), true));
             }
         }
         return lines;
@@ -303,7 +307,7 @@ public final class Updater {
         UpdateStatus.State state = status.state();
         return switch (state) {
             case CHECK_FAILED -> List.of(MessageLine.of("updater.install.check-failed", name));
-            case INSTALLABLE -> install(target, status, compatible);
+            case INSTALLABLE -> install(target, status, compatible, false);
             case READY -> List.of(MessageLine.of("updater.install.already", name, status.available()));
             case HINT_ONLY -> List.of(MessageLine.of("updater.install.hint-only", name, status.available()));
             case NO_CHECKSUM -> List.of(MessageLine.of("updater.install.no-checksum", name, status.available()));
@@ -320,13 +324,15 @@ public final class Updater {
         };
     }
 
-    List<MessageLine> install(UpdateTarget target, UpdateStatus status, @Nullable Candidate candidate) {
+    /** Installs {@code candidate}; {@code automatic} installs only the parts {@code autoInstall} covers. */
+    List<MessageLine> install(
+            UpdateTarget target, UpdateStatus status, @Nullable Candidate candidate, boolean automatic) {
         if (candidate == null) return List.of();
         String name = target.name();
         String version = candidate.versionText();
         InstallOutcome outcome;
         try {
-            outcome = target.install(candidate);
+            outcome = automatic ? target.installAutomatically(candidate) : target.install(candidate);
         } catch (IOException | RuntimeException ex) {
             if (!this.stopped) this.logger.log(Level.WARNING, "Installing " + name + " " + version + " failed", ex);
             return List.of(MessageLine.of("updater.install.failed", name, version));

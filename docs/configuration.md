@@ -63,48 +63,49 @@ nächsten Speichern entfernt; `notify` steht jetzt in [`updater.json`](#updaterj
 
 Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pack (siehe
 `/cyberente update` in [commands.md](commands.md), ADR-025/026/027). Er prüft **beim Plugin-Start und dann alle
-`checkIntervalHours`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
-nur die Ziele aus `autoInstall` (Standard: nur das Resource Pack). Werte werden beim Start
+`checkIntervalMinutes`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
+nur Einträge mit **`autoInstall: true`** (Standard: nur das Resource Pack). Werte werden beim Start
 gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprungen.
 
 ```json
 {
   "notify": true,
-  "autoInstall": ["resourcepack"],
-  "checkIntervalHours": 8,
+  "checkIntervalMinutes": 480,
+  "cyberente": { "autoInstall": false },
+  "extended": { "autoInstall": false },
   "plugins": [
     { "plugin": "Geyser-Spigot", "source": "modrinth", "project": "geyser",
-      "versionTypes": ["release", "beta"], "install": false },
-    { "plugin": "floodgate", "source": "none", "install": false, "page": "https://geysermc.org/download" },
-    { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion" },
-    { "plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards" },
-    { "plugin": "ViaRewind", "source": "modrinth", "project": "viarewind" },
-    { "plugin": "InteractionVisualizer", "source": "modrinth", "project": "interactionvisualizer" },
-    { "plugin": "NBTAPI", "source": "modrinth", "project": "nbtapi" },
-    { "plugin": "Plan", "source": "modrinth", "project": "plan" },
-    { "plugin": "BlueMap", "source": "modrinth", "project": "bluemap" }
+      "versionTypes": ["release", "beta"], "install": false, "autoInstall": false },
+    { "plugin": "floodgate", "source": "none", "install": false, "autoInstall": false,
+      "page": "https://geysermc.org/download" },
+    { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoInstall": false },
+    { "plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards", "autoInstall": false },
+    { "plugin": "ViaRewind", "source": "modrinth", "project": "viarewind", "autoInstall": false },
+    { "plugin": "InteractionVisualizer", "source": "modrinth", "project": "interactionvisualizer", "autoInstall": false },
+    { "plugin": "NBTAPI", "source": "modrinth", "project": "nbtapi", "autoInstall": false },
+    { "plugin": "Plan", "source": "modrinth", "project": "plan", "autoInstall": false },
+    { "plugin": "BlueMap", "source": "modrinth", "project": "bluemap", "autoInstall": false }
   ],
   "resourcePack": {
     "enabled": true,
     "repo": "keksgauner/minecraft-cyberente-resource-pack",
-    "java": "join",
-    "required": false,
-    "geyserFolder": "plugins/Geyser-Spigot"
+    "java": { "enabled": true, "autoInstall": true, "required": false },
+    "bedrock": { "enabled": true, "autoInstall": true, "geyserFolder": "plugins/Geyser-Spigot" }
   }
 }
 ```
 
 - `notify` – OPs (`cyberente.update`) bekommen beim Join eine Liste der Ziele mit neuer Version
-  (Standard `true`). Die Konsole bekommt sie nach der Prüfung beim Start immer. Der Neustart-Hinweis
-  nach einer Installation kommt unabhängig davon.
-- `autoInstall` – Ziele, die der Updater nach einer Prüfung **ohne Befehl** installiert: Schlüssel wie bei
-  `/cyberente update install` (`cyberente`, `cyberente-extended`, `resourcepack`, Plugin-Namen in
-  Kleinbuchstaben) oder `all` für alles Installierbare. `[]` = nur per Befehl. Standard `["resourcepack"]`.
-  Es gelten dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion, `install: false` bleibt
-  Hinweis); Plugins werden erst nach dem Neustart aktiv (Neustart-Hinweis), es gibt **keinen automatischen
-  Neustart**. Unbekannte Schlüssel stehen als Warnung im Log. Online-OPs bekommen eine Meldung (mit `notify`).
-- `checkIntervalHours` – Stunden zwischen zwei Prüfungen nach dem Start (Standard `8`); `0` = nur beim Start.
-  Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
+  (Standard `true`), online OPs auch eine Meldung nach automatischen Installationen. Die Konsole bekommt
+  alles immer. Der Neustart-Hinweis nach einer Installation kommt unabhängig davon.
+- `checkIntervalMinutes` – Minuten zwischen zwei Prüfungen nach dem Start (Standard `480` = 8 Stunden);
+  `0` = nur beim Start. Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
+- `autoInstall` (an jedem Eintrag) – `true` = nach einer Prüfung **ohne Befehl** installieren. Es gelten
+  dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion); `install: false` gewinnt (bleibt
+  Hinweis). Plugins werden erst nach dem Neustart aktiv (Neustart-Hinweis), es gibt **keinen automatischen
+  Neustart**. Die Übersicht von `/cyberente update` zeigt, was automatisch installiert wird.
+- `cyberente`, `extended` – CyberEnte und CyberEnte-Extended (GitHub-Releases); nur `autoInstall`
+  (Standard `false`).
 - `plugins` – weitere Plugins; nicht installierte werden übersprungen. Felder:
   - `plugin` – exakter Plugin-Name (wie in `/plugins`).
   - `source` – `modrinth`, `github` oder `none` (keine Quelle mit Prüfsumme, nur Link in `page`).
@@ -114,15 +115,21 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
   - `repo` + `asset` – GitHub `owner/name` und Dateimuster der Jar im Release, z. B. `Example-*.jar`
     (`github`). Installierbar nur mit `SHA256SUMS.txt` im Release, sonst nur Hinweis.
   - `install` – `false` = nur Hinweis, nie installieren (Standard `true`).
+  - `autoInstall` – siehe oben (Standard `false`).
   - `page` – Download-Seite für `source: none`.
 - `resourcePack` – das CyberEnte Resource Pack (Releases im Repo `repo`, gleiche Hauptversion wie
-  CyberEnte):
-  - `enabled` – Pack prüfen und installieren (Standard `true`).
-  - `java` – `join`: das Plugin schickt Java-Spielern das aktive Pack beim Join (Prompt aus
-    `resourcepack.prompt` in `messages.json`); `off`: nicht senden.
-  - `required` – Java-Spieler müssen das Pack annehmen, sonst trennt der Client die Verbindung
-    (Standard `false`).
-  - `geyserFolder` – Geysers Ordner (Standard `plugins/Geyser-Spigot`). Fehlt er, wird Bedrock übersprungen.
+  CyberEnte); `enabled: false` schaltet Java und Bedrock ab.
+  - `java` – das Java-Pack:
+    - `enabled` – installieren und Java-Spielern beim Join schicken (Prompt aus `resourcepack.prompt` in
+      `messages.json`); `false` z. B., wenn das Pack über `server.properties` kommt (Standard `true`).
+    - `autoInstall` – neues Java-Pack ohne Befehl aktivieren (Standard `true`); Spieler bekommen es beim
+      nächsten Join.
+    - `required` – Java-Spieler müssen das Pack annehmen, sonst trennt der Client die Verbindung
+      (Standard `false`).
+  - `bedrock` – Bedrock-Pack und Mappings für Geyser:
+    - `enabled` – installieren (Standard `true`).
+    - `autoInstall` – neue Bedrock-Dateien ohne Befehl installieren (Standard `true`); aktiv nach dem Neustart.
+    - `geyserFolder` – Geysers Ordner (Standard `plugins/Geyser-Spigot`). Fehlt er, wird Bedrock übersprungen.
 
 Ablauf Plugins: GitHub-API `api.github.com/repos/<repo>/releases` bzw. Modrinth-API
 `api.modrinth.com/v2/project/<slug>/version` (HTTPS, ohne Token, User-Agent `CyberEnte-Updater`).
@@ -141,11 +148,11 @@ Ablauf Resource Pack (`/cyberente update install resourcepack`):
   Version in `updater-state.json` und schickt das Pack ab dem nächsten Join (ohne Neustart). Passt sie
   nicht, bleibt das alte Pack aktiv. Durch die neue SHA-1 lädt der Client das Pack neu.
 - **Bedrock:** `CyberEnte-ResourcePack-Bedrock.mcpack` kommt nach `<geyserFolder>/packs/`,
-  `geyser_mappings.json` nach `<geyserFolder>/custom_mappings/` (alte Dateien vorher nach `backup/`).
+  `geyser_mappings.json` nach `<bedrock.geyserFolder>/custom_mappings/` (alte Dateien vorher nach `backup/`).
   Nur mit `SHA256SUMS.txt` im Release, sonst nur ein Hinweis. Geyser lädt sie nach dem Neustart; die
   installierte Version liest das Plugin aus `manifest.json` im `.mcpack`.
-- `server.properties` bleibt unverändert. Ist dort `resource-pack` gesetzt und `java` auf `join`, warnt
-  das Log beim Start (Spieler bekämen zwei Packs) – dann `resource-pack` leeren oder `java` auf `off`.
+- `server.properties` bleibt unverändert. Ist dort `resource-pack` gesetzt und `java.enabled` an, warnt
+  das Log beim Start (Spieler bekämen zwei Packs) – dann `resource-pack` leeren oder `java.enabled` auf `false`.
 
 ## `updater-state.json`
 

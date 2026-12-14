@@ -24,40 +24,51 @@
 package de.datenente.cyberente.updater.pack;
 
 import java.nio.file.Path;
-import java.util.Locale;
-import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
 /**
- * {@code resourcePack} in {@code updater.json}.
+ * {@code resourcePack} from {@code updater.json} (ADR-026, ADR-027): one block for the Java pack and one for the
+ * Bedrock files, each with its own switches.
  *
- * @param enabled the pack is checked and installable at all
+ * @param enabled check and install the pack at all
  * @param repository GitHub {@code owner/name} with the pack releases
- * @param java how Java players get the pack
- * @param required Java players have to accept the pack (the client disconnects otherwise)
- * @param geyserFolder Geyser's plugin folder; Bedrock files go into its {@code packs} and {@code custom_mappings}
  */
-public record ResourcePackSettings(
-        boolean enabled, String repository, JavaDelivery java, boolean required, Path geyserFolder) {
+public record ResourcePackSettings(boolean enabled, String repository, Java java, Bedrock bedrock) {
 
-    /** Values of {@code java}. */
-    public enum JavaDelivery {
-        /** The plugin sends the pack on join. */
-        JOIN,
-        /** Not sent (e.g. when it comes from {@code server.properties}). */
-        OFF;
+    /**
+     * {@code resourcePack.java}.
+     *
+     * @param enabled install the Java pack and send it to Java players on join
+     * @param autoInstall install a new Java pack after a check without a command
+     * @param required Java players have to accept the pack
+     */
+    public record Java(boolean enabled, boolean autoInstall, boolean required) {}
 
-        /** Empty for unknown values. */
-        public static Optional<JavaDelivery> parse(@Nullable String text) {
-            if (text == null) return Optional.empty();
-            for (JavaDelivery delivery : values()) {
-                if (delivery.name().equals(text.trim().toUpperCase(Locale.ROOT))) return Optional.of(delivery);
-            }
-            return Optional.empty();
-        }
+    /**
+     * {@code resourcePack.bedrock}.
+     *
+     * @param enabled install the Bedrock pack and the mappings into Geyser's folders
+     * @param autoInstall install new Bedrock files after a check without a command
+     * @param geyserFolder Geyser's plugin folder
+     */
+    public record Bedrock(boolean enabled, boolean autoInstall, Path geyserFolder) {}
+
+    /** The plugin installs the Java pack and sends it on join. */
+    public boolean sendsJava() {
+        return this.enabled && this.java.enabled();
     }
 
-    public boolean sendsJava() {
-        return this.enabled && this.java == JavaDelivery.JOIN;
+    /** The plugin installs the Bedrock files (if Geyser's folder exists). */
+    public boolean usesBedrock() {
+        return this.enabled && this.bedrock.enabled();
+    }
+
+    /** Java part that is installed after a check without a command. */
+    public boolean autoInstallsJava() {
+        return sendsJava() && this.java.autoInstall();
+    }
+
+    /** Bedrock part that is installed after a check without a command. */
+    public boolean autoInstallsBedrock() {
+        return usesBedrock() && this.bedrock.autoInstall();
     }
 }

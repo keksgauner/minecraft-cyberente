@@ -25,50 +25,21 @@ package de.datenente.cyberente.updater;
 
 import static de.datenente.cyberente.updater.Candidates.strict;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-class AutoUpdateTest {
+class UpdaterTest {
 
     static final UpdateTarget TARGET = new Candidates.Target(new Candidates.Fixed(UpdateCandidates.NONE), true);
 
     @Test
-    void keysAreNormalized() {
-        AutoUpdate auto = AutoUpdate.of(Arrays.asList(" ResourcePack ", "", null, "ViaVersion"), Duration.ofHours(8));
-        assertEquals(Set.of("resourcepack", "viaversion"), auto.targets());
-        assertTrue(auto.includes("resourcepack"));
-        assertTrue(auto.includes("ViaVersion"));
-        assertFalse(auto.includes("cyberente"));
-        assertTrue(auto.periodic());
-    }
-
-    @Test
-    void allIncludesEveryTarget() {
-        AutoUpdate auto = AutoUpdate.of(List.of("ALL"), Duration.ZERO);
-        assertTrue(auto.includes(TARGET));
-        assertTrue(auto.includes("cyberente"));
-        assertFalse(auto.periodic());
-        assertTrue(auto.unknown(List.of("cyberente")).isEmpty());
-    }
-
-    @Test
-    void offInstallsNothingAndChecksOnlyOnStart() {
-        assertFalse(AutoUpdate.OFF.includes(TARGET));
-        assertFalse(AutoUpdate.OFF.periodic());
-        assertFalse(new AutoUpdate(Set.of(), Duration.ofHours(-1)).periodic());
-    }
-
-    @Test
-    void unknownKeysAreReported() {
-        AutoUpdate auto = AutoUpdate.of(List.of("resourcepack", "viaversoin"), Duration.ZERO);
-        assertEquals(Set.of("viaversoin"), auto.unknown(List.of("cyberente", "resourcepack")));
+    void intervalText() {
+        assertEquals("8 h", Updater.intervalText(Duration.ofMinutes(480)));
+        assertEquals("90 min", Updater.intervalText(Duration.ofMinutes(90)));
     }
 
     @Test
@@ -81,5 +52,11 @@ class AutoUpdateTest {
         assertEquals(results, Updater.changedSince(results, Map.of(TARGET.key(), "3.1.5")));
         assertTrue(Updater.changedSince(results, Map.of(TARGET.key(), status.available()))
                 .isEmpty());
+    }
+
+    @Test
+    void targetsAreNotInstalledAutomaticallyByDefault() {
+        assertEquals(false, TARGET.autoInstall());
+        assertEquals("Test", TARGET.autoInstallText());
     }
 }

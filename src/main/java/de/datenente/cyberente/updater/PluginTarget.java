@@ -40,6 +40,7 @@ public record PluginTarget(
         Installed installed,
         UpdateSource source,
         boolean installable,
+        boolean autoInstall,
         Path jar,
         Path updateFolder,
         FileInstaller installer)

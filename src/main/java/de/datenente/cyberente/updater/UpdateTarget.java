@@ -55,6 +55,21 @@ public interface UpdateTarget {
     /** Downloads and puts {@code candidate} in place. */
     InstallOutcome install(Candidate candidate) throws IOException;
 
+    /** True if updates are installed after a check without a command ({@code autoInstall}, ADR-027). */
+    default boolean autoInstall() {
+        return false;
+    }
+
+    /** Installs the parts {@code autoInstall} covers; plugins install everything. */
+    default InstallOutcome installAutomatically(Candidate candidate) throws IOException {
+        return install(candidate);
+    }
+
+    /** What {@code autoInstall} covers, for the overview (e.g. {@code ResourcePack (Java)}). */
+    default String autoInstallText() {
+        return name();
+    }
+
     /** Extra lines for the overview (e.g. the SHA-1 of the resource pack). */
     default List<MessageLine> details(UpdateCandidates candidates) {
         return List.of();

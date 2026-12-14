@@ -69,6 +69,11 @@ public final class ResourcePackTarget implements UpdateTarget {
     public static final String BEDROCK_PACK = "CyberEnte-ResourcePack-Bedrock.mcpack";
     public static final String MAPPINGS = "geyser_mappings.json";
 
+    /** Names of the two parts in overviews. */
+    static final String JAVA = "Java";
+
+    static final String BEDROCK = "Bedrock";
+
     /** Folders inside Geyser's plugin folder. */
     static final String PACKS_FOLDER = "packs";
 
@@ -121,16 +126,34 @@ public final class ResourcePackTarget implements UpdateTarget {
         return true;
     }
 
+    @Override
+    public boolean autoInstall() {
+        return this.settings.autoInstallsJava() || this.settings.autoInstallsBedrock();
+    }
+
+    @Override
+    public String autoInstallText() {
+        List<String> parts = new ArrayList<>();
+        if (this.settings.autoInstallsJava()) parts.add(JAVA);
+        if (this.settings.autoInstallsBedrock()) parts.add(BEDROCK);
+        return NAME + " (" + String.join(", ", parts) + ")";
+    }
+
+    /** Bedrock is used and Geyser's folder exists. */
     boolean bedrock() {
-        return Files.isDirectory(this.settings.geyserFolder());
+        return this.settings.usesBedrock() && Files.isDirectory(geyserFolder());
+    }
+
+    Path geyserFolder() {
+        return this.settings.bedrock().geyserFolder();
     }
 
     Path bedrockPack() {
-        return this.settings.geyserFolder().resolve(PACKS_FOLDER).resolve(BEDROCK_PACK);
+        return geyserFolder().resolve(PACKS_FOLDER).resolve(BEDROCK_PACK);
     }
 
     Path mappings() {
-        return this.settings.geyserFolder().resolve(MAPPINGS_FOLDER).resolve(MAPPINGS);
+        return geyserFolder().resolve(MAPPINGS_FOLDER).resolve(MAPPINGS);
     }
 
     // region Installed
@@ -141,12 +164,12 @@ public final class ResourcePackTarget implements UpdateTarget {
         List<@Nullable Version> versions = new ArrayList<>();
         if (this.settings.sendsJava()) {
             Optional<ActivePack> active = this.store.activePack();
-            parts.add("Java " + active.map(ActivePack::version).orElse(Installed.NOTHING));
+            parts.add(JAVA + " " + active.map(ActivePack::version).orElse(Installed.NOTHING));
             versions.add(active.flatMap(pack -> Version.parse(pack.version())).orElse(null));
         }
         if (bedrock()) {
             Version bedrockVersion = bedrockVersion().orElse(null);
-            parts.add("Bedrock " + (bedrockVersion == null ? Installed.NOTHING : bedrockVersion.toString()));
+            parts.add(BEDROCK + " " + (bedrockVersion == null ? Installed.NOTHING : bedrockVersion.toString()));
             versions.add(bedrockVersion);
         }
         return new Installed(
@@ -211,23 +234,40 @@ public final class ResourcePackTarget implements UpdateTarget {
 
     @Override
     public InstallOutcome install(Candidate candidate) throws IOException {
+        return install(candidate, this.settings.sendsJava(), this.settings.usesBedrock());
+    }
+
+    /** Only the parts with {@code autoInstall}. */
+    @Override
+    public InstallOutcome installAutomatically(Candidate candidate) throws IOException {
+        return install(candidate, this.settings.autoInstallsJava(), this.settings.autoInstallsBedrock());
+    }
+
+    InstallOutcome install(Candidate candidate, boolean java, boolean bedrock) throws IOException {
         List<MessageLine> notes = new ArrayList<>();
         List<FileInstaller.Result> results = new ArrayList<>();
-        if (this.settings.sendsJava()) results.add(installJava(candidate, notes));
-        boolean restart = false;
-        if (!bedrock()) {
-            notes.add(MessageLine.of("updater.pack.no-geyser", this.settings.geyserFolder()));
-        } else if (!bedrockVerifiable(candidate)) {
-            notes.add(MessageLine.of("updater.pack.bedrock-no-checksum", candidate.versionText()));
-        } else {
-            FileInstaller.Result result = installBedrock(candidate);
-            results.add(result);
-            restart = result == FileInstaller.Result.INSTALLED;
-            if (result == FileInstaller.Result.INSTALLED || result == FileInstaller.Result.ALREADY_PRESENT) {
-                notes.add(MessageLine.of("updater.pack.bedrock-installed", candidate.versionText()));
-            }
-        }
+        if (java) results.add(installJava(candidate, notes));
+        boolean restart = bedrock && installBedrockPart(candidate, notes, results);
         return new InstallOutcome(overall(results), restart, notes);
+    }
+
+    /** The Bedrock part with its notes; true if new files were put in place (restart needed). */
+    boolean installBedrockPart(Candidate candidate, List<MessageLine> notes, List<FileInstaller.Result> results)
+            throws IOException {
+        if (!bedrock()) {
+            notes.add(MessageLine.of("updater.pack.no-geyser", geyserFolder()));
+            return false;
+        }
+        if (!bedrockVerifiable(candidate)) {
+            notes.add(MessageLine.of("updater.pack.bedrock-no-checksum", candidate.versionText()));
+            return false;
+        }
+        FileInstaller.Result result = installBedrock(candidate);
+        results.add(result);
+        if (result == FileInstaller.Result.INSTALLED || result == FileInstaller.Result.ALREADY_PRESENT) {
+            notes.add(MessageLine.of("updater.pack.bedrock-installed", candidate.versionText()));
+        }
+        return result == FileInstaller.Result.INSTALLED;
     }
 
     /** Verifies the Java zip and makes it the active pack. */

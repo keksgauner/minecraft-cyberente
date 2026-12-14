@@ -192,7 +192,8 @@ public final class CyberEnte extends JavaPlugin {
         this.deathMessages = new DeathMessages(logger, dataDirectory);
         this.deathMessages.load();
 
-        // Updater (ADR-025/026/027): checks on start and periodically, installs per command or via autoInstall
+        // Updater (ADR-025/026/027): checks on start and every checkIntervalMinutes, installs per command or
+        // autoInstall
         this.updaterConfig = new UpdaterConfig(logger, dataDirectory);
         this.updaterState = new UpdaterState(logger, dataDirectory);
         ResourcePackSettings packSettings = this.updaterConfig.getResourcePackSettings();
@@ -259,7 +260,11 @@ public final class CyberEnte extends JavaPlugin {
                 http,
                 installer,
                 getServer().getUpdateFolderFile().toPath());
-        List<UpdateTarget> targets = new ArrayList<>(factory.own(this, getFile().toPath()));
+        List<UpdateTarget> targets = new ArrayList<>(factory.own(
+                this,
+                getFile().toPath(),
+                this.updaterConfig.isAutoInstallPlugin(),
+                this.updaterConfig.isAutoInstallExtended()));
         Set<String> own = targets.stream().map(UpdateTarget::name).collect(Collectors.toSet());
         targets.addAll(factory.others(
                 this.updaterConfig.getPluginEntries(), own, getServer().getMinecraftVersion()));
@@ -278,7 +283,7 @@ public final class CyberEnte extends JavaPlugin {
                 new PendingRestart(),
                 targets,
                 this.updaterConfig.isNotify(),
-                this.updaterConfig.getAutoUpdate());
+                this.updaterConfig.getCheckInterval());
     }
 
     /** Writes the quick actions datapack into the main world (async; active after the next restart). */

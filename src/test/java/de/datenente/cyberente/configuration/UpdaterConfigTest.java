@@ -27,7 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.datenente.cyberente.updater.AutoUpdate;
 import de.datenente.cyberente.updater.PluginEntry;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import java.io.IOException;
@@ -36,7 +35,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
-import java.util.Set;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -81,26 +79,42 @@ class UpdaterConfigTest {
                 .allMatch(entry -> entry.install() && entry.source() == PluginEntry.SourceType.MODRINTH));
         ResourcePackSettings pack = config.getResourcePackSettings();
         assertTrue(pack.sendsJava());
-        assertFalse(pack.required());
-        assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.geyserFolder());
-        AutoUpdate auto = config.getAutoUpdate();
-        assertEquals(Set.of("resourcepack"), auto.targets());
-        assertEquals(Duration.ofHours(8), auto.interval());
+        assertFalse(pack.java().required());
+        assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.bedrock().geyserFolder());
+        assertEquals(Duration.ofHours(8), config.getCheckInterval());
+        assertFalse(config.isAutoInstallPlugin());
+        assertFalse(config.isAutoInstallExtended());
+        assertTrue(entries.stream().noneMatch(PluginEntry::autoInstall));
+        assertTrue(pack.autoInstallsJava());
+        assertTrue(pack.autoInstallsBedrock());
     }
 
     @Test
-    void autoInstallAndInterval(@TempDir Path folder) throws IOException {
-        AutoUpdate auto = config(folder, """
-                        {"autoInstall": ["all"], "checkIntervalHours": 0}""").getAutoUpdate();
-        assertEquals(Set.of("all"), auto.targets());
-        assertFalse(auto.periodic());
-        AutoUpdate off = config(folder, """
-                        {"autoInstall": [], "checkIntervalHours": -3}""").getAutoUpdate();
-        assertTrue(off.targets().isEmpty());
-        assertEquals(Duration.ZERO, off.interval());
-        AutoUpdate missing = config(folder, """
-                        {"autoInstall": null}""").getAutoUpdate();
-        assertTrue(missing.targets().isEmpty());
+    void autoInstallAtTheEntriesAndInterval(@TempDir Path folder) throws IOException {
+        UpdaterConfig config = config(folder, """
+                {"checkIntervalMinutes": 90, "cyberente": {"autoInstall": true}, "extended": null,
+                 "plugins": [
+                   {"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoInstall": true},
+                   {"plugin": "Plan", "source": "modrinth", "project": "plan", "install": false, "autoInstall": true}
+                 ],
+                 "resourcePack": {"java": {"autoInstall": false}, "bedrock": {"enabled": false}}}
+                """);
+        assertEquals(Duration.ofMinutes(90), config.getCheckInterval());
+        assertTrue(config.isAutoInstallPlugin());
+        assertFalse(config.isAutoInstallExtended());
+        List<PluginEntry> entries = config.getPluginEntries();
+        assertTrue(entries.get(0).autoInstall());
+        // "only report" wins over autoInstall
+        assertFalse(entries.get(1).autoInstall());
+        ResourcePackSettings pack = config.getResourcePackSettings();
+        assertTrue(pack.sendsJava());
+        assertFalse(pack.autoInstallsJava());
+        assertFalse(pack.usesBedrock());
+        assertFalse(pack.autoInstallsBedrock());
+        assertEquals(
+                Duration.ZERO, config(folder, "{\"checkIntervalMinutes\": -3}").getCheckInterval());
+        assertEquals(
+                Duration.ZERO, config(folder, "{\"checkIntervalMinutes\": 0}").getCheckInterval());
     }
 
     @Test
@@ -118,6 +132,8 @@ class UpdaterConfigTest {
         String written = written(folder);
         assertTrue(written.contains("\"resourcePack\""), written);
         assertTrue(written.contains("\"geyserFolder\": \"plugins/Geyser-Spigot\""), written);
+        assertTrue(written.contains("\"checkIntervalMinutes\": 480"), written);
+        assertTrue(written.contains("\"bedrock\""), written);
         assertFalse(written.contains("BlueMap"), written);
         // Unset optional fields are not written as null
         assertFalse(written.contains("null"), written);
@@ -126,13 +142,18 @@ class UpdaterConfigTest {
     @Test
     void oddPackValuesFallBack(@TempDir Path folder) throws IOException {
         UpdaterConfig config = config(folder, """
-                {"resourcePack": {"enabled": true, "repo": "kein repo", "java": "immer", "required": true}}
+                {"resourcePack": {"enabled": true, "repo": "kein repo", "java": {"required": true},
+                 "bedrock": {"geyserFolder": " "}}}
                 """);
         ResourcePackSettings pack = config.getResourcePackSettings();
         assertEquals("keksgauner/minecraft-cyberente-resource-pack", pack.repository());
-        assertEquals(ResourcePackSettings.JavaDelivery.JOIN, pack.java());
-        assertTrue(pack.required());
-        UpdaterConfig off = config(folder, "{\"resourcePack\": {\"java\": \"off\"}}");
+        assertTrue(pack.java().required());
+        assertTrue(pack.java().enabled());
+        assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.bedrock().geyserFolder());
+        UpdaterConfig off = config(folder, "{\"resourcePack\": {\"java\": {\"enabled\": false}}}");
         assertFalse(off.getResourcePackSettings().sendsJava());
+        assertFalse(off.getResourcePackSettings().autoInstallsJava());
+        UpdaterConfig nothing = config(folder, "{\"resourcePack\": {\"enabled\": false}}");
+        assertFalse(nothing.getResourcePackSettings().usesBedrock());
     }
 }

@@ -12,7 +12,7 @@ Punkte entfernen und den Stand anpassen.
    `v3.0.2` (Release vorhanden) auf dem Server tauschen.
 2. **Schnellmenü fertig testen** – `/menu` öffnet auf Bedrock; offen: Untermenüs, Quick Actions
    (Datapack, Neustart nötig), Menü-Item, Umstellung auf `paper-plugin.yml` (ADR-024); Prüfpunkte im [Konzept](concepts/quick-menu.md#noch-zu-prüfen-live) und in PR #11 (gemergt).
-3. **Version 3.2.0 live testen** – PR #15 (Branch `feat/updater-startup-check`): Prüfung beim Start und alle 8 h, automatisch nur Ziele aus `autoInstall` (Standard Resource Pack, ADR-027), sonst Installation per
+3. **Version 3.2.0 live testen** – PR #15 (Branch `feat/updater-startup-check`): Prüfung beim Start und alle 480 min, automatisch nur Einträge mit `autoInstall: true` (Standard Resource Pack Java + Bedrock, ADR-027), sonst Installation per
    `/cyberente update install <ziel|all>`, Fremd-Plugins aus `updater.json` (Modrinth), Resource Pack (Java beim
    Join, Bedrock zu Geyser), Neustart-Hinweis, `/cyberente restart` (ADR-026); Testpunkte in [TODO.md](../TODO.md).
    Ein Server mit 3.1.0 lädt das nächste Release noch selbst herunter (dort gibt es den
@@ -28,7 +28,7 @@ Punkte entfernen und den Stand anpassen.
 | Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
 | Resource Pack 3.0.2: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen, hellere, leicht leuchtende Flaggen auf Bedrock | `master` (Release `v3.0.2`) | auf dem Server tauschen; nächstes Pack-Release bringt `SHA256SUMS.txt` |
 | Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml`, Updater mit periodischer Prüfung und automatischem Download | `master` (Tag `v3.1.0`) | `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
-| Version 3.2.0: Updater prüft beim Start und alle 8 h, Installation per Befehl, automatisch nur für `autoInstall` (ADR-025/027); Fremd-Plugins (Modrinth/GitHub) und Resource Pack über `updater.json`, Java-Pack beim Join, Neustart-Hinweis, `/cyberente restart`, `restart.mode` (ADR-026) | `feat/updater-startup-check` (PR) | umgesetzt, Unit-Tests lokal, Ergebnis der CI im PR, nicht live getestet |
+| Version 3.2.0: Updater prüft beim Start und alle 8 h, Installation per Befehl, automatisch nur für Einträge mit `autoInstall` (ADR-025/027); Fremd-Plugins (Modrinth/GitHub) und Resource Pack über `updater.json`, Java-Pack beim Join, Neustart-Hinweis, `/cyberente restart`, `restart.mode` (ADR-026) | `feat/updater-startup-check` (PR) | umgesetzt, Unit-Tests lokal, Ergebnis der CI im PR, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt

@@ -72,7 +72,7 @@ public final class ResourcePackSender {
                 PACK_ID, pack.get().url(), pack.get().sha1());
         player.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
                 .packs(info)
-                .required(this.settings.required())
+                .required(this.settings.java().required())
                 .prompt(this.messages.text("resourcepack.prompt"))
                 .replace(false)
                 .build());

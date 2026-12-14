@@ -67,20 +67,24 @@ public final class UpdateTargets {
      * CyberEnte and, if installed, CyberEnte-Extended over their GitHub releases (strict versions).
      *
      * @param pluginJar CyberEnte's jar ({@code JavaPlugin#getFile()} is only visible to the plugin itself)
+     * @param autoPlugin {@code cyberente.autoInstall}
+     * @param autoExtended {@code extended.autoInstall}
      */
-    public List<UpdateTarget> own(Plugin plugin, Path pluginJar) {
+    public List<UpdateTarget> own(Plugin plugin, Path pluginJar, boolean autoPlugin, boolean autoExtended) {
         List<UpdateTarget> targets = new ArrayList<>();
-        targets.add(github(plugin, pluginJar, PLUGIN_REPOSITORY, PLUGIN_ASSET));
+        targets.add(github(plugin, pluginJar, PLUGIN_REPOSITORY, PLUGIN_ASSET, autoPlugin));
         Plugin extended = this.plugins.getPlugin(EXTENDED_NAME);
         if (extended == null) {
             this.logger.warning("Updater: " + EXTENDED_NAME + " not found, it is not updated");
         } else {
-            jarOf(extended).ifPresent(jar -> targets.add(github(extended, jar, EXTENDED_REPOSITORY, EXTENDED_ASSET)));
+            jarOf(extended)
+                    .ifPresent(jar ->
+                            targets.add(github(extended, jar, EXTENDED_REPOSITORY, EXTENDED_ASSET, autoExtended)));
         }
         return targets;
     }
 
-    PluginTarget github(Plugin plugin, Path jar, String repository, String asset) {
+    PluginTarget github(Plugin plugin, Path jar, String repository, String asset, boolean autoInstall) {
         String text = plugin.getPluginMeta().getVersion();
         Optional<Version> version = Version.parse(text);
         if (version.isEmpty()) {
@@ -93,6 +97,7 @@ public final class UpdateTargets {
                 Installed.plugin(text, version.orElse(null)),
                 source,
                 true,
+                autoInstall,
                 jar,
                 this.updateFolder,
                 this.installer);
@@ -118,6 +123,7 @@ public final class UpdateTargets {
                     Installed.plugin(text, Version.parseLoose(text).orElse(null)),
                     source,
                     entry.install(),
+                    entry.autoInstall(),
                     jar.get(),
                     this.updateFolder,
                     this.installer));

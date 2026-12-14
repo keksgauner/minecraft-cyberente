@@ -115,12 +115,15 @@ class ResourcePackTargetTest {
     }
 
     ResourcePackTarget target() {
+        return target(true, true);
+    }
+
+    ResourcePackTarget target(boolean autoJava, boolean autoBedrock) {
         ResourcePackSettings settings = new ResourcePackSettings(
                 true,
                 "keksgauner/minecraft-cyberente-resource-pack",
-                ResourcePackSettings.JavaDelivery.JOIN,
-                false,
-                this.geyser);
+                new ResourcePackSettings.Java(true, autoJava, false),
+                new ResourcePackSettings.Bedrock(true, autoBedrock, this.geyser));
         FileInstaller installer = new FileInstaller(LOGGER, this.http, this.folder.resolve("backup"));
         return new ResourcePackTarget(LOGGER, settings, this.http, installer, this.store, 3);
     }
@@ -180,6 +183,22 @@ class ResourcePackTargetTest {
                 Files.readString(this.geyser.resolve("packs").resolve(ResourcePackTarget.BEDROCK_PACK)));
         assertEquals("{}", Files.readString(oldMappings));
         assertEquals("alt", Files.readString(this.folder.resolve("backup").resolve("geyser_mappings-unknown.json")));
+    }
+
+    @Test
+    void automaticInstallOnlyTouchesTheAutoParts() throws IOException {
+        Files.createDirectories(this.geyser);
+        ResourcePackTarget javaOnly = target(true, false);
+        assertTrue(javaOnly.autoInstall());
+        assertEquals("ResourcePack (Java)", javaOnly.autoInstallText());
+        InstallOutcome outcome = javaOnly.installAutomatically(release(true));
+        assertEquals("3.0.2", this.store.pack.version());
+        assertFalse(outcome.restartNeeded());
+        assertFalse(Files.exists(this.geyser.resolve("packs")));
+        // The command still installs both parts
+        assertTrue(javaOnly.install(release(true)).restartNeeded());
+        assertTrue(Files.exists(this.geyser.resolve("packs").resolve(ResourcePackTarget.BEDROCK_PACK)));
+        assertFalse(target(false, false).autoInstall());
     }
 
     @Test

@@ -309,7 +309,7 @@
   "stats.top-entry": "<gray>{0}.</gray> <yellow>{1}</yellow> <gray>\u2013</gray> <white>{2}</white>",
   "trash.title": "<dark_gray>Mülleimer</dark_gray>",
   "updater.auto.installed-header": "<gold>CyberEnte \u2013 automatisch installiert:</gold>",
-  "updater.auto.periodic": "<gray>Automatisch installiert:</gray> <white>{0}</white> <gray>\u00B7 Prüfung beim Start und alle {1} h (updater.json)</gray>",
+  "updater.auto.periodic": "<gray>Automatisch installiert:</gray> <white>{0}</white> <gray>\u00B7 Prüfung beim Start und alle {1} (updater.json)</gray>",
   "updater.auto.start-only": "<gray>Automatisch installiert:</gray> <white>{0}</white> <gray>\u00B7 Prüfung nur beim Start (updater.json)</gray>",
   "updater.checking": "<gray>Suche nach Updates \u2026</gray>",
   "updater.footer": "<gray>Installieren:</gray> <click:suggest_command:'/cyberente update install '><hover:show_text:'Befehl vorschlagen'><aqua>/cyberente update install \\<ziel|all></aqua></hover></click>",

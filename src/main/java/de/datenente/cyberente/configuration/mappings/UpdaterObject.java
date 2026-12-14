@@ -38,16 +38,25 @@ import lombok.Setter;
 public class UpdaterObject {
     // OPs (cyberente.update) get a message on join when an update is available
     boolean notify = true;
-    // Targets installed automatically after a check (keys as in /cyberente update install, or "all");
-    // [] = only per command. Default: only the resource pack
-    List<String> autoInstall = new ArrayList<>(List.of("resourcepack"));
-    // Hours between checks after the start; 0 = only on start
-    int checkIntervalHours = 8;
-    // Other plugins: checked on start (and every checkIntervalHours), installed on /cyberente update install or via
-    // autoInstall. Not installed ones are skipped.
+    // Minutes between checks after the start; 0 = only on start (default 480 = 8 hours)
+    int checkIntervalMinutes = 480;
+    // CyberEnte itself (GitHub releases)
+    OwnPluginOptions cyberente = new OwnPluginOptions();
+    // CyberEnte-Extended (GitHub releases)
+    OwnPluginOptions extended = new OwnPluginOptions();
+    // Other plugins: checked on start and every checkIntervalMinutes, installed on /cyberente update install or
+    // with autoInstall. Not installed ones are skipped.
     List<PluginOptions> plugins = PluginOptions.defaults();
     // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
     ResourcePackOptions resourcePack = new ResourcePackOptions();
+
+    /** {@code cyberente} and {@code extended}. */
+    @Getter
+    @Setter
+    public static class OwnPluginOptions {
+        // true = installed after a check without a command (active after the next restart)
+        boolean autoInstall = false;
+    }
 
     /** One entry of {@code plugins}; {@code null} fields are left out of the file. */
     @Getter
@@ -70,6 +79,8 @@ public class UpdaterObject {
         List<String> versionTypes;
         // false = only reported, never installed (default true)
         Boolean install;
+        // true = installed after a check without a command (default false)
+        Boolean autoInstall;
         // Download page for manual updates (none)
         String page;
 
@@ -78,6 +89,7 @@ public class UpdaterObject {
             options.plugin = plugin;
             options.source = "modrinth";
             options.project = project;
+            options.autoInstall = false;
             return options;
         }
 
@@ -96,6 +108,7 @@ public class UpdaterObject {
             floodgate.source = "none";
             floodgate.page = "https://geysermc.org/download";
             floodgate.install = false;
+            floodgate.autoInstall = false;
             plugins.add(floodgate);
             plugins.add(modrinth("ViaVersion", "viaversion"));
             plugins.add(modrinth("ViaBackwards", "viabackwards"));
@@ -116,10 +129,32 @@ public class UpdaterObject {
         boolean enabled = true;
         // GitHub repository with the pack releases
         String repo = "keksgauner/minecraft-cyberente-resource-pack";
-        // join = the plugin sends the Java pack on join, off = not sent
-        String java = "join";
-        // Java players have to accept the pack
+        // Java pack: sent by the plugin on join
+        JavaOptions java = new JavaOptions();
+        // Bedrock pack and mappings for Geyser
+        BedrockOptions bedrock = new BedrockOptions();
+    }
+
+    /** {@code resourcePack.java}. */
+    @Getter
+    @Setter
+    public static class JavaOptions {
+        // Install the Java pack and send it to Java players on join (false e.g. if it comes from server.properties)
+        boolean enabled = true;
+        // Activate a new Java pack after a check without a command
+        boolean autoInstall = true;
+        // Java players have to accept the pack (the client disconnects otherwise)
         boolean required = false;
+    }
+
+    /** {@code resourcePack.bedrock}. */
+    @Getter
+    @Setter
+    public static class BedrockOptions {
+        // Install the Bedrock pack and the mappings into Geyser's folders
+        boolean enabled = true;
+        // Install new Bedrock files after a check without a command (active after the next restart)
+        boolean autoInstall = true;
         // Geyser's folder; the Bedrock pack goes into packs/, the mappings into custom_mappings/
         String geyserFolder = "plugins/Geyser-Spigot";
     }
