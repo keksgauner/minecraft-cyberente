@@ -78,7 +78,7 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 ## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
 
 - Der Updater ist standardmäßig aus: `enabled` in `updater.json` auf `true` setzen und neu starten.
-- Beim Start und danach alle 8 Stunden (`checkEnabled` und `checkIntervalMinutes` in `updater.json`)
+- Beim Start und danach alle 8 Stunden (`checkOnStart` und `checkIntervalMinutes` in `updater.json`, 0 = nicht regelmäßig)
   prüft das Plugin, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub) und das Resource Pack. OPs bekommen
   beim Join einen Hinweis.
 - `/cyberente update` zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es installierbar ist

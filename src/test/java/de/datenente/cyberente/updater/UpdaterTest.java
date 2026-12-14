@@ -57,6 +57,15 @@ class UpdaterTest {
     }
 
     @Test
+    void scheduleNamesBothSwitches() {
+        Duration eightHours = Duration.ofMinutes(480);
+        assertEquals(MessageLine.of("updater.schedule.start-and-interval", "8 h"), Updater.schedule(true, eightHours));
+        assertEquals(MessageLine.of("updater.schedule.start"), Updater.schedule(true, Duration.ZERO));
+        assertEquals(MessageLine.of("updater.schedule.interval", "8 h"), Updater.schedule(false, eightHours));
+        assertEquals(MessageLine.of("updater.schedule.off"), Updater.schedule(false, Duration.ZERO));
+    }
+
+    @Test
     void intervalText() {
         assertEquals("8 h", Updater.intervalText(Duration.ofMinutes(480)));
         assertEquals("90 min", Updater.intervalText(Duration.ofMinutes(90)));

@@ -46,7 +46,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Updater for CyberEnte, CyberEnte-Extended, other plugins from {@code updater.json} and the resource pack
- * (ADR-025, ADR-026, ADR-027). With {@code checkEnabled} it checks on the plugin start and then every
+ * (ADR-025, ADR-026, ADR-027). With {@code checkOnStart} it checks on the plugin start, with
+ * {@code checkIntervalMinutes} above 0 also every
  * {@code checkIntervalMinutes} on the async scheduler and tells the console and OPs about new versions. Installs on
  * {@code /cyberente update install <target|all>} and, after a check, the targets with
  * {@link UpdateTarget#autoUpdate()} (default: only the resource pack). Never restarts the server; after an
@@ -83,7 +84,7 @@ public final class Updater {
 
     final boolean notifyOps;
     /** Automatic checks (start and periodic); false = only {@code /cyberente update}. */
-    final boolean checkEnabled;
+    final boolean checkOnStart;
     /** Time between checks after the start; zero = no periodic check. */
     final Duration checkInterval;
     /** Targets by key, in the order of the overview. */
@@ -117,16 +118,17 @@ public final class Updater {
         this.lastCheck = lastCheck;
         this.enabled = settings.enabled();
         this.notifyOps = settings.notifyOps();
-        this.checkEnabled = settings.checkEnabled();
+        this.checkOnStart = settings.checkOnStart();
         this.checkInterval = settings.checkInterval();
         for (UpdateTarget target : targets) this.targets.putIfAbsent(target.key(), target);
     }
 
     // region Lifecycle
     /**
-     * With {@link #checkEnabled}: checks in the background on the plugin start (unless the last check is less than
-     * {@link #checkInterval} ago, see {@link #firstCheckDelay}) and then every {@link #checkInterval}; installs the
-     * targets with {@link UpdateTarget#autoUpdate()} on its own.
+     * With {@link #checkOnStart}: checks in the background on the plugin start (unless the last check is less than
+     * {@link #checkInterval} ago, see {@link #firstCheckDelay}). With a positive {@link #checkInterval} also every
+     * {@link #checkInterval} (without {@code checkOnStart} first after a full interval). Installs the targets with
+     * {@link UpdateTarget#autoUpdate()} on its own after each of these checks.
      */
     public void start() {
         if (!this.enabled) {
@@ -137,20 +139,24 @@ public final class Updater {
             this.logger.warning("Updater: nothing to check");
             return;
         }
-        if (!this.checkEnabled) {
-            this.logger.info("Updater: automatic checks are disabled (checkEnabled in updater.json)");
+        boolean periodic = this.checkInterval.isPositive();
+        if (!this.checkOnStart && !periodic) {
+            this.logger.info("Updater: no automatic checks (checkOnStart false, checkIntervalMinutes 0)");
             return;
         }
-        Optional<Instant> last = this.lastCheck.lastCheck();
-        Duration delay = firstCheckDelay(last, Instant.now(), this.checkInterval);
-        if (delay.isZero()) {
-            this.scheduler.runAsync(() -> run(true));
-            delay = this.checkInterval;
-        } else {
-            this.logger.info(
-                    "Updater: last check at " + last.orElseThrow() + ", next check in " + delay.toMinutes() + " min");
+        Duration delay = this.checkInterval;
+        if (this.checkOnStart) {
+            Optional<Instant> last = this.lastCheck.lastCheck();
+            Duration wait = firstCheckDelay(last, Instant.now(), this.checkInterval);
+            if (wait.isZero()) {
+                this.scheduler.runAsync(() -> run(true));
+            } else {
+                this.logger.info("Updater: last check at " + last.orElseThrow() + ", next check in " + wait.toMinutes()
+                        + " min");
+                delay = wait;
+            }
         }
-        if (this.checkInterval.isPositive()) {
+        if (periodic) {
             this.timer = this.scheduler.runAsyncTimer(
                     handle -> {
                         if (this.stopped) {
@@ -208,10 +214,18 @@ public final class Updater {
                 .map(UpdateTarget::autoUpdateText)
                 .toList();
         String targets = automatic.isEmpty() ? NONE : String.join(", ", automatic);
-        if (!this.checkEnabled) return MessageLine.of("updater.auto.disabled");
-        return this.checkInterval.isPositive()
-                ? MessageLine.of("updater.auto.periodic", targets, intervalText(this.checkInterval))
-                : MessageLine.of("updater.auto.start-only", targets);
+        return MessageLine.of("updater.auto", targets, schedule(this.checkOnStart, this.checkInterval));
+    }
+
+    /** When the updater checks on its own. */
+    static MessageLine schedule(boolean checkOnStart, Duration checkInterval) {
+        boolean periodic = checkInterval.isPositive();
+        if (checkOnStart && periodic) {
+            return MessageLine.of("updater.schedule.start-and-interval", intervalText(checkInterval));
+        }
+        if (checkOnStart) return MessageLine.of("updater.schedule.start");
+        if (periodic) return MessageLine.of("updater.schedule.interval", intervalText(checkInterval));
+        return MessageLine.of("updater.schedule.off");
     }
 
     /**
@@ -444,13 +458,12 @@ public final class Updater {
 
     /** On join, for OPs: the restart notice and (with {@code notify}) pending updates. */
     public void notifyJoin(Player player) {
-        if (this.stopped || !this.enabled) return;
+        // notify false: everything only in the console
+        if (this.stopped || !this.enabled || !this.notifyOps) return;
         List<MessageLine> rows = new ArrayList<>();
-        if (this.notifyOps) {
-            for (String key : this.targets.keySet()) {
-                UpdateStatus status = this.statuses.get(key);
-                if (status != null) status.notice().ifPresent(rows::add);
-            }
+        for (String key : this.targets.keySet()) {
+            UpdateStatus status = this.statuses.get(key);
+            if (status != null) status.notice().ifPresent(rows::add);
         }
         List<MessageLine> lines = new ArrayList<>(rows.isEmpty() ? List.of() : withHeader(rows));
         if (this.pendingRestart.isPending()) lines.add(restartNotice());

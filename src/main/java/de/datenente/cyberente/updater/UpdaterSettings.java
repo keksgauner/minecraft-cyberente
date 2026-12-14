@@ -30,11 +30,11 @@ import java.time.Duration;
  * {@code notify}: a record accessor {@code notify()} would clash with {@link Object#notify()}.
  *
  * @param enabled the updater at all (default false): off = no checks, no installations, no resource pack
- * @param notifyOps OPs get update notices
- * @param checkEnabled automatic checks on start and every {@code checkInterval}
+ * @param notifyOps OPs get the notices (on join and while online); false = only the console
+ * @param checkOnStart check on the plugin start
  * @param checkInterval time between the automatic checks; zero = no periodic check
  */
-public record UpdaterSettings(boolean enabled, boolean notifyOps, boolean checkEnabled, Duration checkInterval) {
+public record UpdaterSettings(boolean enabled, boolean notifyOps, boolean checkOnStart, Duration checkInterval) {
 
     public UpdaterSettings {
         if (checkInterval.isNegative()) checkInterval = Duration.ZERO;

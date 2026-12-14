@@ -81,7 +81,7 @@ class UpdaterConfigTest {
         assertFalse(pack.java().required());
         assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.bedrock().geyserFolder());
         assertEquals(Duration.ofHours(8), config.getCheckInterval());
-        assertTrue(config.isCheckEnabled());
+        assertTrue(config.isCheckOnStart());
         // The whole updater is off until switched on
         assertFalse(config.isEnabled());
         assertFalse(config.getSettings().enabled());
@@ -99,7 +99,7 @@ class UpdaterConfigTest {
     @Test
     void autoUpdateAtTheEntriesAndInterval(@TempDir Path folder) throws IOException {
         UpdaterConfig config = config(folder, """
-                {"enabled": true, "checkIntervalMinutes": 90, "checkEnabled": false,
+                {"enabled": true, "checkIntervalMinutes": 90, "checkOnStart": false,
                  "cyberente": [{"plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
                                 "asset": "CyberEnte-paper.jar", "autoUpdate": true}],
                  "plugins": [
@@ -111,7 +111,7 @@ class UpdaterConfigTest {
                  "resourcePack": {"java": {"autoUpdate": false}, "bedrock": {"enabled": false}}}
                 """);
         assertEquals(Duration.ofMinutes(90), config.getCheckInterval());
-        assertFalse(config.isCheckEnabled());
+        assertFalse(config.isCheckOnStart());
         assertTrue(config.isEnabled());
         // Extended removed from the group: not updated
         assertEquals(1, config.getOwnEntries().size());
@@ -151,7 +151,7 @@ class UpdaterConfigTest {
         assertTrue(written.contains("\"resourcePack\""), written);
         assertTrue(written.contains("\"geyserFolder\": \"plugins/Geyser-Spigot\""), written);
         assertTrue(written.contains("\"checkIntervalMinutes\": 480"), written);
-        assertTrue(written.contains("\"checkEnabled\": true"), written);
+        assertTrue(written.contains("\"checkOnStart\": true"), written);
         // "enabled" is the first key, above "notify"
         assertTrue(written.indexOf("\"enabled\": false") < written.indexOf("\"notify\""), written);
         assertTrue(written.contains("CyberEnte-Extended-paper.jar"), written);

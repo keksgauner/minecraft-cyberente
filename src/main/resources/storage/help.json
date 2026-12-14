@@ -113,7 +113,7 @@
       "title": "Updates und Neustart",
       "lines": [
         "Der Updater ist standardmäßig aus: <white>enabled</white> in <white>updater.json</white> auf <white>true</white> setzen und neu starten.",
-        "Beim Start und danach alle 8 Stunden (<white>checkEnabled</white> und <white>checkIntervalMinutes</white> in <white>updater.json</white>) prüft das Plugin, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended (GitHub), weitere Plugins aus <white>updater.json</white> (Modrinth/GitHub) und das Resource Pack. OPs bekommen beim Join einen Hinweis.",
+        "Beim Start und danach alle 8 Stunden (<white>checkOnStart</white> und <white>checkIntervalMinutes</white> in <white>updater.json</white>, 0 = nicht regelmäßig) prüft das Plugin, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended (GitHub), weitere Plugins aus <white>updater.json</white> (Modrinth/GitHub) und das Resource Pack. OPs bekommen beim Join einen Hinweis.",
         "<yellow>/cyberente update</yellow> zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es installierbar ist oder nur ein Hinweis.",
         "Installiert wird mit <yellow>/cyberente update install \\<ziel|all></yellow> und nur mit Prüfsumme. Automatisch nur Einträge mit <white>autoUpdate: true</white> in <white>updater.json</white> (Standard: nur das Resource Pack, Java und Bedrock getrennt). Gleiche Hauptversion (z. B. 3.1 \u2192 3.2) ist installierbar, eine neue Hauptversion wird nur gemeldet.",
         "Plugins landen in <white>plugins/update</white> und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in <white>plugins/CyberEnte/backup</white>.",

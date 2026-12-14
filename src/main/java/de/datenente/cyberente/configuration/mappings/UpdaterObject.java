@@ -39,11 +39,11 @@ import lombok.Setter;
 public class UpdaterObject {
     // The whole updater: checks, installations and the resource pack. Off by default
     boolean enabled = false;
-    // OPs (cyberente.update) get a message on join when an update is available
+    // true = OPs (cyberente.update) get the notices on join and while online; false = only the console
     boolean notify = true;
-    // Check automatically: on start and then every checkIntervalMinutes. false = only /cyberente update
-    boolean checkEnabled = true;
-    // Minutes between the automatic checks after the start; 0 = no periodic check (default 480 = 8 hours)
+    // Check on the plugin start
+    boolean checkOnStart = true;
+    // Minutes between automatic checks; 0 = no periodic check (default 480 = 8 hours)
     int checkIntervalMinutes = 480;
     // CyberEnte and CyberEnte-Extended (same fields as plugins, versions compared strictly)
     List<PluginOptions> cyberente = PluginOptions.own();

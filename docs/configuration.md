@@ -63,7 +63,7 @@ nächsten Speichern entfernt; `notify` steht jetzt in [`updater.json`](#updaterj
 
 Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pack (siehe
 `/cyberente update` in [commands.md](commands.md), ADR-025/026/027). **Standardmäßig aus** (`enabled: false`): dann
-prüft und installiert er nichts und schickt auch kein Resource Pack. Eingeschaltet und mit `checkEnabled` prüft er **beim Plugin-Start
+prüft und installiert er nichts und schickt auch kein Resource Pack. Eingeschaltet prüft er mit `checkOnStart` **beim Plugin-Start
 und dann alle `checkIntervalMinutes`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
 nur Einträge mit **`autoUpdate: true`** (Standard: nur das Resource Pack). Werte werden beim Start
 gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprungen.
@@ -72,7 +72,7 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
 {
   "enabled": false,
   "notify": true,
-  "checkEnabled": true,
+  "checkOnStart": true,
   "checkIntervalMinutes": 480,
   "cyberente": [
     { "plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
@@ -104,13 +104,14 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
 
 - `enabled` – der ganze Updater (Standard `false`): Prüfungen, Installationen und das Resource Pack (auch das
   Senden des Java-Packs beim Join). Aus = `/cyberente update` meldet nur, dass er aus ist.
-- `notify` – OPs (`cyberente.update`) bekommen beim Join eine Liste der Ziele mit neuer Version
-  (Standard `true`), online OPs auch eine Meldung nach automatischen Installationen. Die Konsole bekommt
-  alles immer. Der Neustart-Hinweis nach einer Installation kommt unabhängig davon.
-- `checkEnabled` – automatisch prüfen (Standard `true`): beim Start und danach alle `checkIntervalMinutes`.
-  `false` = nur per `/cyberente update`; dann installiert auch `autoUpdate` nichts.
-- `checkIntervalMinutes` – Minuten zwischen zwei Prüfungen nach dem Start (Standard `480` = 8 Stunden);
-  `0` = keine regelmäßige Prüfung (nur beim Start). Liegt die letzte Prüfung (`lastCheck` in
+- `notify` – wer die Hinweise bekommt. `true` (Standard): OPs (`cyberente.update`) beim Join (neue Versionen,
+  Neustart-Hinweis) und online nach automatischen Installationen, dazu die Konsole. `false`: nur die Konsole.
+  Die Antwort auf `/cyberente update` kommt immer beim Absender an.
+- `checkOnStart` – beim Plugin-Start prüfen (Standard `true`); `false` = nicht beim Start.
+- `checkIntervalMinutes` – Minuten zwischen zwei automatischen Prüfungen (Standard `480` = 8 Stunden);
+  `0` = keine regelmäßige Prüfung. Ohne `checkOnStart` kommt die erste regelmäßige Prüfung nach einem vollen
+  Intervall. `checkOnStart: false` und `0` = nur per `/cyberente update`; dann installiert auch `autoUpdate`
+  nichts. Liegt die letzte Prüfung (`lastCheck` in
   `updater-state.json`) beim Start weniger als das Intervall zurück, wird nicht sofort geprüft, sondern erst,
   wenn das Intervall seit der letzten Prüfung um ist – häufige Neustarts kosten so keine Anfragen. Bis dahin
   gibt es keine Join-Hinweise; `/cyberente update` prüft jederzeit sofort. Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.

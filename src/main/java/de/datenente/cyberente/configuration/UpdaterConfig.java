@@ -67,12 +67,12 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
 
     /** The switches at the top of the file. */
     public UpdaterSettings getSettings() {
-        return new UpdaterSettings(isEnabled(), isNotify(), isCheckEnabled(), getCheckInterval());
+        return new UpdaterSettings(isEnabled(), isNotify(), isCheckOnStart(), getCheckInterval());
     }
 
-    /** {@code checkEnabled}: check on start and then every {@link #getCheckInterval()}. */
-    public boolean isCheckEnabled() {
-        return this.getStorage().isCheckEnabled();
+    /** {@code checkOnStart}: check on the plugin start. */
+    public boolean isCheckOnStart() {
+        return this.getStorage().isCheckOnStart();
     }
 
     /** {@code checkIntervalMinutes}; zero (and, logged, negative values) = no periodic check. */
