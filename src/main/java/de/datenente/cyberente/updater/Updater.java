@@ -24,6 +24,8 @@
 package de.datenente.cyberente.updater;
 
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.restart.AutoRestart;
+import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.io.IOException;
@@ -45,8 +47,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Updater for CyberEnte, CyberEnte-Extended, other plugins from {@code updater.json} and the resource pack
- * (ADR-025, ADR-026, ADR-027). Never restarts the server; after an installation OPs get a restart notice on every
- * join ({@link PendingRestart}).
+ * (ADR-025, ADR-026, ADR-027, ADR-030). After an installation OPs get a restart notice on every join
+ * ({@link PendingRestart}); the server only restarts on its own with {@code autoRestart} ({@link AutoRestart}).
  *
  * <p>What happens when:
  *
@@ -82,6 +84,10 @@ public final class Updater {
     final FileInstaller installer;
     final PendingRestart pendingRestart;
     final LastCheckStore lastCheck;
+    /** Restarts on its own after automatic installations, if switched on. */
+    final AutoRestart autoRestart;
+    /** Installations are critical work: no restart while one runs. */
+    final CriticalWork critical;
     /** The whole updater; off = commands only answer that it is off. */
     final boolean enabled;
 
@@ -116,7 +122,9 @@ public final class Updater {
             PendingRestart pendingRestart,
             LastCheckStore lastCheck,
             List<UpdateTarget> targets,
-            UpdaterSettings settings) {
+            UpdaterSettings settings,
+            AutoRestart autoRestart,
+            CriticalWork critical) {
         this.logger = logger;
         this.scheduler = scheduler;
         this.output = new UpdateOutput(scheduler, messages, () -> this.stopped);
@@ -124,6 +132,8 @@ public final class Updater {
         this.installer = installer;
         this.pendingRestart = pendingRestart;
         this.lastCheck = lastCheck;
+        this.autoRestart = autoRestart;
+        this.critical = critical;
         this.enabled = settings.enabled();
         this.notifyOps = settings.notifyOps();
         this.checkOnStart = settings.checkOnStart();
@@ -197,6 +207,15 @@ public final class Updater {
         this.http.close();
     }
 
+    /**
+     * Stops after the run in progress (command changes): waits for it, so no installation is cut off. Async only.
+     */
+    public void retire() {
+        synchronized (this.lock) {
+            stop();
+        }
+    }
+
     /** The keys for {@code /cyberente update install <key>}. */
     public List<String> targetKeys() {
         return List.copyOf(this.targets.keySet());
@@ -219,7 +238,13 @@ public final class Updater {
                     .toList();
             this.output.reply(
                     sender,
-                    UpdateReport.overview(results, automatic, this.checkOnStart, this.checkInterval, installable()));
+                    UpdateReport.overview(
+                            results,
+                            automatic,
+                            this.checkOnStart,
+                            this.checkInterval,
+                            installable(),
+                            UpdateReport.autoRestart(this.autoRestart.settings())));
         });
     }
 
@@ -280,6 +305,8 @@ public final class Updater {
         List<MessageLine> installed = installAutomatically();
         List<UpdateStatus> results = startup ? currentStatuses() : changedSince(currentStatuses(), before);
         log(results);
+        // Also asks again after a cancelled automatic restart
+        if (this.pendingRestart.isPending()) this.autoRestart.restartNeeded();
         if (!this.notifyOps) return;
         this.output.toOps(
                 UpdateReport.afterAutomaticRun(results, installed, installable(), this.pendingRestart.names()));
@@ -365,7 +392,7 @@ public final class Updater {
         String name = target.name();
         String version = candidate.versionText();
         InstallOutcome outcome;
-        try {
+        try (CriticalWork.Ticket ignored = this.critical.begin("updater installation")) {
             outcome = automatic ? target.installAutomatically(candidate) : target.install(candidate);
         } catch (IOException | RuntimeException ex) {
             if (!this.stopped) this.logger.log(Level.WARNING, "Installing " + name + " " + version + " failed", ex);

@@ -25,12 +25,16 @@ package de.datenente.cyberente.commands;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.configuration.UpdaterConfig;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.Updater;
+import de.datenente.cyberente.updater.UpdaterModule;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.bukkit.command.CommandSender;
 
 /**
@@ -42,6 +46,16 @@ import org.bukkit.command.CommandSender;
  *   <li>{@code install all}: install every update that can be installed
  * </ul>
  *
+ * Changing the switches in {@code updater.json} (permission {@code cyberente.update.manage}, saved and used at
+ * once, {@link UpdaterModule}):
+ *
+ * <ul>
+ *   <li>{@code enable|disable}: the whole updater
+ *   <li>{@code notify|autoupdate|majorupdates <entry|all> on|off}: the switches of the entries
+ *   <li>{@code prereleases <entry|all> <kind,...|none>}: the kinds of pre-releases of the entries
+ *   <li>{@code autorestart empty|countdown on|off}
+ * </ul>
+ *
  * Anything else shows how to use it, with the targets to choose from.
  */
 final class UpdateSubcommand {
@@ -49,14 +63,25 @@ final class UpdateSubcommand {
     static final String NAME = "update";
     static final String CHECK = "check";
     static final String INSTALL = "install";
+    static final String ENABLE = "enable";
+    static final String DISABLE = "disable";
+    static final String NOTIFY = "notify";
+    static final String AUTO_UPDATE = "autoupdate";
+    static final String MAJOR_UPDATES = "majorupdates";
+    static final String PRE_RELEASES = "prereleases";
+    static final String AUTO_RESTART = "autorestart";
+    static final String EMPTY = "empty";
+    static final String COUNTDOWN = "countdown";
+    static final String ON = "on";
+    static final String OFF = "off";
 
     /** {@code args[0]} is {@code update}; the words after it start here. */
     static final int FIRST_WORD = 1;
 
-    final Updater updater;
+    final UpdaterModule updater;
     final Messages messages;
 
-    UpdateSubcommand(Updater updater, Messages messages) {
+    UpdateSubcommand(UpdaterModule updater, Messages messages) {
         this.updater = updater;
         this.messages = messages;
     }
@@ -71,7 +96,7 @@ final class UpdateSubcommand {
         switch (action) {
             case CHECK -> {
                 if (words.size() <= 1) {
-                    this.updater.check(sender);
+                    this.updater.updater().check(sender);
                 } else {
                     showUsage(sender);
                 }
@@ -79,22 +104,114 @@ final class UpdateSubcommand {
             case INSTALL -> {
                 if (words.size() == 2) {
                     String target = words.get(1);
-                    this.updater.install(sender, target);
+                    this.updater.updater().install(sender, target);
                 } else {
                     showUsage(sender);
                 }
             }
+            case ENABLE, DISABLE, NOTIFY, AUTO_UPDATE, PRE_RELEASES, MAJOR_UPDATES, AUTO_RESTART ->
+                manage(sender, action, words);
             default -> showUsage(sender);
         }
     }
 
-    void showUsage(CommandSender sender) {
-        this.messages.send(sender, "updater.usage", String.join(", ", this.updater.targetKeys()));
+    /** The switches; needs {@link UpdaterModule#MANAGE_PERMISSION}. */
+    void manage(CommandSender sender, String action, List<String> words) {
+        if (!sender.hasPermission(UpdaterModule.MANAGE_PERMISSION)) {
+            this.messages.send(sender, "common.no-permission");
+            return;
+        }
+        boolean enable = ENABLE.equals(action);
+        switch (action) {
+            case ENABLE, DISABLE -> {
+                if (words.size() == 1) {
+                    this.updater.setEnabled(sender, enable);
+                } else {
+                    showUsage(sender);
+                }
+            }
+            case AUTO_RESTART -> {
+                Optional<UpdaterConfig.RestartSwitch> which =
+                        words.size() == 3 ? restartSwitch(words.get(1)) : Optional.empty();
+                Optional<Boolean> on = words.size() == 3 ? onOff(words.get(2)) : Optional.empty();
+                if (which.isPresent() && on.isPresent()) {
+                    this.updater.setAutoRestart(sender, which.get(), on.get());
+                } else {
+                    showUsage(sender);
+                }
+            }
+            case PRE_RELEASES -> {
+                if (words.size() < 3) {
+                    showUsage(sender);
+                    return;
+                }
+                String kinds = String.join(",", words.subList(2, words.size()));
+                try {
+                    this.updater.setPreReleases(sender, words.get(1), preReleases(kinds));
+                } catch (IllegalArgumentException ex) {
+                    this.messages.send(sender, "updater.manage.pre-releases-unknown", kinds);
+                }
+            }
+            default -> {
+                Optional<Boolean> on = words.size() == 3 ? onOff(words.get(2)) : Optional.empty();
+                if (on.isEmpty()) {
+                    showUsage(sender);
+                    return;
+                }
+                String entry = words.get(1);
+                UpdaterConfig.Setting setting = switch (action) {
+                    case NOTIFY -> UpdaterConfig.Setting.NOTIFY;
+                    case AUTO_UPDATE -> UpdaterConfig.Setting.AUTO_UPDATE;
+                    default -> UpdaterConfig.Setting.MAJOR_UPDATES;
+                };
+                this.updater.setEntry(sender, entry, setting, on.get());
+            }
+        }
     }
 
-    /** Targets for {@code install}: every key and {@code all}. */
+    /** {@code empty}/{@code countdown}; empty for anything else. */
+    static Optional<UpdaterConfig.RestartSwitch> restartSwitch(String word) {
+        String typed = word.toLowerCase(Locale.ROOT);
+        if (EMPTY.equals(typed)) return Optional.of(UpdaterConfig.RestartSwitch.EMPTY_SERVER);
+        if (COUNTDOWN.equals(typed)) return Optional.of(UpdaterConfig.RestartSwitch.COUNTDOWN);
+        return Optional.empty();
+    }
+
+    /**
+     * {@code none} or kinds separated by commas or spaces, e.g. {@code beta,rc}.
+     *
+     * @throws IllegalArgumentException for an unknown kind
+     */
+    static PreReleases preReleases(String typed) {
+        List<String> kinds = new ArrayList<>();
+        for (String word : typed.split("[,\\s]+")) {
+            if (!word.isBlank()) kinds.add(word);
+        }
+        if (kinds.size() == 1 && PreReleases.NONE_WORD.equalsIgnoreCase(kinds.getFirst())) return PreReleases.NONE;
+        return PreReleases.of(kinds);
+    }
+
+    /** {@code on}/{@code off}; empty for anything else. */
+    static Optional<Boolean> onOff(String word) {
+        String typed = word.toLowerCase(Locale.ROOT);
+        if (ON.equals(typed)) return Optional.of(true);
+        if (OFF.equals(typed)) return Optional.of(false);
+        return Optional.empty();
+    }
+
+    void showUsage(CommandSender sender) {
+        this.messages.send(
+                sender,
+                "updater.usage",
+                String.join(", ", this.updater.updater().targetKeys()));
+        if (sender.hasPermission(UpdaterModule.MANAGE_PERMISSION)) {
+            this.messages.send(sender, "updater.manage.usage", String.join(", ", this.updater.entryKeys()));
+        }
+    }
+
+    /** Targets for {@code install}: every entry and {@code all} (the targets change with the switches). */
     List<String> choices() {
-        List<String> choices = new ArrayList<>(this.updater.targetKeys());
+        List<String> choices = new ArrayList<>(this.updater.entryKeys());
         choices.add(Updater.ALL);
         return choices;
     }
@@ -103,6 +220,39 @@ final class UpdateSubcommand {
         LiteralArgumentBuilder<CommandSourceStack> update = nodes.literal(NAME, Updater.PERMISSION);
         update.then(nodes.literal(CHECK));
         update.then(nodes.choices(nodes.literal(INSTALL), choices(), null));
+        update.then(nodes.literal(ENABLE, UpdaterModule.MANAGE_PERMISSION));
+        update.then(nodes.literal(DISABLE, UpdaterModule.MANAGE_PERMISSION));
+        update.then(withOnOff(nodes, nodes.literal(NOTIFY, UpdaterModule.MANAGE_PERMISSION), choices()));
+        update.then(withOnOff(nodes, nodes.literal(MAJOR_UPDATES, UpdaterModule.MANAGE_PERMISSION), choices()));
+        update.then(withOnOff(nodes, nodes.literal(AUTO_UPDATE, UpdaterModule.MANAGE_PERMISSION), choices()));
+        update.then(withPreReleases(nodes, nodes.literal(PRE_RELEASES, UpdaterModule.MANAGE_PERMISSION), choices()));
+        update.then(withOnOff(
+                nodes, nodes.literal(AUTO_RESTART, UpdaterModule.MANAGE_PERMISSION), List.of(EMPTY, COUNTDOWN)));
         return update;
+    }
+
+    /** Suggested values of {@code prereleases}; other lists like {@code beta,rc} work as well. */
+    static final List<String> PRE_RELEASE_CHOICES = List.of(
+            PreReleases.NONE_WORD, "alpha", "beta", "rc", "snapshot", "any", String.join(",", PreReleases.ALL_KNOWN));
+
+    /** One literal per entry, each with the suggested kinds and free text for other lists. */
+    static LiteralArgumentBuilder<CommandSourceStack> withPreReleases(
+            Nodes nodes, LiteralArgumentBuilder<CommandSourceStack> parent, List<String> values) {
+        for (String value : values) {
+            LiteralArgumentBuilder<CommandSourceStack> entry = nodes.literal(value);
+            for (String kinds : PRE_RELEASE_CHOICES) entry.then(nodes.literal(kinds));
+            entry.then(nodes.rest("kinds"));
+            parent.then(entry);
+        }
+        return parent;
+    }
+
+    /** One literal per value below {@code parent}, each with {@code on} and {@code off}. */
+    static LiteralArgumentBuilder<CommandSourceStack> withOnOff(
+            Nodes nodes, LiteralArgumentBuilder<CommandSourceStack> parent, List<String> values) {
+        for (String value : values) {
+            parent.then(nodes.literal(value).then(nodes.literal(ON)).then(nodes.literal(OFF)));
+        }
+        return parent;
     }
 }

@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A plugin jar: CyberEnte, CyberEnte-Extended or another plugin from {@code updater.json}. The new jar goes into
  * Paper's update folder under the name of the running jar (Paper swaps it on the next start); the running jar is
- * backed up first. Needs a SHA-256 or SHA-512.
+ * backed up first. Needs a SHA-256 or SHA-512, unless the entry has {@code requireChecksum: false}.
  *
  * <p>With {@code fileName} different from the running jar's name the new jar is put directly into the plugins
  * folder under that name and the running jar is removed (backed up first): Paper's update folder only swaps jars
@@ -42,6 +42,7 @@ import org.jspecify.annotations.Nullable;
  * @param autoUpdate installed after a check without a command
  * @param fileName wanted name of the jar in the plugins folder; {@code null} = keep the name
  * @param jar the running jar
+ * @param requireChecksum false = installable without a published SHA-256/SHA-512 (hashed while downloading)
  */
 public record PluginTarget(
         String name,
@@ -51,7 +52,8 @@ public record PluginTarget(
         @Nullable String fileName,
         Path jar,
         Path updateFolder,
-        FileInstaller installer)
+        FileInstaller installer,
+        boolean requireChecksum)
         implements UpdateTarget {
 
     /** Largest jar accepted; the Extended jar with all libraries has about 25 MB. */
@@ -59,6 +61,7 @@ public record PluginTarget(
 
     @Override
     public boolean verifiable(Candidate candidate) {
+        if (!this.requireChecksum) return !candidate.files().isEmpty();
         return candidate.hasStrongChecksums();
     }
 
@@ -72,8 +75,8 @@ public record PluginTarget(
                     jarFile,
                     List.of(MessageLine.of("updater.install.file-name-taken", this.name, renamed.getFileName())));
         }
-        FileInstaller.Result result =
-                this.installer.install(jarFile, renamed, this.jar, this.installed.text(), MAX_JAR_BYTES);
+        FileInstaller.Result result = this.installer.install(
+                jarFile, renamed, this.jar, this.installed.text(), MAX_JAR_BYTES, this.requireChecksum);
         if (result != FileInstaller.Result.INSTALLED) return new InstallOutcome(result, true, List.of());
         try {
             Files.delete(this.jar);
@@ -104,8 +107,8 @@ public record PluginTarget(
     /** The usual way: new jar under the running jar's name into Paper's update folder. */
     InstallOutcome intoUpdateFolder(Candidate.Artifact jarFile, List<MessageLine> notes) throws IOException {
         Path destination = UpdateFiles.target(this.updateFolder, this.jar);
-        FileInstaller.Result result =
-                this.installer.install(jarFile, destination, this.jar, this.installed.text(), MAX_JAR_BYTES);
+        FileInstaller.Result result = this.installer.install(
+                jarFile, destination, this.jar, this.installed.text(), MAX_JAR_BYTES, this.requireChecksum);
         return new InstallOutcome(result, true, notes);
     }
 }

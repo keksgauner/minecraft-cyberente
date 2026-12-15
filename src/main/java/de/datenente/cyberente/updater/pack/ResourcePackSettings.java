@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.updater.pack;
 
+import de.datenente.cyberente.updater.PreReleases;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -30,10 +31,18 @@ import java.util.List;
  * {@code resourcePack} from {@code updater.json} (ADR-026, ADR-027): one block for the Java pack and one for the
  * Bedrock files, each with its own switches.
  *
- * @param enabled check and install the pack at all
+ * @param enabled check and install the pack at all ({@code resourcePack.notify})
  * @param repository GitHub {@code owner/name} with the pack releases
+ * @param preReleases the kinds of pack pre-releases offered as well (default none)
+ * @param majorUpdates a pack with a newer major version than CyberEnte is installable too (default true)
  */
-public record ResourcePackSettings(boolean enabled, String repository, Java java, Bedrock bedrock) {
+public record ResourcePackSettings(
+        boolean enabled, String repository, PreReleases preReleases, boolean majorUpdates, Java java, Bedrock bedrock) {
+
+    /** Only stable pack releases of CyberEnte's major version. */
+    public ResourcePackSettings(boolean enabled, String repository, Java java, Bedrock bedrock) {
+        this(enabled, repository, PreReleases.NONE, false, java, bedrock);
+    }
 
     /**
      * {@code resourcePack.java}.
@@ -72,7 +81,8 @@ public record ResourcePackSettings(boolean enabled, String repository, Java java
 
     /** The same settings with the pack switched off (updater disabled). */
     public ResourcePackSettings disabled() {
-        return new ResourcePackSettings(false, this.repository, this.java, this.bedrock);
+        return new ResourcePackSettings(
+                false, this.repository, this.preReleases, this.majorUpdates, this.java, this.bedrock);
     }
 
     /** The plugin installs the Java pack and sends it on join. */

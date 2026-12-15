@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.datenente.cyberente.restart.AutoRestartSettings;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -67,14 +68,20 @@ class UpdateReportTest {
 
     @Test
     void overviewWithAnUpdateShowsTheInstallHint() {
-        List<MessageLine> lines =
-                UpdateReport.overview(List.of(installable()), List.of("Test"), true, EIGHT_HOURS, List.of("test"));
+        List<MessageLine> lines = UpdateReport.overview(
+                List.of(installable()),
+                List.of("Test"),
+                true,
+                EIGHT_HOURS,
+                List.of("test"),
+                UpdateReport.autoRestart(AutoRestartSettings.OFF));
         assertEquals(
                 List.of(
                         "updater.header",
                         "updater.row",
                         "updater.auto",
                         "updater.schedule.start-and-interval",
+                        "updater.auto-restart.off",
                         "updater.footer"),
                 keys(lines));
         assertEquals(MessageLine.of("updater.footer", "test"), lines.getLast());
@@ -83,14 +90,20 @@ class UpdateReportTest {
     @Test
     void overviewWithoutUpdatesSaysSo() {
         List<MessageLine> lines = UpdateReport.overview(
-                List.of(status(UpdateCandidates.NONE)), List.of(), false, Duration.ZERO, List.of());
+                List.of(status(UpdateCandidates.NONE)),
+                List.of(),
+                false,
+                Duration.ZERO,
+                List.of(),
+                UpdateReport.autoRestart(AutoRestartSettings.OFF));
         assertEquals(
                 List.of(
                         "updater.header",
                         "updater.row.current",
                         "updater.overview.all-current",
                         "updater.auto",
-                        "updater.schedule.off"),
+                        "updater.schedule.off",
+                        "updater.auto-restart.off"),
                 keys(lines));
         assertEquals(MessageLine.of("updater.auto", UpdateReport.NONE), lines.get(3));
     }
@@ -121,5 +134,19 @@ class UpdateReportTest {
         assertFalse(UpdateReport.afterAutomaticRun(
                         List.of(), List.of(MessageLine.of("updater.install.done")), List.of(), List.of())
                 .isEmpty());
+    }
+
+    @Test
+    void autoRestartLine() {
+        assertEquals(MessageLine.of("updater.auto-restart.off"), UpdateReport.autoRestart(AutoRestartSettings.OFF));
+        assertEquals(
+                MessageLine.of("updater.auto-restart.empty", 60),
+                UpdateReport.autoRestart(new AutoRestartSettings(true, false, 180)));
+        assertEquals(
+                MessageLine.of("updater.auto-restart.countdown", 120),
+                UpdateReport.autoRestart(new AutoRestartSettings(false, true, 120)));
+        assertEquals(
+                MessageLine.of("updater.auto-restart.both", 30, 120),
+                UpdateReport.autoRestart(new AutoRestartSettings(true, true, 120, 30)));
     }
 }

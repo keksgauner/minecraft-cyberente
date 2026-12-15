@@ -26,7 +26,7 @@ package de.datenente.cyberente.updater.pack;
 import java.util.Optional;
 
 /**
- * Where the active Java pack is remembered ({@code updater-state.json}), so it is sent after a restart without
+ * Where the active Java pack is remembered ({@code updater-lock.json}), so it is sent after a restart without
  * asking GitHub first.
  */
 public interface ActivePackStore {

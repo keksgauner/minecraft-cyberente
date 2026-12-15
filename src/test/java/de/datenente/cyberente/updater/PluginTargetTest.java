@@ -68,6 +68,10 @@ class PluginTargetTest {
     }
 
     PluginTarget target(@Nullable String fileName) {
+        return target(fileName, true);
+    }
+
+    PluginTarget target(@Nullable String fileName, boolean requireChecksum) {
         return new PluginTarget(
                 "ViaVersion",
                 Installed.plugin("5.1.0", Version.of(5, 1, 0)),
@@ -76,7 +80,8 @@ class PluginTargetTest {
                 fileName,
                 this.jar,
                 this.update,
-                this.installer);
+                this.installer,
+                requireChecksum);
     }
 
     static Candidate release() {
@@ -120,5 +125,27 @@ class PluginTargetTest {
         assertEquals("anderes Plugin", Files.readString(this.plugins.resolve("ViaVersion.jar")));
         assertEquals(
                 "updater.install.file-name-taken", outcome.notes().getFirst().key());
+    }
+
+    static Candidate withoutChecksum() {
+        Candidate.Artifact jar = new Candidate.Artifact("ViaVersion-5.2.0.jar", DOWNLOAD, List.of());
+        return new Candidate("5.2.0", Version.of(5, 2, 0), DOWNLOAD, List.of(jar));
+    }
+
+    @Test
+    void withoutChecksumOnlyWhenNotRequired() throws IOException {
+        assertFalse(target(null).verifiable(withoutChecksum()));
+        assertEquals(
+                FileInstaller.Result.NO_CHECKSUM,
+                target(null).install(withoutChecksum()).result());
+        assertFalse(Files.exists(this.update.resolve("ViaVersion-5.1.0.jar")));
+
+        PluginTarget optIn = target(null, false);
+        assertTrue(optIn.verifiable(withoutChecksum()));
+        assertEquals(
+                FileInstaller.Result.INSTALLED, optIn.install(withoutChecksum()).result());
+        assertArrayEquals(NEW_JAR, Files.readAllBytes(this.update.resolve("ViaVersion-5.1.0.jar")));
+        // a published checksum is still checked
+        assertTrue(optIn.verifiable(release()));
     }
 }

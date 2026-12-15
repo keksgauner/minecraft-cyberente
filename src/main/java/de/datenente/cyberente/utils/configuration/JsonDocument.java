@@ -174,7 +174,7 @@ public abstract class JsonDocument<T> implements Config {
     }
 
     /** A new storage object with its default values. */
-    T newStorage() {
+    protected T newStorage() {
         try {
             return this.getClassOfT().getDeclaredConstructor().newInstance();
         } catch (InstantiationException

@@ -27,6 +27,8 @@ import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -35,7 +37,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * {@code /cyberente restart [seconds|cancel]}: a countdown on the global region scheduler with broadcasts, then a
  * restart or stop depending on {@link RestartMode}. One countdown at a time; it ends with the plugin (the
- * scheduler cancels it on disable).
+ * scheduler cancels it on disable). At the end it waits while {@link CriticalWork} runs (checked every second).
+ * {@link AutoRestart} starts the same countdown with {@link #startAutomatically}.
  */
 public final class ServerRestart {
 
@@ -53,8 +56,15 @@ public final class ServerRestart {
     final TaskScheduler scheduler;
     final Messages messages;
     final RestartMode mode;
+    final CriticalWork critical;
 
     final Object lock = new Object();
+
+    /** Told about {@code cancel}; returns true if it stopped a waiting automatic restart. */
+    volatile BooleanSupplier cancelListener = () -> false;
+
+    /** The countdown is over and waits for critical work (announced once). */
+    boolean waitingForWork;
 
     @Nullable TaskHandle countdown;
 
@@ -62,50 +72,90 @@ public final class ServerRestart {
     /** Whether spigot.yml names an existing restart script; read async when the countdown starts. */
     volatile boolean scriptFound;
 
-    public ServerRestart(Logger logger, TaskScheduler scheduler, Messages messages, RestartMode mode) {
+    public ServerRestart(
+            Logger logger, TaskScheduler scheduler, Messages messages, RestartMode mode, CriticalWork critical) {
         this.logger = logger;
         this.scheduler = scheduler;
         this.messages = messages;
         this.mode = mode;
+        this.critical = critical;
     }
 
     /** Starts the countdown; refused while one is running. */
     public void start(CommandSender sender, int seconds) {
-        synchronized (this.lock) {
-            if (isRunning()) {
-                this.messages.send(sender, "restart.already-running", this.remaining);
-                return;
-            }
-            this.remaining = seconds;
-            this.countdown = this.scheduler.runGlobalTimer(this::tick, SECOND_TICKS, SECOND_TICKS);
+        if (!begin(seconds)) {
+            this.messages.send(sender, "restart.already-running", this.remaining);
+            return;
         }
-        this.scheduler.runAsync(() -> this.scriptFound = RestartMode.scriptExists(
-                RestartMode.restartScript(SERVER_FOLDER.resolve(SPIGOT_CONFIG)), SERVER_FOLDER));
         this.logger.info(sender.getName() + " started a server restart in " + seconds + " s (mode " + this.mode + ")");
         this.messages.send(sender, "restart.started", seconds);
         this.scheduler.runGlobal(() -> this.messages.broadcast("restart.countdown", seconds));
     }
 
-    public void cancel(CommandSender sender) {
+    /**
+     * The countdown of {@link AutoRestart}, announced with what was installed; false if a countdown runs already.
+     */
+    public boolean startAutomatically(int seconds, List<String> installed) {
+        if (!begin(seconds)) return false;
+        this.logger.info("Automatic server restart in " + seconds + " s (mode " + this.mode + ") for "
+                + String.join(", ", installed));
+        this.scheduler.runGlobal(
+                () -> this.messages.broadcast("restart.auto-countdown", seconds, String.join(", ", installed)));
+        return true;
+    }
+
+    /** Starts the timer; false if one runs. */
+    boolean begin(int seconds) {
         synchronized (this.lock) {
-            if (!isRunning()) {
-                this.messages.send(sender, "restart.not-running");
-                return;
+            if (isRunning()) return false;
+            this.remaining = seconds;
+            this.waitingForWork = false;
+            this.countdown = this.scheduler.runGlobalTimer(this::tick, SECOND_TICKS, SECOND_TICKS);
+        }
+        this.scheduler.runAsync(() -> this.scriptFound = RestartMode.scriptExists(
+                RestartMode.restartScript(SERVER_FOLDER.resolve(SPIGOT_CONFIG)), SERVER_FOLDER));
+        return true;
+    }
+
+    /** {@link AutoRestart} is told when a restart is cancelled. */
+    void onCancel(BooleanSupplier listener) {
+        this.cancelListener = listener;
+    }
+
+    public void cancel(CommandSender sender) {
+        boolean wasRunning;
+        synchronized (this.lock) {
+            wasRunning = isRunning();
+            if (wasRunning) {
+                this.countdown.cancel();
+                this.countdown = null;
             }
-            this.countdown.cancel();
-            this.countdown = null;
+        }
+        boolean wasWaiting = this.cancelListener.getAsBoolean();
+        if (!wasRunning) {
+            if (wasWaiting) {
+                this.logger.info(sender.getName() + " cancelled the waiting automatic restart");
+                this.messages.send(sender, "restart.auto-cancelled");
+            } else {
+                this.messages.send(sender, "restart.not-running");
+            }
+            return;
         }
         this.logger.info(sender.getName() + " cancelled the server restart");
         this.messages.send(sender, "restart.cancelled-by-you");
         this.scheduler.runGlobal(() -> this.messages.broadcast("restart.cancelled"));
     }
 
-    boolean isRunning() {
-        return this.countdown != null && !this.countdown.isCancelled();
+    /** A countdown runs (or waits for critical work). */
+    public boolean isRunning() {
+        synchronized (this.lock) {
+            return this.countdown != null && !this.countdown.isCancelled();
+        }
     }
 
     /** Every second on the global region. */
     void tick(TaskHandle handle) {
+        Step step;
         int left;
         synchronized (this.lock) {
             if (!isRunning()) {
@@ -113,18 +163,44 @@ public final class ServerRestart {
                 handle.cancel();
                 return;
             }
-            this.remaining--;
+            if (this.remaining > 0) this.remaining--;
             left = this.remaining;
-            if (left <= 0) {
+            boolean firstWait = !this.waitingForWork;
+            step = step(left, this.critical.isBusy(), firstWait);
+            if (step == Step.WAIT_ANNOUNCE || step == Step.WAIT) this.waitingForWork = true;
+            if (step == Step.FINISH) {
                 handle.cancel();
                 this.countdown = null;
             }
         }
-        if (left <= 0) {
-            finish();
-        } else if (Countdown.announces(left)) {
-            this.messages.broadcast("restart.countdown", left);
+        switch (step) {
+            case ANNOUNCE -> this.messages.broadcast("restart.countdown", left);
+            case WAIT_ANNOUNCE -> {
+                this.logger.info("Server restart waits for: " + String.join(", ", this.critical.names()));
+                this.messages.broadcast("restart.waiting");
+            }
+            case FINISH -> finish();
+            case SILENT, WAIT -> {
+                // nothing to say this second
+            }
         }
+    }
+
+    /** What one second of the countdown does. */
+    enum Step {
+        SILENT,
+        ANNOUNCE,
+        /** Over, but critical work runs: first second, tell the players. */
+        WAIT_ANNOUNCE,
+        WAIT,
+        FINISH
+    }
+
+    /** The step for {@code left} seconds; at zero it waits while critical work runs (never restarts during it). */
+    static Step step(int left, boolean criticalWork, boolean firstWait) {
+        if (left > 0) return Countdown.announces(left) ? Step.ANNOUNCE : Step.SILENT;
+        if (criticalWork) return firstWait ? Step.WAIT_ANNOUNCE : Step.WAIT;
+        return Step.FINISH;
     }
 
     /** Restart through the script or stop (global region). */

@@ -187,7 +187,9 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Kontext:** Nach ADR-025/026 prüfte der Updater nur beim Start und installierte nur per Befehl. Das Resource Pack soll aber ohne Handarbeit aktuell bleiben, und ein Server läuft oft tagelang ohne Neustart.
 - **Entscheidung (User, 2026-12-14):** Der Befehl bleibt der Standard; automatisch installiert wird nur, was **direkt am Eintrag** `autoUpdate: true` hat – jeder Eintrag der Gruppen `cyberente` (CyberEnte, CyberEnte-Extended; gleiches Format wie `plugins`, strenger Versionsvergleich) und `plugins` und im Resource Pack getrennt `java` und `bedrock`. **Standard (geändert vom User, 2026-12-14): `autoUpdate` ist an jedem Eintrag `true`** (fehlt das Feld, gilt `true`); weil der ganze Updater standardmäßig aus ist (`enabled: false`), passiert ohne Einschalten trotzdem nichts. Das Resource Pack hat je einen Block `java` (`enabled`, `autoUpdate`, `required`) und `bedrock` (`enabled`, `autoUpdate`, `geyserFolder`). Zwei unabhängige Schalter: **`checkOnStart`** (Standard `true`) prüft beim Start, **`checkIntervalMinutes`** (Standard `480` = 8 Stunden) regelmäßig, `0` schaltet die regelmäßige Prüfung ab. Beide aus = nur per Befehl, dann wirkt auch `autoUpdate` nicht. **`notify`** (User, 2026-12-14): `true` = OPs beim Join und online plus Konsole, `false` = nur Konsole (auch der Neustart-Hinweis).
 - **Umsetzung:** `UpdateTarget#autoUpdate()` und `#installAutomatically` (Standard: alles installieren); `ResourcePackTarget` installiert automatisch nur die Teile mit `autoUpdate`, per Befehl beide aktiven Teile. `Updater#run` prüft alle Ziele, installiert die mit `autoUpdate` und Zustand `INSTALLABLE` unter derselben Sperre wie der Befehl und meldet danach – beim Start alles, später nur geänderte Versionen. Der Timer ist `runAsyncTimer` und bricht nach `stop()` selbst ab (ADR-007). Kein automatischer Neustart; nach Plugin-Installationen gilt der Neustart-Hinweis aus ADR-026.
-- **Kein Versions-Cache (User, 2026-12-14):** Die installierte Version liefert Paper (`getPluginMeta().getVersion()`, Pack: `updater-state.json`/`manifest.json`), die neueste geht nur per Anfrage. Gespeichert wird nur `lastCheck` in `updater-state.json` (`LastCheckStore`); beim Start wird nur geprüft, wenn die letzte Prüfung mindestens `checkIntervalMinutes` her ist, sonst erst nach dem Rest des Intervalls (`Updater#firstCheckDelay`, getestet). Bei `0` prüft jeder Start.
+- **Geändert durch ADR-030:** `autoUpdate` steht ausdrücklich an jedem Eintrag (Standard an, Schutz über den Hauptschalter `enabled`); `enabled` am Eintrag heißt
+  jetzt `notify`, dazu `preReleases` und `majorUpdates`.
+- **Kein Versions-Cache (User, 2026-12-14):** Die installierte Version liefert Paper (`getPluginMeta().getVersion()`, Pack: `updater-lock.json`/`manifest.json`), die neueste geht nur per Anfrage. Gespeichert wird nur `lastCheck` in `updater-state.json` (`LastCheckStore`); beim Start wird nur geprüft, wenn die letzte Prüfung mindestens `checkIntervalMinutes` her ist, sonst erst nach dem Rest des Intervalls (`Updater#firstCheckDelay`, getestet). Bei `0` prüft jeder Start.
 - **Updater standardmäßig aus (User, 2026-12-14):** `enabled` (erster Schlüssel, über `notify`, Standard `false`) schaltet den ganzen Updater: ohne ihn keine Ziele, keine Prüfung, keine Installation und kein Resource Pack (auch kein Senden beim Join). Die Schalter oben stehen im Record `UpdaterSettings`.
 - **`fileName` (User, 2026-12-14, optional pro Eintrag):** gewünschter Jar-Name in `plugins/`. Weicht er vom laufenden ab, legt `PluginTarget` die geprüfte Jar direkt unter diesem Namen ab und löscht die laufende (Backup vorher), weil Paper über `plugins/update/` nur gleichnamige Jars tauscht; ist der Name belegt oder das Löschen nicht möglich, wird wie bisher in den Update-Ordner installiert (Hinweis). Das Löschen einer geladenen Jar geht unter Linux (offener Dateigriff bleibt gültig).
 - **Konsequenzen:** Alle Sicherheitsregeln aus ADR-025/026 gelten unverändert (Prüfsumme, gleiche Hauptversion). Das frühere Feld `install` (nur Hinweis) entfällt (User, 2026-12-14): Ein Eintrag hat nur noch `enabled` (Standard `true`; `false` = nicht beachtet) und `autoUpdate` (zuerst Standard `false`, seit 2026-12-14 `true`). Geyser ist per Befehl und automatisch installierbar (seit ADR-028 über die GeyserMC-API). Die alte Form `"java": "join"` aus dem unveröffentlichten Stand von 3.2.0 ist nicht mehr lesbar – `JsonDocument` sichert eine solche Datei als `*.broken-<zeit>` und schreibt die Standardwerte. Ein Server mit 3.1.0 lädt Updates noch selbst herunter (dort gab es den automatischen Download noch).
@@ -206,4 +208,71 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Entscheidung (User, 2026-12-14):** Die Abfrage im Java-Client steht als `resourcePack.java.prompt` (MiniMessage-Zeilen) in `updater.json` statt als `resourcepack.prompt` in `messages.json` – Ausnahme von ADR-022, weil sie zur Pack-Einstellung gehört. Ein Release gilt als neu bei höherer Version **oder** gleicher Version mit anderer SHA-1 des Java-Zips.
 - **Umsetzung:** `ResourcePackSettings.Java#prompt` (Standard `DEFAULT_PROMPT`), `ResourcePackSender` parst ihn einmal. `ResourcePackTarget` legt um die `GitHubSource` eine Quelle, die bei gleicher Version und abweichender SHA-1 (`javaSha1Changed`) das neueste Release der passenden Hauptversion als installierbar meldet; `javaNeeded` berücksichtigt die SHA-1 ebenso. Bedrock bleibt beim Versionsvergleich (Manifest).
 - **Konsequenzen:** Der Schlüssel `resourcepack.prompt` in einer angepassten `messages.json` wird nicht mehr benutzt.
+- **Status:** akzeptiert
+
+## ADR-030: Automatische Updates mit Pre-Release-Schalter, automatischer Neustart, Schalter per Befehl
+
+- **Kontext:** Der Updater soll ohne Handarbeit aktualisieren können, inklusive Neustart; das darf aber nur
+  passieren, wenn es ausdrücklich eingeschaltet ist. Vorabversionen (`-SNAPSHOT`, `-beta`) filterte
+  `Release.isStable()` immer aus. Die Schalter sollen sich auch im Spiel ändern lassen.
+- **Entscheidung (User, 2026-12-15):**
+  - **Standardwerte** (Nachtrag des Users, 2026-12-15, ersetzt die erste Fassung „`autoUpdate`/`preReleases` aus“):
+    Hauptschalter `enabled` **aus**; an jedem Eintrag (eigene, Extended, Fremd-Plugins, Resource Pack) `notify`,
+    `autoUpdate`, `majorUpdates` und `requireChecksum` **an** (ungekoppelt), `preReleases` `[]` (nur stabil); `autoRestart.emptyServer`
+    und `countdown` aus, `emptyDelaySeconds` 60, `countdownSeconds` 180; `checkOnStart` an, `checkIntervalMinutes` 480. Der Schutz liegt
+    damit am Hauptschalter: Wer den Updater einschaltet, bekommt automatische Updates stabiler Releases inklusive
+    neuer Hauptversionen und schaltet einzeln ab; Vorabversionen nur nach Wahl der Arten.
+  - **Alle Schalter stehen ausdrücklich an jedem Eintrag** (`UpdaterObject.PluginOptions#fillDefaults`, beim Start
+    und vor jeder Befehls-Änderung über `UpdaterConfig#fillDefaults`): fehlende Schlüssel werden mit dem Standard in
+    die Datei geschrieben, die Vorlage enthält sie schon.
+  - **`preReleases` ist eine Liste der erlaubten Arten** (Nachtrag des Users, 2026-12-15, statt eines Schalters)
+    je Eintrag und am Resource Pack: `alpha`, `beta`, `rc`, `snapshot`, dazu `any` für unbekannte Suffixe und nur
+    markierte GitHub-Pre-Releases; `[]` = nur stabil (Standard). `updater/PreReleases` bestimmt die Art aus dem
+    Tag-Suffix (`Release#isOffered`), bei Modrinth ergänzen `alpha`/`beta` die Versionstypen (`rc`/`snapshot` gibt
+    es dort nicht). Altes `true` → `["alpha","beta","rc","snapshot"]`, `false` → `[]` (`PreReleasesAdapter` liest
+    beide Formen, `configVersion` 6). Befehl `prereleases <eintrag|all> <art,…|none>`. Vorbild: EnderNation-Updater.
+  - **`requireChecksum: false` gilt für alle Quellen** (Nachtrag des Users, 2026-12-15; vorher nur `url`): ohne
+    veröffentlichte Prüfsumme lädt `FileInstaller` die Datei, loggt ihren SHA-256 und installiert sie
+    (`PluginTarget#verifiable`). Eine vorhandene Prüfsumme wird weiter geprüft. Standard bleibt `true`. Das
+    Resource Pack hat den Schalter nicht (der Java-Client braucht die SHA-1, Bedrock bleibt bei `SHA256SUMS.txt`).
+  - Neuer Block **`autoRestart`** mit zwei getrennten Schaltern, beide Standard aus (Nachtrag des Users,
+    2026-12-15, statt eines Modus `when`): **`emptyServer`** = Neustart, wenn der Server `emptyDelaySeconds` lang leer war
+    (Standard 60, Prüfung jede Sekunde; wer in der Zeit kommt, setzt sie zurück → Countdown-Weg bzw. Warten; Nachtrag
+    des Users, 2026-12-15, statt 10 s); **`countdown`** = Neustart nach angekündigtem Countdown (`countdownSeconds`,
+    Standard 180; Migration auf `configVersion` 7: der alte Vorlagen-Wert 300 → 180, andere Werte bleiben), wenn
+    Spieler online sind. Beide an: leer → sofort, sonst Countdown. Ausgelöst nur nach automatischen Prüfungen mit
+    ausstehendem Neustart (`PendingRestart`); `restart/AutoRestart` startet den vorhandenen `ServerRestart`-Countdown. **Nie während kritischer Vorgänge:** `restart/CriticalWork` zählt
+    laufende Installationen und Welt-Aktionen; der Countdown wartet an seinem Ende (gilt auch für
+    `/cyberente restart`). `/cyberente restart cancel` bricht auch das Warten ab.
+  - **`configVersion`** in `updater.json` (jetzt `7`) mit Migration in `UpdaterConfig#migrate`. **Regel (User,
+    2026-12-15): nur fehlende Schlüssel ergänzen, gesetzte Werte nicht ändern** – die frühere Umstellung des
+    Pack-`autoUpdate` auf `false` entfällt deshalb. Umbenannte Schlüssel werden übertragen: aus 2 `when: empty` →
+    nur `emptyServer`, `when: countdown` → `emptyServer` + `countdown`; aus 3 `enabled` der Einträge und des Packs →
+    `notify`. Fehlendes `autoUpdate` wird als `true` geschrieben (auch in Dateien der Versionen 2–4, wo
+    „fehlt“ noch „aus“ hieß; wirkt erst mit eingeschaltetem Updater).
+  - **Sprechende Schalter je Eintrag** (Nachtrag des Users, 2026-12-15; eigene Plugins, Extended, Fremd-Plugins,
+    Resource Pack): `notify` statt `enabled` (prüfen und melden, Standard an), `autoUpdate`, `preReleases`, neu
+    **`majorUpdates`** (Standard **an**: eine neue Hauptversion wird installiert, per Befehl und mit `autoUpdate`
+    automatisch; `false` = nur melden). Umgesetzt über `Installed#majorUpdates` → `UpdateCandidates#select`
+    (installierbar ist dann die neueste neuere Version ab der aktuellen Hauptversion). Der Hauptschalter `enabled`
+    oben bleibt. Die Minecraft-Version für Modrinth kommt weiter automatisch vom Server (`getMinecraftVersion`).
+  - **`updater.secrets`** statt `secrets.json` (Nachtrag des Users, 2026-12-15; gleicher JSON-Inhalt):
+    `SecretsConfig#renameOldFile` benennt eine vorhandene `secrets.json` beim Start um (auch bei ausgeschaltetem
+    Updater), Rechte `rw-------` wie bisher, Log-Zeile; gibt es beide, gilt `updater.secrets` (Warnung).
+  - **`updater-lock.json`** statt `updater-state.json` (Nachtrag des Users, 2026-12-15; gleicher Inhalt: aktives
+    Java-Pack, `lastCheck`): gleiche Umbenennung beim Start (`utils/configuration/RenamedFile`, auch für
+    `updater.secrets`), beide vorhanden: die neue gilt, Warnung.
+  - **Schalter per Befehl** (Nachtrag des Users, 2026-12-15): `/cyberente update enable|disable` (Hauptschalter),
+    `notify|autoupdate|majorupdates <eintrag|all> on|off`, `prereleases <eintrag|all> <art,…|none>`,
+    `autorestart empty|countdown on|off`, Permission
+    `cyberente.update.manage` (OP). Die Änderung wird gespeichert und gilt sofort: `UpdaterModule` liest die Datei
+    neu, ändert sie, speichert und baut `Updater` und `ResourcePackSender` neu (async; der alte Updater beendet
+    seinen Lauf unter seiner Sperre, `Updater#retire`). Listener und Befehle sprechen deshalb mit `UpdaterModule`.
+- **Konsequenzen:** Mit `majorUpdates` (Standard an) kann ein Pack mit höherer Hauptversion als CyberEnte oder
+  Extended in einer anderen Hauptversion als CyberEnte landen, wenn nur ein Teil aktualisiert wird – wer das nicht
+  will, setzt `majorUpdates: false` an diesen Einträgen. Weitere Einstellungen (`countdownSeconds`, `emptyDelaySeconds`, Intervall) nur in der Datei (User: keine Befehle dafür). Spielertexte
+  bleiben nur Deutsch (Repo-Regel). Ein Pre-Release mit gleichem Tag, aber neuer Datei wird nicht erneut erkannt
+  (gleiche Version); `geysermc`/`url` kennen keinen Pre-Release-Kanal. Die Liste der Einträge im Brigadier-Baum
+  stammt aus dem Start; neue Einträge in der Datei erscheinen dort erst nach einem Neustart (der Befehl nimmt sie
+  trotzdem an).
 - **Status:** akzeptiert

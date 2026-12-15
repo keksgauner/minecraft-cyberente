@@ -26,7 +26,7 @@ package de.datenente.cyberente.configuration.mappings;
 import lombok.Getter;
 import lombok.Setter;
 
-/** {@code plugins/CyberEnte/updater-state.json}: written by the plugin, not meant to be edited. */
+/** {@code plugins/CyberEnte/updater-lock.json}: written by the plugin, not meant to be edited. */
 @Getter
 @Setter
 public class UpdaterStateObject {

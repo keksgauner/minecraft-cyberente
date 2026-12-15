@@ -25,6 +25,7 @@ package de.datenente.cyberente.updater;
 
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -41,11 +42,14 @@ import org.jspecify.annotations.Nullable;
  * @param asset file name pattern of the release file, e.g. {@code Example-*.jar} (source {@code github})
  * @param loaders Modrinth loaders that fit the server
  * @param versionTypes Modrinth version types that count
- * @param autoUpdate installed after a check without a command
+ * @param autoUpdate installed after a check without a command (default true)
+ * @param preReleases the kinds of pre-releases offered besides stable releases (default none, {@link PreReleases})
+ * @param majorUpdates a newer major version is installable as well; false = only reported (default true)
  * @param page download page for manual updates (source {@code none})
  * @param fileName name of the jar in {@code plugins/} after an update; {@code null} = keep it
- * @param secret key in {@code secrets.json} ({@code useSecret} on); {@code null} = anonymous
+ * @param secret key in {@code updater.secrets} ({@code useSecret} on); {@code null} = anonymous
  * @param link the direct download (source {@code url})
+ * @param requireChecksum false = installable without a published checksum (any source; default true)
  */
 public record PluginEntry(
         String plugin,
@@ -56,10 +60,13 @@ public record PluginEntry(
         List<String> loaders,
         List<String> versionTypes,
         boolean autoUpdate,
+        PreReleases preReleases,
+        boolean majorUpdates,
         @Nullable URI page,
         @Nullable String fileName,
         @Nullable String secret,
-        @Nullable Link link) {
+        @Nullable Link link,
+        boolean requireChecksum) {
 
     /** Values of {@code source}. */
     public enum SourceType {
@@ -118,7 +125,10 @@ public record PluginEntry(
         versionTypes = List.copyOf(versionTypes);
     }
 
-    /** {@link #of(String, String, String, String, String, List, List, Boolean, String, String, Access)} without access. */
+    /**
+     * {@link #of(String, String, String, String, String, List, List, Boolean, Boolean, Boolean, String, String,
+     * Access)} without access; pre-releases and major updates at their defaults.
+     */
     public static PluginEntry of(
             @Nullable String plugin,
             @Nullable String source,
@@ -139,6 +149,8 @@ public record PluginEntry(
                 loaders,
                 versionTypes,
                 autoUpdate,
+                null,
+                null,
                 page,
                 fileName,
                 Access.NONE);
@@ -158,17 +170,25 @@ public record PluginEntry(
             @Nullable List<String> loaders,
             @Nullable List<String> versionTypes,
             @Nullable Boolean autoUpdate,
+            @Nullable List<String> preReleases,
+            @Nullable Boolean majorUpdates,
             @Nullable String page,
             @Nullable String fileName,
             Access access) {
         if (plugin == null || plugin.isBlank()) throw new IllegalArgumentException("'plugin' is missing");
         SourceType type = sourceType(source);
         List<String> loaderList = lowerCase(loaders, DEFAULT_LOADERS);
-        List<String> typeList = lowerCase(versionTypes, DEFAULT_VERSION_TYPES);
-        for (String versionType : typeList) {
+        PreReleases kinds = PreReleases.of(preReleases);
+        List<String> configuredTypes = lowerCase(versionTypes, DEFAULT_VERSION_TYPES);
+        for (String versionType : configuredTypes) {
             if (!VERSION_TYPES.contains(versionType)) {
                 throw new IllegalArgumentException("unknown version type '" + versionType + "'");
             }
+        }
+        // preReleases alpha/beta add these Modrinth version types
+        List<String> typeList = new ArrayList<>(configuredTypes);
+        for (String modrinthType : kinds.modrinthTypes()) {
+            if (!typeList.contains(modrinthType)) typeList.add(modrinthType);
         }
         URI pageUri = page == null ? null : https("page", page);
         String key = access.secretKey();
@@ -231,12 +251,16 @@ public record PluginEntry(
                 asset,
                 loaderList,
                 typeList,
-                // missing = true (User, 2026-12-14)
+                // missing = true (User, 2026-12-15)
                 !Boolean.FALSE.equals(autoUpdate),
+                kinds,
+                // missing = true (User, 2026-12-15)
+                !Boolean.FALSE.equals(majorUpdates),
                 pageUri,
                 fileName,
                 secret,
-                link);
+                link,
+                !Boolean.FALSE.equals(access.requireChecksum()));
     }
 
     static Link link(Access access) {
@@ -282,7 +306,7 @@ public record PluginEntry(
             throw new IllegalArgumentException("'" + field + "' must be an https link");
         }
         if (uri.getRawUserInfo() != null) {
-            throw new IllegalArgumentException("'" + field + "' must not contain a login, use secrets.json");
+            throw new IllegalArgumentException("'" + field + "' must not contain a login, use updater.secrets");
         }
         return uri;
     }
@@ -318,7 +342,8 @@ public record PluginEntry(
                         List.of(required(this.asset)),
                         credentials
                                 .forSource(Credentials.Service.GITHUB, this.secret, null)
-                                .orElse(null));
+                                .orElse(null),
+                        this.preReleases);
             case URL -> {
                 Link direct = required(this.link);
                 yield new UrlSource(

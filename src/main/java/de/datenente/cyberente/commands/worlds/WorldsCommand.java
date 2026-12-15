@@ -30,6 +30,7 @@ import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
+import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
@@ -74,11 +75,13 @@ public class WorldsCommand extends Command implements TreeCommand {
             ServerPlatform platform,
             TaskScheduler scheduler,
             FlagRegistry flagRegistry,
+            CriticalWork critical,
             Messages messages) {
         super("worlds", messages.raw("command.worlds.description"), messages.raw("command.worlds.usage"), List.of("w"));
         this.setPermission("cyberente.worlds");
         this.storageConfig = storageConfig;
-        this.management = new WorldManagement(logger, storageConfig, platform, scheduler, flagRegistry, messages);
+        this.management =
+                new WorldManagement(logger, storageConfig, platform, scheduler, flagRegistry, critical, messages);
         this.groups = new WorldGroups(storageConfig, messages);
         this.messages = messages;
     }

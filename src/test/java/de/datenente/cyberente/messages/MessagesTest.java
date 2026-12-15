@@ -58,7 +58,8 @@ class MessagesTest {
         return !literal.endsWith(".json")
                 && !literal.endsWith(".dat")
                 && !literal.endsWith(".mcmeta")
-                && !literal.endsWith(".yml");
+                && !literal.endsWith(".yml")
+                && !literal.endsWith(".secrets");
     }
 
     static boolean isDynamic(String key) {

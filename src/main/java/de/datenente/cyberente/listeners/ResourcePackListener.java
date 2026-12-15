@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.listeners;
 
-import de.datenente.cyberente.updater.pack.ResourcePackSender;
+import de.datenente.cyberente.updater.UpdaterModule;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -31,14 +31,14 @@ import org.bukkit.event.player.PlayerJoinEvent;
 /** Sends the CyberEnte resource pack to Java players on join ({@code updater.json}, {@code resourcePack.java}). */
 public class ResourcePackListener implements Listener {
 
-    final ResourcePackSender sender;
+    final UpdaterModule updater;
 
-    public ResourcePackListener(ResourcePackSender sender) {
-        this.sender = sender;
+    public ResourcePackListener(UpdaterModule updater) {
+        this.updater = updater;
     }
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent joinEvent) {
-        this.sender.send(joinEvent.getPlayer());
+        this.updater.sendResourcePack(joinEvent.getPlayer());
     }
 }

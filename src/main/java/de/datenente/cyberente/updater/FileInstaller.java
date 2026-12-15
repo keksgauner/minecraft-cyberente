@@ -90,8 +90,26 @@ public final class FileInstaller {
             String replacedVersion,
             long maxBytes)
             throws IOException {
-        if (artifact.checksums().isEmpty()) return Result.NO_CHECKSUM;
-        if (Files.isRegularFile(destination)
+        return install(artifact, destination, replaced, replacedVersion, maxBytes, true);
+    }
+
+    /**
+     * Like {@link #install(Candidate.Artifact, Path, Path, String, long)}; with {@code requireChecksum} false a file
+     * without expected hashes is installed as downloaded (opt-in {@code requireChecksum: false}), its SHA-256 is
+     * logged.
+     */
+    public Result install(
+            Candidate.Artifact artifact,
+            Path destination,
+            @Nullable Path replaced,
+            String replacedVersion,
+            long maxBytes,
+            boolean requireChecksum)
+            throws IOException {
+        boolean unverified = artifact.checksums().isEmpty();
+        if (unverified && requireChecksum) return Result.NO_CHECKSUM;
+        if (!unverified
+                && Files.isRegularFile(destination)
                 && mismatch(artifact, Checksums.hashes(destination)).isEmpty()) {
             return Result.ALREADY_PRESENT;
         }
@@ -99,6 +117,10 @@ public final class FileInstaller {
         Path temporary = UpdateFiles.temporary(destination);
         try {
             if (!download(artifact, temporary, maxBytes)) return Result.CHECKSUM_MISMATCH;
+            if (unverified) {
+                this.logger.warning(artifact.name() + ": installed without a published checksum (requireChecksum: "
+                        + "false), SHA-256 " + Checksums.hashes(temporary).get(HashAlgorithm.SHA256));
+            }
             if (this.stopped) return Result.STOPPED;
             if (replaced != null && Files.isRegularFile(replaced)) backup(replaced, replacedVersion);
             move(temporary, destination);

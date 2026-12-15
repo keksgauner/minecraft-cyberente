@@ -23,6 +23,8 @@
  */
 package de.datenente.cyberente.configuration.mappings;
 
+import com.google.gson.annotations.JsonAdapter;
+import de.datenente.cyberente.restart.AutoRestartSettings;
 import de.datenente.cyberente.updater.UpdateTargets;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import java.util.ArrayList;
@@ -33,11 +35,14 @@ import lombok.Setter;
 
 /**
  * {@code plugins/CyberEnte/updater.json}. Gson keeps the defaults below for keys missing in the file; the file is
- * saved once on start, so new keys show up. Changes need a restart.
+ * saved once on start, so new keys show up. Changes need a restart, except those made with
+ * {@code /cyberente update enable|disable|autoupdate|prereleases|autorestart}.
  */
 @Getter
 @Setter
 public class UpdaterObject {
+    // Version of the file layout; older files are migrated on start (UpdaterConfig#migrate). Not to be changed by hand
+    int configVersion = 0;
     // The whole updater: checks, installations and the resource pack. Off by default
     boolean enabled = false;
     // true = OPs (cyberente.update) get the notices on join and while online; false = only the console
@@ -53,8 +58,13 @@ public class UpdaterObject {
     List<PluginOptions> plugins = PluginOptions.defaults();
     // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
     ResourcePackOptions resourcePack = new ResourcePackOptions();
+    // Restart the server on its own after automatic installations (off by default)
+    AutoRestartOptions autoRestart = new AutoRestartOptions();
 
-    /** One entry of {@code plugins}; {@code null} fields are left out of the file. */
+    /**
+     * One entry of {@code plugins}; {@code null} fields are left out of the file. The switches are always written
+     * ({@link #fillDefaults}), the source fields only where used.
+     */
     @Getter
     @Setter
     @NoArgsConstructor
@@ -73,17 +83,25 @@ public class UpdaterObject {
         List<String> loaders;
         // Modrinth version types, default ["release"]
         List<String> versionTypes;
-        // false = entry is ignored: not checked, not reported, not installed (default true)
+        // Version 3 and older, migrated to notify and removed on start
         Boolean enabled;
+        // Check and report this entry; false = ignored: not checked, not reported, not installed (default true)
+        Boolean notify;
         // true = installed after a check without a command; false = only with /cyberente update install (default true)
         Boolean autoUpdate;
+        // Kinds of pre-releases offered besides stable releases: alpha, beta, rc, snapshot, any (default [] = only
+        // stable releases). GitHub: by tag suffix; Modrinth: alpha/beta add those version types
+        @JsonAdapter(PreReleasesAdapter.class)
+        List<String> preReleases;
+        // true = a newer major version is installed too; false = only reported (default true)
+        Boolean majorUpdates;
         // Download page for manual updates (none)
         String page;
         // Optional: name of the jar in plugins/ after an update, e.g. "ViaVersion.jar" (default: keep the name)
         String fileName;
-        // true = log in with the secret secretKey from secrets.json (github, modrinth, url)
+        // true = log in with the secret secretKey from updater.secrets (github, modrinth, url)
         Boolean useSecret;
-        // Key of the secret in secrets.json; stays in the file when useSecret is false
+        // Key of the secret in updater.secrets; stays in the file when useSecret is false
         String secretKey;
         // https link to the jar (url)
         String url;
@@ -91,8 +109,18 @@ public class UpdaterObject {
         String checksumUrl;
         // SHA-256/SHA-512 of the jar in hex (url, optional)
         String checksum;
-        // false = installable without a checksum (url, default true)
+        // false = installable without a published checksum: downloaded, hashed by the plugin and installed (default
+        // true)
         Boolean requireChecksum;
+
+        /** Writes every missing switch with its default; set values stay. */
+        public void fillDefaults() {
+            if (this.notify == null) this.notify = true;
+            if (this.autoUpdate == null) this.autoUpdate = true;
+            if (this.preReleases == null) this.preReleases = new ArrayList<>();
+            if (this.majorUpdates == null) this.majorUpdates = true;
+            if (this.requireChecksum == null) this.requireChecksum = true;
+        }
 
         static PluginOptions github(String plugin, String repo, String asset) {
             PluginOptions options = new PluginOptions();
@@ -100,6 +128,7 @@ public class UpdaterObject {
             options.source = "github";
             options.repo = repo;
             options.asset = asset;
+            options.fillDefaults();
             return options;
         }
 
@@ -117,6 +146,7 @@ public class UpdaterObject {
             options.plugin = plugin;
             options.source = "modrinth";
             options.project = project;
+            options.fillDefaults();
             return options;
         }
 
@@ -125,6 +155,7 @@ public class UpdaterObject {
             options.plugin = plugin;
             options.source = "geysermc";
             options.project = project;
+            options.fillDefaults();
             return options;
         }
 
@@ -148,10 +179,17 @@ public class UpdaterObject {
     @Getter
     @Setter
     public static class ResourcePackOptions {
-        // Check and install the pack at all
-        boolean enabled = true;
+        // Version 3 and older, migrated to notify and removed on start
+        Boolean enabled;
+        // Check, report and install the pack at all (false = also not sent to Java players)
+        boolean notify = true;
         // GitHub repository with the pack releases
         String repo = "keksgauner/minecraft-cyberente-resource-pack";
+        // Kinds of pack pre-releases offered as well: alpha, beta, rc, snapshot, any (default [] = only stable)
+        @JsonAdapter(PreReleasesAdapter.class)
+        List<String> preReleases = new ArrayList<>();
+        // Also a pack with a newer major version than CyberEnte; false = only reported
+        boolean majorUpdates = true;
         // Java pack: sent by the plugin on join
         JavaOptions java = new JavaOptions();
         // Bedrock pack and mappings for Geyser
@@ -182,5 +220,26 @@ public class UpdaterObject {
         boolean autoUpdate = true;
         // Geyser's folder; the Bedrock pack goes into packs/, the mappings into custom_mappings/
         String geyserFolder = "plugins/Geyser-Spigot";
+    }
+
+    /**
+     * {@code autoRestart}: restarts after automatic installations that need one. {@code enabled} and {@code when} are
+     * the layout of version 2; they are migrated and removed on start ({@code null} fields are not written).
+     */
+    @Getter
+    @Setter
+    public static class AutoRestartOptions {
+        // Restart when no player has been online for emptyDelaySeconds (default false)
+        boolean emptyServer = false;
+        // Seconds the server has to stay empty before it restarts (0-3600, default 60); a player who joins resets it
+        int emptyDelaySeconds = AutoRestartSettings.DEFAULT_EMPTY_DELAY_SECONDS;
+        // Restart after an announced countdown while players are online (default false)
+        boolean countdown = false;
+        // Length of the countdown in seconds (1-3600, default 180)
+        int countdownSeconds = AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS;
+        // Version 2 only, replaced by emptyServer and countdown
+        Boolean enabled;
+        // Version 2 only: empty | countdown
+        String when;
     }
 }

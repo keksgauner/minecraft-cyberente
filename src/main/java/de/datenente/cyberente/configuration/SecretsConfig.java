@@ -27,6 +27,7 @@ import de.datenente.cyberente.configuration.mappings.SecretsObject;
 import de.datenente.cyberente.configuration.mappings.SecretsObject.SecretOptions;
 import de.datenente.cyberente.updater.Credentials;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
+import de.datenente.cyberente.utils.configuration.RenamedFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,12 +41,16 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Reads {@code secrets.json} (ADR-028). The file is limited to its owner where the file system allows it; secret
- * values are never logged, only keys.
+ * Reads {@code updater.secrets} (ADR-028, JSON; until ADR-030 {@code secrets.json}, renamed on start by
+ * {@link #renameOldFile}). The file is limited to its owner where the file system allows it; secret values are never
+ * logged, only keys.
  */
 public class SecretsConfig extends JsonDocument<SecretsObject> {
 
-    public static final String FILE_NAME = "secrets.json";
+    public static final String FILE_NAME = "updater.secrets";
+
+    /** The name up to 3.2.0. */
+    public static final String OLD_FILE_NAME = "secrets.json";
 
     /** A host name without scheme, port or path. */
     static final Pattern HOST = Pattern.compile("[A-Za-z0-9.-]{1,253}");
@@ -58,7 +63,12 @@ public class SecretsConfig extends JsonDocument<SecretsObject> {
             Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
 
     public SecretsConfig(Logger pluginLogger, Path dataDirectory) {
-        super(pluginLogger, dataDirectory, SecretsObject.class, FILE_NAME);
+        super(pluginLogger, renameOldFile(pluginLogger, dataDirectory), SecretsObject.class, FILE_NAME);
+    }
+
+    /** Renames an existing {@code secrets.json} to {@code updater.secrets} (see {@link RenamedFile}). */
+    public static Path renameOldFile(Logger logger, Path dataDirectory) {
+        return RenamedFile.rename(logger, dataDirectory, OLD_FILE_NAME, FILE_NAME);
     }
 
     @Override

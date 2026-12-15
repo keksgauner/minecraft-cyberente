@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The secrets from {@code secrets.json} (ADR-028). A plugin entry uses one with {@code "useSecret": true} and
+ * The secrets from {@code updater.secrets} (ADR-028). A plugin entry uses one with {@code "useSecret": true} and
  * {@code "secretKey": "<key>"}; without them it is anonymous. A token only ever goes to the host of its service.
  */
 public final class Credentials {
@@ -107,7 +107,7 @@ public final class Credentials {
         if (key == null) return Optional.empty();
         Token chosen = this.tokens.get(key);
         if (chosen == null) {
-            throw new IllegalArgumentException("secret '" + key + "' is missing or empty in secrets.json");
+            throw new IllegalArgumentException("secret '" + key + "' is missing or empty in updater.secrets");
         }
         if (chosen.service() != service) {
             throw new IllegalArgumentException(

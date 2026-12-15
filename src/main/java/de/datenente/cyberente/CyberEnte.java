@@ -52,6 +52,7 @@ import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.recipes.BreadRecipe;
 import de.datenente.cyberente.recipes.PotionRecipe;
+import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -110,6 +111,7 @@ public final class CyberEnte extends JavaPlugin {
     QuickMenu quickMenu;
     UpdaterModule updaterModule;
     ServerRestart serverRestart;
+    final CriticalWork criticalWork = new CriticalWork();
 
     StairSittingListener stairSittingListener;
     VehicleListener vehicleListener;
@@ -172,12 +174,19 @@ public final class CyberEnte extends JavaPlugin {
         this.deathMessages = new DeathMessages(logger, dataDirectory);
         this.deathMessages.load();
 
-        // Updater (ADR-025/026/027): checks on start and every checkIntervalMinutes, installs per command or
-        // autoUpdate
-        this.updaterModule =
-                new UpdaterModule(this, getFile().toPath(), this.taskScheduler, this.messages, this.bedrockPlayers);
-        this.serverRestart =
-                new ServerRestart(logger, this.taskScheduler, this.messages, this.storageConfig.getRestartMode());
+        // Restart (ADR-026): never during critical work (installations, world management)
+        this.serverRestart = new ServerRestart(
+                logger, this.taskScheduler, this.messages, this.storageConfig.getRestartMode(), this.criticalWork);
+        // Updater (ADR-025/026/027/030): checks on start and every checkIntervalMinutes, installs per command or
+        // autoUpdate, restarts on its own only with autoRestart
+        this.updaterModule = new UpdaterModule(
+                this,
+                getFile().toPath(),
+                this.taskScheduler,
+                this.messages,
+                this.bedrockPlayers,
+                this.serverRestart,
+                this.criticalWork);
 
         registerListeners();
         registerCommands();
@@ -277,8 +286,8 @@ public final class CyberEnte extends JavaPlugin {
             pluginManager.registerEvents(new CheatBlockListener(this.messages), this);
         }
         pluginManager.registerEvents(new JoinLeaveListener(this.messages), this);
-        pluginManager.registerEvents(new UpdateNotifyListener(this.updaterModule.getUpdater()), this);
-        pluginManager.registerEvents(new ResourcePackListener(this.updaterModule.getResourcePackSender()), this);
+        pluginManager.registerEvents(new UpdateNotifyListener(this.updaterModule), this);
+        pluginManager.registerEvents(new ResourcePackListener(this.updaterModule), this);
         pluginManager.registerEvents(new PlayerSessionListener(this.databases, this.afkDetector, this.dayNight), this);
         pluginManager.registerEvents(new MoveListener(this.afkDetector), this);
         pluginManager.registerEvents(new ReplantListener(), this);
@@ -299,7 +308,13 @@ public final class CyberEnte extends JavaPlugin {
         commands.add(new ChatImageCommand(getLogger(), this.taskScheduler, this.messages));
         commands.add(new VehicleCommand(this.vehicleListener, this.messages));
         commands.add(new WorldsCommand(
-                getLogger(), this.storageConfig, this.platform, this.taskScheduler, this.flagRegistry, this.messages));
+                getLogger(),
+                this.storageConfig,
+                this.platform,
+                this.taskScheduler,
+                this.flagRegistry,
+                this.criticalWork,
+                this.messages));
         commands.add(new TrashCommand(this.messages));
         commands.add(new GameModeCommand(this.taskScheduler, this.messages));
         commands.add(new AFKCommand(this.afkDetector, this.messages));
@@ -338,12 +353,7 @@ public final class CyberEnte extends JavaPlugin {
         // The help lists all commands above, so it is created last
         HelpMenu helpMenu = new HelpMenu(this.quickMenu, this.messages);
         commands.add(new CyberEnteCommand(
-                commands,
-                helpMenu,
-                this.bedrockPlayers,
-                this.updaterModule.getUpdater(),
-                this.serverRestart,
-                this.messages));
+                commands, helpMenu, this.bedrockPlayers, this.updaterModule, this.serverRestart, this.messages));
         // Brigadier: the client gets the whole command tree (Bedrock via Geyser as choice lists)
         getLifecycleManager()
                 .registerEventHandler(

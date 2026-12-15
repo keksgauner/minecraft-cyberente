@@ -31,7 +31,7 @@ import de.datenente.cyberente.menu.HelpMenu;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.restart.ServerRestart;
-import de.datenente.cyberente.updater.Updater;
+import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.utils.Message;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Comparator;
@@ -78,7 +78,7 @@ public class CyberEnteCommand extends Command implements TreeCommand {
             List<Command> commands,
             HelpMenu helpMenu,
             BedrockPlayers bedrockPlayers,
-            Updater updater,
+            UpdaterModule updater,
             ServerRestart restart,
             Messages messages) {
         super(

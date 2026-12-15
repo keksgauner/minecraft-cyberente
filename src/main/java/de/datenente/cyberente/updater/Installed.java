@@ -32,15 +32,26 @@ import org.jspecify.annotations.Nullable;
  * @param version the readable version; {@code null} if unknown or not installed
  * @param compatibleMajor the major version that may be installed; {@code null} means "none" (then updates are
  *     only reported). For plugins the major of {@code version}, for the resource pack the one of CyberEnte.
+ * @param majorUpdates a newer major version may be installed as well ({@code majorUpdates} of the entry)
  */
 public record Installed(
-        String text, @Nullable Version version, @Nullable Integer compatibleMajor) {
+        String text, @Nullable Version version, @Nullable Integer compatibleMajor, boolean majorUpdates) {
+
+    /** Only the compatible major version is installable. */
+    public Installed(String text, @Nullable Version version, @Nullable Integer compatibleMajor) {
+        this(text, version, compatibleMajor, false);
+    }
 
     /** Shown when nothing is installed yet. */
     public static final String NOTHING = "-";
 
     /** A plugin: the same major version may be installed; an unreadable version only gets notices. */
     public static Installed plugin(String text, @Nullable Version version) {
-        return new Installed(text, version, version == null ? null : version.major());
+        return plugin(text, version, false);
+    }
+
+    /** A plugin; with {@code majorUpdates} a newer major version is installable too. */
+    public static Installed plugin(String text, @Nullable Version version, boolean majorUpdates) {
+        return new Installed(text, version, version == null ? null : version.major(), majorUpdates);
     }
 }
