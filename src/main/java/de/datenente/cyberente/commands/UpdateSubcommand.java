@@ -52,7 +52,7 @@ import org.bukkit.command.CommandSender;
  *   <li>{@code enable|disable}: the whole updater
  *   <li>{@code enable|disable <entry>}: one entry ({@code enabled})
  *   <li>{@code autoupdate <entry|all> on|off}, {@code prereleases <entry|all> on|off}
- *   <li>{@code autorestart on|off}
+ *   <li>{@code autorestart empty|countdown on|off}
  * </ul>
  *
  * Anything else shows how to use it, with the targets to choose from.
@@ -67,6 +67,8 @@ final class UpdateSubcommand {
     static final String AUTO_UPDATE = "autoupdate";
     static final String PRE_RELEASES = "prereleases";
     static final String AUTO_RESTART = "autorestart";
+    static final String EMPTY = "empty";
+    static final String COUNTDOWN = "countdown";
     static final String ON = "on";
     static final String OFF = "off";
 
@@ -128,9 +130,11 @@ final class UpdateSubcommand {
                 }
             }
             case AUTO_RESTART -> {
-                Optional<Boolean> on = words.size() == 2 ? onOff(words.get(1)) : Optional.empty();
-                if (on.isPresent()) {
-                    this.updater.setAutoRestart(sender, on.get());
+                Optional<UpdaterConfig.RestartSwitch> which =
+                        words.size() == 3 ? restartSwitch(words.get(1)) : Optional.empty();
+                Optional<Boolean> on = words.size() == 3 ? onOff(words.get(2)) : Optional.empty();
+                if (which.isPresent() && on.isPresent()) {
+                    this.updater.setAutoRestart(sender, which.get(), on.get());
                 } else {
                     showUsage(sender);
                 }
@@ -148,6 +152,14 @@ final class UpdateSubcommand {
                 this.updater.setEntry(sender, entry, setting, on.get());
             }
         }
+    }
+
+    /** {@code empty}/{@code countdown}; empty for anything else. */
+    static Optional<UpdaterConfig.RestartSwitch> restartSwitch(String word) {
+        String typed = word.toLowerCase(Locale.ROOT);
+        if (EMPTY.equals(typed)) return Optional.of(UpdaterConfig.RestartSwitch.EMPTY_SERVER);
+        if (COUNTDOWN.equals(typed)) return Optional.of(UpdaterConfig.RestartSwitch.COUNTDOWN);
+        return Optional.empty();
     }
 
     /** {@code on}/{@code off}; empty for anything else. */
@@ -184,8 +196,8 @@ final class UpdateSubcommand {
         update.then(nodes.choices(nodes.literal(DISABLE, UpdaterModule.MANAGE_PERMISSION), entries, null));
         update.then(withOnOff(nodes, nodes.literal(AUTO_UPDATE, UpdaterModule.MANAGE_PERMISSION), choices()));
         update.then(withOnOff(nodes, nodes.literal(PRE_RELEASES, UpdaterModule.MANAGE_PERMISSION), choices()));
-        update.then(
-                nodes.choices(nodes.literal(AUTO_RESTART, UpdaterModule.MANAGE_PERMISSION), List.of(ON, OFF), null));
+        update.then(withOnOff(
+                nodes, nodes.literal(AUTO_RESTART, UpdaterModule.MANAGE_PERMISSION), List.of(EMPTY, COUNTDOWN)));
         return update;
     }
 

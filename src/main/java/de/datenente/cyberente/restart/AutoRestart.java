@@ -33,8 +33,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Restarts the server on its own after automatic installations that need a restart ({@code autoRestart} in
- * {@code updater.json}, off by default). With {@link AutoRestartSettings.When#EMPTY} it waits until no player is
- * online; with {@link AutoRestartSettings.When#COUNTDOWN} it announces a countdown. The restart itself is a
+ * {@code updater.json}, both switches off by default). {@link AutoRestartSettings#emptyServer()}: restart once no
+ * player is online (checked every 30 seconds); {@link AutoRestartSettings#countdown()}: announce a countdown while
+ * players are online. With both on an empty server restarts right away. The restart itself is a
  * {@link ServerRestart} countdown, which waits for {@link CriticalWork}. {@code /cyberente restart cancel} stops a
  * waiting or running automatic restart until the next automatic check asks again.
  *
@@ -53,11 +54,11 @@ public final class AutoRestart {
     enum Action {
         /** Nothing: switched off, nothing pending or a restart is already counting down. */
         NONE,
-        /** Players are online: check again later. */
+        /** Players are online and only {@code emptyServer} is on: check again later. */
         WAIT,
-        /** Nobody online: restart after a short countdown. */
+        /** Nobody online and {@code emptyServer} on: restart after a short countdown. */
         RESTART_EMPTY,
-        /** Players are online: announce the configured countdown. */
+        /** {@code countdown} on (players online, or nobody online without {@code emptyServer}): announce it. */
         COUNTDOWN
     }
 
@@ -97,8 +98,9 @@ public final class AutoRestart {
     /** The decision, without server access. */
     static Action decide(AutoRestartSettings settings, boolean pending, int playersOnline, boolean restartRunning) {
         if (!settings.enabled() || !pending || restartRunning) return Action.NONE;
-        if (playersOnline <= 0) return Action.RESTART_EMPTY;
-        return settings.when() == AutoRestartSettings.When.COUNTDOWN ? Action.COUNTDOWN : Action.WAIT;
+        if (playersOnline <= 0 && settings.emptyServer()) return Action.RESTART_EMPTY;
+        if (settings.countdown()) return Action.COUNTDOWN;
+        return Action.WAIT;
     }
 
     public AutoRestartSettings settings() {

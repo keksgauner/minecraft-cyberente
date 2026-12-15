@@ -23,25 +23,22 @@
  */
 package de.datenente.cyberente.restart;
 
-import java.util.Locale;
-import java.util.Optional;
-import org.jspecify.annotations.Nullable;
-
 /**
- * {@code autoRestart} in {@code updater.json}: whether and when the server restarts on its own after automatic
- * installations that need a restart.
+ * {@code autoRestart} in {@code updater.json}: whether the server restarts on its own after automatic installations
+ * that need a restart. Two separate switches, both off by default; with both on an empty server restarts right
+ * away, otherwise after the countdown.
  *
- * @param enabled restart on its own at all (default false)
- * @param when {@link When#EMPTY} or {@link When#COUNTDOWN}
- * @param countdownSeconds length of the announced countdown ({@link When#COUNTDOWN})
+ * @param emptyServer restart when no player is online
+ * @param countdown restart after an announced countdown while players are online
+ * @param countdownSeconds length of the countdown
  */
-public record AutoRestartSettings(boolean enabled, When when, int countdownSeconds) {
+public record AutoRestartSettings(boolean emptyServer, boolean countdown, int countdownSeconds) {
 
     /** Default length of the countdown: five minutes. */
     public static final int DEFAULT_COUNTDOWN_SECONDS = 300;
 
-    /** Off (default). */
-    public static final AutoRestartSettings OFF = new AutoRestartSettings(false, When.EMPTY, DEFAULT_COUNTDOWN_SECONDS);
+    /** Both off (default). */
+    public static final AutoRestartSettings OFF = new AutoRestartSettings(false, false, DEFAULT_COUNTDOWN_SECONDS);
 
     public AutoRestartSettings {
         if (countdownSeconds < Countdown.MIN_SECONDS || countdownSeconds > Countdown.MAX_SECONDS) {
@@ -49,31 +46,8 @@ public record AutoRestartSettings(boolean enabled, When when, int countdownSecon
         }
     }
 
-    /** When the restart happens. */
-    public enum When {
-        /** Only when no player is online; nobody is kicked (default). */
-        EMPTY,
-        /** Right away if nobody is online, otherwise after a countdown with notices to the players. */
-        COUNTDOWN;
-
-        /** Empty for unknown values. */
-        public static Optional<When> parse(@Nullable String text) {
-            if (text == null) return Optional.empty();
-            String wanted = text.trim().toUpperCase(Locale.ROOT);
-            for (When when : values()) {
-                if (when.name().equals(wanted)) return Optional.of(when);
-            }
-            return Optional.empty();
-        }
-
-        /** The value in the file. */
-        public String key() {
-            return name().toLowerCase(Locale.ROOT);
-        }
-    }
-
-    /** The same settings switched on or off. */
-    public AutoRestartSettings withEnabled(boolean on) {
-        return new AutoRestartSettings(on, this.when, this.countdownSeconds);
+    /** True if one of the switches is on. */
+    public boolean enabled() {
+        return this.emptyServer || this.countdown;
     }
 }

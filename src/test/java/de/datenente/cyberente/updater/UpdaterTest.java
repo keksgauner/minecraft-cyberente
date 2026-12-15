@@ -204,7 +204,7 @@ class UpdaterTest {
         Updater updater = updater(
                 folder,
                 scheduler,
-                new AutoRestartSettings(true, AutoRestartSettings.When.EMPTY, 300),
+                new AutoRestartSettings(true, false, 300),
                 critical,
                 new Recording("Auto", true, critical));
 

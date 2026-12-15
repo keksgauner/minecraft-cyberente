@@ -72,8 +72,10 @@ class UpdateSubcommandTest {
         verify(module).setEntry(admin, "all", UpdaterConfig.Setting.AUTO_UPDATE, true);
         command.execute(admin, new String[] {"update", "prereleases", "resourcepack", "OFF"});
         verify(module).setEntry(admin, "resourcepack", UpdaterConfig.Setting.PRE_RELEASES, false);
-        command.execute(admin, new String[] {"update", "autorestart", "on"});
-        verify(module).setAutoRestart(admin, true);
+        command.execute(admin, new String[] {"update", "autorestart", "empty", "on"});
+        verify(module).setAutoRestart(admin, UpdaterConfig.RestartSwitch.EMPTY_SERVER, true);
+        command.execute(admin, new String[] {"update", "autorestart", "Countdown", "off"});
+        verify(module).setAutoRestart(admin, UpdaterConfig.RestartSwitch.COUNTDOWN, false);
     }
 
     @Test
@@ -84,12 +86,14 @@ class UpdateSubcommandTest {
         command.execute(admin, new String[] {"update", "disable", "all"});
         command.execute(admin, new String[] {"update", "autoupdate", "viaversion", "maybe"});
         command.execute(admin, new String[] {"update", "autorestart"});
+        command.execute(admin, new String[] {"update", "autorestart", "on"});
+        command.execute(admin, new String[] {"update", "autorestart", "later", "on"});
         CommandSender op = sender(false);
         command.execute(op, new String[] {"update", "enable"});
         command.execute(op, new String[] {"update", "autoupdate", "viaversion", "on"});
         verify(module, never()).setEnabled(any(), anyBoolean());
         verify(module, never()).setEntry(any(), anyString(), any(), anyBoolean());
-        verify(module, never()).setAutoRestart(any(), anyBoolean());
+        verify(module, never()).setAutoRestart(any(), any(), anyBoolean());
     }
 
     @Test

@@ -52,9 +52,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
 
     /**
      * Layout of the file. 1 (3.2.0, no {@code configVersion}): {@code autoUpdate} missing = true. 2: missing =
-     * false, {@code preReleases}, {@code autoRestart}.
+     * false, {@code preReleases}, {@code autoRestart} with {@code enabled} and {@code when}. 3: {@code autoRestart}
+     * with the two switches {@code emptyServer} and {@code countdown}.
      */
-    public static final int CONFIG_VERSION = 2;
+    public static final int CONFIG_VERSION = 3;
 
     /** Key of the resource pack in commands. */
     public static final String RESOURCE_PACK_KEY = "resourcepack";
@@ -70,6 +71,14 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         AUTO_UPDATE,
         /** {@code preReleases}. */
         PRE_RELEASES
+    }
+
+    /** A switch of {@code autoRestart}. */
+    public enum RestartSwitch {
+        /** {@code emptyServer}. */
+        EMPTY_SERVER,
+        /** {@code countdown}. */
+        COUNTDOWN
     }
 
     /** Result of {@link #change}. */
@@ -121,6 +130,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                 .info("Migrating " + FILE_NAME + " from version " + Math.max(from, 1) + " to " + CONFIG_VERSION
                         + (storage.isEnabled() ? " (autoUpdate kept)" : " (autoUpdate now off by default)"));
         if (from < 2) migrateToVersionTwo(storage);
+        if (from < 3) migrateToVersionThree(storage);
         storage.setConfigVersion(CONFIG_VERSION);
     }
 
@@ -136,6 +146,23 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         if (pack.getJava() != null) pack.getJava().setAutoUpdate(false);
         if (pack.getBedrock() != null) pack.getBedrock().setAutoUpdate(false);
     }
+
+    /**
+     * From 2 to 3: {@code autoRestart.enabled} + {@code when} become two switches. {@code when: empty} = only
+     * {@code emptyServer}, {@code when: countdown} = {@code emptyServer} and {@code countdown}; off stays off.
+     */
+    static void migrateToVersionThree(UpdaterObject storage) {
+        UpdaterObject.AutoRestartOptions options = storage.getAutoRestart();
+        if (options == null) return;
+        if (Boolean.TRUE.equals(options.getEnabled())) {
+            boolean countdown = "countdown"
+                    .equalsIgnoreCase(String.valueOf(options.getWhen()).trim());
+            options.setEmptyServer(true);
+            options.setCountdown(countdown);
+        }
+        options.setEnabled(null);
+        options.setWhen(null);
+    }
     // endregion
 
     // region Changes by command
@@ -146,12 +173,16 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return changed;
     }
 
-    /** {@code autoRestart.enabled}; true if it changed. */
-    public boolean setAutoRestart(boolean on) {
+    /** {@code autoRestart.emptyServer} or {@code autoRestart.countdown}; true if it changed. */
+    public boolean setAutoRestart(RestartSwitch which, boolean on) {
         UpdaterObject.AutoRestartOptions options = autoRestartOptions();
-        boolean changed = options.isEnabled() != on;
-        options.setEnabled(on);
-        return changed;
+        boolean before = which == RestartSwitch.EMPTY_SERVER ? options.isEmptyServer() : options.isCountdown();
+        if (which == RestartSwitch.EMPTY_SERVER) {
+            options.setEmptyServer(on);
+        } else {
+            options.setCountdown(on);
+        }
+        return before != on;
     }
 
     /**
@@ -263,17 +294,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     }
     // endregion
 
-    /** {@code autoRestart}; unusable values fall back to the defaults (logged). */
+    /** {@code autoRestart}; an unusable countdown length falls back to the default (logged). */
     public AutoRestartSettings getAutoRestartSettings() {
         UpdaterObject.AutoRestartOptions options = this.getStorage().getAutoRestart();
         if (options == null) return AutoRestartSettings.OFF;
-        AutoRestartSettings.When when = AutoRestartSettings.When.parse(options.getWhen())
-                .orElseGet(() -> {
-                    this.getPluginLogger()
-                            .warning("autoRestart.when in " + FILE_NAME + " is unknown (empty or countdown), "
-                                    + "using empty");
-                    return AutoRestartSettings.When.EMPTY;
-                });
         int seconds = options.getCountdownSeconds();
         if (seconds < Countdown.MIN_SECONDS || seconds > Countdown.MAX_SECONDS) {
             this.getPluginLogger()
@@ -282,7 +306,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                             + AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS);
             seconds = AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS;
         }
-        return new AutoRestartSettings(options.isEnabled(), when, seconds);
+        return new AutoRestartSettings(options.isEmptyServer(), options.isCountdown(), seconds);
     }
 
     /** OPs get update notices on join. */

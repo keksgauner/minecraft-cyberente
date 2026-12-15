@@ -119,7 +119,7 @@
         "Plugins landen in <white>plugins/update</white> und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in <white>plugins/CyberEnte/backup</white>.",
         "Resource Pack: Java-Spieler bekommen das neue Pack beim nächsten Join, die Bedrock-Dateien liegen bei Geyser und brauchen einen Neustart.",
         "Bis zum Neustart erinnert dich ein Hinweis beim Join. <yellow>/cyberente restart [sekunden|cancel]</yellow> beendet den Server mit Countdown (Standard 30 Sekunden); das Panel startet ihn danach neu.",
-        "Automatischer Neustart nach automatischen Installationen (Standard aus): <yellow>/cyberente update autorestart on|off</yellow>; <white>autoRestart.when</white> in <white>updater.json</white>: <white>empty</white> = erst wenn niemand online ist, <white>countdown</white> = mit Countdown und Ansage. Nie während einer Installation oder Welt-Aktion; <yellow>/cyberente restart cancel</yellow> bricht ab."
+        "Automatischer Neustart nach automatischen Installationen (Standard aus): <yellow>/cyberente update autorestart empty on|off</yellow> = Neustart, wenn niemand online ist; <yellow>/cyberente update autorestart countdown on|off</yellow> = Neustart mit angekündigtem Countdown, wenn Spieler online sind. Beide an: leer sofort, sonst Countdown. Nie während einer Installation oder Welt-Aktion; <yellow>/cyberente restart cancel</yellow> bricht ab."
       ]
     }
   ]

@@ -66,12 +66,12 @@ Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pac
 prüft und installiert er nichts und schickt auch kein Resource Pack. Eingeschaltet prüft er mit `checkOnStart` **beim Plugin-Start
 und dann alle `checkIntervalMinutes`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
 nur, was **`autoUpdate: true`** hat (Standard **aus**), Vorabversionen nur mit **`preReleases: true`** (Standard aus), und
-neu gestartet wird von selbst nur mit **`autoRestart.enabled: true`** (Standard aus). Werte werden beim Start
+neu gestartet wird von selbst nur mit **`autoRestart.emptyServer`** bzw. **`autoRestart.countdown`** (beide Standard aus). Werte werden beim Start
 gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprungen.
 
-Die Schalter `enabled` (gesamt und je Eintrag), `autoUpdate`, `preReleases` und `autoRestart.enabled` lassen sich auch
+Die Schalter `enabled` (gesamt und je Eintrag), `autoUpdate`, `preReleases`, `autoRestart.emptyServer` und `autoRestart.countdown` lassen sich auch
 im Spiel ändern (`/cyberente update enable|disable [eintrag]`, `autoupdate <eintrag|all> on|off`,
-`prereleases <eintrag|all> on|off`, `autorestart on|off`, Permission `cyberente.update.manage`): Der Befehl liest die
+`prereleases <eintrag|all> on|off`, `autorestart empty|countdown on|off`, Permission `cyberente.update.manage`): Der Befehl liest die
 Datei neu (Änderungen von Hand bleiben erhalten), ändert den Schalter, speichert und wendet alles **sofort** an –
 der Updater wird mit der neuen Datei neu aufgebaut (eine laufende Prüfung oder Installation läuft vorher zu Ende),
 Prüfung beim Einschalten und Timer wie beim Start, das Resource Pack ab dem nächsten Join, der Neustart-Hinweis
@@ -79,7 +79,7 @@ bleibt erhalten.
 
 ```json
 {
-  "configVersion": 2,
+  "configVersion": 3,
   "enabled": false,
   "notify": true,
   "checkOnStart": true,
@@ -109,8 +109,8 @@ bleibt erhalten.
     "bedrock": { "enabled": true, "autoUpdate": false, "geyserFolder": "plugins/Geyser-Spigot" }
   },
   "autoRestart": {
-    "enabled": false,
-    "when": "empty",
+    "emptyServer": false,
+    "countdown": false,
     "countdownSeconds": 300
   }
 }
@@ -120,10 +120,12 @@ Im Beispiel installieren CyberEnte und ViaVersion von selbst (ViaVersion auch Be
 alles andere nur per Befehl.
 
 - `configVersion` – Aufbau der Datei, vom Plugin gesetzt, nicht von Hand ändern. Eine ältere Datei (3.2.0, ohne
-  `configVersion`) wird beim Start auf `2` gebracht: Damals galt ein fehlendes `autoUpdate` als `true`. Ist der
+  `configVersion`) wird beim Start auf `3` gebracht: Damals galt ein fehlendes `autoUpdate` als `true`. Ist der
   Updater eingeschaltet (`enabled: true`), bekommen Einträge ohne `autoUpdate` ein `"autoUpdate": true` – es
   ändert sich also nichts; ist er aus (Standard, nie benutzt), gelten die neuen Standards und das Resource Pack
-  bekommt `autoUpdate: false` (3.2.0 hatte dort `true` hineingeschrieben). Das Log nennt die Umstellung.
+  bekommt `autoUpdate: false` (3.2.0 hatte dort `true` hineingeschrieben). Aus Version `2` (`autoRestart` mit
+  `enabled` + `when`) wird `when: empty` zu `emptyServer: true`, `when: countdown` zu `emptyServer` **und**
+  `countdown: true`, ausgeschaltet bleibt aus; `enabled` und `when` verschwinden. Das Log nennt die Umstellung.
 
 - `enabled` – der ganze Updater (Standard `false`): Prüfungen, Installationen und das Resource Pack (auch das
   Senden des Java-Packs beim Join). Aus = `/cyberente update` meldet nur, dass er aus ist.
@@ -152,12 +154,14 @@ alles andere nur per Befehl.
 - `autoRestart` – automatischer Neustart nach **automatischen** Installationen, die einen Neustart brauchen (Plugins,
   Bedrock-Pack). Nach jeder automatischen Prüfung, nach der ein Neustart aussteht, wird er versucht – auch für
   Installationen per Befehl, die noch auf den Neustart warten.
-  - `enabled` – Standard `false` (dann nur der Neustart-Hinweis für OPs).
-  - `when` – `empty` (Standard): erst, wenn **niemand online** ist (geprüft alle 30 Sekunden; dann ein kurzer
-    Countdown von 10 Sekunden), niemand wird rausgeworfen. `countdown`: ist niemand online, ebenso sofort; sonst ein
-    angekündigter Countdown von `countdownSeconds` mit Ansagen im Chat („Der Server startet in … neu, um Updates zu
-    aktivieren: …“).
-  - `countdownSeconds` – Länge des Countdowns bei `countdown` (Standard `300` = 5 Minuten, 1–3600).
+  Zwei getrennte Schalter, beide Standard `false` (beide aus = nur der Neustart-Hinweis für OPs):
+  - `emptyServer` – Neustart, wenn **niemand online** ist (geprüft alle 30 Sekunden; dann ein kurzer Countdown von
+    10 Sekunden), niemand wird rausgeworfen.
+  - `countdown` – Neustart nach einem angekündigten Countdown von `countdownSeconds`, wenn Spieler online sind
+    (Ansagen im Chat: „Der Server startet in … neu, um Updates zu aktivieren: …“). Ist nur dieser Schalter an,
+    gibt es den Countdown auch bei leerem Server.
+  - Beide an: leerer Server → sofort (10 Sekunden), sonst Countdown.
+  - `countdownSeconds` – Länge des Countdowns (Standard `300` = 5 Minuten, 1–3600); nur in der Datei.
   - Nie während kritischer Vorgänge: Am Ende des Countdowns wartet der Neustart, solange eine Installation des
     Updaters oder eine Welt-Aktion (`/worlds generate`, `remove`, `delete`) läuft (Ansage „Der Neustart wartet …“).
   - Wie der Server endet, bestimmt `restart.mode` in [`storage.json`](#storagejson) (wie bei `/cyberente restart`).
@@ -225,7 +229,7 @@ nur einen Hinweis. Die Jar wird in `plugins/update/` (Ordner aus `bukkit.yml`, `
 unter dem Namen der laufenden Jar abgelegt, erst nachdem ihre Prüfsumme passt; Paper tauscht sie beim
 nächsten Start aus. Die alte Jar wird vorher nach `plugins/CyberEnte/backup/<name>-<version>.jar`
 kopiert – zurück geht es, indem man diese Datei wieder in `plugins/` legt. Der Server startet nur mit
-`autoRestart.enabled: true` von selbst neu; OPs bekommen bis zum Neustart bei jedem Join einen Hinweis.
+`autoRestart.emptyServer`/`countdown` von selbst neu; OPs bekommen bis zum Neustart bei jedem Join einen Hinweis.
 
 Ablauf Resource Pack (`/cyberente update install resourcepack`):
 

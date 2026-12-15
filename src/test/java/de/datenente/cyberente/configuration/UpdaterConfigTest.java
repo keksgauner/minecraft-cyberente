@@ -114,24 +114,41 @@ class UpdaterConfigTest {
     @Test
     void preReleasesAndAutoRestartAreRead(@TempDir Path folder) throws IOException {
         UpdaterConfig config = config(folder, """
-                {"configVersion": 2, "enabled": true,
+                {"configVersion": 3, "enabled": true,
                  "plugins": [{"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion",
                               "preReleases": true}],
                  "resourcePack": {"preReleases": true},
-                 "autoRestart": {"enabled": true, "when": "countdown", "countdownSeconds": 120}}
+                 "autoRestart": {"emptyServer": false, "countdown": true, "countdownSeconds": 120}}
                 """);
         assertTrue(config.getPluginEntries().getFirst().preReleases());
         assertTrue(config.getResourcePackSettings().preReleases());
-        assertEquals(
-                new AutoRestartSettings(true, AutoRestartSettings.When.COUNTDOWN, 120),
-                config.getAutoRestartSettings());
+        assertEquals(new AutoRestartSettings(false, true, 120), config.getAutoRestartSettings());
         UpdaterConfig odd = config(folder, """
-                {"configVersion": 2, "autoRestart": {"enabled": true, "when": "sometime", "countdownSeconds": 0}}
+                {"configVersion": 3, "autoRestart": {"emptyServer": true, "countdownSeconds": 0}}
                 """);
         assertEquals(
-                new AutoRestartSettings(
-                        true, AutoRestartSettings.When.EMPTY, AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS),
+                new AutoRestartSettings(true, false, AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS),
                 odd.getAutoRestartSettings());
+    }
+
+    @Test
+    void migrationSplitsTheAutoRestartMode(@TempDir Path folder) throws IOException {
+        // version 2: one switch and a mode
+        UpdaterConfig countdown = config(folder, """
+                {"configVersion": 2, "autoRestart": {"enabled": true, "when": "countdown", "countdownSeconds": 90}}
+                """);
+        assertEquals(new AutoRestartSettings(true, true, 90), countdown.getAutoRestartSettings());
+        String written = written(folder);
+        assertTrue(written.contains("\"configVersion\": 3"), written);
+        assertFalse(written.contains("\"when\""), written);
+        UpdaterConfig empty = config(folder, """
+                {"configVersion": 2, "autoRestart": {"enabled": true, "when": "empty"}}
+                """);
+        assertEquals(new AutoRestartSettings(true, false, 300), empty.getAutoRestartSettings());
+        UpdaterConfig off = config(folder, """
+                {"configVersion": 2, "autoRestart": {"enabled": false, "when": "countdown"}}
+                """);
+        assertEquals(AutoRestartSettings.OFF, off.getAutoRestartSettings());
     }
 
     @Test
@@ -147,7 +164,7 @@ class UpdaterConfigTest {
                 List.of(true, false),
                 used.getPluginEntries().stream().map(PluginEntry::autoUpdate).toList());
         assertTrue(used.getResourcePackSettings().autoUpdatesJava());
-        assertTrue(written(folder).contains("\"configVersion\": 2"), written(folder));
+        assertTrue(written(folder).contains("\"configVersion\": 3"), written(folder));
         assertTrue(written(folder).contains("\"autoUpdate\": true"), written(folder));
     }
 
@@ -173,7 +190,8 @@ class UpdaterConfigTest {
         UpdaterConfig config = new UpdaterConfig(LOGGER, folder);
         assertTrue(config.setEnabled(true));
         assertFalse(config.setEnabled(true));
-        assertTrue(config.setAutoRestart(true));
+        assertTrue(config.setAutoRestart(UpdaterConfig.RestartSwitch.COUNTDOWN, true));
+        assertFalse(config.setAutoRestart(UpdaterConfig.RestartSwitch.COUNTDOWN, true));
         assertEquals(
                 UpdaterConfig.Change.CHANGED, config.change("viaversion", UpdaterConfig.Setting.AUTO_UPDATE, true));
         assertEquals(
@@ -195,7 +213,7 @@ class UpdaterConfigTest {
         // Read back from the file like on the next start
         UpdaterConfig again = new UpdaterConfig(LOGGER, folder);
         assertTrue(again.isEnabled());
-        assertTrue(again.getAutoRestartSettings().enabled());
+        assertEquals(new AutoRestartSettings(false, true, 300), again.getAutoRestartSettings());
         assertTrue(again.getPluginEntries().stream()
                 .filter(entry -> entry.plugin().equals("ViaVersion"))
                 .allMatch(PluginEntry::autoUpdate));

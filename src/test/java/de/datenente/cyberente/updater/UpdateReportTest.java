@@ -141,9 +141,12 @@ class UpdateReportTest {
         assertEquals(MessageLine.of("updater.auto-restart.off"), UpdateReport.autoRestart(AutoRestartSettings.OFF));
         assertEquals(
                 MessageLine.of("updater.auto-restart.empty"),
-                UpdateReport.autoRestart(new AutoRestartSettings(true, AutoRestartSettings.When.EMPTY, 300)));
+                UpdateReport.autoRestart(new AutoRestartSettings(true, false, 300)));
         assertEquals(
                 MessageLine.of("updater.auto-restart.countdown", 120),
-                UpdateReport.autoRestart(new AutoRestartSettings(true, AutoRestartSettings.When.COUNTDOWN, 120)));
+                UpdateReport.autoRestart(new AutoRestartSettings(false, true, 120)));
+        assertEquals(
+                MessageLine.of("updater.auto-restart.both", 120),
+                UpdateReport.autoRestart(new AutoRestartSettings(true, true, 120)));
     }
 }

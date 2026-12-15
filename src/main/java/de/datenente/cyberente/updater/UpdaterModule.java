@@ -236,13 +236,14 @@ public final class UpdaterModule {
                 MessageLine.of(on ? "updater.manage.enabled" : "updater.manage.disabled"));
     }
 
-    /** {@code /cyberente update autorestart on|off}. */
-    public void setAutoRestart(CommandSender sender, boolean on) {
-        change(
-                sender,
-                null,
-                () -> this.config.setAutoRestart(on),
-                MessageLine.of(on ? "updater.manage.auto-restart-on" : "updater.manage.auto-restart-off"));
+    /** {@code /cyberente update autorestart empty|countdown on|off}. */
+    public void setAutoRestart(CommandSender sender, UpdaterConfig.RestartSwitch which, boolean on) {
+        String done = switch (which) {
+            case EMPTY_SERVER -> on ? "updater.manage.auto-restart-empty-on" : "updater.manage.auto-restart-empty-off";
+            case COUNTDOWN ->
+                on ? "updater.manage.auto-restart-countdown-on" : "updater.manage.auto-restart-countdown-off";
+        };
+        change(sender, null, () -> this.config.setAutoRestart(which, on), MessageLine.of(done));
     }
 
     /** {@code enable|disable <entry>}, {@code autoupdate|prereleases <entry|all> on|off}. */

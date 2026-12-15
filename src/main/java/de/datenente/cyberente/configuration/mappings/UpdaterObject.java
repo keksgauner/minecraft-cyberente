@@ -194,15 +194,22 @@ public class UpdaterObject {
         String geyserFolder = "plugins/Geyser-Spigot";
     }
 
-    /** {@code autoRestart}: restarts after automatic installations that need one. */
+    /**
+     * {@code autoRestart}: restarts after automatic installations that need one. {@code enabled} and {@code when} are
+     * the layout of version 2; they are migrated and removed on start ({@code null} fields are not written).
+     */
     @Getter
     @Setter
     public static class AutoRestartOptions {
-        // Restart on its own when an automatic installation needs a restart (default false)
-        boolean enabled = false;
-        // empty = only when no player is online; countdown = right away if empty, else after a countdown with notices
-        String when = "empty";
-        // Length of the announced countdown in seconds (when countdown, 1-3600)
+        // Restart when no player is online (default false)
+        boolean emptyServer = false;
+        // Restart after an announced countdown while players are online (default false)
+        boolean countdown = false;
+        // Length of the countdown in seconds (1-3600)
         int countdownSeconds = 300;
+        // Version 2 only, replaced by emptyServer and countdown
+        Boolean enabled;
+        // Version 2 only: empty | countdown
+        String when;
     }
 }

@@ -219,21 +219,23 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     (fehlt = `false`; ändert ADR-027).
   - Neuer Schalter **`preReleases`** je Eintrag und am Resource Pack (Standard aus): GitHub-Pre-Releases und Tags mit
     Suffix zählen (`Release#isOffered`), bei Modrinth alle Versionstypen. Vorbild: EnderNation-Updater (`preReleases`).
-  - Neuer Block **`autoRestart`** (`enabled` Standard aus, `when` `empty`|`countdown`, `countdownSeconds` 300):
-    nach automatischen Prüfungen mit ausstehendem Neustart (`PendingRestart`) startet `restart/AutoRestart` den
-    vorhandenen `ServerRestart`-Countdown – bei `empty` erst, wenn niemand online ist (Prüfung alle 30 s, dann
-    10 s Countdown), bei `countdown` mit Ansage. **Nie während kritischer Vorgänge:** `restart/CriticalWork` zählt
+  - Neuer Block **`autoRestart`** mit zwei getrennten Schaltern, beide Standard aus (Nachtrag des Users,
+    2026-12-15, statt eines Modus `when`): **`emptyServer`** = Neustart, wenn niemand online ist (Prüfung alle 30 s,
+    dann 10 s Countdown); **`countdown`** = Neustart nach angekündigtem Countdown (`countdownSeconds`, 300), wenn
+    Spieler online sind. Beide an: leer → sofort, sonst Countdown. Ausgelöst nur nach automatischen Prüfungen mit
+    ausstehendem Neustart (`PendingRestart`); `restart/AutoRestart` startet den vorhandenen `ServerRestart`-Countdown. **Nie während kritischer Vorgänge:** `restart/CriticalWork` zählt
     laufende Installationen und Welt-Aktionen; der Countdown wartet an seinem Ende (gilt auch für
     `/cyberente restart`). `/cyberente restart cancel` bricht auch das Warten ab.
-  - **`configVersion`** in `updater.json` (jetzt `2`) mit Migration in `UpdaterConfig#migrate`: Aus 3.2.0 bleibt ein
+  - **`configVersion`** in `updater.json` (jetzt `3`) mit Migration in `UpdaterConfig#migrate`: Aus 3.2.0 bleibt ein
     eingeschalteter Updater unverändert (fehlendes `autoUpdate` → `true` geschrieben), ein ausgeschalteter bekommt die
-    neuen Standards (Pack-`autoUpdate` → `false`).
+    neuen Standards (Pack-`autoUpdate` → `false`, bestätigt vom User). Aus 2: `when: empty` → nur `emptyServer`,
+    `when: countdown` → `emptyServer` + `countdown`.
   - **Schalter per Befehl** (Nachtrag des Users, 2026-12-15): `/cyberente update enable|disable [eintrag]`,
-    `autoupdate <eintrag|all> on|off`, `prereleases <eintrag|all> on|off`, `autorestart on|off`, Permission
+    `autoupdate <eintrag|all> on|off`, `prereleases <eintrag|all> on|off`, `autorestart empty|countdown on|off`, Permission
     `cyberente.update.manage` (OP). Die Änderung wird gespeichert und gilt sofort: `UpdaterModule` liest die Datei
     neu, ändert sie, speichert und baut `Updater` und `ResourcePackSender` neu (async; der alte Updater beendet
     seinen Lauf unter seiner Sperre, `Updater#retire`). Listener und Befehle sprechen deshalb mit `UpdaterModule`.
-- **Konsequenzen:** Weitere Einstellungen (`when`, `countdownSeconds`, Intervall) nur in der Datei. Spielertexte
+- **Konsequenzen:** Weitere Einstellungen (`countdownSeconds`, Intervall) nur in der Datei (User: keine Befehle dafür). Spielertexte
   bleiben nur Deutsch (Repo-Regel). Ein Pre-Release mit gleichem Tag, aber neuer Datei wird nicht erneut erkannt
   (gleiche Version); `geysermc`/`url` kennen keinen Pre-Release-Kanal. Die Liste der Einträge im Brigadier-Baum
   stammt aus dem Start; neue Einträge in der Datei erscheinen dort erst nach einem Neustart (der Befehl nimmt sie
