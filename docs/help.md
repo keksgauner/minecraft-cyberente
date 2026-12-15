@@ -86,8 +86,8 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
   oder nur ein Hinweis.
 - Installiert wird mit `/cyberente update install <ziel|all>` und nur mit Prüfsumme. Automatisch
   Einträge mit `autoUpdate: true` (Standard an; `/cyberente update autoupdate <eintrag|all> on|off`).
-  Vorabversionen (Pre-Releases, -SNAPSHOT, -beta) mit `preReleases: true` (Standard an;
-  `/cyberente update prereleases <eintrag|all> on|off`). Auch eine neue Hauptversion wird installiert, außer
+  Vorabversionen nur mit den gewählten Arten in `preReleases` (Standard keine;
+  `/cyberente update prereleases <eintrag|all> beta,rc` bzw. `none`; Arten `alpha`, `beta`, `rc`, `snapshot`, `any`). Auch eine neue Hauptversion wird installiert, außer
   mit `majorUpdates: false` (`/cyberente update majorupdates <eintrag|all> on|off`), dann nur gemeldet.
   `/cyberente update notify <eintrag|all> off` = Eintrag gar nicht mehr beachten.
 - Plugins landen in `plugins/update/` und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in

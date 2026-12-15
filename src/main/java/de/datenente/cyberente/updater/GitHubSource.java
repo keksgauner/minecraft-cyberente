@@ -64,27 +64,27 @@ public final class GitHubSource implements UpdateSource {
     /** Token for {@code api.github.com} (private repositories, higher rate limit); {@code null} = anonymous. */
     final @Nullable Credential credential;
 
-    /** Also pre-releases and tags with a suffix ({@code preReleases}). */
-    final boolean preReleases;
+    /** The kinds of pre-releases offered besides stable releases ({@code preReleases}). */
+    final PreReleases preReleases;
 
     public GitHubSource(UpdateHttp http, String repository, List<String> assetGlobs) {
         this(http, repository, assetGlobs, null);
     }
 
     public GitHubSource(UpdateHttp http, String repository, List<String> assetGlobs, @Nullable Credential credential) {
-        this(http, repository, assetGlobs, credential, false);
+        this(http, repository, assetGlobs, credential, PreReleases.NONE);
     }
 
     /**
      * @param credential with it, the release files are downloaded over the API (works for private repositories)
-     * @param preReleases also offer pre-releases and tags with a suffix
+     * @param preReleases the kinds of pre-releases offered as well
      */
     public GitHubSource(
             UpdateHttp http,
             String repository,
             List<String> assetGlobs,
             @Nullable Credential credential,
-            boolean preReleases) {
+            PreReleases preReleases) {
         if (!REPOSITORY.matcher(repository).matches()) {
             throw new IllegalArgumentException("Not a GitHub repository: " + repository);
         }

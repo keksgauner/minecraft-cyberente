@@ -218,15 +218,23 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Entscheidung (User, 2026-12-15):**
   - **Standardwerte** (Nachtrag des Users, 2026-12-15, ersetzt die erste Fassung „`autoUpdate`/`preReleases` aus“):
     Hauptschalter `enabled` **aus**; an jedem Eintrag (eigene, Extended, Fremd-Plugins, Resource Pack) `notify`,
-    `autoUpdate`, `preReleases`, `majorUpdates` und `requireChecksum` **an** (ungekoppelt); `autoRestart.emptyServer`
+    `autoUpdate`, `majorUpdates` und `requireChecksum` **an** (ungekoppelt), `preReleases` `[]` (nur stabil); `autoRestart.emptyServer`
     und `countdown` aus, `countdownSeconds` 300; `checkOnStart` an, `checkIntervalMinutes` 480. Der Schutz liegt
-    damit am Hauptschalter: Wer den Updater einschaltet, bekommt automatische Updates inklusive Vorabversionen und
-    neuer Hauptversionen und schaltet einzeln ab.
+    damit am Hauptschalter: Wer den Updater einschaltet, bekommt automatische Updates stabiler Releases inklusive
+    neuer Hauptversionen und schaltet einzeln ab; Vorabversionen nur nach Wahl der Arten.
   - **Alle Schalter stehen ausdrücklich an jedem Eintrag** (`UpdaterObject.PluginOptions#fillDefaults`, beim Start
     und vor jeder Befehls-Änderung über `UpdaterConfig#fillDefaults`): fehlende Schlüssel werden mit dem Standard in
-    die Datei geschrieben, die Vorlage enthält sie schon. `requireChecksum` steht überall, wirkt aber nur bei `url`.
-  - Schalter **`preReleases`** je Eintrag und am Resource Pack: GitHub-Pre-Releases und Tags mit
-    Suffix zählen (`Release#isOffered`), bei Modrinth alle Versionstypen. Vorbild: EnderNation-Updater (`preReleases`).
+    die Datei geschrieben, die Vorlage enthält sie schon.
+  - **`preReleases` ist eine Liste der erlaubten Arten** (Nachtrag des Users, 2026-12-15, statt eines Schalters)
+    je Eintrag und am Resource Pack: `alpha`, `beta`, `rc`, `snapshot`, dazu `any` für unbekannte Suffixe und nur
+    markierte GitHub-Pre-Releases; `[]` = nur stabil (Standard). `updater/PreReleases` bestimmt die Art aus dem
+    Tag-Suffix (`Release#isOffered`), bei Modrinth ergänzen `alpha`/`beta` die Versionstypen (`rc`/`snapshot` gibt
+    es dort nicht). Altes `true` → `["alpha","beta","rc","snapshot"]`, `false` → `[]` (`PreReleasesAdapter` liest
+    beide Formen, `configVersion` 6). Befehl `prereleases <eintrag|all> <art,…|none>`. Vorbild: EnderNation-Updater.
+  - **`requireChecksum: false` gilt für alle Quellen** (Nachtrag des Users, 2026-12-15; vorher nur `url`): ohne
+    veröffentlichte Prüfsumme lädt `FileInstaller` die Datei, loggt ihren SHA-256 und installiert sie
+    (`PluginTarget#verifiable`). Eine vorhandene Prüfsumme wird weiter geprüft. Standard bleibt `true`. Das
+    Resource Pack hat den Schalter nicht (der Java-Client braucht die SHA-1, Bedrock bleibt bei `SHA256SUMS.txt`).
   - Neuer Block **`autoRestart`** mit zwei getrennten Schaltern, beide Standard aus (Nachtrag des Users,
     2026-12-15, statt eines Modus `when`): **`emptyServer`** = Neustart, wenn niemand online ist (Prüfung alle 30 s,
     dann 10 s Countdown); **`countdown`** = Neustart nach angekündigtem Countdown (`countdownSeconds`, 300), wenn
@@ -234,11 +242,11 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     ausstehendem Neustart (`PendingRestart`); `restart/AutoRestart` startet den vorhandenen `ServerRestart`-Countdown. **Nie während kritischer Vorgänge:** `restart/CriticalWork` zählt
     laufende Installationen und Welt-Aktionen; der Countdown wartet an seinem Ende (gilt auch für
     `/cyberente restart`). `/cyberente restart cancel` bricht auch das Warten ab.
-  - **`configVersion`** in `updater.json` (jetzt `5`) mit Migration in `UpdaterConfig#migrate`. **Regel (User,
+  - **`configVersion`** in `updater.json` (jetzt `6`) mit Migration in `UpdaterConfig#migrate`. **Regel (User,
     2026-12-15): nur fehlende Schlüssel ergänzen, gesetzte Werte nicht ändern** – die frühere Umstellung des
     Pack-`autoUpdate` auf `false` entfällt deshalb. Umbenannte Schlüssel werden übertragen: aus 2 `when: empty` →
     nur `emptyServer`, `when: countdown` → `emptyServer` + `countdown`; aus 3 `enabled` der Einträge und des Packs →
-    `notify`. Fehlendes `autoUpdate`/`preReleases` wird als `true` geschrieben (auch in Dateien der Versionen 2–4, wo
+    `notify`. Fehlendes `autoUpdate` wird als `true` geschrieben (auch in Dateien der Versionen 2–4, wo
     „fehlt“ noch „aus“ hieß; wirkt erst mit eingeschaltetem Updater).
   - **Sprechende Schalter je Eintrag** (Nachtrag des Users, 2026-12-15; eigene Plugins, Extended, Fremd-Plugins,
     Resource Pack): `notify` statt `enabled` (prüfen und melden, Standard an), `autoUpdate`, `preReleases`, neu
@@ -253,7 +261,8 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     Java-Pack, `lastCheck`): gleiche Umbenennung beim Start (`utils/configuration/RenamedFile`, auch für
     `updater.secrets`), beide vorhanden: die neue gilt, Warnung.
   - **Schalter per Befehl** (Nachtrag des Users, 2026-12-15): `/cyberente update enable|disable` (Hauptschalter),
-    `notify|autoupdate|prereleases|majorupdates <eintrag|all> on|off`, `autorestart empty|countdown on|off`, Permission
+    `notify|autoupdate|majorupdates <eintrag|all> on|off`, `prereleases <eintrag|all> <art,…|none>`,
+    `autorestart empty|countdown on|off`, Permission
     `cyberente.update.manage` (OP). Die Änderung wird gespeichert und gilt sofort: `UpdaterModule` liest die Datei
     neu, ändert sie, speichert und baut `Updater` und `ResourcePackSender` neu (async; der alte Updater beendet
     seinen Lauf unter seiner Sperre, `Updater#retire`). Listener und Befehle sprechen deshalb mit `UpdaterModule`.

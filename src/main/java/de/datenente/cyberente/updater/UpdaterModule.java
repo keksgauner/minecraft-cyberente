@@ -254,13 +254,20 @@ public final class UpdaterModule {
             case NOTIFY -> on ? "updater.manage.notify-on" : "updater.manage.notify-off";
             case MAJOR_UPDATES -> on ? "updater.manage.major-updates-on" : "updater.manage.major-updates-off";
             case AUTO_UPDATE -> on ? "updater.manage.auto-update-on" : "updater.manage.auto-update-off";
-            case PRE_RELEASES -> on ? "updater.manage.pre-releases-on" : "updater.manage.pre-releases-off";
         };
         change(
                 sender,
                 key,
                 () -> this.config.change(key, setting, on) == UpdaterConfig.Change.CHANGED,
                 MessageLine.of(done, key));
+    }
+
+    /** {@code preReleases} of one entry or of every entry ({@code all}); saved and used at once. */
+    public void setPreReleases(CommandSender sender, String key, PreReleases kinds) {
+        MessageLine done = kinds.isEmpty()
+                ? MessageLine.of("updater.manage.pre-releases-off", key)
+                : MessageLine.of("updater.manage.pre-releases-on", key, String.join(", ", kinds.names()));
+        change(sender, key, () -> this.config.setPreReleases(key, kinds) == UpdaterConfig.Change.CHANGED, done);
     }
 
     /**

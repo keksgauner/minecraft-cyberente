@@ -45,27 +45,12 @@ class PluginEntryTest {
         PluginEntry entry = modrinth("viaversion", null, null);
         assertEquals(PluginEntry.SourceType.MODRINTH, entry.source());
         assertEquals(List.of("paper"), entry.loaders());
-        // missing switches are on (User, 2026-12-15): pre-releases = every Modrinth version type
-        assertEquals(PluginEntry.ALL_VERSION_TYPES, entry.versionTypes());
+        // missing switches: autoUpdate, majorUpdates and requireChecksum on, no pre-releases (User, 2026-12-15)
+        assertEquals(List.of("release"), entry.versionTypes());
         assertTrue(entry.autoUpdate());
-        assertTrue(entry.preReleases());
+        assertTrue(entry.preReleases().isEmpty());
         assertTrue(entry.majorUpdates());
-        PluginEntry stable = PluginEntry.of(
-                "ViaVersion",
-                "modrinth",
-                "viaversion",
-                null,
-                null,
-                null,
-                null,
-                false,
-                false,
-                null,
-                null,
-                null,
-                PluginEntry.Access.NONE);
-        assertEquals(List.of("release"), stable.versionTypes());
-        assertFalse(stable.autoUpdate());
+        assertTrue(entry.requireChecksum());
         assertInstanceOf(ModrinthSource.class, entry.createSource(new FakeHttp(), "26.2"));
     }
 
@@ -227,62 +212,71 @@ class PluginEntryTest {
                 () -> PluginEntry.of("Geyser-Spigot", "geysermc", null, null, null, null, null, null, null, null));
     }
 
-    @Test
-    void preReleasesTakeEveryModrinthVersionType() {
-        PluginEntry entry = PluginEntry.of(
-                "ViaVersion",
-                "modrinth",
-                "viaversion",
-                null,
-                null,
+    static PluginEntry withPreReleases(String source, List<String> kinds) {
+        return PluginEntry.of(
+                "Example",
+                source,
+                "modrinth".equals(source) ? "example" : null,
+                "github".equals(source) ? "owner/example" : null,
+                "github".equals(source) ? "Example-*.jar" : null,
                 null,
                 List.of("release"),
                 true,
-                true,
+                kinds,
                 null,
                 null,
                 null,
                 PluginEntry.Access.NONE);
-        assertTrue(entry.autoUpdate());
-        assertTrue(entry.preReleases());
-        assertEquals(PluginEntry.ALL_VERSION_TYPES, entry.versionTypes());
+    }
+
+    @Test
+    void preReleasesAddModrinthVersionTypes() {
+        assertEquals(
+                List.of("release", "beta"),
+                withPreReleases("modrinth", List.of("beta", "rc")).versionTypes());
+        assertEquals(
+                List.of("release", "beta", "alpha"),
+                withPreReleases("modrinth", List.of("alpha", "beta")).versionTypes());
+        assertEquals(
+                List.of("release", "beta", "alpha"),
+                withPreReleases("modrinth", List.of("any")).versionTypes());
+        // snapshot and rc have no Modrinth version type
+        assertEquals(
+                List.of("release"),
+                withPreReleases("modrinth", List.of("snapshot")).versionTypes());
+        PluginEntry entry = withPreReleases("modrinth", List.of("ALPHA"));
         ModrinthSource source = assertInstanceOf(ModrinthSource.class, entry.createSource(new FakeHttp(), "26.2"));
-        assertEquals(PluginEntry.ALL_VERSION_TYPES, source.versionTypes);
+        assertEquals(List.of("release", "alpha"), source.versionTypes);
+        assertThrows(IllegalArgumentException.class, () -> withPreReleases("modrinth", List.of("nightly")));
     }
 
     @Test
     void preReleasesReachTheGitHubSource() {
+        GitHubSource source = assertInstanceOf(
+                GitHubSource.class,
+                withPreReleases("github", List.of("beta", "rc")).createSource(new FakeHttp(), "26.2"));
+        assertEquals(PreReleases.of(PreReleases.Kind.BETA, PreReleases.Kind.RC), source.preReleases);
+        GitHubSource stable = assertInstanceOf(
+                GitHubSource.class, withPreReleases("github", List.of()).createSource(new FakeHttp(), "26.2"));
+        assertTrue(stable.preReleases.isEmpty());
+    }
+
+    @Test
+    void requireChecksumIsReadForEverySource() {
         PluginEntry entry = PluginEntry.of(
                 "Example",
-                "github",
-                null,
-                "owner/example",
-                "Example-*.jar",
+                "modrinth",
+                "example",
                 null,
                 null,
                 null,
-                true,
                 null,
                 null,
                 null,
-                PluginEntry.Access.NONE);
-        GitHubSource source = assertInstanceOf(GitHubSource.class, entry.createSource(new FakeHttp(), "26.2"));
-        assertTrue(source.preReleases);
-        PluginEntry stableEntry = PluginEntry.of(
-                "Example",
-                "github",
-                null,
-                "owner/example",
-                "Example-*.jar",
                 null,
                 null,
                 null,
-                false,
-                null,
-                null,
-                null,
-                PluginEntry.Access.NONE);
-        GitHubSource stable = assertInstanceOf(GitHubSource.class, stableEntry.createSource(new FakeHttp(), "26.2"));
-        assertFalse(stable.preReleases);
+                new PluginEntry.Access(null, null, null, null, null, false));
+        assertFalse(entry.requireChecksum());
     }
 }

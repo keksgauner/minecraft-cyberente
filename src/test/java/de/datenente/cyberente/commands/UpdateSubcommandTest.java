@@ -34,6 +34,7 @@ import static org.mockito.Mockito.when;
 
 import de.datenente.cyberente.configuration.UpdaterConfig;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
 import java.util.List;
@@ -72,8 +73,14 @@ class UpdateSubcommandTest {
         verify(module).setEntry(admin, "all", UpdaterConfig.Setting.MAJOR_UPDATES, false);
         command.execute(admin, new String[] {"update", "autoupdate", "all", "on"});
         verify(module).setEntry(admin, "all", UpdaterConfig.Setting.AUTO_UPDATE, true);
-        command.execute(admin, new String[] {"update", "prereleases", "resourcepack", "OFF"});
-        verify(module).setEntry(admin, "resourcepack", UpdaterConfig.Setting.PRE_RELEASES, false);
+        command.execute(admin, new String[] {"update", "prereleases", "resourcepack", "none"});
+        verify(module).setPreReleases(admin, "resourcepack", PreReleases.NONE);
+        command.execute(admin, new String[] {"update", "prereleases", "all", "beta,RC", "snapshot"});
+        verify(module)
+                .setPreReleases(
+                        admin,
+                        "all",
+                        PreReleases.of(PreReleases.Kind.BETA, PreReleases.Kind.RC, PreReleases.Kind.SNAPSHOT));
         command.execute(admin, new String[] {"update", "autorestart", "empty", "on"});
         verify(module).setAutoRestart(admin, UpdaterConfig.RestartSwitch.EMPTY_SERVER, true);
         command.execute(admin, new String[] {"update", "autorestart", "Countdown", "off"});
@@ -91,12 +98,15 @@ class UpdateSubcommandTest {
         command.execute(admin, new String[] {"update", "autorestart"});
         command.execute(admin, new String[] {"update", "autorestart", "on"});
         command.execute(admin, new String[] {"update", "autorestart", "later", "on"});
+        command.execute(admin, new String[] {"update", "prereleases", "viaversion"});
+        command.execute(admin, new String[] {"update", "prereleases", "viaversion", "nightly"});
         CommandSender op = sender(false);
         command.execute(op, new String[] {"update", "enable"});
         command.execute(op, new String[] {"update", "autoupdate", "viaversion", "on"});
         verify(module, never()).setEnabled(any(), anyBoolean());
         verify(module, never()).setEntry(any(), anyString(), any(), anyBoolean());
         verify(module, never()).setAutoRestart(any(), any(), anyBoolean());
+        verify(module, never()).setPreReleases(any(), anyString(), any());
     }
 
     @Test

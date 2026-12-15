@@ -28,6 +28,7 @@ import de.datenente.cyberente.restart.AutoRestartSettings;
 import de.datenente.cyberente.restart.Countdown;
 import de.datenente.cyberente.updater.GitHubSource;
 import de.datenente.cyberente.updater.PluginEntry;
+import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.UpdaterSettings;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
@@ -38,6 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 import org.jspecify.annotations.Nullable;
 
@@ -54,10 +56,11 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * Layout of the file. 1 (3.2.0, no {@code configVersion}): {@code autoUpdate} missing = true. 2: missing =
      * false, {@code preReleases}, {@code autoRestart} with {@code enabled} and {@code when}. 3: {@code autoRestart}
      * with the two switches {@code emptyServer} and {@code countdown}. 4: entries have {@code notify} in place of
-     * {@code enabled} and {@code majorUpdates}. 5: every switch is written at every entry; missing = true for
-     * {@code autoUpdate} and {@code preReleases} as well.
+     * {@code enabled} and {@code majorUpdates}. 5: every switch is written at every entry. 6: {@code preReleases} is a
+     * list of kinds ({@code true} = alpha, beta, rc, snapshot; {@code false} = none; read by
+     * {@code PreReleasesAdapter}).
      */
-    public static final int CONFIG_VERSION = 5;
+    public static final int CONFIG_VERSION = 6;
 
     /** Key of the resource pack in commands. */
     public static final String RESOURCE_PACK_KEY = "resourcepack";
@@ -71,8 +74,6 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         NOTIFY,
         /** {@code autoUpdate} (resource pack: Java and Bedrock). */
         AUTO_UPDATE,
-        /** {@code preReleases}. */
-        PRE_RELEASES,
         /** {@code majorUpdates}. */
         MAJOR_UPDATES
     }
@@ -180,6 +181,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         UpdaterObject.ResourcePackOptions pack = storage.getResourcePack();
         if (pack.getJava() == null) pack.setJava(new UpdaterObject.JavaOptions());
         if (pack.getBedrock() == null) pack.setBedrock(new UpdaterObject.BedrockOptions());
+        if (pack.getPreReleases() == null) pack.setPreReleases(new ArrayList<>());
         if (storage.getAutoRestart() == null) storage.setAutoRestart(new UpdaterObject.AutoRestartOptions());
     }
     // endregion
@@ -209,6 +211,30 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * ({@link #ALL}). Save with {@link #save()}.
      */
     public Change change(String key, Setting setting, boolean on) {
+        return change(key, options -> set(options, setting, on), pack -> set(pack, setting, on));
+    }
+
+    /** Sets {@code preReleases} of one entry or of every entry ({@link #ALL}). Save with {@link #save()}. */
+    public Change setPreReleases(String key, PreReleases kinds) {
+        List<String> names = kinds.names();
+        return change(
+                key,
+                options -> {
+                    boolean changed = !names.equals(options.getPreReleases());
+                    options.setPreReleases(new ArrayList<>(names));
+                    return changed;
+                },
+                pack -> {
+                    boolean changed = !names.equals(pack.getPreReleases());
+                    pack.setPreReleases(new ArrayList<>(names));
+                    return changed;
+                });
+    }
+
+    Change change(
+            String key,
+            Predicate<UpdaterObject.PluginOptions> entryChange,
+            Predicate<UpdaterObject.ResourcePackOptions> packChange) {
         String wanted = key.toLowerCase(Locale.ROOT);
         boolean all = ALL.equals(wanted);
         boolean found = false;
@@ -217,11 +243,11 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
             if (options.getPlugin() == null) continue;
             if (!all && !options.getPlugin().equalsIgnoreCase(wanted)) continue;
             found = true;
-            changed |= set(options, setting, on);
+            changed |= entryChange.test(options);
         }
         if (all || RESOURCE_PACK_KEY.equals(wanted)) {
             found = true;
-            changed |= set(resourcePackOptions(), setting, on);
+            changed |= packChange.test(resourcePackOptions());
         }
         if (!found) return Change.UNKNOWN_ENTRY;
         return changed ? Change.CHANGED : Change.UNCHANGED;
@@ -243,11 +269,6 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
             case AUTO_UPDATE -> {
                 boolean before = !Boolean.FALSE.equals(options.getAutoUpdate());
                 options.setAutoUpdate(on);
-                yield before != on;
-            }
-            case PRE_RELEASES -> {
-                boolean before = !Boolean.FALSE.equals(options.getPreReleases());
-                options.setPreReleases(on);
                 yield before != on;
             }
         };
@@ -275,11 +296,6 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                 pack.getJava().setAutoUpdate(on);
                 pack.getBedrock().setAutoUpdate(on);
                 yield on ? !before : beforeAny;
-            }
-            case PRE_RELEASES -> {
-                boolean before = pack.isPreReleases();
-                pack.setPreReleases(on);
-                yield before != on;
             }
         };
     }
@@ -433,7 +449,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return new ResourcePackSettings(
                 options.isNotify(),
                 repository,
-                options.isPreReleases(),
+                packPreReleases(options.getPreReleases()),
                 options.isMajorUpdates(),
                 new ResourcePackSettings.Java(
                         java.isEnabled(),
@@ -444,6 +460,16 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         bedrock.isEnabled(),
                         bedrock.isAutoUpdate(),
                         geyserFolder(bedrock.getGeyserFolder(), defaults.getBedrock())));
+    }
+
+    /** {@code resourcePack.preReleases}; unknown kinds are logged and the pack gets stable releases only. */
+    PreReleases packPreReleases(@Nullable List<String> names) {
+        try {
+            return PreReleases.of(names);
+        } catch (IllegalArgumentException ex) {
+            this.getPluginLogger().warning("resourcePack.preReleases in " + FILE_NAME + ": " + ex.getMessage());
+            return PreReleases.NONE;
+        }
     }
 
     Path geyserFolder(@Nullable String folder, UpdaterObject.BedrockOptions defaults) {

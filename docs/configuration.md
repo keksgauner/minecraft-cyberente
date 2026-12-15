@@ -65,8 +65,8 @@ Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pac
 `/cyberente update` in [commands.md](commands.md), ADR-025/026/027/030). **Standardmäßig aus** (`enabled: false`): dann
 prüft und installiert er nichts und schickt auch kein Resource Pack. Eingeschaltet prüft er mit `checkOnStart` **beim Plugin-Start
 und dann alle `checkIntervalMinutes`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
-nur, was **`autoUpdate: true`** hat, Vorabversionen nur mit **`preReleases: true`** (beide an jedem Eintrag Standard
-**an**, wirken aber erst mit eingeschaltetem Updater), und neu gestartet wird von selbst nur mit
+nur, was **`autoUpdate: true`** hat (an jedem Eintrag Standard **an**, wirkt aber erst mit eingeschaltetem Updater),
+Vorabversionen nur mit den Arten in **`preReleases`** (Standard `[]` = nur stabile Releases), und neu gestartet wird von selbst nur mit
 **`autoRestart.emptyServer`** bzw. **`autoRestart.countdown`** (beide Standard aus). Werte werden beim Start gelesen,
 kaputte Einträge mit Warnung übersprungen. **Jeder Eintrag zeigt alle Schalter** (`notify`, `autoUpdate`,
 `preReleases`, `majorUpdates`, `requireChecksum`): fehlende Schlüssel schreibt das Plugin beim Start mit ihrem
@@ -74,7 +74,8 @@ Standard in die Datei, gesetzte Werte bleiben unverändert.
 
 Der Hauptschalter `enabled`, die Schalter der Einträge `notify`, `autoUpdate`, `preReleases`, `majorUpdates` und
 `autoRestart.emptyServer`/`countdown` lassen sich auch im Spiel ändern (`/cyberente update enable|disable`,
-`notify|autoupdate|prereleases|majorupdates <eintrag|all> on|off`, `autorestart empty|countdown on|off`,
+`notify|autoupdate|majorupdates <eintrag|all> on|off`, `prereleases <eintrag|all> <art,…|none>`,
+`autorestart empty|countdown on|off`,
 Permission `cyberente.update.manage`): Der Befehl liest die
 Datei neu (Änderungen von Hand bleiben erhalten), ändert den Schalter, speichert und wendet alles **sofort** an –
 der Updater wird mit der neuen Datei neu aufgebaut (eine laufende Prüfung oder Installation läuft vorher zu Ende),
@@ -91,46 +92,46 @@ bleibt erhalten.
   "cyberente": [
     { "plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
       "asset": "CyberEnte-paper.jar",
-      "notify": true, "autoUpdate": true, "preReleases": true,
+      "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "CyberEnte-Extended", "source": "github", "repo": "keksgauner/minecraft-cyberente-extended",
       "asset": "CyberEnte-Extended-paper.jar",
-      "notify": true, "autoUpdate": true, "preReleases": true,
+      "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true }
   ],
   "plugins": [
     { "plugin": "Geyser-Spigot", "source": "geysermc", "project": "geyser",
-      "notify": true, "autoUpdate": true, "preReleases": true,
+      "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "floodgate", "source": "geysermc", "project": "floodgate",
-      "notify": true, "autoUpdate": true, "preReleases": true,
+      "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion",
-      "notify": true, "autoUpdate": true, "preReleases": true,
+      "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards",
-      "notify": true, "autoUpdate": true, "preReleases": true,
+      "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "ViaRewind", "source": "modrinth", "project": "viarewind",
-      "notify": true, "autoUpdate": true, "preReleases": true,
+      "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "InteractionVisualizer", "source": "modrinth", "project": "interactionvisualizer",
-      "notify": true, "autoUpdate": true, "preReleases": true,
+      "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "NBTAPI", "source": "modrinth", "project": "nbtapi",
-      "notify": true, "autoUpdate": true, "preReleases": true,
+      "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "Plan", "source": "modrinth", "project": "plan",
-      "notify": true, "autoUpdate": true, "preReleases": true,
+      "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "BlueMap", "source": "modrinth", "project": "bluemap",
-      "notify": true, "autoUpdate": true, "preReleases": true,
+      "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true }
   ],
   "resourcePack": {
     "notify": true,
     "repo": "keksgauner/minecraft-cyberente-resource-pack",
-    "preReleases": true,
+    "preReleases": [],
     "majorUpdates": true,
     "java": { "enabled": true, "autoUpdate": true, "required": false, "prompt": ["…"] },
     "bedrock": { "enabled": true, "autoUpdate": true, "geyserFolder": "plugins/Geyser-Spigot" }
@@ -144,16 +145,17 @@ bleibt erhalten.
 ```
 
 So sieht die Datei nach dem ersten Start aus (Standardwerte). Einschalten mit `"enabled": true` bzw.
-`/cyberente update enable`; danach installiert der Updater alles von selbst, auch Vorabversionen und neue
-Hauptversionen – wer das nicht will, schaltet `autoUpdate`, `preReleases` oder `majorUpdates` am Eintrag (oder mit
-`all` an allen) aus. `requireChecksum` wirkt nur bei `source: url`.
+`/cyberente update enable`; danach installiert der Updater stabile Releases von selbst, auch neue Hauptversionen –
+wer das nicht will, schaltet `autoUpdate` oder `majorUpdates` am Eintrag (oder mit `all` an allen) aus.
+Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
 
 - `configVersion` – Aufbau der Datei, vom Plugin gesetzt, nicht von Hand ändern. Eine ältere Datei wird beim Start
-  auf `5` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
+  auf `6` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
   Schlüssel übertragen, **gesetzte Werte bleiben unverändert**: aus Version `2` (`autoRestart` mit `enabled` +
   `when`) wird `when: empty` zu `emptyServer: true`, `when: countdown` zu `emptyServer` **und** `countdown: true`,
   ausgeschaltet bleibt aus; aus Version `3` wird `enabled` an den Einträgen und am Resource Pack zu `notify`.
-  Achtung: Ein Eintrag ohne `autoUpdate`/`preReleases` (bis Version 4 hieß das „aus“) bekommt jetzt `true`.
+  Das alte `preReleases: true` wird zu `["alpha", "beta", "rc", "snapshot"]`, `false` zu `[]`.
+  Achtung: Ein Eintrag ohne `autoUpdate` (bis Version 4 hieß das „aus“) bekommt jetzt `true`.
   Das Log nennt die Umstellung.
 
 - `enabled` – der ganze Updater (Standard `false`): Prüfungen, Installationen und das Resource Pack (auch das
@@ -177,12 +179,20 @@ Hauptversionen – wer das nicht will, schaltet `autoUpdate`, `preReleases` oder
   dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion). Plugins werden erst nach dem Neustart aktiv
   (Neustart-Hinweis, mit `autoRestart` automatisch). Die Übersicht von `/cyberente update` zeigt, was automatisch
   installiert wird und ob automatisch neu gestartet wird.
-- `preReleases` (an jedem Eintrag, Standard `true`) – auch Vorabversionen anbieten und installieren: bei `github`
-  Releases, die als Pre-Release markiert sind oder ein Suffix im Tag haben (`v3.3.0-SNAPSHOT`, `v3.3.0-beta.1`;
-  Entwürfe nie), bei `modrinth` alle Versionstypen (`release`, `beta`, `alpha`, `versionTypes` zählt dann nicht).
-  Bei `geysermc`, `url` und `none` ohne Wirkung (dort gibt es nur den neuesten Build bzw. die eine Datei). Eine
-  Vorabversion ist älter als die Version ohne Suffix (`3.3.0-beta.1` < `3.3.0`), danach geht es also mit dem
-  stabilen Release weiter. Gleiche Regeln wie sonst (Prüfsumme, Hauptversion nach `majorUpdates`).
+- `preReleases` (an jedem Eintrag, Standard `[]` = nur stabile Releases) – Liste der Vorabversions-Arten, die
+  zusätzlich angeboten und installiert werden: `alpha`, `beta`, `rc`, `snapshot`, dazu `any` (jede Vorabversion).
+  Bei `github` zählt das Suffix im Tag (`v3.3.0-alpha.1`, `-beta…`, `-rc…`, `-SNAPSHOT`, Groß-/Kleinschreibung
+  egal); ein anderes Suffix (`-dev.5`) oder ein Release, das nur als Pre-Release markiert ist, nur mit `any`;
+  Entwürfe nie. Bei `modrinth` fügen `alpha`/`beta` diese Versionstypen zu `versionTypes` hinzu (`any` beide),
+  `rc` und `snapshot` gibt es dort nicht. Bei `geysermc`, `url` und `none` ohne Wirkung. Eine unbekannte Art
+  überspringt den Eintrag (Warnung im Log). Eine Vorabversion ist älter als die Version ohne Suffix
+  (`3.3.0-beta.1` < `3.3.0`), danach geht es also mit dem stabilen Release weiter. Gleiche Regeln wie sonst
+  (Prüfsumme, Hauptversion nach `majorUpdates`).
+- `requireChecksum` (an jedem Eintrag, Standard `true`) – nur mit veröffentlichter Prüfsumme installieren
+  (SHA-256/SHA-512; GitHub `SHA256SUMS.txt`, Modrinth-API, GeyserMC-API, bei `url` `checksum`/`checksumUrl`).
+  `false` (Opt-in, alle Quellen) = fehlt sie, wird die Datei trotzdem geladen, vom Plugin gehasht (SHA-256 im Log)
+  und installiert. Eine vorhandene Prüfsumme wird weiter geprüft. Schützt dann nur über HTTPS, nicht vor einer
+  manipulierten Datei an der Quelle.
 - `majorUpdates` (an jedem Eintrag, Standard `true`) – auch eine **neue Hauptversion** installieren (per Befehl und,
   mit `autoUpdate`, automatisch), z. B. ViaVersion 5 → 6. `false` = eine neue Hauptversion nur melden, installiert
   wird nur die gleiche Hauptversion. Ältere Hauptversionen nie. Beim Resource Pack heißt das: auch ein Pack mit
@@ -229,9 +239,8 @@ Hauptversionen – wer das nicht will, schaltet `autoUpdate`, `preReleases` oder
     - `checksum` – SHA-256 oder SHA-512 der Jar (hex), oder
     - `checksumUrl` – https-Link auf eine Datei mit dem Hash (nur der Hash oder `sha256sum`-Zeilen mit
       Dateinamen). Passt der Download nicht, schlägt die Prüfung fehl.
-    - `requireChecksum` – Standard `true` (steht an jedem Eintrag, wirkt nur hier): ohne `checksum`/`checksumUrl` nur Hinweis. `false` (Opt-in) =
-      auch ohne Prüfsumme installierbar; dann muss die installierte Datei die geprüfte sein (SHA-256 der
-      Prüfung), schützt aber nur über HTTPS, nicht vor einer manipulierten Datei auf dem Server.
+    - `requireChecksum` (siehe oben) – ohne `checksum`/`checksumUrl` nur Hinweis; mit `false` muss die
+      installierte Datei die bei der Prüfung geladene sein (deren SHA-256).
   - `useSecret` + `secretKey` – mit einem Geheimnis aus [`updater.secrets`](#updatersecrets) anmelden (für
     `github`, `modrinth`, `url`): `"useSecret": true, "secretKey": "github-privat"`. Ohne `useSecret`
     (Standard `false`) wird anonym gefragt; `secretKey` darf stehen bleiben, um ihn später wieder
@@ -240,8 +249,9 @@ Hauptversionen – wer das nicht will, schaltet `autoUpdate`, `preReleases` oder
 - `resourcePack` – das CyberEnte Resource Pack (Releases im Repo `repo`, gleiche Hauptversion wie
   CyberEnte, mit `majorUpdates` auch höher); `notify: false` schaltet Java und Bedrock ab (auch kein Senden beim
   Join).
-  - `preReleases` – auch Pack-Vorabversionen (Pre-Release oder Tag mit Suffix), Standard `true`; gilt für Java und
-    Bedrock (beide kommen aus demselben Release).
+  - `preReleases` – Arten der Pack-Vorabversionen wie bei den Einträgen (Standard `[]`); gilt für Java und
+    Bedrock (beide kommen aus demselben Release). Eine unbekannte Art: Warnung, nur stabile Releases. Das Pack
+    braucht immer seine Prüfsummen (SHA-1 für den Java-Client, `SHA256SUMS.txt` für Bedrock).
   - `java` – das Java-Pack:
     - `enabled` – installieren und Java-Spielern beim Join schicken; `false` z. B., wenn das Pack über
       `server.properties` kommt (Standard `true`).
@@ -259,11 +269,12 @@ Hauptversionen – wer das nicht will, schaltet `autoUpdate`, `preReleases` oder
 
 Ablauf Plugins: GitHub-API `api.github.com/repos/<repo>/releases` bzw. Modrinth-API
 `api.modrinth.com/v2/project/<slug>/version` (HTTPS, ohne Token, User-Agent `CyberEnte-Updater`).
-Entwürfe werden übersprungen, Pre-Releases und Tags mit Suffix (`v3.2.0-SNAPSHOT`) ebenso, außer mit
-`preReleases: true`. Eine neue Hauptversion wird installiert (Standard `majorUpdates: true`), mit
+Entwürfe werden übersprungen, Pre-Releases und Tags mit Suffix (`v3.2.0-SNAPSHOT`) ebenso, außer ihre Art steht
+in `preReleases`. Eine neue Hauptversion wird installiert (Standard `majorUpdates: true`), mit
 `majorUpdates: false` nur gemeldet; ist die installierte Version nicht lesbar, gibt es
 nur einen Hinweis. Die Jar wird in `plugins/update/` (Ordner aus `bukkit.yml`, `settings.update-folder`)
-unter dem Namen der laufenden Jar abgelegt, erst nachdem ihre Prüfsumme passt; Paper tauscht sie beim
+unter dem Namen der laufenden Jar abgelegt, erst nachdem ihre Prüfsumme passt (mit `requireChecksum: false` auch
+ohne); Paper tauscht sie beim
 nächsten Start aus. Die alte Jar wird vorher nach `plugins/CyberEnte/backup/<name>-<version>.jar`
 kopiert – zurück geht es, indem man diese Datei wieder in `plugins/` legt. Der Server startet nur mit
 `autoRestart.emptyServer`/`countdown` von selbst neu; OPs bekommen bis zum Neustart bei jedem Join einen Hinweis.

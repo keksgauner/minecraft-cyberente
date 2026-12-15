@@ -27,6 +27,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.configuration.UpdaterConfig;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -50,7 +51,8 @@ import org.bukkit.command.CommandSender;
  *
  * <ul>
  *   <li>{@code enable|disable}: the whole updater
- *   <li>{@code notify|autoupdate|prereleases|majorupdates <entry|all> on|off}: the switches of the entries
+ *   <li>{@code notify|autoupdate|majorupdates <entry|all> on|off}: the switches of the entries
+ *   <li>{@code prereleases <entry|all> <kind,...|none>}: the kinds of pre-releases of the entries
  *   <li>{@code autorestart empty|countdown on|off}
  * </ul>
  *
@@ -138,6 +140,18 @@ final class UpdateSubcommand {
                     showUsage(sender);
                 }
             }
+            case PRE_RELEASES -> {
+                if (words.size() < 3) {
+                    showUsage(sender);
+                    return;
+                }
+                String kinds = String.join(",", words.subList(2, words.size()));
+                try {
+                    this.updater.setPreReleases(sender, words.get(1), preReleases(kinds));
+                } catch (IllegalArgumentException ex) {
+                    this.messages.send(sender, "updater.manage.pre-releases-unknown", kinds);
+                }
+            }
             default -> {
                 Optional<Boolean> on = words.size() == 3 ? onOff(words.get(2)) : Optional.empty();
                 if (on.isEmpty()) {
@@ -148,7 +162,6 @@ final class UpdateSubcommand {
                 UpdaterConfig.Setting setting = switch (action) {
                     case NOTIFY -> UpdaterConfig.Setting.NOTIFY;
                     case AUTO_UPDATE -> UpdaterConfig.Setting.AUTO_UPDATE;
-                    case PRE_RELEASES -> UpdaterConfig.Setting.PRE_RELEASES;
                     default -> UpdaterConfig.Setting.MAJOR_UPDATES;
                 };
                 this.updater.setEntry(sender, entry, setting, on.get());
@@ -162,6 +175,20 @@ final class UpdateSubcommand {
         if (EMPTY.equals(typed)) return Optional.of(UpdaterConfig.RestartSwitch.EMPTY_SERVER);
         if (COUNTDOWN.equals(typed)) return Optional.of(UpdaterConfig.RestartSwitch.COUNTDOWN);
         return Optional.empty();
+    }
+
+    /**
+     * {@code none} or kinds separated by commas or spaces, e.g. {@code beta,rc}.
+     *
+     * @throws IllegalArgumentException for an unknown kind
+     */
+    static PreReleases preReleases(String typed) {
+        List<String> kinds = new ArrayList<>();
+        for (String word : typed.split("[,\\s]+")) {
+            if (!word.isBlank()) kinds.add(word);
+        }
+        if (kinds.size() == 1 && PreReleases.NONE_WORD.equalsIgnoreCase(kinds.getFirst())) return PreReleases.NONE;
+        return PreReleases.of(kinds);
     }
 
     /** {@code on}/{@code off}; empty for anything else. */
@@ -198,10 +225,26 @@ final class UpdateSubcommand {
         update.then(withOnOff(nodes, nodes.literal(NOTIFY, UpdaterModule.MANAGE_PERMISSION), choices()));
         update.then(withOnOff(nodes, nodes.literal(MAJOR_UPDATES, UpdaterModule.MANAGE_PERMISSION), choices()));
         update.then(withOnOff(nodes, nodes.literal(AUTO_UPDATE, UpdaterModule.MANAGE_PERMISSION), choices()));
-        update.then(withOnOff(nodes, nodes.literal(PRE_RELEASES, UpdaterModule.MANAGE_PERMISSION), choices()));
+        update.then(withPreReleases(nodes, nodes.literal(PRE_RELEASES, UpdaterModule.MANAGE_PERMISSION), choices()));
         update.then(withOnOff(
                 nodes, nodes.literal(AUTO_RESTART, UpdaterModule.MANAGE_PERMISSION), List.of(EMPTY, COUNTDOWN)));
         return update;
+    }
+
+    /** Suggested values of {@code prereleases}; other lists like {@code beta,rc} work as well. */
+    static final List<String> PRE_RELEASE_CHOICES = List.of(
+            PreReleases.NONE_WORD, "alpha", "beta", "rc", "snapshot", "any", String.join(",", PreReleases.ALL_KNOWN));
+
+    /** One literal per entry, each with the suggested kinds and free text for other lists. */
+    static LiteralArgumentBuilder<CommandSourceStack> withPreReleases(
+            Nodes nodes, LiteralArgumentBuilder<CommandSourceStack> parent, List<String> values) {
+        for (String value : values) {
+            LiteralArgumentBuilder<CommandSourceStack> entry = nodes.literal(value);
+            for (String kinds : PRE_RELEASE_CHOICES) entry.then(nodes.literal(kinds));
+            entry.then(nodes.rest("kinds"));
+            parent.then(entry);
+        }
+        return parent;
     }
 
     /** One literal per value below {@code parent}, each with {@code on} and {@code off}. */

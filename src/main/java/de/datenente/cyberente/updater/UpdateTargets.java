@@ -141,7 +141,8 @@ public final class UpdateTargets {
                 entry.fileName(),
                 jar,
                 this.updateFolder,
-                this.installer));
+                this.installer,
+                entry.requireChecksum()));
     }
 
     /** The jar another plugin was loaded from, found through the code source of its main class. */

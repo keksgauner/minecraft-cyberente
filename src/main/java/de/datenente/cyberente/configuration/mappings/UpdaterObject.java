@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.configuration.mappings;
 
+import com.google.gson.annotations.JsonAdapter;
 import de.datenente.cyberente.updater.UpdateTargets;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import java.util.ArrayList;
@@ -87,9 +88,10 @@ public class UpdaterObject {
         Boolean notify;
         // true = installed after a check without a command; false = only with /cyberente update install (default true)
         Boolean autoUpdate;
-        // true = also pre-releases (GitHub pre-releases and tags like -SNAPSHOT/-beta, Modrinth beta/alpha); default
-        // true
-        Boolean preReleases;
+        // Kinds of pre-releases offered besides stable releases: alpha, beta, rc, snapshot, any (default [] = only
+        // stable releases). GitHub: by tag suffix; Modrinth: alpha/beta add those version types
+        @JsonAdapter(PreReleasesAdapter.class)
+        List<String> preReleases;
         // true = a newer major version is installed too; false = only reported (default true)
         Boolean majorUpdates;
         // Download page for manual updates (none)
@@ -106,14 +108,15 @@ public class UpdaterObject {
         String checksumUrl;
         // SHA-256/SHA-512 of the jar in hex (url, optional)
         String checksum;
-        // false = installable without a checksum (only used with url, default true)
+        // false = installable without a published checksum: downloaded, hashed by the plugin and installed (default
+        // true)
         Boolean requireChecksum;
 
         /** Writes every missing switch with its default; set values stay. */
         public void fillDefaults() {
             if (this.notify == null) this.notify = true;
             if (this.autoUpdate == null) this.autoUpdate = true;
-            if (this.preReleases == null) this.preReleases = true;
+            if (this.preReleases == null) this.preReleases = new ArrayList<>();
             if (this.majorUpdates == null) this.majorUpdates = true;
             if (this.requireChecksum == null) this.requireChecksum = true;
         }
@@ -181,8 +184,9 @@ public class UpdaterObject {
         boolean notify = true;
         // GitHub repository with the pack releases
         String repo = "keksgauner/minecraft-cyberente-resource-pack";
-        // Also pack pre-releases and tags with a suffix (-SNAPSHOT, -beta)
-        boolean preReleases = true;
+        // Kinds of pack pre-releases offered as well: alpha, beta, rc, snapshot, any (default [] = only stable)
+        @JsonAdapter(PreReleasesAdapter.class)
+        List<String> preReleases = new ArrayList<>();
         // Also a pack with a newer major version than CyberEnte; false = only reported
         boolean majorUpdates = true;
         // Java pack: sent by the plugin on join

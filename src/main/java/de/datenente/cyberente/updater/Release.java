@@ -101,11 +101,13 @@ public record Release(String tag, boolean draft, boolean prerelease, URI pageUrl
     }
 
     /**
-     * True if the release may be offered: never a draft or a tag without a version; pre-releases (marked or with a
-     * suffix like {@code -SNAPSHOT}) only with {@code preReleases}.
+     * True if the release may be offered: never a draft or a tag without a version; a pre-release (marked or with a
+     * suffix like {@code -SNAPSHOT}) only if its kind is in {@code preReleases}.
      */
-    public boolean isOffered(boolean preReleases) {
-        if (!preReleases) return isStable();
-        return !this.draft && version().isPresent();
+    public boolean isOffered(PreReleases preReleases) {
+        if (isStable()) return true;
+        Optional<Version> version = version();
+        if (this.draft || version.isEmpty()) return false;
+        return preReleases.allowsSuffix(version.get().preRelease());
     }
 }
