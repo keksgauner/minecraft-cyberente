@@ -32,8 +32,15 @@ import java.util.List;
  *
  * @param enabled check and install the pack at all
  * @param repository GitHub {@code owner/name} with the pack releases
+ * @param preReleases also pack pre-releases and tags with a suffix (default false)
  */
-public record ResourcePackSettings(boolean enabled, String repository, Java java, Bedrock bedrock) {
+public record ResourcePackSettings(
+        boolean enabled, String repository, boolean preReleases, Java java, Bedrock bedrock) {
+
+    /** Only stable pack releases. */
+    public ResourcePackSettings(boolean enabled, String repository, Java java, Bedrock bedrock) {
+        this(enabled, repository, false, java, bedrock);
+    }
 
     /**
      * {@code resourcePack.java}.
@@ -72,7 +79,7 @@ public record ResourcePackSettings(boolean enabled, String repository, Java java
 
     /** The same settings with the pack switched off (updater disabled). */
     public ResourcePackSettings disabled() {
-        return new ResourcePackSettings(false, this.repository, this.java, this.bedrock);
+        return new ResourcePackSettings(false, this.repository, this.preReleases, this.java, this.bedrock);
     }
 
     /** The plugin installs the Java pack and sends it on join. */

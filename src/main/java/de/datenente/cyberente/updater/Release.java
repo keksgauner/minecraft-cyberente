@@ -99,4 +99,13 @@ public record Release(String tag, boolean draft, boolean prerelease, URI pageUrl
                 && !this.prerelease
                 && version().filter(version -> !version.isPreRelease()).isPresent();
     }
+
+    /**
+     * True if the release may be offered: never a draft or a tag without a version; pre-releases (marked or with a
+     * suffix like {@code -SNAPSHOT}) only with {@code preReleases}.
+     */
+    public boolean isOffered(boolean preReleases) {
+        if (!preReleases) return isStable();
+        return !this.draft && version().isPresent();
+    }
 }

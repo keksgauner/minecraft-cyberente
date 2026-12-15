@@ -105,8 +105,8 @@ public final class ResourcePackTarget implements UpdateTarget {
             int pluginMajor) {
         this.logger = logger;
         this.settings = settings;
-        GitHubSource releases =
-                new GitHubSource(http, settings.repository(), List.of(JAVA_ZIP, BEDROCK_PACK, MAPPINGS));
+        GitHubSource releases = new GitHubSource(
+                http, settings.repository(), List.of(JAVA_ZIP, BEDROCK_PACK, MAPPINGS), null, settings.preReleases());
         this.source = new UpdateSource() {
             @Override
             public UpdateCandidates check(Installed installed) throws IOException {

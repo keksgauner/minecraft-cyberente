@@ -28,6 +28,9 @@ import de.datenente.cyberente.configuration.UpdaterConfig;
 import de.datenente.cyberente.configuration.UpdaterState;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
+import de.datenente.cyberente.restart.AutoRestart;
+import de.datenente.cyberente.restart.CriticalWork;
+import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.updater.pack.ResourcePackSender;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
@@ -35,78 +38,143 @@ import de.datenente.cyberente.updater.pack.ResourcePackTarget;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import lombok.Getter;
 import org.bukkit.Server;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Wires the updater (ADR-025/026/027): reads {@code updater.json}, {@code updater-state.json} and
+ * Wires the updater (ADR-025/026/027/030): reads {@code updater.json}, {@code updater-state.json} and
  * {@code secrets.json}, builds the update targets (groups {@code cyberente} and {@code plugins} and the resource
- * pack) and creates the {@link Updater} and the {@link ResourcePackSender}. With the updater off (default) there are
- * no targets and no resource pack.
+ * pack) and creates the {@link Updater}, the {@link ResourcePackSender} and the {@link AutoRestart}. With the updater
+ * off (default) there are no targets and no resource pack.
+ *
+ * <p>Listeners and commands talk to this module, not to the {@link Updater}: a change by command
+ * ({@code /cyberente update enable|disable|autoupdate|prereleases|autorestart}, {@link #change}) is saved to
+ * {@code updater.json} and applied at once by building a new {@link Updater} and {@link ResourcePackSender}
+ * (async; the old updater finishes its run first). What waits for a restart ({@link PendingRestart}) is kept.
  */
-@Getter
 public final class UpdaterModule {
 
     /** Copies of replaced jars, inside the plugin folder. */
     static final String BACKUP_FOLDER = "backup";
 
+    /** Permission for changing the updater's switches by command. */
+    public static final String MANAGE_PERMISSION = "cyberente.update.manage";
+
+    final Plugin plugin;
+    final Path selfJar;
+    final TaskScheduler scheduler;
+    final Messages messages;
+    final BedrockPlayers bedrockPlayers;
+    final CriticalWork critical;
+    final UpdateOutput output;
+
+    @Getter
     final UpdaterConfig config;
+
     final UpdaterState state;
-    final ResourcePackSender resourcePackSender;
-    final Updater updater;
+    final PendingRestart pendingRestart = new PendingRestart();
+
+    @Getter
+    final AutoRestart autoRestart;
+
+    /** Changes by command run one at a time. */
+    final Object changeLock = new Object();
+
+    volatile boolean stopped;
+    volatile Updater updater;
+    volatile ResourcePackSender resourcePackSender;
+    /** {@link UpdaterConfig#entryKeys()}, kept here: commands read it while a change re-reads the file. */
+    volatile List<String> entryKeys;
 
     /**
      * @param plugin CyberEnte
      * @param selfJar CyberEnte's jar ({@code JavaPlugin#getFile()} is only visible to the plugin itself)
      */
     public UpdaterModule(
-            Plugin plugin, Path selfJar, TaskScheduler scheduler, Messages messages, BedrockPlayers bedrockPlayers) {
+            Plugin plugin,
+            Path selfJar,
+            TaskScheduler scheduler,
+            Messages messages,
+            BedrockPlayers bedrockPlayers,
+            ServerRestart restart,
+            CriticalWork critical) {
+        this.plugin = plugin;
+        this.selfJar = selfJar;
+        this.scheduler = scheduler;
+        this.messages = messages;
+        this.bedrockPlayers = bedrockPlayers;
+        this.critical = critical;
+        this.output = new UpdateOutput(scheduler, messages, () -> this.stopped);
         Logger logger = plugin.getLogger();
         Path dataDirectory = plugin.getDataFolder().toPath();
         this.config = new UpdaterConfig(logger, dataDirectory);
         this.state = new UpdaterState(logger, dataDirectory);
+        Server server = plugin.getServer();
+        this.autoRestart = new AutoRestart(
+                logger,
+                scheduler,
+                restart,
+                this.config.getAutoRestartSettings(),
+                this.pendingRestart::names,
+                () -> server.getOnlinePlayers().size());
+        this.entryKeys = this.config.entryKeys();
+        build();
+        this.resourcePackSender.warnAboutServerPack(server.getResourcePack(), logger);
+    }
 
+    /** Builds the updater and the pack sender from {@link #config}. */
+    void build() {
+        Logger logger = this.plugin.getLogger();
         ResourcePackSettings configuredPack = this.config.getResourcePackSettings();
         // Updater off (default): no pack either
         ResourcePackSettings packSettings = this.config.isEnabled() ? configuredPack : configuredPack.disabled();
-        this.resourcePackSender = new ResourcePackSender(packSettings, this.state, bedrockPlayers);
-        this.resourcePackSender.warnAboutServerPack(plugin.getServer().getResourcePack(), logger);
+        ResourcePackSender sender = new ResourcePackSender(packSettings, this.state, this.bedrockPlayers);
 
         UpdateHttp http = new JavaUpdateHttp();
-        FileInstaller installer = new FileInstaller(logger, http, dataDirectory.resolve(BACKUP_FOLDER));
+        FileInstaller installer = new FileInstaller(
+                logger, http, this.plugin.getDataFolder().toPath().resolve(BACKUP_FOLDER));
         List<UpdateTarget> targets = new ArrayList<>();
         // Updater off (default): no targets, nothing is looked up, no secrets file
         if (this.config.isEnabled()) {
-            targets.addAll(pluginTargets(plugin, selfJar, http, installer));
+            targets.addAll(pluginTargets(http, installer));
         }
         if (packSettings.enabled()) {
-            Version.parse(plugin.getPluginMeta().getVersion())
+            Version.parse(this.plugin.getPluginMeta().getVersion())
                     .map(version ->
                             new ResourcePackTarget(logger, packSettings, http, installer, this.state, version.major()))
                     .ifPresent(targets::add);
         }
+        this.resourcePackSender = sender;
         this.updater = new Updater(
                 logger,
-                scheduler,
-                messages,
+                this.scheduler,
+                this.messages,
                 http,
                 installer,
-                new PendingRestart(),
+                this.pendingRestart,
                 this.state,
                 targets,
-                this.config.getSettings());
+                this.config.getSettings(),
+                this.autoRestart,
+                this.critical);
     }
 
     /** Group {@code cyberente} (own plugins) and group {@code plugins} from {@code updater.json}. */
-    List<UpdateTarget> pluginTargets(Plugin plugin, Path selfJar, UpdateHttp http, FileInstaller installer) {
-        Logger logger = plugin.getLogger();
-        Server server = plugin.getServer();
+    List<UpdateTarget> pluginTargets(UpdateHttp http, FileInstaller installer) {
+        Logger logger = this.plugin.getLogger();
+        Server server = this.plugin.getServer();
         Credentials credentials =
-                new SecretsConfig(logger, plugin.getDataFolder().toPath()).getCredentials();
+                new SecretsConfig(logger, this.plugin.getDataFolder().toPath()).getCredentials();
         if (!credentials.names().isEmpty()) logger.info("Updater: secrets " + String.join(", ", credentials.names()));
         UpdateTargets factory = new UpdateTargets(
                 logger,
@@ -117,12 +185,13 @@ public final class UpdaterModule {
                 credentials);
         String gameVersion = server.getMinecraftVersion();
         List<UpdateTarget> targets =
-                new ArrayList<>(factory.own(this.config.getOwnEntries(), plugin, selfJar, gameVersion));
+                new ArrayList<>(factory.own(this.config.getOwnEntries(), this.plugin, this.selfJar, gameVersion));
         Set<String> own = targets.stream().map(UpdateTarget::name).collect(Collectors.toSet());
         targets.addAll(factory.others(this.config.getPluginEntries(), own, gameVersion));
         return targets;
     }
 
+    // region Lifecycle
     /** Starts the check on start and the regular check (both only if configured). */
     public void start() {
         this.updater.start();
@@ -130,6 +199,114 @@ public final class UpdaterModule {
 
     /** Cancels running checks and downloads; nothing is moved into the update folder afterwards. */
     public void stop() {
+        this.stopped = true;
+        this.autoRestart.stop();
         this.updater.stop();
     }
+    // endregion
+
+    // region Used by listeners and commands
+    public Updater updater() {
+        return this.updater;
+    }
+
+    /** On join (player's thread): the Java resource pack. */
+    public void sendResourcePack(Player player) {
+        this.resourcePackSender.send(player);
+    }
+
+    /** On join of an OP: available updates and the restart notice. */
+    public void notifyJoin(Player player) {
+        this.updater.notifyJoin(player);
+    }
+
+    /** Every entry of {@code updater.json} for commands (lower case) and the resource pack. */
+    public List<String> entryKeys() {
+        return this.entryKeys;
+    }
+    // endregion
+
+    // region Changes by command
+    /** {@code /cyberente update enable|disable}: the whole updater. */
+    public void setEnabled(CommandSender sender, boolean on) {
+        change(
+                sender,
+                null,
+                () -> this.config.setEnabled(on),
+                MessageLine.of(on ? "updater.manage.enabled" : "updater.manage.disabled"));
+    }
+
+    /** {@code /cyberente update autorestart on|off}. */
+    public void setAutoRestart(CommandSender sender, boolean on) {
+        change(
+                sender,
+                null,
+                () -> this.config.setAutoRestart(on),
+                MessageLine.of(on ? "updater.manage.auto-restart-on" : "updater.manage.auto-restart-off"));
+    }
+
+    /** {@code enable|disable <entry>}, {@code autoupdate|prereleases <entry|all> on|off}. */
+    public void setEntry(CommandSender sender, String key, UpdaterConfig.Setting setting, boolean on) {
+        String done = switch (setting) {
+            case ENABLED -> on ? "updater.manage.entry-enabled" : "updater.manage.entry-disabled";
+            case AUTO_UPDATE -> on ? "updater.manage.auto-update-on" : "updater.manage.auto-update-off";
+            case PRE_RELEASES -> on ? "updater.manage.pre-releases-on" : "updater.manage.pre-releases-off";
+        };
+        change(
+                sender,
+                key,
+                () -> this.config.change(key, setting, on) == UpdaterConfig.Change.CHANGED,
+                MessageLine.of(done, key));
+    }
+
+    /**
+     * Re-reads the file, applies {@code edit}, saves and rebuilds; async, one change at a time.
+     *
+     * @param entry the entry the change is about ({@code null} = a switch at the top); unknown ones are refused
+     * @param edit changes {@link #config}, true if something changed
+     * @param done the answer after a change
+     */
+    void change(CommandSender sender, @Nullable String entry, BooleanSupplier edit, MessageLine done) {
+        this.scheduler.runAsync(() -> {
+            synchronized (this.changeLock) {
+                if (this.stopped) return;
+                this.output.reply(sender, List.of(changeNow(sender, entry, edit, done)));
+            }
+        });
+    }
+
+    MessageLine changeNow(CommandSender sender, @Nullable String entry, BooleanSupplier edit, MessageLine done) {
+        try {
+            this.config.reloadFromFile();
+            List<String> keys = this.config.entryKeys();
+            this.entryKeys = keys;
+            if (entry != null
+                    && !keys.contains(entry.toLowerCase(Locale.ROOT))
+                    && !UpdaterConfig.ALL.equalsIgnoreCase(entry)) {
+                return MessageLine.of("updater.manage.unknown-entry", entry, String.join(", ", keys));
+            }
+            if (!edit.getAsBoolean()) return MessageLine.of("updater.manage.unchanged");
+            this.config.save();
+            apply();
+            this.plugin
+                    .getLogger()
+                    .info(sender.getName() + " changed " + UpdaterConfig.FILE_NAME + ": " + done.key()
+                            + (entry == null ? "" : " " + entry));
+            return done;
+        } catch (RuntimeException ex) {
+            this.plugin.getLogger().log(Level.WARNING, "Changing " + UpdaterConfig.FILE_NAME + " failed", ex);
+            return MessageLine.of("updater.manage.failed");
+        }
+    }
+
+    /** Uses the changed file at once: new updater and pack sender, the auto restart gets its settings. Async. */
+    void apply() {
+        Updater old = this.updater;
+        old.retire();
+        if (this.stopped) return;
+        build();
+        this.autoRestart.update(this.config.getAutoRestartSettings());
+        this.updater.start();
+    }
+    // endregion
 }

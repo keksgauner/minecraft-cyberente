@@ -123,4 +123,44 @@ class GitHubSourceTest {
         org.junit.jupiter.api.Assertions.assertThrows(
                 IOException.class, () -> source.check(Installed.plugin("3.1.0", Version.of(3, 1, 0))));
     }
+
+    @Test
+    void preReleasesOnlyWithTheSwitch() throws IOException {
+        String releases = "[" + release("v3.3.0-beta.1", true, true) + ", " + release("v3.2.1-SNAPSHOT", false, true)
+                + ", " + release("v3.2.0", false, true) + "]";
+        Installed installed = Installed.plugin("3.1.0", Version.of(3, 1, 0));
+
+        FakeHttp stableHttp = new FakeHttp();
+        GitHubSource stable = source(stableHttp);
+        stableHttp.put(stable.releasesUri(), releases);
+        stableHttp.put(URI.create(BASE + "/download/v3.2.0/SHA256SUMS.txt"), SHA256 + "  CyberEnte-paper.jar\n");
+        assertEquals("3.2.0", stable.check(installed).compatible().versionText());
+
+        FakeHttp preHttp = new FakeHttp();
+        GitHubSource pre = new GitHubSource(
+                preHttp, UpdateTargets.PLUGIN_REPOSITORY, List.of(UpdateTargets.PLUGIN_ASSET), null, true);
+        preHttp.put(pre.releasesUri(), releases);
+        preHttp.put(URI.create(BASE + "/download/v3.3.0-beta.1/SHA256SUMS.txt"), SHA256 + "  CyberEnte-paper.jar\n");
+        Candidate newest = pre.check(installed).compatible();
+        assertEquals("3.3.0-beta.1", newest.versionText());
+        // installable: the checksum file of the pre-release was read
+        assertTrue(newest.hasStrongChecksums());
+    }
+
+    @Test
+    void releaseIsOfferedByChannel() {
+        Release stable = new Release("v3.2.0", false, false, URI.create(BASE), "", List.of());
+        Release marked = new Release("v3.3.0", false, true, URI.create(BASE), "", List.of());
+        Release suffix = new Release("v3.3.0-SNAPSHOT", false, false, URI.create(BASE), "", List.of());
+        Release draft = new Release("v3.4.0-rc.1", true, true, URI.create(BASE), "", List.of());
+        Release noVersion = new Release("nightly", false, true, URI.create(BASE), "", List.of());
+        assertTrue(stable.isOffered(false));
+        assertFalse(marked.isOffered(false));
+        assertFalse(suffix.isOffered(false));
+        assertTrue(marked.isOffered(true));
+        assertTrue(suffix.isOffered(true));
+        assertFalse(draft.isOffered(true));
+        assertFalse(noVersion.isOffered(true));
+        assertTrue(stable.isOffered(true));
+    }
 }

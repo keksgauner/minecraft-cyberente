@@ -33,11 +33,14 @@ import lombok.Setter;
 
 /**
  * {@code plugins/CyberEnte/updater.json}. Gson keeps the defaults below for keys missing in the file; the file is
- * saved once on start, so new keys show up. Changes need a restart.
+ * saved once on start, so new keys show up. Changes need a restart, except those made with
+ * {@code /cyberente update enable|disable|autoupdate|prereleases|autorestart}.
  */
 @Getter
 @Setter
 public class UpdaterObject {
+    // Version of the file layout; older files are migrated on start (UpdaterConfig#migrate). Not to be changed by hand
+    int configVersion = 0;
     // The whole updater: checks, installations and the resource pack. Off by default
     boolean enabled = false;
     // true = OPs (cyberente.update) get the notices on join and while online; false = only the console
@@ -49,10 +52,12 @@ public class UpdaterObject {
     // CyberEnte and CyberEnte-Extended (same fields as plugins, versions compared strictly)
     List<PluginOptions> cyberente = PluginOptions.own();
     // Other plugins: checked on start and every checkIntervalMinutes, installed automatically (autoUpdate, default
-    // true) or on /cyberente update install. Not installed ones are skipped.
+    // false) or on /cyberente update install. Not installed ones are skipped.
     List<PluginOptions> plugins = PluginOptions.defaults();
     // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
     ResourcePackOptions resourcePack = new ResourcePackOptions();
+    // Restart the server on its own after automatic installations (off by default)
+    AutoRestartOptions autoRestart = new AutoRestartOptions();
 
     /** One entry of {@code plugins}; {@code null} fields are left out of the file. */
     @Getter
@@ -75,8 +80,11 @@ public class UpdaterObject {
         List<String> versionTypes;
         // false = entry is ignored: not checked, not reported, not installed (default true)
         Boolean enabled;
-        // true = installed after a check without a command; false = only with /cyberente update install (default true)
+        // true = installed after a check without a command; false = only with /cyberente update install (default false)
         Boolean autoUpdate;
+        // true = also pre-releases (GitHub pre-releases and tags like -SNAPSHOT/-beta, Modrinth beta/alpha); default
+        // false
+        Boolean preReleases;
         // Download page for manual updates (none)
         String page;
         // Optional: name of the jar in plugins/ after an update, e.g. "ViaVersion.jar" (default: keep the name)
@@ -152,6 +160,8 @@ public class UpdaterObject {
         boolean enabled = true;
         // GitHub repository with the pack releases
         String repo = "keksgauner/minecraft-cyberente-resource-pack";
+        // Also pack pre-releases and tags with a suffix (-SNAPSHOT, -beta)
+        boolean preReleases = false;
         // Java pack: sent by the plugin on join
         JavaOptions java = new JavaOptions();
         // Bedrock pack and mappings for Geyser
@@ -165,7 +175,7 @@ public class UpdaterObject {
         // Install the Java pack and send it to Java players on join (false e.g. if it comes from server.properties)
         boolean enabled = true;
         // Activate a new Java pack after a check without a command
-        boolean autoUpdate = true;
+        boolean autoUpdate = false;
         // Java players have to accept the pack (the client disconnects otherwise)
         boolean required = false;
         // The question on the client before the download (MiniMessage, one entry per line)
@@ -179,8 +189,20 @@ public class UpdaterObject {
         // Install the Bedrock pack and the mappings into Geyser's folders
         boolean enabled = true;
         // Install new Bedrock files after a check without a command (active after the next restart)
-        boolean autoUpdate = true;
+        boolean autoUpdate = false;
         // Geyser's folder; the Bedrock pack goes into packs/, the mappings into custom_mappings/
         String geyserFolder = "plugins/Geyser-Spigot";
+    }
+
+    /** {@code autoRestart}: restarts after automatic installations that need one. */
+    @Getter
+    @Setter
+    public static class AutoRestartOptions {
+        // Restart on its own when an automatic installation needs a restart (default false)
+        boolean enabled = false;
+        // empty = only when no player is online; countdown = right away if empty, else after a countdown with notices
+        String when = "empty";
+        // Length of the announced countdown in seconds (when countdown, 1-3600)
+        int countdownSeconds = 300;
     }
 }

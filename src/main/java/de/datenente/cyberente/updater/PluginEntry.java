@@ -41,7 +41,9 @@ import org.jspecify.annotations.Nullable;
  * @param asset file name pattern of the release file, e.g. {@code Example-*.jar} (source {@code github})
  * @param loaders Modrinth loaders that fit the server
  * @param versionTypes Modrinth version types that count
- * @param autoUpdate installed after a check without a command
+ * @param autoUpdate installed after a check without a command (default false)
+ * @param preReleases also pre-releases: GitHub pre-releases and tags with a suffix ({@code -SNAPSHOT},
+ *     {@code -beta}), Modrinth {@code beta} and {@code alpha} (default false)
  * @param page download page for manual updates (source {@code none})
  * @param fileName name of the jar in {@code plugins/} after an update; {@code null} = keep it
  * @param secret key in {@code secrets.json} ({@code useSecret} on); {@code null} = anonymous
@@ -56,6 +58,7 @@ public record PluginEntry(
         List<String> loaders,
         List<String> versionTypes,
         boolean autoUpdate,
+        boolean preReleases,
         @Nullable URI page,
         @Nullable String fileName,
         @Nullable String secret,
@@ -105,6 +108,9 @@ public record PluginEntry(
 
     static final Set<String> VERSION_TYPES = Set.of("release", "beta", "alpha");
 
+    /** Modrinth version types with {@code preReleases}: all of them. */
+    public static final List<String> ALL_VERSION_TYPES = List.of("release", "beta", "alpha");
+
     /** File name pattern without folders. */
     static final String PATH_SEPARATOR = "/";
 
@@ -118,7 +124,10 @@ public record PluginEntry(
         versionTypes = List.copyOf(versionTypes);
     }
 
-    /** {@link #of(String, String, String, String, String, List, List, Boolean, String, String, Access)} without access. */
+    /**
+     * {@link #of(String, String, String, String, String, List, List, Boolean, Boolean, String, String, Access)}
+     * without pre-releases and access.
+     */
     public static PluginEntry of(
             @Nullable String plugin,
             @Nullable String source,
@@ -139,6 +148,7 @@ public record PluginEntry(
                 loaders,
                 versionTypes,
                 autoUpdate,
+                null,
                 page,
                 fileName,
                 Access.NONE);
@@ -158,13 +168,16 @@ public record PluginEntry(
             @Nullable List<String> loaders,
             @Nullable List<String> versionTypes,
             @Nullable Boolean autoUpdate,
+            @Nullable Boolean preReleases,
             @Nullable String page,
             @Nullable String fileName,
             Access access) {
         if (plugin == null || plugin.isBlank()) throw new IllegalArgumentException("'plugin' is missing");
         SourceType type = sourceType(source);
         List<String> loaderList = lowerCase(loaders, DEFAULT_LOADERS);
-        List<String> typeList = lowerCase(versionTypes, DEFAULT_VERSION_TYPES);
+        boolean withPreReleases = Boolean.TRUE.equals(preReleases);
+        // preReleases: every Modrinth version type, whatever versionTypes says
+        List<String> typeList = withPreReleases ? ALL_VERSION_TYPES : lowerCase(versionTypes, DEFAULT_VERSION_TYPES);
         for (String versionType : typeList) {
             if (!VERSION_TYPES.contains(versionType)) {
                 throw new IllegalArgumentException("unknown version type '" + versionType + "'");
@@ -231,8 +244,9 @@ public record PluginEntry(
                 asset,
                 loaderList,
                 typeList,
-                // missing = true (User, 2026-12-14)
-                !Boolean.FALSE.equals(autoUpdate),
+                // missing = false: automatic installs have to be switched on (User, 2026-12-15)
+                Boolean.TRUE.equals(autoUpdate),
+                withPreReleases,
                 pageUri,
                 fileName,
                 secret,
@@ -318,7 +332,8 @@ public record PluginEntry(
                         List.of(required(this.asset)),
                         credentials
                                 .forSource(Credentials.Service.GITHUB, this.secret, null)
-                                .orElse(null));
+                                .orElse(null),
+                        this.preReleases);
             case URL -> {
                 Link direct = required(this.link);
                 yield new UrlSource(

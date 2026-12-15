@@ -46,7 +46,9 @@ class PluginEntryTest {
         assertEquals(PluginEntry.SourceType.MODRINTH, entry.source());
         assertEquals(List.of("paper"), entry.loaders());
         assertEquals(List.of("release"), entry.versionTypes());
-        assertTrue(entry.autoUpdate());
+        // autoUpdate and preReleases have to be switched on (User, 2026-12-15)
+        assertFalse(entry.autoUpdate());
+        assertFalse(entry.preReleases());
         assertInstanceOf(ModrinthSource.class, entry.createSource(new FakeHttp(), "26.2"));
     }
 
@@ -89,7 +91,7 @@ class PluginEntryTest {
     }
 
     static PluginEntry url(String link, PluginEntry.Access access) {
-        return PluginEntry.of("Example", "url", null, null, null, null, null, null, null, null, access);
+        return PluginEntry.of("Example", "url", null, null, null, null, null, null, null, null, null, access);
     }
 
     @Test
@@ -140,6 +142,7 @@ class PluginEntryTest {
                         null,
                         null,
                         null,
+                        null,
                         "https://geysermc.org/download",
                         null,
                         new PluginEntry.Access(true, "github", null, null, null, null)));
@@ -149,6 +152,7 @@ class PluginEntryTest {
                         "X",
                         "modrinth",
                         "x",
+                        null,
                         null,
                         null,
                         null,
@@ -172,6 +176,7 @@ class PluginEntryTest {
                 null,
                 null,
                 null,
+                null,
                 new PluginEntry.Access(false, "github-private", null, null, null, null));
         assertEquals(null, entry.secret());
         assertThrows(
@@ -182,6 +187,7 @@ class PluginEntryTest {
                         null,
                         "owner/example",
                         "Example-*.jar",
+                        null,
                         null,
                         null,
                         null,
@@ -198,5 +204,53 @@ class PluginEntryTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> PluginEntry.of("Geyser-Spigot", "geysermc", null, null, null, null, null, null, null, null));
+    }
+
+    @Test
+    void preReleasesTakeEveryModrinthVersionType() {
+        PluginEntry entry = PluginEntry.of(
+                "ViaVersion",
+                "modrinth",
+                "viaversion",
+                null,
+                null,
+                null,
+                List.of("release"),
+                true,
+                true,
+                null,
+                null,
+                PluginEntry.Access.NONE);
+        assertTrue(entry.autoUpdate());
+        assertTrue(entry.preReleases());
+        assertEquals(PluginEntry.ALL_VERSION_TYPES, entry.versionTypes());
+        ModrinthSource source = assertInstanceOf(ModrinthSource.class, entry.createSource(new FakeHttp(), "26.2"));
+        assertEquals(PluginEntry.ALL_VERSION_TYPES, source.versionTypes);
+    }
+
+    @Test
+    void preReleasesReachTheGitHubSource() {
+        PluginEntry entry = PluginEntry.of(
+                "Example",
+                "github",
+                null,
+                "owner/example",
+                "Example-*.jar",
+                null,
+                null,
+                null,
+                true,
+                null,
+                null,
+                PluginEntry.Access.NONE);
+        GitHubSource source = assertInstanceOf(GitHubSource.class, entry.createSource(new FakeHttp(), "26.2"));
+        assertTrue(source.preReleases);
+        GitHubSource stable =
+                assertInstanceOf(GitHubSource.class, modrinthLike("github").createSource(new FakeHttp(), "26.2"));
+        assertFalse(stable.preReleases);
+    }
+
+    static PluginEntry modrinthLike(String source) {
+        return PluginEntry.of("Example", source, null, "owner/example", "Example-*.jar", null, null, null, null, null);
     }
 }

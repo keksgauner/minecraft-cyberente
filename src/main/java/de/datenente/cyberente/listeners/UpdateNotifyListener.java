@@ -24,6 +24,7 @@
 package de.datenente.cyberente.listeners;
 
 import de.datenente.cyberente.updater.Updater;
+import de.datenente.cyberente.updater.UpdaterModule;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -32,9 +33,9 @@ import org.bukkit.event.player.PlayerJoinEvent;
 /** Tells OPs ({@code cyberente.update}) on join about new versions and a pending restart after an update. */
 public class UpdateNotifyListener implements Listener {
 
-    final Updater updater;
+    final UpdaterModule updater;
 
-    public UpdateNotifyListener(Updater updater) {
+    public UpdateNotifyListener(UpdaterModule updater) {
         this.updater = updater;
     }
 

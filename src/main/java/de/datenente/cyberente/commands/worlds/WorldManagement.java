@@ -27,6 +27,7 @@ import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
+import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
@@ -53,6 +54,8 @@ final class WorldManagement {
     final ServerPlatform platform;
     final TaskScheduler scheduler;
     final FlagRegistry flagRegistry;
+    /** Creating, unloading and deleting worlds: no server restart meanwhile. */
+    final CriticalWork critical;
 
     final Messages messages;
 
@@ -62,7 +65,9 @@ final class WorldManagement {
             ServerPlatform platform,
             TaskScheduler scheduler,
             FlagRegistry flagRegistry,
+            CriticalWork critical,
             Messages messages) {
+        this.critical = critical;
         this.logger = logger;
         this.storageConfig = storageConfig;
         this.platform = platform;
@@ -108,8 +113,9 @@ final class WorldManagement {
 
         this.messages.send(sender, "worlds.creating", world);
         // World creation must run on the global region (Canvas: global tick thread)
+        CriticalWork.Ticket work = this.critical.begin("world creation " + world);
         this.scheduler.runGlobal(() -> {
-            try {
+            try (work) {
                 CustomWorldCreator.createWorld(world, environment, generator);
                 this.storageConfig.setWorld(world, environment, generator);
                 this.reply(sender, () -> this.messages.send(sender, "worlds.created", world));
@@ -124,7 +130,9 @@ final class WorldManagement {
     void remove(CommandSender sender, String world) {
         if (denyWorldManagement(sender)) return;
         this.messages.send(sender, "worlds.unloading", world);
+        CriticalWork.Ticket work = this.critical.begin("world unload " + world);
         CustomWorldCreator.unloadWorld(world, true, this.scheduler, this.worldUnloader(), this::teleportFailed)
+                .whenComplete((unloaded, error) -> work.close())
                 .whenComplete((unloaded, error) -> this.scheduler.runGlobal(() -> {
                     if (error != null || !unloaded) {
                         if (error != null)
@@ -158,7 +166,9 @@ final class WorldManagement {
     void deleteWorld(CommandSender sender, String world) {
         if (denyWorldManagement(sender) || denyInvalidWorldName(sender, world)) return;
         this.messages.send(sender, "worlds.deleting", world);
+        CriticalWork.Ticket work = this.critical.begin("world deletion " + world);
         CustomWorldCreator.deleteWorld(world, this.scheduler, this.worldUnloader(), this::teleportFailed)
+                .whenComplete((deleted, error) -> work.close())
                 .whenComplete((deleted, error) -> this.scheduler.runGlobal(() -> {
                     if (error != null || !deleted) {
                         if (error != null)

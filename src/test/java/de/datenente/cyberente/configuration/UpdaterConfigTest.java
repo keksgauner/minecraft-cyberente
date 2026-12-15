@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.datenente.cyberente.restart.AutoRestartSettings;
 import de.datenente.cyberente.updater.PluginEntry;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import java.io.IOException;
@@ -98,12 +99,130 @@ class UpdaterConfigTest {
         assertEquals(
                 List.of("CyberEnte", "CyberEnte-Extended"),
                 own.stream().map(PluginEntry::plugin).toList());
-        assertTrue(
-                own.stream().allMatch(entry -> entry.source() == PluginEntry.SourceType.GITHUB && entry.autoUpdate()));
-        // autoUpdate is on by default
-        assertTrue(entries.stream().allMatch(PluginEntry::autoUpdate));
-        assertTrue(pack.autoUpdatesJava());
-        assertTrue(pack.autoUpdatesBedrock());
+        assertTrue(own.stream().allMatch(entry -> entry.source() == PluginEntry.SourceType.GITHUB));
+        // autoUpdate, preReleases and autoRestart have to be switched on (User, 2026-12-15)
+        assertTrue(own.stream().noneMatch(PluginEntry::autoUpdate));
+        assertTrue(entries.stream().noneMatch(PluginEntry::autoUpdate));
+        assertTrue(entries.stream().noneMatch(PluginEntry::preReleases));
+        assertFalse(pack.autoUpdatesJava());
+        assertFalse(pack.autoUpdatesBedrock());
+        assertFalse(pack.preReleases());
+        assertEquals(AutoRestartSettings.OFF, config.getAutoRestartSettings());
+        assertEquals(UpdaterConfig.CONFIG_VERSION, config.getStorage().getConfigVersion());
+    }
+
+    @Test
+    void preReleasesAndAutoRestartAreRead(@TempDir Path folder) throws IOException {
+        UpdaterConfig config = config(folder, """
+                {"configVersion": 2, "enabled": true,
+                 "plugins": [{"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion",
+                              "preReleases": true}],
+                 "resourcePack": {"preReleases": true},
+                 "autoRestart": {"enabled": true, "when": "countdown", "countdownSeconds": 120}}
+                """);
+        assertTrue(config.getPluginEntries().getFirst().preReleases());
+        assertTrue(config.getResourcePackSettings().preReleases());
+        assertEquals(
+                new AutoRestartSettings(true, AutoRestartSettings.When.COUNTDOWN, 120),
+                config.getAutoRestartSettings());
+        UpdaterConfig odd = config(folder, """
+                {"configVersion": 2, "autoRestart": {"enabled": true, "when": "sometime", "countdownSeconds": 0}}
+                """);
+        assertEquals(
+                new AutoRestartSettings(
+                        true, AutoRestartSettings.When.EMPTY, AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS),
+                odd.getAutoRestartSettings());
+    }
+
+    @Test
+    void migrationKeepsAutoUpdateOfAnUpdaterInUse(@TempDir Path folder) throws IOException {
+        // 3.2.0: no configVersion, autoUpdate missing = true
+        UpdaterConfig used = config(folder, """
+                {"enabled": true,
+                 "plugins": [{"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion"},
+                             {"plugin": "Plan", "source": "modrinth", "project": "plan", "autoUpdate": false}],
+                 "resourcePack": {"java": {"autoUpdate": true}, "bedrock": {"autoUpdate": true}}}
+                """);
+        assertEquals(
+                List.of(true, false),
+                used.getPluginEntries().stream().map(PluginEntry::autoUpdate).toList());
+        assertTrue(used.getResourcePackSettings().autoUpdatesJava());
+        assertTrue(written(folder).contains("\"configVersion\": 2"), written(folder));
+        assertTrue(written(folder).contains("\"autoUpdate\": true"), written(folder));
+    }
+
+    @Test
+    void migrationOfAnUnusedUpdaterTakesTheNewDefaults(@TempDir Path folder) throws IOException {
+        UpdaterConfig unused = config(folder, """
+                {"enabled": false,
+                 "plugins": [{"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion"}],
+                 "resourcePack": {"java": {"autoUpdate": true}, "bedrock": {"autoUpdate": true}}}
+                """);
+        assertFalse(unused.getPluginEntries().getFirst().autoUpdate());
+        assertFalse(unused.getResourcePackSettings().java().autoUpdate());
+        assertFalse(unused.getResourcePackSettings().bedrock().autoUpdate());
+        // a current file is left as it is
+        UpdaterConfig current = config(folder, """
+                {"configVersion": 2, "resourcePack": {"java": {"autoUpdate": true}}}
+                """);
+        assertTrue(current.getResourcePackSettings().java().autoUpdate());
+    }
+
+    @Test
+    void commandChangesTheSwitches(@TempDir Path folder) throws IOException {
+        UpdaterConfig config = new UpdaterConfig(LOGGER, folder);
+        assertTrue(config.setEnabled(true));
+        assertFalse(config.setEnabled(true));
+        assertTrue(config.setAutoRestart(true));
+        assertEquals(
+                UpdaterConfig.Change.CHANGED, config.change("viaversion", UpdaterConfig.Setting.AUTO_UPDATE, true));
+        assertEquals(
+                UpdaterConfig.Change.UNCHANGED, config.change("ViaVersion", UpdaterConfig.Setting.AUTO_UPDATE, true));
+        assertEquals(
+                UpdaterConfig.Change.CHANGED, config.change("cyberente", UpdaterConfig.Setting.PRE_RELEASES, true));
+        assertEquals(UpdaterConfig.Change.CHANGED, config.change("plan", UpdaterConfig.Setting.ENABLED, false));
+        assertEquals(
+                UpdaterConfig.Change.CHANGED,
+                config.change(UpdaterConfig.RESOURCE_PACK_KEY, UpdaterConfig.Setting.AUTO_UPDATE, true));
+        assertEquals(
+                UpdaterConfig.Change.UNKNOWN_ENTRY, config.change("nope", UpdaterConfig.Setting.AUTO_UPDATE, true));
+        // "all" is only for autoUpdate and preReleases
+        assertEquals(
+                UpdaterConfig.Change.UNKNOWN_ENTRY,
+                config.change(UpdaterConfig.ALL, UpdaterConfig.Setting.ENABLED, false));
+        config.save();
+
+        // Read back from the file like on the next start
+        UpdaterConfig again = new UpdaterConfig(LOGGER, folder);
+        assertTrue(again.isEnabled());
+        assertTrue(again.getAutoRestartSettings().enabled());
+        assertTrue(again.getPluginEntries().stream()
+                .filter(entry -> entry.plugin().equals("ViaVersion"))
+                .allMatch(PluginEntry::autoUpdate));
+        assertTrue(again.getPluginEntries().stream()
+                .noneMatch(entry -> entry.plugin().equals("Plan")));
+        assertTrue(again.getOwnEntries().getFirst().preReleases());
+        assertTrue(again.getResourcePackSettings().autoUpdatesJava());
+        assertTrue(again.getResourcePackSettings().autoUpdatesBedrock());
+        assertTrue(again.entryKeys().containsAll(List.of("cyberente", "viaversion", "plan", "resourcepack")));
+
+        assertEquals(
+                UpdaterConfig.Change.CHANGED,
+                again.change(UpdaterConfig.ALL, UpdaterConfig.Setting.AUTO_UPDATE, false));
+        assertTrue(again.getPluginEntries().stream().noneMatch(PluginEntry::autoUpdate));
+        assertFalse(again.getResourcePackSettings().autoUpdatesJava());
+    }
+
+    @Test
+    void reloadFromFileSeesChangesByHand(@TempDir Path folder) throws IOException {
+        UpdaterConfig config = new UpdaterConfig(LOGGER, folder);
+        Files.writeString(
+                folder.resolve(UpdaterConfig.FILE_NAME),
+                "{\"configVersion\": 2, \"enabled\": true, \"checkIntervalMinutes\": 60}",
+                StandardCharsets.UTF_8);
+        config.reloadFromFile();
+        assertTrue(config.isEnabled());
+        assertEquals(Duration.ofMinutes(60), config.getCheckInterval());
     }
 
     @Test

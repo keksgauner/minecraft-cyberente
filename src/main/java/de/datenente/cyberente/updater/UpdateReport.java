@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.updater;
 
+import de.datenente.cyberente.restart.AutoRestartSettings;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -50,13 +51,15 @@ final class UpdateReport {
      *
      * @param automatic the targets with {@code autoUpdate}, as {@link UpdateTarget#autoUpdateText()}
      * @param installable the keys of the targets that {@code install} would update now
+     * @param autoRestart the line from {@link #autoRestart}
      */
     static List<MessageLine> overview(
             List<UpdateStatus> statuses,
             List<String> automatic,
             boolean checkOnStart,
             Duration checkInterval,
-            List<String> installable) {
+            List<String> installable,
+            MessageLine autoRestart) {
         List<MessageLine> lines = new ArrayList<>();
         lines.add(MessageLine.of("updater.header"));
         for (UpdateStatus status : statuses) {
@@ -68,6 +71,7 @@ final class UpdateReport {
         }
         lines.add(MessageLine.of("updater.auto", automatic.isEmpty() ? NONE : String.join(", ", automatic)));
         lines.add(schedule(checkOnStart, checkInterval));
+        lines.add(autoRestart);
         if (!installable.isEmpty()) lines.add(installHint(installable));
         return lines;
     }
@@ -81,6 +85,15 @@ final class UpdateReport {
         if (checkOnStart) return MessageLine.of("updater.schedule.start");
         if (periodic) return MessageLine.of("updater.schedule.interval", intervalText(checkInterval));
         return MessageLine.of("updater.schedule.off");
+    }
+
+    /** Whether and when the server restarts on its own after automatic installations. */
+    static MessageLine autoRestart(AutoRestartSettings settings) {
+        if (!settings.enabled()) return MessageLine.of("updater.auto-restart.off");
+        return switch (settings.when()) {
+            case EMPTY -> MessageLine.of("updater.auto-restart.empty");
+            case COUNTDOWN -> MessageLine.of("updater.auto-restart.countdown", settings.countdownSeconds());
+        };
     }
 
     /** {@code 8 h}, {@code 90 min}. */

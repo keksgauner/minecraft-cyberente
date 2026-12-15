@@ -24,6 +24,8 @@
 package de.datenente.cyberente.configuration;
 
 import de.datenente.cyberente.configuration.mappings.UpdaterObject;
+import de.datenente.cyberente.restart.AutoRestartSettings;
+import de.datenente.cyberente.restart.Countdown;
 import de.datenente.cyberente.updater.GitHubSource;
 import de.datenente.cyberente.updater.PluginEntry;
 import de.datenente.cyberente.updater.UpdaterSettings;
@@ -34,16 +36,48 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.logging.Logger;
 import org.jspecify.annotations.Nullable;
 
 /**
  * {@code plugins/CyberEnte/updater.json}: other plugins and the resource pack for the updater (ADR-026). Read on
- * start; broken entries are logged and skipped.
+ * start; broken entries are logged and skipped. Older layouts are migrated ({@link #migrate}); the switches can be
+ * changed with {@code /cyberente update ...} ({@link #change}).
  */
 public class UpdaterConfig extends JsonDocument<UpdaterObject> {
 
     public static final String FILE_NAME = "updater.json";
+
+    /**
+     * Layout of the file. 1 (3.2.0, no {@code configVersion}): {@code autoUpdate} missing = true. 2: missing =
+     * false, {@code preReleases}, {@code autoRestart}.
+     */
+    public static final int CONFIG_VERSION = 2;
+
+    /** Key of the resource pack in commands. */
+    public static final String RESOURCE_PACK_KEY = "resourcepack";
+
+    /** {@code autoupdate}/{@code prereleases} for every entry. */
+    public static final String ALL = "all";
+
+    /** A switch the command can change. */
+    public enum Setting {
+        /** {@code enabled} of an entry or of the resource pack. */
+        ENABLED,
+        /** {@code autoUpdate} (resource pack: Java and Bedrock). */
+        AUTO_UPDATE,
+        /** {@code preReleases}. */
+        PRE_RELEASES
+    }
+
+    /** Result of {@link #change}. */
+    public enum Change {
+        CHANGED,
+        UNCHANGED,
+        UNKNOWN_ENTRY
+    }
 
     public UpdaterConfig(Logger pluginLogger, Path dataDirectory) {
         super(pluginLogger, dataDirectory, UpdaterObject.class, FILE_NAME);
@@ -52,7 +86,203 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     @Override
     public void loadContent() {
         // Default values are set in UpdaterObject. Save once so keys added in newer versions show up.
-        if (this.getStorage() != null) this.save();
+        if (this.getStorage() == null) return;
+        migrate();
+        this.save();
+    }
+
+    /** New files (and the defaults for a broken one) have the current layout. */
+    @Override
+    protected UpdaterObject newStorage() {
+        UpdaterObject storage = super.newStorage();
+        storage.setConfigVersion(CONFIG_VERSION);
+        return storage;
+    }
+
+    /** Re-reads the file (before a command changes it) and migrates it; blocking I/O. */
+    public void reloadFromFile() {
+        this.reload();
+        if (this.getStorage() == null) this.storage = this.newStorage();
+        migrate();
+    }
+
+    // region Migration
+    /**
+     * Brings an older file to {@link #CONFIG_VERSION}. From 1 (no {@code configVersion}) to 2: {@code autoUpdate}
+     * now defaults to false. If the updater is switched on, entries without {@code autoUpdate} get
+     * {@code "autoUpdate": true}, so a running setup keeps working as before; if it is off (default, never used),
+     * the new defaults apply and the resource pack's {@code autoUpdate} (written as true by 3.2.0) becomes false.
+     */
+    void migrate() {
+        UpdaterObject storage = this.getStorage();
+        int from = storage.getConfigVersion();
+        if (from >= CONFIG_VERSION) return;
+        this.getPluginLogger()
+                .info("Migrating " + FILE_NAME + " from version " + Math.max(from, 1) + " to " + CONFIG_VERSION
+                        + (storage.isEnabled() ? " (autoUpdate kept)" : " (autoUpdate now off by default)"));
+        if (from < 2) migrateToVersionTwo(storage);
+        storage.setConfigVersion(CONFIG_VERSION);
+    }
+
+    static void migrateToVersionTwo(UpdaterObject storage) {
+        if (storage.isEnabled()) {
+            for (UpdaterObject.PluginOptions options : allEntries(storage)) {
+                if (options.getAutoUpdate() == null) options.setAutoUpdate(true);
+            }
+            return;
+        }
+        UpdaterObject.ResourcePackOptions pack = storage.getResourcePack();
+        if (pack == null) return;
+        if (pack.getJava() != null) pack.getJava().setAutoUpdate(false);
+        if (pack.getBedrock() != null) pack.getBedrock().setAutoUpdate(false);
+    }
+    // endregion
+
+    // region Changes by command
+    /** {@code enabled} of the whole updater; true if it changed. Save with {@link #save()}. */
+    public boolean setEnabled(boolean on) {
+        boolean changed = this.getStorage().isEnabled() != on;
+        this.getStorage().setEnabled(on);
+        return changed;
+    }
+
+    /** {@code autoRestart.enabled}; true if it changed. */
+    public boolean setAutoRestart(boolean on) {
+        UpdaterObject.AutoRestartOptions options = autoRestartOptions();
+        boolean changed = options.isEnabled() != on;
+        options.setEnabled(on);
+        return changed;
+    }
+
+    /**
+     * Sets a switch of one entry ({@code plugin} name in any case, {@link #RESOURCE_PACK_KEY}) or, for
+     * {@code autoUpdate} and {@code preReleases}, of every entry ({@link #ALL}). Save with {@link #save()}.
+     */
+    public Change change(String key, Setting setting, boolean on) {
+        String wanted = key.toLowerCase(Locale.ROOT);
+        boolean all = ALL.equals(wanted) && setting != Setting.ENABLED;
+        boolean found = false;
+        boolean changed = false;
+        for (UpdaterObject.PluginOptions options : allEntries(this.getStorage())) {
+            if (options.getPlugin() == null) continue;
+            if (!all && !options.getPlugin().equalsIgnoreCase(wanted)) continue;
+            found = true;
+            changed |= set(options, setting, on);
+        }
+        if (all || RESOURCE_PACK_KEY.equals(wanted)) {
+            found = true;
+            changed |= set(resourcePackOptions(), setting, on);
+        }
+        if (!found) return Change.UNKNOWN_ENTRY;
+        return changed ? Change.CHANGED : Change.UNCHANGED;
+    }
+
+    static boolean set(UpdaterObject.PluginOptions options, Setting setting, boolean on) {
+        // Missing values: enabled = true, autoUpdate and preReleases = false
+        return switch (setting) {
+            case ENABLED -> {
+                boolean before = !Boolean.FALSE.equals(options.getEnabled());
+                options.setEnabled(on);
+                yield before != on;
+            }
+            case AUTO_UPDATE -> {
+                boolean before = Boolean.TRUE.equals(options.getAutoUpdate());
+                options.setAutoUpdate(on);
+                yield before != on;
+            }
+            case PRE_RELEASES -> {
+                boolean before = Boolean.TRUE.equals(options.getPreReleases());
+                options.setPreReleases(on);
+                yield before != on;
+            }
+        };
+    }
+
+    static boolean set(UpdaterObject.ResourcePackOptions pack, Setting setting, boolean on) {
+        return switch (setting) {
+            case ENABLED -> {
+                boolean before = pack.isEnabled();
+                pack.setEnabled(on);
+                yield before != on;
+            }
+            case AUTO_UPDATE -> {
+                if (pack.getJava() == null) pack.setJava(new UpdaterObject.JavaOptions());
+                if (pack.getBedrock() == null) pack.setBedrock(new UpdaterObject.BedrockOptions());
+                boolean before =
+                        pack.getJava().isAutoUpdate() && pack.getBedrock().isAutoUpdate();
+                boolean beforeAny =
+                        pack.getJava().isAutoUpdate() || pack.getBedrock().isAutoUpdate();
+                pack.getJava().setAutoUpdate(on);
+                pack.getBedrock().setAutoUpdate(on);
+                yield on ? !before : beforeAny;
+            }
+            case PRE_RELEASES -> {
+                boolean before = pack.isPreReleases();
+                pack.setPreReleases(on);
+                yield before != on;
+            }
+        };
+    }
+
+    /** The keys of every entry for commands: plugin names in lower case and {@link #RESOURCE_PACK_KEY}. */
+    public List<String> entryKeys() {
+        List<String> keys = new ArrayList<>();
+        for (UpdaterObject.PluginOptions options : allEntries(this.getStorage())) {
+            if (options.getPlugin() == null) continue;
+            String key = options.getPlugin().toLowerCase(Locale.ROOT);
+            if (!keys.contains(key)) keys.add(key);
+        }
+        keys.add(RESOURCE_PACK_KEY);
+        return keys;
+    }
+
+    static List<UpdaterObject.PluginOptions> allEntries(UpdaterObject storage) {
+        List<UpdaterObject.PluginOptions> entries = new ArrayList<>();
+        for (List<UpdaterObject.PluginOptions> group : List.of(
+                Optional.ofNullable(storage.getCyberente()).orElse(List.of()),
+                Optional.ofNullable(storage.getPlugins()).orElse(List.of()))) {
+            for (UpdaterObject.PluginOptions options : group) {
+                if (options != null) entries.add(options);
+            }
+        }
+        return entries;
+    }
+
+    UpdaterObject.ResourcePackOptions resourcePackOptions() {
+        if (this.getStorage().getResourcePack() == null) {
+            this.getStorage().setResourcePack(new UpdaterObject.ResourcePackOptions());
+        }
+        return this.getStorage().getResourcePack();
+    }
+
+    UpdaterObject.AutoRestartOptions autoRestartOptions() {
+        if (this.getStorage().getAutoRestart() == null) {
+            this.getStorage().setAutoRestart(new UpdaterObject.AutoRestartOptions());
+        }
+        return this.getStorage().getAutoRestart();
+    }
+    // endregion
+
+    /** {@code autoRestart}; unusable values fall back to the defaults (logged). */
+    public AutoRestartSettings getAutoRestartSettings() {
+        UpdaterObject.AutoRestartOptions options = this.getStorage().getAutoRestart();
+        if (options == null) return AutoRestartSettings.OFF;
+        AutoRestartSettings.When when = AutoRestartSettings.When.parse(options.getWhen())
+                .orElseGet(() -> {
+                    this.getPluginLogger()
+                            .warning("autoRestart.when in " + FILE_NAME + " is unknown (empty or countdown), "
+                                    + "using empty");
+                    return AutoRestartSettings.When.EMPTY;
+                });
+        int seconds = options.getCountdownSeconds();
+        if (seconds < Countdown.MIN_SECONDS || seconds > Countdown.MAX_SECONDS) {
+            this.getPluginLogger()
+                    .warning("autoRestart.countdownSeconds in " + FILE_NAME + " is out of range ("
+                            + Countdown.MIN_SECONDS + "-" + Countdown.MAX_SECONDS + "), using "
+                            + AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS);
+            seconds = AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS;
+        }
+        return new AutoRestartSettings(options.isEnabled(), when, seconds);
     }
 
     /** OPs get update notices on join. */
@@ -113,6 +343,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         options.getLoaders(),
                         options.getVersionTypes(),
                         options.getAutoUpdate(),
+                        options.getPreReleases(),
                         options.getPage(),
                         options.getFileName(),
                         new PluginEntry.Access(
@@ -148,6 +379,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return new ResourcePackSettings(
                 options.isEnabled(),
                 repository,
+                options.isPreReleases(),
                 new ResourcePackSettings.Java(
                         java.isEnabled(),
                         java.isAutoUpdate(),

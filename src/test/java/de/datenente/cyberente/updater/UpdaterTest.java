@@ -25,14 +25,31 @@ package de.datenente.cyberente.updater;
 
 import static de.datenente.cyberente.updater.Candidates.strict;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
+import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.restart.AutoRestart;
+import de.datenente.cyberente.restart.AutoRestartSettings;
+import de.datenente.cyberente.restart.CriticalWork;
+import de.datenente.cyberente.restart.RestartMode;
+import de.datenente.cyberente.restart.ServerRestart;
+import de.datenente.cyberente.scheduler.TaskScheduler;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class UpdaterTest {
 
@@ -72,5 +89,128 @@ class UpdaterTest {
     void targetsAreNotInstalledAutomaticallyByDefault() {
         assertEquals(false, TARGET.autoUpdate());
         assertEquals("Test", TARGET.autoUpdateText());
+    }
+
+    /** A plugin target that offers 3.2.0 over 3.1.0 and records installations. */
+    static final class Recording implements UpdateTarget {
+
+        final String name;
+        final boolean autoUpdate;
+        final CriticalWork critical;
+        final List<String> installed = new java.util.ArrayList<>();
+        final AtomicBoolean criticalDuringInstall = new AtomicBoolean();
+
+        Recording(String name, boolean autoUpdate, CriticalWork critical) {
+            this.name = name;
+            this.autoUpdate = autoUpdate;
+            this.critical = critical;
+        }
+
+        @Override
+        public String name() {
+            return this.name;
+        }
+
+        @Override
+        public Installed installed() {
+            return Installed.plugin("3.1.0", Version.of(3, 1, 0));
+        }
+
+        @Override
+        public UpdateSource source() {
+            return new Candidates.Fixed(
+                    new UpdateCandidates(strict("3.2.0", Candidates.sha256()), null, strict("3.2.0")));
+        }
+
+        @Override
+        public boolean verifiable(Candidate candidate) {
+            return candidate.hasStrongChecksums();
+        }
+
+        @Override
+        public InstallOutcome install(Candidate candidate) {
+            this.criticalDuringInstall.set(this.critical.isBusy());
+            this.installed.add(candidate.versionText());
+            return new InstallOutcome(FileInstaller.Result.INSTALLED, true, List.of());
+        }
+
+        @Override
+        public boolean autoUpdate() {
+            return this.autoUpdate;
+        }
+    }
+
+    static Updater updater(
+            Path folder,
+            TaskScheduler scheduler,
+            AutoRestartSettings restart,
+            CriticalWork critical,
+            UpdateTarget... targets) {
+        Logger logger = Logger.getLogger(UpdaterTest.class.getName());
+        Messages messages = mock(Messages.class);
+        ServerRestart serverRestart = new ServerRestart(logger, scheduler, messages, RestartMode.STOP, critical);
+        AutoRestart autoRestart = new AutoRestart(logger, scheduler, serverRestart, restart, List::of, () -> 0);
+        FakeHttp http = new FakeHttp();
+        LastCheckStore store = new LastCheckStore() {
+            @Override
+            public Optional<Instant> lastCheck() {
+                return Optional.empty();
+            }
+
+            @Override
+            public void checked(Instant time) {
+                // not kept
+            }
+        };
+        return new Updater(
+                logger,
+                scheduler,
+                messages,
+                http,
+                new FileInstaller(logger, http, folder),
+                new PendingRestart(),
+                store,
+                List.of(targets),
+                new UpdaterSettings(true, false, true, Duration.ZERO),
+                autoRestart,
+                critical);
+    }
+
+    @Test
+    void automaticRunInstallsOnlyTargetsWithAutoUpdate(@TempDir Path folder) {
+        CriticalWork critical = new CriticalWork();
+        Recording automatic = new Recording("Auto", true, critical);
+        Recording manual = new Recording("Manual", false, critical);
+        TaskScheduler scheduler = mock(TaskScheduler.class);
+        Updater updater = updater(folder, scheduler, AutoRestartSettings.OFF, critical, automatic, manual);
+
+        updater.runAutomatically(true);
+
+        assertEquals(List.of("3.2.0"), automatic.installed);
+        assertTrue(manual.installed.isEmpty());
+        // the installation counts as critical work, and is done afterwards
+        assertTrue(automatic.criticalDuringInstall.get());
+        assertFalse(critical.isBusy());
+        assertEquals(List.of("Auto"), updater.pendingRestart.names());
+        assertEquals(List.of("manual"), updater.installable());
+        // autoRestart off: nothing is planned
+        verify(scheduler, never()).runGlobal(any());
+    }
+
+    @Test
+    void pendingRestartAsksTheAutoRestart(@TempDir Path folder) {
+        CriticalWork critical = new CriticalWork();
+        TaskScheduler scheduler = mock(TaskScheduler.class);
+        Updater updater = updater(
+                folder,
+                scheduler,
+                new AutoRestartSettings(true, AutoRestartSettings.When.EMPTY, 300),
+                critical,
+                new Recording("Auto", true, critical));
+
+        updater.runAutomatically(true);
+
+        // the decision runs on the global region
+        verify(scheduler, times(1)).runGlobal(any());
     }
 }

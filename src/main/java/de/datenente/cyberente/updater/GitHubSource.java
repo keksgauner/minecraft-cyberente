@@ -32,8 +32,8 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Releases of a GitHub repository (REST API, no token). Drafts, pre-releases and tags with a suffix are skipped;
- * the order is the version in the tag. Checksums: SHA-256 from {@code SHA256SUMS.txt} (only fetched for the
+ * Releases of a GitHub repository (REST API, no token). Drafts are skipped, pre-releases and tags with a suffix too
+ * unless the entry has {@code preReleases}; the order is the version in the tag. Checksums: SHA-256 from {@code SHA256SUMS.txt} (only fetched for the
  * compatible version; without it a plugin is not installable) and the SHA-1 the release workflows write into the
  * description (enough for the Java resource pack).
  */
@@ -64,14 +64,27 @@ public final class GitHubSource implements UpdateSource {
     /** Token for {@code api.github.com} (private repositories, higher rate limit); {@code null} = anonymous. */
     final @Nullable Credential credential;
 
+    /** Also pre-releases and tags with a suffix ({@code preReleases}). */
+    final boolean preReleases;
+
     public GitHubSource(UpdateHttp http, String repository, List<String> assetGlobs) {
         this(http, repository, assetGlobs, null);
     }
 
+    public GitHubSource(UpdateHttp http, String repository, List<String> assetGlobs, @Nullable Credential credential) {
+        this(http, repository, assetGlobs, credential, false);
+    }
+
     /**
      * @param credential with it, the release files are downloaded over the API (works for private repositories)
+     * @param preReleases also offer pre-releases and tags with a suffix
      */
-    public GitHubSource(UpdateHttp http, String repository, List<String> assetGlobs, @Nullable Credential credential) {
+    public GitHubSource(
+            UpdateHttp http,
+            String repository,
+            List<String> assetGlobs,
+            @Nullable Credential credential,
+            boolean preReleases) {
         if (!REPOSITORY.matcher(repository).matches()) {
             throw new IllegalArgumentException("Not a GitHub repository: " + repository);
         }
@@ -79,6 +92,7 @@ public final class GitHubSource implements UpdateSource {
         this.repository = repository;
         this.assetGlobs = List.copyOf(assetGlobs);
         this.credential = credential;
+        this.preReleases = preReleases;
     }
 
     public URI releasesUri() {
@@ -95,13 +109,15 @@ public final class GitHubSource implements UpdateSource {
             // Gson throws unchecked exceptions for unexpected answers (e.g. an error object)
             throw new IOException("Unexpected release list from " + releasesUri(), ex);
         }
-        List<Release> stable = releases.stream().filter(Release::isStable).toList();
+        List<Release> offered = releases.stream()
+                .filter(release -> release.isOffered(this.preReleases))
+                .toList();
         List<Candidate> available = new ArrayList<>();
-        for (Release release : stable) candidate(release).ifPresent(available::add);
+        for (Release release : offered) candidate(release).ifPresent(available::add);
         UpdateCandidates selected = UpdateCandidates.select(installed, available);
         Candidate compatible = selected.compatible();
         if (compatible == null) return selected;
-        Optional<Release> release = stable.stream()
+        Optional<Release> release = offered.stream()
                 .filter(candidate -> candidate.tag().equals(TAG_PREFIX + compatible.versionText())
                         || candidate.tag().equals(compatible.versionText()))
                 .findFirst();
