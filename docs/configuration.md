@@ -62,29 +62,38 @@ nächsten Speichern entfernt; `notify` steht jetzt in [`updater.json`](#updaterj
 ## `updater.json`
 
 Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pack (siehe
-`/cyberente update` in [commands.md](commands.md), ADR-025/026/027). **Standardmäßig aus** (`enabled: false`): dann
+`/cyberente update` in [commands.md](commands.md), ADR-025/026/027/030). **Standardmäßig aus** (`enabled: false`): dann
 prüft und installiert er nichts und schickt auch kein Resource Pack. Eingeschaltet prüft er mit `checkOnStart` **beim Plugin-Start
 und dann alle `checkIntervalMinutes`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
-alles mit **`autoUpdate: true`** – das ist der **Standard** für jeden Eintrag und das Resource Pack;
-`autoUpdate: false` = nur per Befehl. Werte werden beim Start
+nur, was **`autoUpdate: true`** hat (Standard **aus**), Vorabversionen nur mit **`preReleases: true`** (Standard aus), und
+neu gestartet wird von selbst nur mit **`autoRestart.enabled: true`** (Standard aus). Werte werden beim Start
 gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprungen.
+
+Die Schalter `enabled` (gesamt und je Eintrag), `autoUpdate`, `preReleases` und `autoRestart.enabled` lassen sich auch
+im Spiel ändern (`/cyberente update enable|disable [eintrag]`, `autoupdate <eintrag|all> on|off`,
+`prereleases <eintrag|all> on|off`, `autorestart on|off`, Permission `cyberente.update.manage`): Der Befehl liest die
+Datei neu (Änderungen von Hand bleiben erhalten), ändert den Schalter, speichert und wendet alles **sofort** an –
+der Updater wird mit der neuen Datei neu aufgebaut (eine laufende Prüfung oder Installation läuft vorher zu Ende),
+Prüfung beim Einschalten und Timer wie beim Start, das Resource Pack ab dem nächsten Join, der Neustart-Hinweis
+bleibt erhalten.
 
 ```json
 {
+  "configVersion": 2,
   "enabled": false,
   "notify": true,
   "checkOnStart": true,
   "checkIntervalMinutes": 480,
   "cyberente": [
     { "plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
-      "asset": "CyberEnte-paper.jar" },
+      "asset": "CyberEnte-paper.jar", "autoUpdate": true },
     { "plugin": "CyberEnte-Extended", "source": "github", "repo": "keksgauner/minecraft-cyberente-extended",
       "asset": "CyberEnte-Extended-paper.jar" }
   ],
   "plugins": [
     { "plugin": "Geyser-Spigot", "source": "geysermc", "project": "geyser" },
     { "plugin": "floodgate", "source": "geysermc", "project": "floodgate" },
-    { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion" },
+    { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoUpdate": true, "preReleases": true },
     { "plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards" },
     { "plugin": "ViaRewind", "source": "modrinth", "project": "viarewind" },
     { "plugin": "InteractionVisualizer", "source": "modrinth", "project": "interactionvisualizer" },
@@ -95,11 +104,26 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
   "resourcePack": {
     "enabled": true,
     "repo": "keksgauner/minecraft-cyberente-resource-pack",
-    "java": { "enabled": true, "autoUpdate": true, "required": false },
-    "bedrock": { "enabled": true, "autoUpdate": true, "geyserFolder": "plugins/Geyser-Spigot" }
+    "preReleases": false,
+    "java": { "enabled": true, "autoUpdate": false, "required": false },
+    "bedrock": { "enabled": true, "autoUpdate": false, "geyserFolder": "plugins/Geyser-Spigot" }
+  },
+  "autoRestart": {
+    "enabled": false,
+    "when": "empty",
+    "countdownSeconds": 300
   }
 }
 ```
+
+Im Beispiel installieren CyberEnte und ViaVersion von selbst (ViaVersion auch Beta-/Alpha-Versionen von Modrinth),
+alles andere nur per Befehl.
+
+- `configVersion` – Aufbau der Datei, vom Plugin gesetzt, nicht von Hand ändern. Eine ältere Datei (3.2.0, ohne
+  `configVersion`) wird beim Start auf `2` gebracht: Damals galt ein fehlendes `autoUpdate` als `true`. Ist der
+  Updater eingeschaltet (`enabled: true`), bekommen Einträge ohne `autoUpdate` ein `"autoUpdate": true` – es
+  ändert sich also nichts; ist er aus (Standard, nie benutzt), gelten die neuen Standards und das Resource Pack
+  bekommt `autoUpdate: false` (3.2.0 hatte dort `true` hineingeschrieben). Das Log nennt die Umstellung.
 
 - `enabled` – der ganze Updater (Standard `false`): Prüfungen, Installationen und das Resource Pack (auch das
   Senden des Java-Packs beim Join). Aus = `/cyberente update` meldet nur, dass er aus ist.
@@ -114,10 +138,31 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
   `updater-state.json`) beim Start weniger als das Intervall zurück, wird nicht sofort geprüft, sondern erst,
   wenn das Intervall seit der letzten Prüfung um ist – häufige Neustarts kosten so keine Anfragen. Bis dahin
   gibt es keine Join-Hinweise; `/cyberente update` prüft jederzeit sofort. Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
-- `autoUpdate` (an jedem Eintrag, Standard `true`) – nach einer Prüfung **ohne Befehl** installieren;
-  `false` = nur per `/cyberente update install`. Es gelten
-  dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion). Plugins werden erst nach dem Neustart aktiv (Neustart-Hinweis), es gibt **keinen automatischen
-  Neustart**. Die Übersicht von `/cyberente update` zeigt, was automatisch installiert wird.
+- `autoUpdate` (an jedem Eintrag, Standard `false`) – nach einer Prüfung **ohne Befehl** installieren;
+  fehlt es oder ist es `false`, nur per `/cyberente update install`. Es gelten
+  dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion). Plugins werden erst nach dem Neustart aktiv
+  (Neustart-Hinweis, mit `autoRestart` automatisch). Die Übersicht von `/cyberente update` zeigt, was automatisch
+  installiert wird und ob automatisch neu gestartet wird.
+- `preReleases` (an jedem Eintrag, Standard `false`) – auch Vorabversionen anbieten und installieren: bei `github`
+  Releases, die als Pre-Release markiert sind oder ein Suffix im Tag haben (`v3.3.0-SNAPSHOT`, `v3.3.0-beta.1`;
+  Entwürfe nie), bei `modrinth` alle Versionstypen (`release`, `beta`, `alpha`, `versionTypes` zählt dann nicht).
+  Bei `geysermc`, `url` und `none` ohne Wirkung (dort gibt es nur den neuesten Build bzw. die eine Datei). Eine
+  Vorabversion ist älter als die Version ohne Suffix (`3.3.0-beta.1` < `3.3.0`), danach geht es also mit dem
+  stabilen Release weiter. Gleiche Regeln wie sonst (Prüfsumme, gleiche Hauptversion).
+- `autoRestart` – automatischer Neustart nach **automatischen** Installationen, die einen Neustart brauchen (Plugins,
+  Bedrock-Pack). Nach jeder automatischen Prüfung, nach der ein Neustart aussteht, wird er versucht – auch für
+  Installationen per Befehl, die noch auf den Neustart warten.
+  - `enabled` – Standard `false` (dann nur der Neustart-Hinweis für OPs).
+  - `when` – `empty` (Standard): erst, wenn **niemand online** ist (geprüft alle 30 Sekunden; dann ein kurzer
+    Countdown von 10 Sekunden), niemand wird rausgeworfen. `countdown`: ist niemand online, ebenso sofort; sonst ein
+    angekündigter Countdown von `countdownSeconds` mit Ansagen im Chat („Der Server startet in … neu, um Updates zu
+    aktivieren: …“).
+  - `countdownSeconds` – Länge des Countdowns bei `countdown` (Standard `300` = 5 Minuten, 1–3600).
+  - Nie während kritischer Vorgänge: Am Ende des Countdowns wartet der Neustart, solange eine Installation des
+    Updaters oder eine Welt-Aktion (`/worlds generate`, `remove`, `delete`) läuft (Ansage „Der Neustart wartet …“).
+  - Wie der Server endet, bestimmt `restart.mode` in [`storage.json`](#storagejson) (wie bei `/cyberente restart`).
+  - `/cyberente restart cancel` bricht einen automatischen Countdown oder das Warten auf einen leeren Server ab;
+    der nächste Versuch kommt nach der nächsten automatischen Prüfung.
 - `cyberente` – CyberEnte und CyberEnte-Extended, Felder wie bei `plugins` (Standard: GitHub-Releases). Versionen werden streng verglichen (SemVer). Ein gelöschter Eintrag oder `enabled: false` wird nicht
   aktualisiert; fehlt Extended auf dem Server, steht eine Warnung im Log.
 - `plugins` – weitere Plugins; nicht installierte werden übersprungen. Versionen werden locker verglichen
@@ -154,10 +199,12 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
     Eintrag übersprungen (Warnung im Log).
 - `resourcePack` – das CyberEnte Resource Pack (Releases im Repo `repo`, gleiche Hauptversion wie
   CyberEnte); `enabled: false` schaltet Java und Bedrock ab.
+  - `preReleases` – auch Pack-Vorabversionen (Pre-Release oder Tag mit Suffix), Standard `false`; gilt für Java und
+    Bedrock (beide kommen aus demselben Release).
   - `java` – das Java-Pack:
     - `enabled` – installieren und Java-Spielern beim Join schicken; `false` z. B., wenn das Pack über
       `server.properties` kommt (Standard `true`).
-    - `autoUpdate` – neues Java-Pack ohne Befehl aktivieren (Standard `true`); Spieler bekommen es beim
+    - `autoUpdate` – neues Java-Pack ohne Befehl aktivieren (Standard `false`); Spieler bekommen es beim
       nächsten Join.
     - `required` – Java-Spieler müssen das Pack annehmen, sonst trennt der Client die Verbindung
       (Standard `false`).
@@ -166,18 +213,19 @@ gelesen, fehlende Schlüssel ergänzt, kaputte Einträge mit Warnung übersprung
       sehen einige Dinge falsch aus.“ Leer = Standard. Änderung braucht einen Neustart.
   - `bedrock` – Bedrock-Pack und Mappings für Geyser:
     - `enabled` – installieren (Standard `true`).
-    - `autoUpdate` – neue Bedrock-Dateien ohne Befehl installieren (Standard `true`); aktiv nach dem Neustart.
+    - `autoUpdate` – neue Bedrock-Dateien ohne Befehl installieren (Standard `false`); aktiv nach dem Neustart.
     - `geyserFolder` – Geysers Ordner (Standard `plugins/Geyser-Spigot`). Fehlt er, wird Bedrock übersprungen.
 
 Ablauf Plugins: GitHub-API `api.github.com/repos/<repo>/releases` bzw. Modrinth-API
 `api.modrinth.com/v2/project/<slug>/version` (HTTPS, ohne Token, User-Agent `CyberEnte-Updater`).
-Entwürfe, Pre-Releases und Tags mit Suffix (`v3.2.0-SNAPSHOT`) werden übersprungen. Nur dieselbe
+Entwürfe werden übersprungen, Pre-Releases und Tags mit Suffix (`v3.2.0-SNAPSHOT`) ebenso, außer mit
+`preReleases: true`. Nur dieselbe
 Hauptversion wird installiert, eine neue nur gemeldet; ist die installierte Version nicht lesbar, gibt es
 nur einen Hinweis. Die Jar wird in `plugins/update/` (Ordner aus `bukkit.yml`, `settings.update-folder`)
 unter dem Namen der laufenden Jar abgelegt, erst nachdem ihre Prüfsumme passt; Paper tauscht sie beim
 nächsten Start aus. Die alte Jar wird vorher nach `plugins/CyberEnte/backup/<name>-<version>.jar`
-kopiert – zurück geht es, indem man diese Datei wieder in `plugins/` legt. Der Server wird nie
-automatisch neu gestartet; OPs bekommen bis zum Neustart bei jedem Join einen Hinweis.
+kopiert – zurück geht es, indem man diese Datei wieder in `plugins/` legt. Der Server startet nur mit
+`autoRestart.enabled: true` von selbst neu; OPs bekommen bis zum Neustart bei jedem Join einen Hinweis.
 
 Ablauf Resource Pack (`/cyberente update install resourcepack`):
 

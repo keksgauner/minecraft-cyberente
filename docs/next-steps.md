@@ -1,6 +1,6 @@
 # Weitermachen – Stand und nächste Schritte
 
-Stand: 2026-12-13. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
+Stand: 2026-12-15. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
 fortgesetzt werden. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Nächste Punkte
@@ -17,9 +17,14 @@ Punkte entfernen und den Stand anpassen.
    Join, Bedrock zu Geyser), Neustart-Hinweis, `/cyberente restart` (ADR-026); Testpunkte in [TODO.md](../TODO.md).
    Ein Server mit 3.1.0 lädt das nächste Release noch selbst herunter (dort gibt es den
    automatischen Download noch). Für Bedrock-Installationen braucht das Pack-Release `SHA256SUMS.txt`.
-4. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
-5. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-6. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
+4. **Automatische Updates mit Neustart prüfen** – Branch `feat/updater-auto-install` (noch kein PR, ADR-030):
+   `autoUpdate` Standard aus, `preReleases`, `autoRestart` (`empty`/`countdown`, wartet auf `CriticalWork`),
+   `configVersion` 2 mit Migration, Schalter per `/cyberente update enable|disable|autoupdate|prereleases|autorestart`.
+   Offene Frage an den User: soll das Resource Pack (früher Standard `autoUpdate: true`) doch standardmäßig
+   automatisch bleiben? Testpunkte in [TODO.md](../TODO.md).
+5. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
+6. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
+7. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
 
 ## Stand
 
@@ -28,7 +33,8 @@ Punkte entfernen und den Stand anpassen.
 | Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
 | Resource Pack 3.0.2: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen, hellere, leicht leuchtende Flaggen auf Bedrock | `master` (Release `v3.0.2`) | auf dem Server tauschen; nächstes Pack-Release bringt `SHA256SUMS.txt` |
 | Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml`, Updater mit periodischer Prüfung und automatischem Download | `master` (Tag `v3.1.0`) | `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
-| Version 3.2.0: Updater prüft beim Start und alle 8 h, Installation per Befehl, automatisch für Einträge mit `autoUpdate` (Standard an, ADR-025/027); Fremd-Plugins (Modrinth/GitHub) und Resource Pack über `updater.json`, Java-Pack beim Join, Neustart-Hinweis, `/cyberente restart`, `restart.mode` (ADR-026) | `feat/updater-startup-check` (PR) | umgesetzt, Unit-Tests lokal, Ergebnis der CI im PR, nicht live getestet |
+| Version 3.2.0: Updater prüft beim Start und alle 8 h, Installation per Befehl, automatisch für Einträge mit `autoUpdate` (damals Standard an, seit ADR-030 aus); Fremd-Plugins (Modrinth/GitHub) und Resource Pack über `updater.json`, Java-Pack beim Join, Neustart-Hinweis, `/cyberente restart`, `restart.mode` (ADR-026) | `feat/updater-startup-check` (PR) | umgesetzt, Unit-Tests lokal, Ergebnis der CI im PR, nicht live getestet |
+| Updater: `autoUpdate` Standard aus, `preReleases`, `autoRestart`, Schalter per Befehl, `configVersion` 2 (ADR-030) | `feat/updater-auto-install` | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt

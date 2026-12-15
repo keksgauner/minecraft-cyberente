@@ -77,15 +77,17 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 
 ## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
 
-- Der Updater ist standardmäßig aus: `enabled` in `updater.json` auf `true` setzen und neu starten.
+- Der Updater ist standardmäßig aus. Einschalten mit `/cyberente update enable` (gilt sofort und wird in
+  `updater.json` gespeichert) oder `enabled` in `updater.json` auf `true` setzen und neu starten.
 - Beim Start und danach alle 8 Stunden (`checkOnStart` und `checkIntervalMinutes` in `updater.json`, 0 = nicht regelmäßig)
   prüft das Plugin, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen
   beim Join einen Hinweis.
 - `/cyberente update` zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es installierbar ist
   oder nur ein Hinweis.
-- Installiert wird mit `/cyberente update install <ziel|all>` und nur mit Prüfsumme. Automatisch alles
-  mit `autoUpdate: true` in `updater.json` (Standard für jeden Eintrag und das Resource Pack;
-  `autoUpdate: false` = nur per Befehl). Gleiche
+- Installiert wird mit `/cyberente update install <ziel|all>` und nur mit Prüfsumme. Automatisch nur
+  Einträge mit `autoUpdate: true` (Standard aus; `/cyberente update autoupdate <eintrag|all> on|off`).
+  Vorabversionen (Pre-Releases, -SNAPSHOT, -beta) nur mit `preReleases: true`
+  (`/cyberente update prereleases <eintrag|all> on|off`). Gleiche
   Hauptversion (z. B. 3.1 → 3.2) ist installierbar, eine neue Hauptversion wird nur gemeldet.
 - Plugins landen in `plugins/update/` und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in
   `plugins/CyberEnte/backup/`.
@@ -93,3 +95,6 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
   Geyser und brauchen einen Neustart.
 - Bis zum Neustart erinnert dich ein Hinweis beim Join. `/cyberente restart [sekunden|cancel]` beendet
   den Server mit Countdown (Standard 30 Sekunden); das Panel startet ihn danach neu.
+- Automatischer Neustart nach automatischen Installationen (Standard aus): `/cyberente update autorestart on|off`;
+  `autoRestart.when` in `updater.json`: `empty` = erst wenn niemand online ist, `countdown` = mit Countdown
+  und Ansage. Nie während einer Installation oder Welt-Aktion; `/cyberente restart cancel` bricht ab.
