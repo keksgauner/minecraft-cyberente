@@ -18,9 +18,10 @@ Punkte entfernen und den Stand anpassen.
    Ein Server mit 3.1.0 lädt das nächste Release noch selbst herunter (dort gibt es den
    automatischen Download noch). Für Bedrock-Installationen braucht das Pack-Release `SHA256SUMS.txt`.
 4. **Automatische Updates mit Neustart prüfen** – Branch `feat/updater-auto-install` (noch kein PR, ADR-030):
-   Einträge mit `notify` (statt `enabled`), `autoUpdate` (Standard aus, auch Pack, bestätigt), `preReleases`,
-   `majorUpdates` (Standard an); `autoRestart` mit zwei Schaltern `emptyServer` und `countdown` (wartet auf
-   `CriticalWork`); `updater.secrets` statt `secrets.json`; `configVersion` 4 mit Migration; Schalter per
+   Hauptschalter `enabled` aus, an jedem Eintrag `notify`, `autoUpdate`, `preReleases`, `majorUpdates`,
+   `requireChecksum` (alle Standard an, stehen ausdrücklich in der Datei); `autoRestart` mit zwei Schaltern
+   `emptyServer` und `countdown` (wartet auf `CriticalWork`); `updater.secrets` statt `secrets.json`,
+   `updater-lock.json` statt `updater-state.json`; `configVersion` 5, Migration ergänzt nur fehlende Schlüssel; Schalter per
    `/cyberente update enable|disable|notify|autoupdate|prereleases|majorupdates|autorestart`. Testpunkte in [TODO.md](../TODO.md).
 5. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
 6. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
@@ -33,8 +34,8 @@ Punkte entfernen und den Stand anpassen.
 | Plugin 3.0.0: Auto, EU-Flaggen, `/sign`, Spieler-Befehle, Todesnachrichten, BossBar, `/cyberente help`, `/gm`, Befehle über Brigadier, Cheat-Sperre per Config, Spielertexte in `messages.json`, Hilfe in `help.json` | `master` (PR #10, Tag `v3.0.0`) | gemergt, läuft auf dem Server; einzelne Testpunkte offen |
 | Resource Pack 3.0.2: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen, hellere, leicht leuchtende Flaggen auf Bedrock | `master` (Release `v3.0.2`) | auf dem Server tauschen; nächstes Pack-Release bringt `SHA256SUMS.txt` |
 | Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml`, Updater mit periodischer Prüfung und automatischem Download | `master` (Tag `v3.1.0`) | `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
-| Version 3.2.0: Updater prüft beim Start und alle 8 h, Installation per Befehl, automatisch für Einträge mit `autoUpdate` (damals Standard an, seit ADR-030 aus); Fremd-Plugins (Modrinth/GitHub) und Resource Pack über `updater.json`, Java-Pack beim Join, Neustart-Hinweis, `/cyberente restart`, `restart.mode` (ADR-026) | `feat/updater-startup-check` (PR) | umgesetzt, Unit-Tests lokal, Ergebnis der CI im PR, nicht live getestet |
-| Updater: `autoUpdate` Standard aus, `preReleases`, `majorUpdates`, `notify` je Eintrag, `autoRestart` (`emptyServer`, `countdown`), `updater.secrets`, Schalter per Befehl, `configVersion` 4 (ADR-030) | `feat/updater-auto-install` | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
+| Version 3.2.0: Updater prüft beim Start und alle 8 h, Installation per Befehl, automatisch für Einträge mit `autoUpdate` (Standard an); Fremd-Plugins (Modrinth/GitHub) und Resource Pack über `updater.json`, Java-Pack beim Join, Neustart-Hinweis, `/cyberente restart`, `restart.mode` (ADR-026) | `feat/updater-startup-check` (PR) | umgesetzt, Unit-Tests lokal, Ergebnis der CI im PR, nicht live getestet |
+| Updater: Schalter `notify`, `autoUpdate`, `preReleases`, `majorUpdates`, `requireChecksum` an jedem Eintrag (Standard an, Hauptschalter aus), `autoRestart` (`emptyServer`, `countdown`), `updater.secrets`, `updater-lock.json`, Schalter per Befehl, `configVersion` 5 (ADR-030) | `feat/updater-auto-install` | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt

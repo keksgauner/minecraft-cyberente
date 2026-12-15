@@ -45,10 +45,27 @@ class PluginEntryTest {
         PluginEntry entry = modrinth("viaversion", null, null);
         assertEquals(PluginEntry.SourceType.MODRINTH, entry.source());
         assertEquals(List.of("paper"), entry.loaders());
-        assertEquals(List.of("release"), entry.versionTypes());
-        // autoUpdate and preReleases have to be switched on (User, 2026-12-15)
-        assertFalse(entry.autoUpdate());
-        assertFalse(entry.preReleases());
+        // missing switches are on (User, 2026-12-15): pre-releases = every Modrinth version type
+        assertEquals(PluginEntry.ALL_VERSION_TYPES, entry.versionTypes());
+        assertTrue(entry.autoUpdate());
+        assertTrue(entry.preReleases());
+        assertTrue(entry.majorUpdates());
+        PluginEntry stable = PluginEntry.of(
+                "ViaVersion",
+                "modrinth",
+                "viaversion",
+                null,
+                null,
+                null,
+                null,
+                false,
+                false,
+                null,
+                null,
+                null,
+                PluginEntry.Access.NONE);
+        assertEquals(List.of("release"), stable.versionTypes());
+        assertFalse(stable.autoUpdate());
         assertInstanceOf(ModrinthSource.class, entry.createSource(new FakeHttp(), "26.2"));
     }
 
@@ -251,12 +268,21 @@ class PluginEntryTest {
                 PluginEntry.Access.NONE);
         GitHubSource source = assertInstanceOf(GitHubSource.class, entry.createSource(new FakeHttp(), "26.2"));
         assertTrue(source.preReleases);
-        GitHubSource stable =
-                assertInstanceOf(GitHubSource.class, modrinthLike("github").createSource(new FakeHttp(), "26.2"));
+        PluginEntry stableEntry = PluginEntry.of(
+                "Example",
+                "github",
+                null,
+                "owner/example",
+                "Example-*.jar",
+                null,
+                null,
+                null,
+                false,
+                null,
+                null,
+                null,
+                PluginEntry.Access.NONE);
+        GitHubSource stable = assertInstanceOf(GitHubSource.class, stableEntry.createSource(new FakeHttp(), "26.2"));
         assertFalse(stable.preReleases);
-    }
-
-    static PluginEntry modrinthLike(String source) {
-        return PluginEntry.of("Example", source, null, "owner/example", "Example-*.jar", null, null, null, null, null);
     }
 }

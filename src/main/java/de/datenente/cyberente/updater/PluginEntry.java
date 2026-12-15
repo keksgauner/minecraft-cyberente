@@ -41,9 +41,9 @@ import org.jspecify.annotations.Nullable;
  * @param asset file name pattern of the release file, e.g. {@code Example-*.jar} (source {@code github})
  * @param loaders Modrinth loaders that fit the server
  * @param versionTypes Modrinth version types that count
- * @param autoUpdate installed after a check without a command (default false)
+ * @param autoUpdate installed after a check without a command (default true)
  * @param preReleases also pre-releases: GitHub pre-releases and tags with a suffix ({@code -SNAPSHOT},
- *     {@code -beta}), Modrinth {@code beta} and {@code alpha} (default false)
+ *     {@code -beta}), Modrinth {@code beta} and {@code alpha} (default true)
  * @param majorUpdates a newer major version is installable as well; false = only reported (default true)
  * @param page download page for manual updates (source {@code none})
  * @param fileName name of the jar in {@code plugins/} after an update; {@code null} = keep it
@@ -179,14 +179,16 @@ public record PluginEntry(
         if (plugin == null || plugin.isBlank()) throw new IllegalArgumentException("'plugin' is missing");
         SourceType type = sourceType(source);
         List<String> loaderList = lowerCase(loaders, DEFAULT_LOADERS);
-        boolean withPreReleases = Boolean.TRUE.equals(preReleases);
-        // preReleases: every Modrinth version type, whatever versionTypes says
-        List<String> typeList = withPreReleases ? ALL_VERSION_TYPES : lowerCase(versionTypes, DEFAULT_VERSION_TYPES);
-        for (String versionType : typeList) {
+        // missing = true (User, 2026-12-15); the config writes every switch, so this is only for hand-made entries
+        boolean withPreReleases = !Boolean.FALSE.equals(preReleases);
+        List<String> configuredTypes = lowerCase(versionTypes, DEFAULT_VERSION_TYPES);
+        for (String versionType : configuredTypes) {
             if (!VERSION_TYPES.contains(versionType)) {
                 throw new IllegalArgumentException("unknown version type '" + versionType + "'");
             }
         }
+        // preReleases: every Modrinth version type, whatever versionTypes says
+        List<String> typeList = withPreReleases ? ALL_VERSION_TYPES : configuredTypes;
         URI pageUri = page == null ? null : https("page", page);
         String key = access.secretKey();
         if (key != null && !Credentials.NAME.matcher(key).matches()) {
@@ -248,8 +250,8 @@ public record PluginEntry(
                 asset,
                 loaderList,
                 typeList,
-                // missing = false: automatic installs have to be switched on (User, 2026-12-15)
-                Boolean.TRUE.equals(autoUpdate),
+                // missing = true (User, 2026-12-15)
+                !Boolean.FALSE.equals(autoUpdate),
                 withPreReleases,
                 // missing = true (User, 2026-12-15)
                 !Boolean.FALSE.equals(majorUpdates),

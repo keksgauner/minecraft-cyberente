@@ -27,10 +27,10 @@ import de.datenente.cyberente.configuration.mappings.SecretsObject;
 import de.datenente.cyberente.configuration.mappings.SecretsObject.SecretOptions;
 import de.datenente.cyberente.updater.Credentials;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
+import de.datenente.cyberente.utils.configuration.RenamedFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -66,26 +66,9 @@ public class SecretsConfig extends JsonDocument<SecretsObject> {
         super(pluginLogger, renameOldFile(pluginLogger, dataDirectory), SecretsObject.class, FILE_NAME);
     }
 
-    /**
-     * Renames an existing {@code secrets.json} to {@code updater.secrets} (same content); if both exist, the new one
-     * wins and the old one stays with a warning. Returns {@code dataDirectory}. Blocking I/O, cheap if nothing to do.
-     */
+    /** Renames an existing {@code secrets.json} to {@code updater.secrets} (see {@link RenamedFile}). */
     public static Path renameOldFile(Logger logger, Path dataDirectory) {
-        Path old = dataDirectory.resolve(OLD_FILE_NAME);
-        Path renamed = dataDirectory.resolve(FILE_NAME);
-        if (!Files.isRegularFile(old)) return dataDirectory;
-        if (Files.exists(renamed)) {
-            logger.warning(OLD_FILE_NAME + " and " + FILE_NAME + " both exist: using " + FILE_NAME + ", please delete "
-                    + OLD_FILE_NAME);
-            return dataDirectory;
-        }
-        try {
-            Files.move(old, renamed, StandardCopyOption.ATOMIC_MOVE);
-            logger.info("Renamed " + OLD_FILE_NAME + " to " + FILE_NAME);
-        } catch (IOException ex) {
-            logger.warning("Could not rename " + OLD_FILE_NAME + " to " + FILE_NAME + ": " + ex.getMessage());
-        }
-        return dataDirectory;
+        return RenamedFile.rename(logger, dataDirectory, OLD_FILE_NAME, FILE_NAME);
     }
 
     @Override

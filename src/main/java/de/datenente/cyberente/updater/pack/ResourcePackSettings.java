@@ -32,7 +32,7 @@ import java.util.List;
  *
  * @param enabled check and install the pack at all ({@code resourcePack.notify})
  * @param repository GitHub {@code owner/name} with the pack releases
- * @param preReleases also pack pre-releases and tags with a suffix (default false)
+ * @param preReleases also pack pre-releases and tags with a suffix (default true)
  * @param majorUpdates a pack with a newer major version than CyberEnte is installable too (default true)
  */
 public record ResourcePackSettings(

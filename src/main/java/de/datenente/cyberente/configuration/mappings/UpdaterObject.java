@@ -52,14 +52,17 @@ public class UpdaterObject {
     // CyberEnte and CyberEnte-Extended (same fields as plugins, versions compared strictly)
     List<PluginOptions> cyberente = PluginOptions.own();
     // Other plugins: checked on start and every checkIntervalMinutes, installed automatically (autoUpdate, default
-    // false) or on /cyberente update install. Not installed ones are skipped.
+    // true) or on /cyberente update install. Not installed ones are skipped.
     List<PluginOptions> plugins = PluginOptions.defaults();
     // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
     ResourcePackOptions resourcePack = new ResourcePackOptions();
     // Restart the server on its own after automatic installations (off by default)
     AutoRestartOptions autoRestart = new AutoRestartOptions();
 
-    /** One entry of {@code plugins}; {@code null} fields are left out of the file. */
+    /**
+     * One entry of {@code plugins}; {@code null} fields are left out of the file. The switches are always written
+     * ({@link #fillDefaults}), the source fields only where used.
+     */
     @Getter
     @Setter
     @NoArgsConstructor
@@ -82,10 +85,10 @@ public class UpdaterObject {
         Boolean enabled;
         // Check and report this entry; false = ignored: not checked, not reported, not installed (default true)
         Boolean notify;
-        // true = installed after a check without a command; false = only with /cyberente update install (default false)
+        // true = installed after a check without a command; false = only with /cyberente update install (default true)
         Boolean autoUpdate;
         // true = also pre-releases (GitHub pre-releases and tags like -SNAPSHOT/-beta, Modrinth beta/alpha); default
-        // false
+        // true
         Boolean preReleases;
         // true = a newer major version is installed too; false = only reported (default true)
         Boolean majorUpdates;
@@ -103,8 +106,17 @@ public class UpdaterObject {
         String checksumUrl;
         // SHA-256/SHA-512 of the jar in hex (url, optional)
         String checksum;
-        // false = installable without a checksum (url, default true)
+        // false = installable without a checksum (only used with url, default true)
         Boolean requireChecksum;
+
+        /** Writes every missing switch with its default; set values stay. */
+        public void fillDefaults() {
+            if (this.notify == null) this.notify = true;
+            if (this.autoUpdate == null) this.autoUpdate = true;
+            if (this.preReleases == null) this.preReleases = true;
+            if (this.majorUpdates == null) this.majorUpdates = true;
+            if (this.requireChecksum == null) this.requireChecksum = true;
+        }
 
         static PluginOptions github(String plugin, String repo, String asset) {
             PluginOptions options = new PluginOptions();
@@ -112,6 +124,7 @@ public class UpdaterObject {
             options.source = "github";
             options.repo = repo;
             options.asset = asset;
+            options.fillDefaults();
             return options;
         }
 
@@ -129,6 +142,7 @@ public class UpdaterObject {
             options.plugin = plugin;
             options.source = "modrinth";
             options.project = project;
+            options.fillDefaults();
             return options;
         }
 
@@ -137,6 +151,7 @@ public class UpdaterObject {
             options.plugin = plugin;
             options.source = "geysermc";
             options.project = project;
+            options.fillDefaults();
             return options;
         }
 
@@ -167,7 +182,7 @@ public class UpdaterObject {
         // GitHub repository with the pack releases
         String repo = "keksgauner/minecraft-cyberente-resource-pack";
         // Also pack pre-releases and tags with a suffix (-SNAPSHOT, -beta)
-        boolean preReleases = false;
+        boolean preReleases = true;
         // Also a pack with a newer major version than CyberEnte; false = only reported
         boolean majorUpdates = true;
         // Java pack: sent by the plugin on join
@@ -183,7 +198,7 @@ public class UpdaterObject {
         // Install the Java pack and send it to Java players on join (false e.g. if it comes from server.properties)
         boolean enabled = true;
         // Activate a new Java pack after a check without a command
-        boolean autoUpdate = false;
+        boolean autoUpdate = true;
         // Java players have to accept the pack (the client disconnects otherwise)
         boolean required = false;
         // The question on the client before the download (MiniMessage, one entry per line)
@@ -197,7 +212,7 @@ public class UpdaterObject {
         // Install the Bedrock pack and the mappings into Geyser's folders
         boolean enabled = true;
         // Install new Bedrock files after a check without a command (active after the next restart)
-        boolean autoUpdate = false;
+        boolean autoUpdate = true;
         // Geyser's folder; the Bedrock pack goes into packs/, the mappings into custom_mappings/
         String geyserFolder = "plugins/Geyser-Spigot";
     }

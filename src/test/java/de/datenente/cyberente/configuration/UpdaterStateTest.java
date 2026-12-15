@@ -24,6 +24,7 @@
 package de.datenente.cyberente.configuration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.datenente.cyberente.updater.pack.ActivePack;
@@ -52,6 +53,23 @@ class UpdaterStateTest {
         assertTrue(state.activePack().isEmpty());
         state.activate(PACK);
         assertEquals(PACK, new UpdaterState(LOGGER, folder).activePack().orElseThrow());
+    }
+
+    @Test
+    void oldStateFileIsRenamed(@TempDir Path folder) throws IOException {
+        new UpdaterState(LOGGER, folder).activate(PACK);
+        Files.move(folder.resolve(UpdaterState.FILE_NAME), folder.resolve(UpdaterState.OLD_FILE_NAME));
+        assertEquals(PACK, new UpdaterState(LOGGER, folder).activePack().orElseThrow());
+        assertFalse(Files.exists(folder.resolve(UpdaterState.OLD_FILE_NAME)));
+        assertTrue(Files.exists(folder.resolve(UpdaterState.FILE_NAME)));
+    }
+
+    @Test
+    void newLockFileWinsOverTheOldOne(@TempDir Path folder) throws IOException {
+        new UpdaterState(LOGGER, folder).activate(PACK);
+        Files.writeString(folder.resolve(UpdaterState.OLD_FILE_NAME), "{}", StandardCharsets.UTF_8);
+        assertEquals(PACK, new UpdaterState(LOGGER, folder).activePack().orElseThrow());
+        assertTrue(Files.exists(folder.resolve(UpdaterState.OLD_FILE_NAME)));
     }
 
     @Test

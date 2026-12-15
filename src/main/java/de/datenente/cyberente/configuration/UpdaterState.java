@@ -30,6 +30,7 @@ import de.datenente.cyberente.updater.LastCheckStore;
 import de.datenente.cyberente.updater.pack.ActivePack;
 import de.datenente.cyberente.updater.pack.ActivePackStore;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
+import de.datenente.cyberente.utils.configuration.RenamedFile;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -39,17 +40,25 @@ import java.util.Optional;
 import java.util.logging.Logger;
 
 /**
- * {@code plugins/CyberEnte/updater-state.json}: what the updater activated, so it survives a restart without
- * asking GitHub (the Java pack sent on join). Read on the main thread, written by async installs.
+ * {@code plugins/CyberEnte/updater-lock.json} (until ADR-030 {@code updater-state.json}, renamed on start): what the
+ * updater activated, so it survives a restart without asking GitHub (the Java pack sent on join), and the time of
+ * the last check. Read on the main thread, written by async installs.
  */
 public class UpdaterState extends JsonDocument<UpdaterStateObject> implements ActivePackStore, LastCheckStore {
 
-    public static final String FILE_NAME = "updater-state.json";
+    public static final String FILE_NAME = "updater-lock.json";
+
+    /** The name up to 3.2.0. */
+    public static final String OLD_FILE_NAME = "updater-state.json";
 
     static final String HTTPS = "https";
 
     public UpdaterState(Logger pluginLogger, Path dataDirectory) {
-        super(pluginLogger, dataDirectory, UpdaterStateObject.class, FILE_NAME);
+        super(
+                pluginLogger,
+                RenamedFile.rename(pluginLogger, dataDirectory, OLD_FILE_NAME, FILE_NAME),
+                UpdaterStateObject.class,
+                FILE_NAME);
     }
 
     @Override

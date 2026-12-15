@@ -52,7 +52,7 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Wires the updater (ADR-025/026/027/030): reads {@code updater.json}, {@code updater-state.json} and
+ * Wires the updater (ADR-025/026/027/030): reads {@code updater.json}, {@code updater-lock.json} and
  * {@code updater.secrets}, builds the update targets (groups {@code cyberente} and {@code plugins} and the resource
  * pack) and creates the {@link Updater}, the {@link ResourcePackSender} and the {@link AutoRestart}. With the updater
  * off (default) there are no targets and no resource pack.

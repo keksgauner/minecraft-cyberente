@@ -54,9 +54,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * Layout of the file. 1 (3.2.0, no {@code configVersion}): {@code autoUpdate} missing = true. 2: missing =
      * false, {@code preReleases}, {@code autoRestart} with {@code enabled} and {@code when}. 3: {@code autoRestart}
      * with the two switches {@code emptyServer} and {@code countdown}. 4: entries have {@code notify} in place of
-     * {@code enabled} and {@code majorUpdates}.
+     * {@code enabled} and {@code majorUpdates}. 5: every switch is written at every entry; missing = true for
+     * {@code autoUpdate} and {@code preReleases} as well.
      */
-    public static final int CONFIG_VERSION = 4;
+    public static final int CONFIG_VERSION = 5;
 
     /** Key of the resource pack in commands. */
     public static final String RESOURCE_PACK_KEY = "resourcepack";
@@ -100,6 +101,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         // Default values are set in UpdaterObject. Save once so keys added in newer versions show up.
         if (this.getStorage() == null) return;
         migrate();
+        fillDefaults(this.getStorage());
         this.save();
     }
 
@@ -116,14 +118,13 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         this.reload();
         if (this.getStorage() == null) this.storage = this.newStorage();
         migrate();
+        fillDefaults(this.getStorage());
     }
 
     // region Migration
     /**
-     * Brings an older file to {@link #CONFIG_VERSION}. From 1 (no {@code configVersion}) to 2: {@code autoUpdate}
-     * now defaults to false. If the updater is switched on, entries without {@code autoUpdate} get
-     * {@code "autoUpdate": true}, so a running setup keeps working as before; if it is off (default, never used),
-     * the new defaults apply and the resource pack's {@code autoUpdate} (written as true by 3.2.0) becomes false.
+     * Brings an older file to {@link #CONFIG_VERSION}. Only renamed keys are converted and missing keys added
+     * ({@link #fillDefaults}); values that are set stay as they are (User, 2026-12-15).
      */
     void migrate() {
         UpdaterObject storage = this.getStorage();
@@ -131,24 +132,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         if (from >= CONFIG_VERSION) return;
         this.getPluginLogger()
                 .info("Migrating " + FILE_NAME + " from version " + Math.max(from, 1) + " to " + CONFIG_VERSION
-                        + (storage.isEnabled() ? " (autoUpdate kept)" : " (autoUpdate now off by default)"));
-        if (from < 2) migrateToVersionTwo(storage);
+                        + " (missing keys get their default)");
         if (from < 3) migrateToVersionThree(storage);
         if (from < 4) migrateToVersionFour(storage);
         storage.setConfigVersion(CONFIG_VERSION);
-    }
-
-    static void migrateToVersionTwo(UpdaterObject storage) {
-        if (storage.isEnabled()) {
-            for (UpdaterObject.PluginOptions options : allEntries(storage)) {
-                if (options.getAutoUpdate() == null) options.setAutoUpdate(true);
-            }
-            return;
-        }
-        UpdaterObject.ResourcePackOptions pack = storage.getResourcePack();
-        if (pack == null) return;
-        if (pack.getJava() != null) pack.getJava().setAutoUpdate(false);
-        if (pack.getBedrock() != null) pack.getBedrock().setAutoUpdate(false);
     }
 
     /**
@@ -167,14 +154,12 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         options.setEnabled(null);
         options.setWhen(null);
     }
-    // endregion
 
     /** From 3 to 4: {@code enabled} of the entries and of the resource pack becomes {@code notify}. */
     static void migrateToVersionFour(UpdaterObject storage) {
         for (UpdaterObject.PluginOptions options : allEntries(storage)) {
             if (options.getEnabled() != null) {
-                // only false is written: missing notify = true
-                options.setNotify(options.getEnabled() ? null : Boolean.FALSE);
+                if (options.getNotify() == null) options.setNotify(options.getEnabled());
                 options.setEnabled(null);
             }
         }
@@ -183,6 +168,19 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
             pack.setNotify(pack.getEnabled());
             pack.setEnabled(null);
         }
+    }
+
+    /**
+     * Writes every missing switch with its default, so the file shows all of them at every entry; set values stay.
+     * Sections missing as a whole are added with their defaults.
+     */
+    static void fillDefaults(UpdaterObject storage) {
+        for (UpdaterObject.PluginOptions options : allEntries(storage)) options.fillDefaults();
+        if (storage.getResourcePack() == null) storage.setResourcePack(new UpdaterObject.ResourcePackOptions());
+        UpdaterObject.ResourcePackOptions pack = storage.getResourcePack();
+        if (pack.getJava() == null) pack.setJava(new UpdaterObject.JavaOptions());
+        if (pack.getBedrock() == null) pack.setBedrock(new UpdaterObject.BedrockOptions());
+        if (storage.getAutoRestart() == null) storage.setAutoRestart(new UpdaterObject.AutoRestartOptions());
     }
     // endregion
 
@@ -230,7 +228,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     }
 
     static boolean set(UpdaterObject.PluginOptions options, Setting setting, boolean on) {
-        // Missing values: notify and majorUpdates = true, autoUpdate and preReleases = false
+        // Missing values: true (fillDefaults writes them on start)
         return switch (setting) {
             case NOTIFY -> {
                 boolean before = !Boolean.FALSE.equals(options.getNotify());
@@ -243,12 +241,12 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                 yield before != on;
             }
             case AUTO_UPDATE -> {
-                boolean before = Boolean.TRUE.equals(options.getAutoUpdate());
+                boolean before = !Boolean.FALSE.equals(options.getAutoUpdate());
                 options.setAutoUpdate(on);
                 yield before != on;
             }
             case PRE_RELEASES -> {
-                boolean before = Boolean.TRUE.equals(options.getPreReleases());
+                boolean before = !Boolean.FALSE.equals(options.getPreReleases());
                 options.setPreReleases(on);
                 yield before != on;
             }
