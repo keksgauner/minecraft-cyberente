@@ -168,7 +168,7 @@ class UpdaterConfigTest {
         UpdaterConfig empty = config(folder, """
                 {"configVersion": 2, "autoRestart": {"enabled": true, "when": "empty"}}
                 """);
-        assertEquals(new AutoRestartSettings(true, false, 300), empty.getAutoRestartSettings());
+        assertEquals(new AutoRestartSettings(true, false, 180), empty.getAutoRestartSettings());
         UpdaterConfig off = config(folder, """
                 {"configVersion": 2, "autoRestart": {"enabled": false, "when": "countdown"}}
                 """);
@@ -198,6 +198,28 @@ class UpdaterConfigTest {
                 UpdaterConfig.allEntries(config.getStorage()).stream().allMatch(entry -> entry.getEnabled() == null));
         assertEquals(null, config.getStorage().getResourcePack().getEnabled());
         assertEquals(UpdaterConfig.Change.CHANGED, config.change("viaversion", UpdaterConfig.Setting.NOTIFY, true));
+    }
+
+    @Test
+    void migrationShortensTheOldCountdown(@TempDir Path folder) throws IOException {
+        UpdaterConfig old = config(folder, """
+                {"configVersion": 6, "autoRestart": {"emptyServer": true, "countdownSeconds": 300}}
+                """);
+        assertEquals(new AutoRestartSettings(true, false, 180, 60), old.getAutoRestartSettings());
+        String written = written(folder);
+        assertTrue(written.contains("\"emptyDelaySeconds\": 60"), written);
+        assertTrue(written.contains("\"countdownSeconds\": 180"), written);
+        // another value is the admin's choice and stays
+        UpdaterConfig own = config(folder, """
+                {"configVersion": 6, "autoRestart": {"countdown": true, "countdownSeconds": 240}}
+                """);
+        assertEquals(240, own.getAutoRestartSettings().countdownSeconds());
+        // a current file keeps 300
+        UpdaterConfig current = config(folder, """
+                {"configVersion": 7, "autoRestart": {"countdownSeconds": 300, "emptyDelaySeconds": 15}}
+                """);
+        assertEquals(300, current.getAutoRestartSettings().countdownSeconds());
+        assertEquals(15, current.getAutoRestartSettings().emptyDelaySeconds());
     }
 
     @Test
@@ -293,7 +315,7 @@ class UpdaterConfigTest {
         // Read back from the file like on the next start
         UpdaterConfig again = new UpdaterConfig(LOGGER, folder);
         assertTrue(again.isEnabled());
-        assertEquals(new AutoRestartSettings(false, true, 300), again.getAutoRestartSettings());
+        assertEquals(new AutoRestartSettings(false, true, 180), again.getAutoRestartSettings());
         assertTrue(again.getPluginEntries().stream()
                 .filter(entry -> entry.plugin().equals("ViaVersion"))
                 .noneMatch(PluginEntry::autoUpdate));

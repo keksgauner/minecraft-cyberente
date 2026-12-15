@@ -24,6 +24,7 @@
 package de.datenente.cyberente.configuration.mappings;
 
 import com.google.gson.annotations.JsonAdapter;
+import de.datenente.cyberente.restart.AutoRestartSettings;
 import de.datenente.cyberente.updater.UpdateTargets;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import java.util.ArrayList;
@@ -228,12 +229,14 @@ public class UpdaterObject {
     @Getter
     @Setter
     public static class AutoRestartOptions {
-        // Restart when no player is online (default false)
+        // Restart when no player has been online for emptyDelaySeconds (default false)
         boolean emptyServer = false;
+        // Seconds the server has to stay empty before it restarts (0-3600, default 60); a player who joins resets it
+        int emptyDelaySeconds = AutoRestartSettings.DEFAULT_EMPTY_DELAY_SECONDS;
         // Restart after an announced countdown while players are online (default false)
         boolean countdown = false;
-        // Length of the countdown in seconds (1-3600)
-        int countdownSeconds = 300;
+        // Length of the countdown in seconds (1-3600, default 180)
+        int countdownSeconds = AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS;
         // Version 2 only, replaced by emptyServer and countdown
         Boolean enabled;
         // Version 2 only: empty | countdown

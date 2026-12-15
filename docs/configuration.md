@@ -138,8 +138,9 @@ bleibt erhalten.
   },
   "autoRestart": {
     "emptyServer": false,
+    "emptyDelaySeconds": 60,
     "countdown": false,
-    "countdownSeconds": 300
+    "countdownSeconds": 180
   }
 }
 ```
@@ -150,7 +151,7 @@ wer das nicht will, schaltet `autoUpdate` oder `majorUpdates` am Eintrag (oder m
 Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
 
 - `configVersion` – Aufbau der Datei, vom Plugin gesetzt, nicht von Hand ändern. Eine ältere Datei wird beim Start
-  auf `6` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
+  auf `7` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
   Schlüssel übertragen, **gesetzte Werte bleiben unverändert**: aus Version `2` (`autoRestart` mit `enabled` +
   `when`) wird `when: empty` zu `emptyServer: true`, `when: countdown` zu `emptyServer` **und** `countdown: true`,
   ausgeschaltet bleibt aus; aus Version `3` wird `enabled` an den Einträgen und am Resource Pack zu `notify`.
@@ -201,13 +202,17 @@ Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
   Bedrock-Pack). Nach jeder automatischen Prüfung, nach der ein Neustart aussteht, wird er versucht – auch für
   Installationen per Befehl, die noch auf den Neustart warten.
   Zwei getrennte Schalter, beide Standard `false` (beide aus = nur der Neustart-Hinweis für OPs):
-  - `emptyServer` – Neustart, wenn **niemand online** ist (geprüft alle 30 Sekunden; dann ein kurzer Countdown von
-    10 Sekunden), niemand wird rausgeworfen.
+  - `emptyServer` – Neustart, wenn **niemand online** ist, und zwar erst, wenn der Server `emptyDelaySeconds`
+    lang leer war (geprüft jede Sekunde). Kommt in der Zeit jemand online, gilt der Countdown-Weg (mit `countdown`)
+    bzw. es wird weiter gewartet; niemand wird rausgeworfen.
+  - `emptyDelaySeconds` – so lange muss der Server leer sein (Standard `60`, 0–3600; `0` = sofort); nur in der
+    Datei.
   - `countdown` – Neustart nach einem angekündigten Countdown von `countdownSeconds`, wenn Spieler online sind
     (Ansagen im Chat: „Der Server startet in … neu, um Updates zu aktivieren: …“). Ist nur dieser Schalter an,
     gibt es den Countdown auch bei leerem Server.
-  - Beide an: leerer Server → sofort (10 Sekunden), sonst Countdown.
-  - `countdownSeconds` – Länge des Countdowns (Standard `300` = 5 Minuten, 1–3600); nur in der Datei.
+  - Beide an: leerer Server → nach `emptyDelaySeconds`, sonst Countdown.
+  - `countdownSeconds` – Länge des Countdowns (Standard `180` = 3 Minuten, 1–3600); nur in der Datei. Aus einer
+    älteren Datei (bis `configVersion` 6) wird der alte Vorlagen-Wert `300` zu `180`, jeder andere Wert bleibt.
   - Nie während kritischer Vorgänge: Am Ende des Countdowns wartet der Neustart, solange eine Installation des
     Updaters oder eine Welt-Aktion (`/worlds generate`, `remove`, `delete`) läuft (Ansage „Der Neustart wartet …“).
   - Wie der Server endet, bestimmt `restart.mode` in [`storage.json`](#storagejson) (wie bei `/cyberente restart`).

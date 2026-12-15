@@ -58,9 +58,12 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * with the two switches {@code emptyServer} and {@code countdown}. 4: entries have {@code notify} in place of
      * {@code enabled} and {@code majorUpdates}. 5: every switch is written at every entry. 6: {@code preReleases} is a
      * list of kinds ({@code true} = alpha, beta, rc, snapshot; {@code false} = none; read by
-     * {@code PreReleasesAdapter}).
+     * {@code PreReleasesAdapter}). 7: {@code autoRestart.emptyDelaySeconds}, countdown 180 s instead of 300 s.
      */
-    public static final int CONFIG_VERSION = 6;
+    public static final int CONFIG_VERSION = 7;
+
+    /** {@code countdownSeconds} of the template up to version 6. */
+    static final int OLD_DEFAULT_COUNTDOWN_SECONDS = 300;
 
     /** Key of the resource pack in commands. */
     public static final String RESOURCE_PACK_KEY = "resourcepack";
@@ -136,7 +139,19 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         + " (missing keys get their default)");
         if (from < 3) migrateToVersionThree(storage);
         if (from < 4) migrateToVersionFour(storage);
+        if (from < 7) migrateToVersionSeven(storage);
         storage.setConfigVersion(CONFIG_VERSION);
+    }
+
+    /**
+     * To 7: the countdown of the old template (300 s) becomes the new default 180 s (User, 2026-12-15); any other
+     * value stays. {@code emptyDelaySeconds} comes as a missing key with its default.
+     */
+    static void migrateToVersionSeven(UpdaterObject storage) {
+        UpdaterObject.AutoRestartOptions options = storage.getAutoRestart();
+        if (options != null && options.getCountdownSeconds() == OLD_DEFAULT_COUNTDOWN_SECONDS) {
+            options.setCountdownSeconds(AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS);
+        }
     }
 
     /**
@@ -339,7 +354,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     }
     // endregion
 
-    /** {@code autoRestart}; an unusable countdown length falls back to the default (logged). */
+    /** {@code autoRestart}; an unusable countdown length or empty delay falls back to the default (logged). */
     public AutoRestartSettings getAutoRestartSettings() {
         UpdaterObject.AutoRestartOptions options = this.getStorage().getAutoRestart();
         if (options == null) return AutoRestartSettings.OFF;
@@ -351,7 +366,14 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                             + AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS);
             seconds = AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS;
         }
-        return new AutoRestartSettings(options.isEmptyServer(), options.isCountdown(), seconds);
+        int emptyDelay = options.getEmptyDelaySeconds();
+        if (emptyDelay < 0 || emptyDelay > Countdown.MAX_SECONDS) {
+            this.getPluginLogger()
+                    .warning("autoRestart.emptyDelaySeconds in " + FILE_NAME + " is out of range (0-"
+                            + Countdown.MAX_SECONDS + "), using " + AutoRestartSettings.DEFAULT_EMPTY_DELAY_SECONDS);
+            emptyDelay = AutoRestartSettings.DEFAULT_EMPTY_DELAY_SECONDS;
+        }
+        return new AutoRestartSettings(options.isEmptyServer(), options.isCountdown(), seconds, emptyDelay);
     }
 
     /** OPs get update notices on join. */

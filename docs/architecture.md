@@ -147,7 +147,7 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 ## Neustart (`restart/`)
 
 - **`ServerRestart`** (Service): `/cyberente restart [sekunden|cancel]`, Countdown per `runGlobalTimer` (1 s), Broadcasts nach `Countdown.announces`, am Ende `Bukkit.restart()` oder `Bukkit.shutdown()` je nach `RestartMode` (`storage.json` `restart.mode`; `auto` prüft `settings.restart-script` aus `spigot.yml`, gelesen async beim Start des Countdowns). Am Ende wartet der Countdown, solange `CriticalWork` läuft (Installationen, Welt-Aktionen).
-- **`AutoRestart`**: nach automatischen Installationen mit ausstehendem Neustart (`autoRestart` in `updater.json`, Schalter `emptyServer` und `countdown`, beide Standard aus) – wartet auf einen leeren Server oder startet den Countdown von `ServerRestart` (`startAutomatically`); Entscheidung in `AutoRestart#decide` ohne Server getestet.
+- **`AutoRestart`**: nach automatischen Installationen mit ausstehendem Neustart (`autoRestart` in `updater.json`, Schalter `emptyServer` und `countdown`, beide Standard aus) – wartet, bis der Server `emptyDelaySeconds` leer war (Prüfung jede Sekunde), oder startet den Countdown von `ServerRestart` (`startAutomatically`); Entscheidung in `AutoRestart#decide` ohne Server getestet.
 
 ## Chat & Nachrichten
 

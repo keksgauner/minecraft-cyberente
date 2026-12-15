@@ -25,25 +25,38 @@ package de.datenente.cyberente.restart;
 
 /**
  * {@code autoRestart} in {@code updater.json}: whether the server restarts on its own after automatic installations
- * that need a restart. Two separate switches, both off by default; with both on an empty server restarts right
- * away, otherwise after the countdown.
+ * that need a restart. Two separate switches, both off by default; with both on an empty server restarts after
+ * {@code emptyDelaySeconds}, otherwise after the countdown.
  *
  * @param emptyServer restart when no player is online
  * @param countdown restart after an announced countdown while players are online
- * @param countdownSeconds length of the countdown
+ * @param countdownSeconds length of the countdown (1-3600)
+ * @param emptyDelaySeconds how long the server has to stay empty before it restarts (0-3600)
  */
-public record AutoRestartSettings(boolean emptyServer, boolean countdown, int countdownSeconds) {
+public record AutoRestartSettings(boolean emptyServer, boolean countdown, int countdownSeconds, int emptyDelaySeconds) {
 
-    /** Default length of the countdown: five minutes. */
-    public static final int DEFAULT_COUNTDOWN_SECONDS = 300;
+    /** Default length of the countdown: three minutes (User, 2026-12-15). */
+    public static final int DEFAULT_COUNTDOWN_SECONDS = 180;
+
+    /** Default time the server has to stay empty: one minute (User, 2026-12-15). */
+    public static final int DEFAULT_EMPTY_DELAY_SECONDS = 60;
 
     /** Both off (default). */
-    public static final AutoRestartSettings OFF = new AutoRestartSettings(false, false, DEFAULT_COUNTDOWN_SECONDS);
+    public static final AutoRestartSettings OFF =
+            new AutoRestartSettings(false, false, DEFAULT_COUNTDOWN_SECONDS, DEFAULT_EMPTY_DELAY_SECONDS);
 
     public AutoRestartSettings {
         if (countdownSeconds < Countdown.MIN_SECONDS || countdownSeconds > Countdown.MAX_SECONDS) {
             countdownSeconds = DEFAULT_COUNTDOWN_SECONDS;
         }
+        if (emptyDelaySeconds < 0 || emptyDelaySeconds > Countdown.MAX_SECONDS) {
+            emptyDelaySeconds = DEFAULT_EMPTY_DELAY_SECONDS;
+        }
+    }
+
+    /** With the default {@code emptyDelaySeconds}. */
+    public AutoRestartSettings(boolean emptyServer, boolean countdown, int countdownSeconds) {
+        this(emptyServer, countdown, countdownSeconds, DEFAULT_EMPTY_DELAY_SECONDS);
     }
 
     /** True if one of the switches is on. */

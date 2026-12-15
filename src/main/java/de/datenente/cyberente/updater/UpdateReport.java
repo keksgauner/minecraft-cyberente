@@ -90,9 +90,10 @@ final class UpdateReport {
     /** Whether and when the server restarts on its own after automatic installations. */
     static MessageLine autoRestart(AutoRestartSettings settings) {
         if (settings.emptyServer() && settings.countdown()) {
-            return MessageLine.of("updater.auto-restart.both", settings.countdownSeconds());
+            return MessageLine.of(
+                    "updater.auto-restart.both", settings.emptyDelaySeconds(), settings.countdownSeconds());
         }
-        if (settings.emptyServer()) return MessageLine.of("updater.auto-restart.empty");
+        if (settings.emptyServer()) return MessageLine.of("updater.auto-restart.empty", settings.emptyDelaySeconds());
         if (settings.countdown()) return MessageLine.of("updater.auto-restart.countdown", settings.countdownSeconds());
         return MessageLine.of("updater.auto-restart.off");
     }

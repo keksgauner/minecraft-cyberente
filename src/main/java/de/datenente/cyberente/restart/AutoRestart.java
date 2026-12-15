@@ -33,22 +33,23 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Restarts the server on its own after automatic installations that need a restart ({@code autoRestart} in
- * {@code updater.json}, both switches off by default). {@link AutoRestartSettings#emptyServer()}: restart once no
- * player is online (checked every 30 seconds); {@link AutoRestartSettings#countdown()}: announce a countdown while
- * players are online. With both on an empty server restarts right away. The restart itself is a
- * {@link ServerRestart} countdown, which waits for {@link CriticalWork}. {@code /cyberente restart cancel} stops a
- * waiting or running automatic restart until the next automatic check asks again.
+ * {@code updater.json}, both switches off by default). {@link AutoRestartSettings#emptyServer()}: restart once the
+ * server has been empty for {@link AutoRestartSettings#emptyDelaySeconds()} (a player who joins meanwhile resets
+ * it: then the countdown or waiting again); {@link AutoRestartSettings#countdown()}: announce a countdown while
+ * players are online. The restart itself is a {@link ServerRestart} countdown, which waits for
+ * {@link CriticalWork}. {@code /cyberente restart cancel} stops a waiting or running automatic restart until the
+ * next automatic check asks again.
  *
  * <p>Threads: {@link #restartNeeded()} may be called from any thread; deciding and starting runs on the global
  * region ({@code runGlobal}, {@code runGlobalTimer}), so the online players are read there.
  */
 public final class AutoRestart {
 
-    /** While waiting for an empty server: check every 30 seconds. */
-    static final long WAIT_CHECK_TICKS = 30L * ServerRestart.SECOND_TICKS;
+    /** While waiting (players online or the empty delay running): check every second. */
+    static final long WAIT_CHECK_TICKS = ServerRestart.SECOND_TICKS;
 
-    /** Short countdown when nobody is online, so a player who joins right then still sees it. */
-    static final int EMPTY_SERVER_SECONDS = 10;
+    /** The countdown after the empty delay: nobody is online, so only the shortest one. */
+    static final int EMPTY_SERVER_SECONDS = Countdown.MIN_SECONDS;
 
     /** What to do now. */
     enum Action {
@@ -56,7 +57,9 @@ public final class AutoRestart {
         NONE,
         /** Players are online and only {@code emptyServer} is on: check again later. */
         WAIT,
-        /** Nobody online and {@code emptyServer} on: restart after a short countdown. */
+        /** Nobody online and {@code emptyServer} on, but not yet for {@code emptyDelaySeconds}: check again. */
+        EMPTY_DELAY,
+        /** Nobody online for {@code emptyDelaySeconds} and {@code emptyServer} on: restart. */
         RESTART_EMPTY,
         /** {@code countdown} on (players online, or nobody online without {@code emptyServer}): announce it. */
         COUNTDOWN
@@ -74,8 +77,14 @@ public final class AutoRestart {
 
     volatile AutoRestartSettings settings;
 
-    /** The check while waiting for an empty server. */
+    /** The check while waiting. */
     @Nullable TaskHandle waiting;
+
+    /** Seconds the server has been empty while waiting; counted on the global region, reset with the wait. */
+    volatile int emptySeconds;
+
+    /** The last decision while waiting, to log only changes. */
+    volatile @Nullable Action last;
 
     volatile boolean stopped;
 
@@ -95,10 +104,21 @@ public final class AutoRestart {
         restart.onCancel(this::abandon);
     }
 
-    /** The decision, without server access. */
-    static Action decide(AutoRestartSettings settings, boolean pending, int playersOnline, boolean restartRunning) {
+    /**
+     * The decision, without server access.
+     *
+     * @param emptySeconds how long the server has been empty while waiting
+     */
+    static Action decide(
+            AutoRestartSettings settings,
+            boolean pending,
+            int playersOnline,
+            int emptySeconds,
+            boolean restartRunning) {
         if (!settings.enabled() || !pending || restartRunning) return Action.NONE;
-        if (playersOnline <= 0 && settings.emptyServer()) return Action.RESTART_EMPTY;
+        if (playersOnline <= 0 && settings.emptyServer()) {
+            return emptySeconds >= settings.emptyDelaySeconds() ? Action.RESTART_EMPTY : Action.EMPTY_DELAY;
+        }
         if (settings.countdown()) return Action.COUNTDOWN;
         return Action.WAIT;
     }
@@ -123,18 +143,36 @@ public final class AutoRestart {
         this.scheduler.runGlobal(this::evaluate);
     }
 
+    /** Every second while waiting (global region): counts the empty seconds, then decides. */
+    void tick() {
+        if (this.onlinePlayers.getAsInt() > 0) {
+            this.emptySeconds = 0;
+        } else {
+            this.emptySeconds = this.emptySeconds + 1;
+        }
+        evaluate();
+    }
+
     /** Global region. */
     void evaluate() {
         if (this.stopped) return;
         List<String> names = this.pending.get();
         AutoRestartSettings current = this.settings;
-        Action action = decide(current, !names.isEmpty(), this.onlinePlayers.getAsInt(), this.restart.isRunning());
+        int players = this.onlinePlayers.getAsInt();
+        if (players > 0) this.emptySeconds = 0;
+        Action action = decide(current, !names.isEmpty(), players, this.emptySeconds, this.restart.isRunning());
         switch (action) {
             case NONE -> stopWaiting();
-            case WAIT -> waitForEmptyServer();
+            case WAIT -> keepWaiting(action, "Auto restart: waiting until no player is online");
+            case EMPTY_DELAY ->
+                keepWaiting(
+                        action,
+                        "Auto restart: nobody online, restarting in " + current.emptyDelaySeconds()
+                                + " s unless a player joins");
             case RESTART_EMPTY -> {
                 stopWaiting();
-                this.logger.info("Auto restart: nobody online, restarting for " + String.join(", ", names));
+                this.logger.info("Auto restart: nobody online for " + current.emptyDelaySeconds()
+                        + " s, restarting for " + String.join(", ", names));
                 this.restart.startAutomatically(EMPTY_SERVER_SECONDS, names);
             }
             case COUNTDOWN -> {
@@ -146,11 +184,15 @@ public final class AutoRestart {
         }
     }
 
-    void waitForEmptyServer() {
+    /** Starts the check every second if it is not running; logs when the reason to wait changes. */
+    void keepWaiting(Action action, String message) {
+        if (this.last != action) {
+            this.last = action;
+            this.logger.info(message);
+        }
         synchronized (this.lock) {
             if (this.waiting != null && !this.waiting.isCancelled()) return;
-            this.logger.info("Auto restart: waiting until no player is online");
-            this.waiting = this.scheduler.runGlobalTimer(handle -> evaluate(), WAIT_CHECK_TICKS, WAIT_CHECK_TICKS);
+            this.waiting = this.scheduler.runGlobalTimer(handle -> tick(), WAIT_CHECK_TICKS, WAIT_CHECK_TICKS);
         }
     }
 
@@ -159,6 +201,8 @@ public final class AutoRestart {
             if (this.waiting != null) this.waiting.cancel();
             this.waiting = null;
         }
+        this.last = null;
+        this.emptySeconds = 0;
     }
 
     /** {@code /cyberente restart cancel}: stops waiting; true if it was waiting. */

@@ -219,7 +219,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   - **Standardwerte** (Nachtrag des Users, 2026-12-15, ersetzt die erste Fassung „`autoUpdate`/`preReleases` aus“):
     Hauptschalter `enabled` **aus**; an jedem Eintrag (eigene, Extended, Fremd-Plugins, Resource Pack) `notify`,
     `autoUpdate`, `majorUpdates` und `requireChecksum` **an** (ungekoppelt), `preReleases` `[]` (nur stabil); `autoRestart.emptyServer`
-    und `countdown` aus, `countdownSeconds` 300; `checkOnStart` an, `checkIntervalMinutes` 480. Der Schutz liegt
+    und `countdown` aus, `emptyDelaySeconds` 60, `countdownSeconds` 180; `checkOnStart` an, `checkIntervalMinutes` 480. Der Schutz liegt
     damit am Hauptschalter: Wer den Updater einschaltet, bekommt automatische Updates stabiler Releases inklusive
     neuer Hauptversionen und schaltet einzeln ab; Vorabversionen nur nach Wahl der Arten.
   - **Alle Schalter stehen ausdrücklich an jedem Eintrag** (`UpdaterObject.PluginOptions#fillDefaults`, beim Start
@@ -236,13 +236,15 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     (`PluginTarget#verifiable`). Eine vorhandene Prüfsumme wird weiter geprüft. Standard bleibt `true`. Das
     Resource Pack hat den Schalter nicht (der Java-Client braucht die SHA-1, Bedrock bleibt bei `SHA256SUMS.txt`).
   - Neuer Block **`autoRestart`** mit zwei getrennten Schaltern, beide Standard aus (Nachtrag des Users,
-    2026-12-15, statt eines Modus `when`): **`emptyServer`** = Neustart, wenn niemand online ist (Prüfung alle 30 s,
-    dann 10 s Countdown); **`countdown`** = Neustart nach angekündigtem Countdown (`countdownSeconds`, 300), wenn
+    2026-12-15, statt eines Modus `when`): **`emptyServer`** = Neustart, wenn der Server `emptyDelaySeconds` lang leer war
+    (Standard 60, Prüfung jede Sekunde; wer in der Zeit kommt, setzt sie zurück → Countdown-Weg bzw. Warten; Nachtrag
+    des Users, 2026-12-15, statt 10 s); **`countdown`** = Neustart nach angekündigtem Countdown (`countdownSeconds`,
+    Standard 180; Migration auf `configVersion` 7: der alte Vorlagen-Wert 300 → 180, andere Werte bleiben), wenn
     Spieler online sind. Beide an: leer → sofort, sonst Countdown. Ausgelöst nur nach automatischen Prüfungen mit
     ausstehendem Neustart (`PendingRestart`); `restart/AutoRestart` startet den vorhandenen `ServerRestart`-Countdown. **Nie während kritischer Vorgänge:** `restart/CriticalWork` zählt
     laufende Installationen und Welt-Aktionen; der Countdown wartet an seinem Ende (gilt auch für
     `/cyberente restart`). `/cyberente restart cancel` bricht auch das Warten ab.
-  - **`configVersion`** in `updater.json` (jetzt `6`) mit Migration in `UpdaterConfig#migrate`. **Regel (User,
+  - **`configVersion`** in `updater.json` (jetzt `7`) mit Migration in `UpdaterConfig#migrate`. **Regel (User,
     2026-12-15): nur fehlende Schlüssel ergänzen, gesetzte Werte nicht ändern** – die frühere Umstellung des
     Pack-`autoUpdate` auf `false` entfällt deshalb. Umbenannte Schlüssel werden übertragen: aus 2 `when: empty` →
     nur `emptyServer`, `when: countdown` → `emptyServer` + `countdown`; aus 3 `enabled` der Einträge und des Packs →
@@ -268,7 +270,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     seinen Lauf unter seiner Sperre, `Updater#retire`). Listener und Befehle sprechen deshalb mit `UpdaterModule`.
 - **Konsequenzen:** Mit `majorUpdates` (Standard an) kann ein Pack mit höherer Hauptversion als CyberEnte oder
   Extended in einer anderen Hauptversion als CyberEnte landen, wenn nur ein Teil aktualisiert wird – wer das nicht
-  will, setzt `majorUpdates: false` an diesen Einträgen. Weitere Einstellungen (`countdownSeconds`, Intervall) nur in der Datei (User: keine Befehle dafür). Spielertexte
+  will, setzt `majorUpdates: false` an diesen Einträgen. Weitere Einstellungen (`countdownSeconds`, `emptyDelaySeconds`, Intervall) nur in der Datei (User: keine Befehle dafür). Spielertexte
   bleiben nur Deutsch (Repo-Regel). Ein Pre-Release mit gleichem Tag, aber neuer Datei wird nicht erneut erkannt
   (gleiche Version); `geysermc`/`url` kennen keinen Pre-Release-Kanal. Die Liste der Einträge im Brigadier-Baum
   stammt aus dem Start; neue Einträge in der Datei erscheinen dort erst nach einem Neustart (der Befehl nimmt sie

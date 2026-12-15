@@ -97,5 +97,5 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 - Bis zum Neustart erinnert dich ein Hinweis beim Join. `/cyberente restart [sekunden|cancel]` beendet
   den Server mit Countdown (Standard 30 Sekunden); das Panel startet ihn danach neu.
 - Automatischer Neustart nach automatischen Installationen (Standard aus): `/cyberente update autorestart empty on|off`
-  = Neustart, wenn niemand online ist; `/cyberente update autorestart countdown on|off` = Neustart mit
-  angekündigtem Countdown, wenn Spieler online sind. Beide an: leer sofort, sonst Countdown. Nie während einer Installation oder Welt-Aktion; `/cyberente restart cancel` bricht ab.
+  = Neustart, wenn eine Minute niemand online war; `/cyberente update autorestart countdown on|off` = Neustart mit
+  angekündigtem Countdown (3 Minuten), wenn Spieler online sind. Beide an: leer nach der Minute, sonst Countdown. Nie während einer Installation oder Welt-Aktion; `/cyberente restart cancel` bricht ab.
