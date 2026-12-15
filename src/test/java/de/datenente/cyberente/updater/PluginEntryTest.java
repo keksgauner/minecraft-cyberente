@@ -91,7 +91,7 @@ class PluginEntryTest {
     }
 
     static PluginEntry url(String link, PluginEntry.Access access) {
-        return PluginEntry.of("Example", "url", null, null, null, null, null, null, null, null, null, access);
+        return PluginEntry.of("Example", "url", null, null, null, null, null, null, null, null, null, null, access);
     }
 
     @Test
@@ -143,6 +143,7 @@ class PluginEntryTest {
                         null,
                         null,
                         null,
+                        null,
                         "https://geysermc.org/download",
                         null,
                         new PluginEntry.Access(true, "github", null, null, null, null)));
@@ -152,6 +153,7 @@ class PluginEntryTest {
                         "X",
                         "modrinth",
                         "x",
+                        null,
                         null,
                         null,
                         null,
@@ -177,6 +179,7 @@ class PluginEntryTest {
                 null,
                 null,
                 null,
+                null,
                 new PluginEntry.Access(false, "github-private", null, null, null, null));
         assertEquals(null, entry.secret());
         assertThrows(
@@ -187,6 +190,7 @@ class PluginEntryTest {
                         null,
                         "owner/example",
                         "Example-*.jar",
+                        null,
                         null,
                         null,
                         null,
@@ -220,6 +224,7 @@ class PluginEntryTest {
                 true,
                 null,
                 null,
+                null,
                 PluginEntry.Access.NONE);
         assertTrue(entry.autoUpdate());
         assertTrue(entry.preReleases());
@@ -240,6 +245,7 @@ class PluginEntryTest {
                 null,
                 null,
                 true,
+                null,
                 null,
                 null,
                 PluginEntry.Access.NONE);

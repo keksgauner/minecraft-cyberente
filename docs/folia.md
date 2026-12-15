@@ -81,7 +81,7 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 | Neustart-Countdown | `runGlobalTimer(…, 20, 20)` (Ansagen per `broadcast`, am Ende `Bukkit.restart()`/`Bukkit.shutdown()` im Global-Thread; läuft `CriticalWork`, tickt er weiter, bis sie fertig ist); `spigot.yml` lesen per `runAsync` beim Start des Countdowns; `cancel` bricht den Timer ab, `shutdown()` beim Disable ebenso | `restart/ServerRestart` |
 | Automatischer Neustart | `restartNeeded()` aus dem Async-Thread des Updaters → `runGlobal(evaluate)`; Spielerzahl nur im Global-Thread lesen; Warten auf leeren Server per `runGlobalTimer(…, 600, 600)`, beendet bei `stop()`/`cancel` | `restart/AutoRestart` |
 | Kritische Vorgänge | `CriticalWork` (`ConcurrentHashMap`, aus jedem Thread); Tickets um Installationen (`Updater#install`, Async) und Welt-Aktionen (Erstellen im Global-Thread, Entladen/Löschen bis zum `whenComplete`) | `restart/CriticalWork`, `commands/worlds/WorldManagement` |
-| Updater-Schalter per Befehl | `runAsync`: Datei neu lesen, ändern, speichern, alten `Updater` unter seiner Sperre stoppen (`retire`), neuen bauen und starten (Ziele, `secrets.json`); Antwort per `runOn(sender)`; ein Wechsel zur Zeit | `updater/UpdaterModule` |
+| Updater-Schalter per Befehl | `runAsync`: Datei neu lesen, ändern, speichern, alten `Updater` unter seiner Sperre stoppen (`retire`), neuen bauen und starten (Ziele, `updater.secrets`); Antwort per `runOn(sender)`; ein Wechsel zur Zeit | `updater/UpdaterModule` |
 | Todesnachrichten, `/cyberente help`, Befehle allgemein | im Thread des Spielers (Event bzw. Befehl), kein Scheduler nötig | – |
 
 ## Auf Folia testen

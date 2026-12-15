@@ -30,6 +30,7 @@ import de.datenente.cyberente.utils.configuration.JsonDocument;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -40,12 +41,16 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Reads {@code secrets.json} (ADR-028). The file is limited to its owner where the file system allows it; secret
- * values are never logged, only keys.
+ * Reads {@code updater.secrets} (ADR-028, JSON; until ADR-030 {@code secrets.json}, renamed on start by
+ * {@link #renameOldFile}). The file is limited to its owner where the file system allows it; secret values are never
+ * logged, only keys.
  */
 public class SecretsConfig extends JsonDocument<SecretsObject> {
 
-    public static final String FILE_NAME = "secrets.json";
+    public static final String FILE_NAME = "updater.secrets";
+
+    /** The name up to 3.2.0. */
+    public static final String OLD_FILE_NAME = "secrets.json";
 
     /** A host name without scheme, port or path. */
     static final Pattern HOST = Pattern.compile("[A-Za-z0-9.-]{1,253}");
@@ -58,7 +63,29 @@ public class SecretsConfig extends JsonDocument<SecretsObject> {
             Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
 
     public SecretsConfig(Logger pluginLogger, Path dataDirectory) {
-        super(pluginLogger, dataDirectory, SecretsObject.class, FILE_NAME);
+        super(pluginLogger, renameOldFile(pluginLogger, dataDirectory), SecretsObject.class, FILE_NAME);
+    }
+
+    /**
+     * Renames an existing {@code secrets.json} to {@code updater.secrets} (same content); if both exist, the new one
+     * wins and the old one stays with a warning. Returns {@code dataDirectory}. Blocking I/O, cheap if nothing to do.
+     */
+    public static Path renameOldFile(Logger logger, Path dataDirectory) {
+        Path old = dataDirectory.resolve(OLD_FILE_NAME);
+        Path renamed = dataDirectory.resolve(FILE_NAME);
+        if (!Files.isRegularFile(old)) return dataDirectory;
+        if (Files.exists(renamed)) {
+            logger.warning(OLD_FILE_NAME + " and " + FILE_NAME + " both exist: using " + FILE_NAME + ", please delete "
+                    + OLD_FILE_NAME);
+            return dataDirectory;
+        }
+        try {
+            Files.move(old, renamed, StandardCopyOption.ATOMIC_MOVE);
+            logger.info("Renamed " + OLD_FILE_NAME + " to " + FILE_NAME);
+        } catch (IOException ex) {
+            logger.warning("Could not rename " + OLD_FILE_NAME + " to " + FILE_NAME + ": " + ex.getMessage());
+        }
+        return dataDirectory;
     }
 
     @Override

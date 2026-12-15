@@ -12,15 +12,16 @@ Punkte entfernen und den Stand anpassen.
    `v3.0.2` (Release vorhanden) auf dem Server tauschen.
 2. **Schnellmenü fertig testen** – `/menu` öffnet auf Bedrock; offen: Untermenüs, Quick Actions
    (Datapack, Neustart nötig), Menü-Item, Umstellung auf `paper-plugin.yml` (ADR-024); Prüfpunkte im [Konzept](concepts/quick-menu.md#noch-zu-prüfen-live) und in PR #11 (gemergt).
-3. **Version 3.2.0 live testen** – PR #15 (Branch `feat/updater-startup-check`): Updater standardmäßig aus (`enabled`), Geheimnisse in `secrets.json` (`useSecret`/`secretKey`), Quellen `url` und `geysermc` (ADR-028), Pack-Prompt in `updater.json` und SHA-1-Erkennung (ADR-029), Prüfung beim Start und alle 480 min, automatisch nur Einträge mit `autoUpdate: true` (Standard Resource Pack Java + Bedrock, ADR-027), sonst Installation per
+3. **Version 3.2.0 live testen** – PR #15 (Branch `feat/updater-startup-check`): Updater standardmäßig aus (`enabled`), Geheimnisse in `updater.secrets` (`useSecret`/`secretKey`), Quellen `url` und `geysermc` (ADR-028), Pack-Prompt in `updater.json` und SHA-1-Erkennung (ADR-029), Prüfung beim Start und alle 480 min, automatisch nur Einträge mit `autoUpdate: true` (Standard Resource Pack Java + Bedrock, ADR-027), sonst Installation per
    `/cyberente update install <ziel|all>`, Fremd-Plugins aus `updater.json` (Modrinth), Resource Pack (Java beim
    Join, Bedrock zu Geyser), Neustart-Hinweis, `/cyberente restart` (ADR-026); Testpunkte in [TODO.md](../TODO.md).
    Ein Server mit 3.1.0 lädt das nächste Release noch selbst herunter (dort gibt es den
    automatischen Download noch). Für Bedrock-Installationen braucht das Pack-Release `SHA256SUMS.txt`.
 4. **Automatische Updates mit Neustart prüfen** – Branch `feat/updater-auto-install` (noch kein PR, ADR-030):
-   `autoUpdate` Standard aus (auch Pack, bestätigt), `preReleases`, `autoRestart` mit zwei Schaltern `emptyServer`
-   und `countdown` (wartet auf `CriticalWork`), `configVersion` 3 mit Migration, Schalter per
-   `/cyberente update enable|disable|autoupdate|prereleases|autorestart`. Testpunkte in [TODO.md](../TODO.md).
+   Einträge mit `notify` (statt `enabled`), `autoUpdate` (Standard aus, auch Pack, bestätigt), `preReleases`,
+   `majorUpdates` (Standard an); `autoRestart` mit zwei Schaltern `emptyServer` und `countdown` (wartet auf
+   `CriticalWork`); `updater.secrets` statt `secrets.json`; `configVersion` 4 mit Migration; Schalter per
+   `/cyberente update enable|disable|notify|autoupdate|prereleases|majorupdates|autorestart`. Testpunkte in [TODO.md](../TODO.md).
 5. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
 6. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
 7. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
@@ -33,7 +34,7 @@ Punkte entfernen und den Stand anpassen.
 | Resource Pack 3.0.2: Auto auf Bedrock mit sichtbarem Fahrer und neuen Texturen, Brot-Texturen, hellere, leicht leuchtende Flaggen auf Bedrock | `master` (Release `v3.0.2`) | auf dem Server tauschen; nächstes Pack-Release bringt `SHA256SUMS.txt` |
 | Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml`, Updater mit periodischer Prüfung und automatischem Download | `master` (Tag `v3.1.0`) | `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
 | Version 3.2.0: Updater prüft beim Start und alle 8 h, Installation per Befehl, automatisch für Einträge mit `autoUpdate` (damals Standard an, seit ADR-030 aus); Fremd-Plugins (Modrinth/GitHub) und Resource Pack über `updater.json`, Java-Pack beim Join, Neustart-Hinweis, `/cyberente restart`, `restart.mode` (ADR-026) | `feat/updater-startup-check` (PR) | umgesetzt, Unit-Tests lokal, Ergebnis der CI im PR, nicht live getestet |
-| Updater: `autoUpdate` Standard aus, `preReleases`, `autoRestart` (`emptyServer`, `countdown`), Schalter per Befehl, `configVersion` 3 (ADR-030) | `feat/updater-auto-install` | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
+| Updater: `autoUpdate` Standard aus, `preReleases`, `majorUpdates`, `notify` je Eintrag, `autoRestart` (`emptyServer`, `countdown`), `updater.secrets`, Schalter per Befehl, `configVersion` 4 (ADR-030) | `feat/updater-auto-install` | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt

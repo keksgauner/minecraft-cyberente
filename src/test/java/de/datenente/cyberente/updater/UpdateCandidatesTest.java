@@ -104,4 +104,24 @@ class UpdateCandidatesTest {
         assertEquals(verified, selected.compatible());
         assertEquals(verified, selected.newest());
     }
+
+    @Test
+    void majorUpdatesMakeTheNewMajorInstallable() {
+        List<Candidate> offered = List.of(
+                Candidates.strict("3.2.0", Candidates.sha256()),
+                Candidates.strict("4.1.0", Candidates.sha256()),
+                Candidates.strict("4.0.0", Candidates.sha256()));
+        UpdateCandidates onlyReported =
+                UpdateCandidates.select(Installed.plugin("3.1.0", Version.of(3, 1, 0), false), offered);
+        assertEquals("3.2.0", onlyReported.compatible().versionText());
+        assertEquals("4.1.0", onlyReported.major().versionText());
+
+        UpdateCandidates installed =
+                UpdateCandidates.select(Installed.plugin("3.1.0", Version.of(3, 1, 0), true), offered);
+        assertEquals("4.1.0", installed.compatible().versionText());
+        assertEquals(null, installed.major());
+        // never an older major
+        UpdateCandidates older = UpdateCandidates.select(Installed.plugin("5.0.0", Version.of(5, 0, 0), true), offered);
+        assertEquals(null, older.compatible());
+    }
 }

@@ -87,8 +87,9 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 - Installiert wird mit `/cyberente update install <ziel|all>` und nur mit Prüfsumme. Automatisch nur
   Einträge mit `autoUpdate: true` (Standard aus; `/cyberente update autoupdate <eintrag|all> on|off`).
   Vorabversionen (Pre-Releases, -SNAPSHOT, -beta) nur mit `preReleases: true`
-  (`/cyberente update prereleases <eintrag|all> on|off`). Gleiche
-  Hauptversion (z. B. 3.1 → 3.2) ist installierbar, eine neue Hauptversion wird nur gemeldet.
+  (`/cyberente update prereleases <eintrag|all> on|off`). Auch eine neue Hauptversion wird installiert, außer
+  mit `majorUpdates: false` (`/cyberente update majorupdates <eintrag|all> on|off`), dann nur gemeldet.
+  `/cyberente update notify <eintrag|all> off` = Eintrag gar nicht mehr beachten.
 - Plugins landen in `plugins/update/` und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in
   `plugins/CyberEnte/backup/`.
 - Resource Pack: Java-Spieler bekommen das neue Pack beim nächsten Join, die Bedrock-Dateien liegen bei

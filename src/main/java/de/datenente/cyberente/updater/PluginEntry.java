@@ -44,9 +44,10 @@ import org.jspecify.annotations.Nullable;
  * @param autoUpdate installed after a check without a command (default false)
  * @param preReleases also pre-releases: GitHub pre-releases and tags with a suffix ({@code -SNAPSHOT},
  *     {@code -beta}), Modrinth {@code beta} and {@code alpha} (default false)
+ * @param majorUpdates a newer major version is installable as well; false = only reported (default true)
  * @param page download page for manual updates (source {@code none})
  * @param fileName name of the jar in {@code plugins/} after an update; {@code null} = keep it
- * @param secret key in {@code secrets.json} ({@code useSecret} on); {@code null} = anonymous
+ * @param secret key in {@code updater.secrets} ({@code useSecret} on); {@code null} = anonymous
  * @param link the direct download (source {@code url})
  */
 public record PluginEntry(
@@ -59,6 +60,7 @@ public record PluginEntry(
         List<String> versionTypes,
         boolean autoUpdate,
         boolean preReleases,
+        boolean majorUpdates,
         @Nullable URI page,
         @Nullable String fileName,
         @Nullable String secret,
@@ -125,8 +127,8 @@ public record PluginEntry(
     }
 
     /**
-     * {@link #of(String, String, String, String, String, List, List, Boolean, Boolean, String, String, Access)}
-     * without pre-releases and access.
+     * {@link #of(String, String, String, String, String, List, List, Boolean, Boolean, Boolean, String, String,
+     * Access)} without access; pre-releases and major updates at their defaults.
      */
     public static PluginEntry of(
             @Nullable String plugin,
@@ -149,6 +151,7 @@ public record PluginEntry(
                 versionTypes,
                 autoUpdate,
                 null,
+                null,
                 page,
                 fileName,
                 Access.NONE);
@@ -169,6 +172,7 @@ public record PluginEntry(
             @Nullable List<String> versionTypes,
             @Nullable Boolean autoUpdate,
             @Nullable Boolean preReleases,
+            @Nullable Boolean majorUpdates,
             @Nullable String page,
             @Nullable String fileName,
             Access access) {
@@ -247,6 +251,8 @@ public record PluginEntry(
                 // missing = false: automatic installs have to be switched on (User, 2026-12-15)
                 Boolean.TRUE.equals(autoUpdate),
                 withPreReleases,
+                // missing = true (User, 2026-12-15)
+                !Boolean.FALSE.equals(majorUpdates),
                 pageUri,
                 fileName,
                 secret,
@@ -296,7 +302,7 @@ public record PluginEntry(
             throw new IllegalArgumentException("'" + field + "' must be an https link");
         }
         if (uri.getRawUserInfo() != null) {
-            throw new IllegalArgumentException("'" + field + "' must not contain a login, use secrets.json");
+            throw new IllegalArgumentException("'" + field + "' must not contain a login, use updater.secrets");
         }
         return uri;
     }

@@ -66,8 +66,10 @@ class UpdateSubcommandTest {
 
         command.execute(admin, new String[] {"update", "enable"});
         verify(module).setEnabled(admin, true);
-        command.execute(admin, new String[] {"update", "disable", "ViaVersion"});
-        verify(module).setEntry(admin, "ViaVersion", UpdaterConfig.Setting.ENABLED, false);
+        command.execute(admin, new String[] {"update", "notify", "ViaVersion", "off"});
+        verify(module).setEntry(admin, "ViaVersion", UpdaterConfig.Setting.NOTIFY, false);
+        command.execute(admin, new String[] {"update", "majorupdates", "all", "off"});
+        verify(module).setEntry(admin, "all", UpdaterConfig.Setting.MAJOR_UPDATES, false);
         command.execute(admin, new String[] {"update", "autoupdate", "all", "on"});
         verify(module).setEntry(admin, "all", UpdaterConfig.Setting.AUTO_UPDATE, true);
         command.execute(admin, new String[] {"update", "prereleases", "resourcepack", "OFF"});
@@ -83,7 +85,8 @@ class UpdateSubcommandTest {
         UpdaterModule module = module();
         UpdateSubcommand command = new UpdateSubcommand(module, mock(Messages.class));
         CommandSender admin = sender(true);
-        command.execute(admin, new String[] {"update", "disable", "all"});
+        command.execute(admin, new String[] {"update", "disable", "viaversion"});
+        command.execute(admin, new String[] {"update", "notify", "viaversion"});
         command.execute(admin, new String[] {"update", "autoupdate", "viaversion", "maybe"});
         command.execute(admin, new String[] {"update", "autorestart"});
         command.execute(admin, new String[] {"update", "autorestart", "on"});

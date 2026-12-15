@@ -80,4 +80,27 @@ class SecretsConfigTest {
                         .orElseThrow()
                         .value());
     }
+
+    @Test
+    void oldSecretsJsonIsRenamed(@TempDir Path folder) throws IOException {
+        String content = "{\"secrets\": {\"github-privat\": {\"service\": \"github\", \"token\": \"abc\"}}}";
+        Files.writeString(folder.resolve(SecretsConfig.OLD_FILE_NAME), content, StandardCharsets.UTF_8);
+        SecretsConfig config = new SecretsConfig(LOGGER, folder);
+        assertFalse(Files.exists(folder.resolve(SecretsConfig.OLD_FILE_NAME)));
+        Path renamed = folder.resolve(SecretsConfig.FILE_NAME);
+        assertEquals(content, Files.readString(renamed, StandardCharsets.UTF_8));
+        assertEquals(List.of("github-privat"), config.getCredentials().names());
+        if (Files.getFileStore(renamed).supportsFileAttributeView("posix")) {
+            assertEquals(SecretsConfig.OWNER_ONLY, Files.getPosixFilePermissions(renamed));
+        }
+    }
+
+    @Test
+    void newFileWinsOverTheOldOne(@TempDir Path folder) throws IOException {
+        Files.writeString(folder.resolve(SecretsConfig.OLD_FILE_NAME), "{}", StandardCharsets.UTF_8);
+        Files.writeString(folder.resolve(SecretsConfig.FILE_NAME), "{\"secrets\": {}}", StandardCharsets.UTF_8);
+        SecretsConfig.renameOldFile(LOGGER, folder);
+        assertTrue(Files.exists(folder.resolve(SecretsConfig.OLD_FILE_NAME)));
+        assertEquals("{\"secrets\": {}}", Files.readString(folder.resolve(SecretsConfig.FILE_NAME)));
+    }
 }

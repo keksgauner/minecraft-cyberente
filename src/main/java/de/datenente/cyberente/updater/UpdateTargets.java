@@ -54,7 +54,7 @@ public final class UpdateTargets {
     final UpdateHttp http;
     final FileInstaller installer;
     final Path updateFolder;
-    /** Secrets from secrets.json. */
+    /** Secrets from updater.secrets. */
     final Credentials credentials;
 
     public UpdateTargets(
@@ -123,7 +123,7 @@ public final class UpdateTargets {
         try {
             source = entry.createSource(this.http, gameVersion, this.credentials, jar);
         } catch (IllegalArgumentException ex) {
-            // e.g. "secretKey" names a secret missing in secrets.json
+            // e.g. "secretKey" names a secret missing in updater.secrets
             this.logger.warning("Updater: " + entry.plugin() + " skipped: " + ex.getMessage());
             return Optional.empty();
         }
@@ -135,7 +135,7 @@ public final class UpdateTargets {
         }
         return Optional.of(new PluginTarget(
                 plugin.getName(),
-                Installed.plugin(text, version.orElse(null)),
+                Installed.plugin(text, version.orElse(null), entry.majorUpdates()),
                 source,
                 entry.autoUpdate(),
                 entry.fileName(),

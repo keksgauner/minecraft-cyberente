@@ -47,7 +47,8 @@ public record UpdateCandidates(
     /**
      * Selection by version number. A version is newer if it is above the installed one; without an installed
      * version every version is newer. Only the compatible major version may be installed, a higher one is only
-     * reported. Without a compatible major (unreadable plugin version) nothing is installable.
+     * reported – unless {@link Installed#majorUpdates()}: then the newest newer version of any higher major is
+     * installable as well. Without a compatible major (unreadable plugin version) nothing is installable.
      *
      * @param available versions in any order; those without a readable version are ignored
      */
@@ -62,6 +63,13 @@ public record UpdateCandidates(
         List<Candidate> newer = readable.stream()
                 .filter(candidate -> current == null || versionOf(candidate).isNewerThan(current))
                 .toList();
+        if (installed.majorUpdates()) {
+            Candidate any = newer.stream()
+                    .filter(candidate -> versionOf(candidate).major() >= compatibleMajor)
+                    .max(BY_VERSION)
+                    .orElse(null);
+            return new UpdateCandidates(any, null, newest);
+        }
         Candidate compatible = newer.stream()
                 .filter(candidate -> versionOf(candidate).major() == compatibleMajor)
                 .max(BY_VERSION)

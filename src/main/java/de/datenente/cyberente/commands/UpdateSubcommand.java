@@ -50,8 +50,7 @@ import org.bukkit.command.CommandSender;
  *
  * <ul>
  *   <li>{@code enable|disable}: the whole updater
- *   <li>{@code enable|disable <entry>}: one entry ({@code enabled})
- *   <li>{@code autoupdate <entry|all> on|off}, {@code prereleases <entry|all> on|off}
+ *   <li>{@code notify|autoupdate|prereleases|majorupdates <entry|all> on|off}: the switches of the entries
  *   <li>{@code autorestart empty|countdown on|off}
  * </ul>
  *
@@ -64,7 +63,9 @@ final class UpdateSubcommand {
     static final String INSTALL = "install";
     static final String ENABLE = "enable";
     static final String DISABLE = "disable";
+    static final String NOTIFY = "notify";
     static final String AUTO_UPDATE = "autoupdate";
+    static final String MAJOR_UPDATES = "majorupdates";
     static final String PRE_RELEASES = "prereleases";
     static final String AUTO_RESTART = "autorestart";
     static final String EMPTY = "empty";
@@ -106,7 +107,8 @@ final class UpdateSubcommand {
                     showUsage(sender);
                 }
             }
-            case ENABLE, DISABLE, AUTO_UPDATE, PRE_RELEASES, AUTO_RESTART -> manage(sender, action, words);
+            case ENABLE, DISABLE, NOTIFY, AUTO_UPDATE, PRE_RELEASES, MAJOR_UPDATES, AUTO_RESTART ->
+                manage(sender, action, words);
             default -> showUsage(sender);
         }
     }
@@ -122,9 +124,6 @@ final class UpdateSubcommand {
             case ENABLE, DISABLE -> {
                 if (words.size() == 1) {
                     this.updater.setEnabled(sender, enable);
-                } else if (words.size() == 2 && !UpdaterConfig.ALL.equalsIgnoreCase(words.get(1))) {
-                    String entry = words.get(1);
-                    this.updater.setEntry(sender, entry, UpdaterConfig.Setting.ENABLED, enable);
                 } else {
                     showUsage(sender);
                 }
@@ -146,9 +145,12 @@ final class UpdateSubcommand {
                     return;
                 }
                 String entry = words.get(1);
-                UpdaterConfig.Setting setting = AUTO_UPDATE.equals(action)
-                        ? UpdaterConfig.Setting.AUTO_UPDATE
-                        : UpdaterConfig.Setting.PRE_RELEASES;
+                UpdaterConfig.Setting setting = switch (action) {
+                    case NOTIFY -> UpdaterConfig.Setting.NOTIFY;
+                    case AUTO_UPDATE -> UpdaterConfig.Setting.AUTO_UPDATE;
+                    case PRE_RELEASES -> UpdaterConfig.Setting.PRE_RELEASES;
+                    default -> UpdaterConfig.Setting.MAJOR_UPDATES;
+                };
                 this.updater.setEntry(sender, entry, setting, on.get());
             }
         }
@@ -191,9 +193,10 @@ final class UpdateSubcommand {
         LiteralArgumentBuilder<CommandSourceStack> update = nodes.literal(NAME, Updater.PERMISSION);
         update.then(nodes.literal(CHECK));
         update.then(nodes.choices(nodes.literal(INSTALL), choices(), null));
-        List<String> entries = this.updater.entryKeys();
-        update.then(nodes.choices(nodes.literal(ENABLE, UpdaterModule.MANAGE_PERMISSION), entries, null));
-        update.then(nodes.choices(nodes.literal(DISABLE, UpdaterModule.MANAGE_PERMISSION), entries, null));
+        update.then(nodes.literal(ENABLE, UpdaterModule.MANAGE_PERMISSION));
+        update.then(nodes.literal(DISABLE, UpdaterModule.MANAGE_PERMISSION));
+        update.then(withOnOff(nodes, nodes.literal(NOTIFY, UpdaterModule.MANAGE_PERMISSION), choices()));
+        update.then(withOnOff(nodes, nodes.literal(MAJOR_UPDATES, UpdaterModule.MANAGE_PERMISSION), choices()));
         update.then(withOnOff(nodes, nodes.literal(AUTO_UPDATE, UpdaterModule.MANAGE_PERMISSION), choices()));
         update.then(withOnOff(nodes, nodes.literal(PRE_RELEASES, UpdaterModule.MANAGE_PERMISSION), choices()));
         update.then(withOnOff(

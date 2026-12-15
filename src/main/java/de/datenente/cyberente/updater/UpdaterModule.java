@@ -53,12 +53,12 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Wires the updater (ADR-025/026/027/030): reads {@code updater.json}, {@code updater-state.json} and
- * {@code secrets.json}, builds the update targets (groups {@code cyberente} and {@code plugins} and the resource
+ * {@code updater.secrets}, builds the update targets (groups {@code cyberente} and {@code plugins} and the resource
  * pack) and creates the {@link Updater}, the {@link ResourcePackSender} and the {@link AutoRestart}. With the updater
  * off (default) there are no targets and no resource pack.
  *
  * <p>Listeners and commands talk to this module, not to the {@link Updater}: a change by command
- * ({@code /cyberente update enable|disable|autoupdate|prereleases|autorestart}, {@link #change}) is saved to
+ * ({@code /cyberente update enable|disable|notify|autoupdate|prereleases|majorupdates|autorestart}, {@link #change}) is saved to
  * {@code updater.json} and applied at once by building a new {@link Updater} and {@link ResourcePackSender}
  * (async; the old updater finishes its run first). What waits for a restart ({@link PendingRestart}) is kept.
  */
@@ -118,6 +118,8 @@ public final class UpdaterModule {
         Logger logger = plugin.getLogger();
         Path dataDirectory = plugin.getDataFolder().toPath();
         this.config = new UpdaterConfig(logger, dataDirectory);
+        // secrets.json -> updater.secrets also while the updater is off (it is read only when it is on)
+        SecretsConfig.renameOldFile(logger, dataDirectory);
         this.state = new UpdaterState(logger, dataDirectory);
         Server server = plugin.getServer();
         this.autoRestart = new AutoRestart(
@@ -246,10 +248,11 @@ public final class UpdaterModule {
         change(sender, null, () -> this.config.setAutoRestart(which, on), MessageLine.of(done));
     }
 
-    /** {@code enable|disable <entry>}, {@code autoupdate|prereleases <entry|all> on|off}. */
+    /** {@code notify|autoupdate|prereleases|majorupdates <entry|all> on|off}. */
     public void setEntry(CommandSender sender, String key, UpdaterConfig.Setting setting, boolean on) {
         String done = switch (setting) {
-            case ENABLED -> on ? "updater.manage.entry-enabled" : "updater.manage.entry-disabled";
+            case NOTIFY -> on ? "updater.manage.notify-on" : "updater.manage.notify-off";
+            case MAJOR_UPDATES -> on ? "updater.manage.major-updates-on" : "updater.manage.major-updates-off";
             case AUTO_UPDATE -> on ? "updater.manage.auto-update-on" : "updater.manage.auto-update-off";
             case PRE_RELEASES -> on ? "updater.manage.pre-releases-on" : "updater.manage.pre-releases-off";
         };

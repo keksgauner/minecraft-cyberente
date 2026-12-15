@@ -78,20 +78,24 @@ public class UpdaterObject {
         List<String> loaders;
         // Modrinth version types, default ["release"]
         List<String> versionTypes;
-        // false = entry is ignored: not checked, not reported, not installed (default true)
+        // Version 3 and older, migrated to notify and removed on start
         Boolean enabled;
+        // Check and report this entry; false = ignored: not checked, not reported, not installed (default true)
+        Boolean notify;
         // true = installed after a check without a command; false = only with /cyberente update install (default false)
         Boolean autoUpdate;
         // true = also pre-releases (GitHub pre-releases and tags like -SNAPSHOT/-beta, Modrinth beta/alpha); default
         // false
         Boolean preReleases;
+        // true = a newer major version is installed too; false = only reported (default true)
+        Boolean majorUpdates;
         // Download page for manual updates (none)
         String page;
         // Optional: name of the jar in plugins/ after an update, e.g. "ViaVersion.jar" (default: keep the name)
         String fileName;
-        // true = log in with the secret secretKey from secrets.json (github, modrinth, url)
+        // true = log in with the secret secretKey from updater.secrets (github, modrinth, url)
         Boolean useSecret;
-        // Key of the secret in secrets.json; stays in the file when useSecret is false
+        // Key of the secret in updater.secrets; stays in the file when useSecret is false
         String secretKey;
         // https link to the jar (url)
         String url;
@@ -156,12 +160,16 @@ public class UpdaterObject {
     @Getter
     @Setter
     public static class ResourcePackOptions {
-        // Check and install the pack at all
-        boolean enabled = true;
+        // Version 3 and older, migrated to notify and removed on start
+        Boolean enabled;
+        // Check, report and install the pack at all (false = also not sent to Java players)
+        boolean notify = true;
         // GitHub repository with the pack releases
         String repo = "keksgauner/minecraft-cyberente-resource-pack";
         // Also pack pre-releases and tags with a suffix (-SNAPSHOT, -beta)
         boolean preReleases = false;
+        // Also a pack with a newer major version than CyberEnte; false = only reported
+        boolean majorUpdates = true;
         // Java pack: sent by the plugin on join
         JavaOptions java = new JavaOptions();
         // Bedrock pack and mappings for Geyser

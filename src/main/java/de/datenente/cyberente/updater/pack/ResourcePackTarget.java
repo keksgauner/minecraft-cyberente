@@ -60,7 +60,8 @@ import org.jspecify.annotations.Nullable;
  *       {@code SHA256SUMS.txt}, otherwise only a notice. Geyser reads them on the next start.
  * </ul>
  *
- * <p>Only versions with the major version of CyberEnte are installed (pack 3.x for plugin 3.x).
+ * <p>Only versions with the major version of CyberEnte are installed (pack 3.x for plugin 3.x), with
+ * {@code majorUpdates} newer major versions too.
  */
 public final class ResourcePackTarget implements UpdateTarget {
 
@@ -180,7 +181,10 @@ public final class ResourcePackTarget implements UpdateTarget {
             versions.add(bedrockVersion);
         }
         return new Installed(
-                parts.isEmpty() ? Installed.NOTHING : String.join(", ", parts), oldest(versions), this.pluginMajor);
+                parts.isEmpty() ? Installed.NOTHING : String.join(", ", parts),
+                oldest(versions),
+                this.pluginMajor,
+                this.settings.majorUpdates());
     }
 
     /** The oldest part decides whether an update is due; {@code null} if a part is missing (then it is due). */
@@ -242,7 +246,10 @@ public final class ResourcePackTarget implements UpdateTarget {
             return candidates;
         }
         Version version = newest.version();
-        if (version == null || version.major() != this.pluginMajor || !javaSha1Changed(newest, active.get())) {
+        boolean majorFits = this.settings.majorUpdates()
+                ? version != null && version.major() >= this.pluginMajor
+                : version != null && version.major() == this.pluginMajor;
+        if (!majorFits || !javaSha1Changed(newest, active.get())) {
             return candidates;
         }
         return new UpdateCandidates(newest, candidates.major(), newest);

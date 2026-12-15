@@ -53,9 +53,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     /**
      * Layout of the file. 1 (3.2.0, no {@code configVersion}): {@code autoUpdate} missing = true. 2: missing =
      * false, {@code preReleases}, {@code autoRestart} with {@code enabled} and {@code when}. 3: {@code autoRestart}
-     * with the two switches {@code emptyServer} and {@code countdown}.
+     * with the two switches {@code emptyServer} and {@code countdown}. 4: entries have {@code notify} in place of
+     * {@code enabled} and {@code majorUpdates}.
      */
-    public static final int CONFIG_VERSION = 3;
+    public static final int CONFIG_VERSION = 4;
 
     /** Key of the resource pack in commands. */
     public static final String RESOURCE_PACK_KEY = "resourcepack";
@@ -65,12 +66,14 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
 
     /** A switch the command can change. */
     public enum Setting {
-        /** {@code enabled} of an entry or of the resource pack. */
-        ENABLED,
+        /** {@code notify} of an entry or of the resource pack: check and report it at all. */
+        NOTIFY,
         /** {@code autoUpdate} (resource pack: Java and Bedrock). */
         AUTO_UPDATE,
         /** {@code preReleases}. */
-        PRE_RELEASES
+        PRE_RELEASES,
+        /** {@code majorUpdates}. */
+        MAJOR_UPDATES
     }
 
     /** A switch of {@code autoRestart}. */
@@ -131,6 +134,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         + (storage.isEnabled() ? " (autoUpdate kept)" : " (autoUpdate now off by default)"));
         if (from < 2) migrateToVersionTwo(storage);
         if (from < 3) migrateToVersionThree(storage);
+        if (from < 4) migrateToVersionFour(storage);
         storage.setConfigVersion(CONFIG_VERSION);
     }
 
@@ -165,6 +169,23 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     }
     // endregion
 
+    /** From 3 to 4: {@code enabled} of the entries and of the resource pack becomes {@code notify}. */
+    static void migrateToVersionFour(UpdaterObject storage) {
+        for (UpdaterObject.PluginOptions options : allEntries(storage)) {
+            if (options.getEnabled() != null) {
+                // only false is written: missing notify = true
+                options.setNotify(options.getEnabled() ? null : Boolean.FALSE);
+                options.setEnabled(null);
+            }
+        }
+        UpdaterObject.ResourcePackOptions pack = storage.getResourcePack();
+        if (pack != null && pack.getEnabled() != null) {
+            pack.setNotify(pack.getEnabled());
+            pack.setEnabled(null);
+        }
+    }
+    // endregion
+
     // region Changes by command
     /** {@code enabled} of the whole updater; true if it changed. Save with {@link #save()}. */
     public boolean setEnabled(boolean on) {
@@ -186,12 +207,12 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     }
 
     /**
-     * Sets a switch of one entry ({@code plugin} name in any case, {@link #RESOURCE_PACK_KEY}) or, for
-     * {@code autoUpdate} and {@code preReleases}, of every entry ({@link #ALL}). Save with {@link #save()}.
+     * Sets a switch of one entry ({@code plugin} name in any case, {@link #RESOURCE_PACK_KEY}) or of every entry
+     * ({@link #ALL}). Save with {@link #save()}.
      */
     public Change change(String key, Setting setting, boolean on) {
         String wanted = key.toLowerCase(Locale.ROOT);
-        boolean all = ALL.equals(wanted) && setting != Setting.ENABLED;
+        boolean all = ALL.equals(wanted);
         boolean found = false;
         boolean changed = false;
         for (UpdaterObject.PluginOptions options : allEntries(this.getStorage())) {
@@ -209,11 +230,16 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     }
 
     static boolean set(UpdaterObject.PluginOptions options, Setting setting, boolean on) {
-        // Missing values: enabled = true, autoUpdate and preReleases = false
+        // Missing values: notify and majorUpdates = true, autoUpdate and preReleases = false
         return switch (setting) {
-            case ENABLED -> {
-                boolean before = !Boolean.FALSE.equals(options.getEnabled());
-                options.setEnabled(on);
+            case NOTIFY -> {
+                boolean before = !Boolean.FALSE.equals(options.getNotify());
+                options.setNotify(on);
+                yield before != on;
+            }
+            case MAJOR_UPDATES -> {
+                boolean before = !Boolean.FALSE.equals(options.getMajorUpdates());
+                options.setMajorUpdates(on);
                 yield before != on;
             }
             case AUTO_UPDATE -> {
@@ -231,9 +257,14 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
 
     static boolean set(UpdaterObject.ResourcePackOptions pack, Setting setting, boolean on) {
         return switch (setting) {
-            case ENABLED -> {
-                boolean before = pack.isEnabled();
-                pack.setEnabled(on);
+            case NOTIFY -> {
+                boolean before = pack.isNotify();
+                pack.setNotify(on);
+                yield before != on;
+            }
+            case MAJOR_UPDATES -> {
+                boolean before = pack.isMajorUpdates();
+                pack.setMajorUpdates(on);
                 yield before != on;
             }
             case AUTO_UPDATE -> {
@@ -355,8 +386,8 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         List<PluginEntry> entries = new ArrayList<>();
         if (group == null) return entries;
         for (UpdaterObject.PluginOptions options : group) {
-            // "enabled": false = ignored
-            if (options == null || Boolean.FALSE.equals(options.getEnabled())) continue;
+            // "notify": false = ignored
+            if (options == null || Boolean.FALSE.equals(options.getNotify())) continue;
             try {
                 entries.add(PluginEntry.of(
                         options.getPlugin(),
@@ -368,6 +399,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         options.getVersionTypes(),
                         options.getAutoUpdate(),
                         options.getPreReleases(),
+                        options.getMajorUpdates(),
                         options.getPage(),
                         options.getFileName(),
                         new PluginEntry.Access(
@@ -401,9 +433,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         UpdaterObject.BedrockOptions bedrock =
                 options.getBedrock() == null ? defaults.getBedrock() : options.getBedrock();
         return new ResourcePackSettings(
-                options.isEnabled(),
+                options.isNotify(),
                 repository,
                 options.isPreReleases(),
+                options.isMajorUpdates(),
                 new ResourcePackSettings.Java(
                         java.isEnabled(),
                         java.isAutoUpdate(),

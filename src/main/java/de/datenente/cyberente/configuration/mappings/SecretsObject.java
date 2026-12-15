@@ -30,7 +30,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * {@code plugins/CyberEnte/secrets.json}: named secrets (ADR-028), apart from {@code updater.json} so that file can be
+ * {@code plugins/CyberEnte/updater.secrets}: named secrets (ADR-028), apart from {@code updater.json} so that file can be
  * shared without them. An entry in {@code updater.json} uses one with {@code "useSecret": true} and
  * {@code "secretKey": "<key>"}. A secret with an empty {@code token} is ignored, so the templates do nothing.
  */
