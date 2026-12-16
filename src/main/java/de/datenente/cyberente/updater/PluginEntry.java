@@ -50,6 +50,7 @@ import org.jspecify.annotations.Nullable;
  * @param secret key in {@code updater.secrets} ({@code useSecret} on); {@code null} = anonymous
  * @param link the direct download (source {@code url})
  * @param requireChecksum false = installable without a published checksum (any source; default true)
+ * @param installMissing install the plugin when it is not on the server (default false; {@link #withInstallMissing})
  */
 public record PluginEntry(
         String plugin,
@@ -66,7 +67,8 @@ public record PluginEntry(
         @Nullable String fileName,
         @Nullable String secret,
         @Nullable Link link,
-        boolean requireChecksum) {
+        boolean requireChecksum,
+        boolean installMissing) {
 
     /** Values of {@code source}. */
     public enum SourceType {
@@ -260,7 +262,29 @@ public record PluginEntry(
                 fileName,
                 secret,
                 link,
-                !Boolean.FALSE.equals(access.requireChecksum()));
+                !Boolean.FALSE.equals(access.requireChecksum()),
+                false);
+    }
+
+    /** The same entry with {@code installMissing}; missing in the file = false. */
+    public PluginEntry withInstallMissing(boolean install) {
+        return new PluginEntry(
+                this.plugin,
+                this.source,
+                this.project,
+                this.repository,
+                this.asset,
+                this.loaders,
+                this.versionTypes,
+                this.autoUpdate,
+                this.preReleases,
+                this.majorUpdates,
+                this.page,
+                this.fileName,
+                this.secret,
+                this.link,
+                this.requireChecksum,
+                install);
     }
 
     static Link link(Access access) {
@@ -365,9 +389,13 @@ public record PluginEntry(
     /** The file name of the link if it is a plain jar name, else the plugin name with {@code .jar}. */
     String downloadName(URI url) {
         String path = url.getPath() == null ? "" : url.getPath();
-        String last = path.substring(path.lastIndexOf(PATH_SEPARATOR) + 1);
-        if (FILE_NAME.matcher(last).matches()) return last;
-        return UNSAFE_FILE_CHARACTERS.matcher(this.plugin).replaceAll("_") + JAR;
+        return jarName(this.plugin, path.substring(path.lastIndexOf(PATH_SEPARATOR) + 1));
+    }
+
+    /** {@code name} if it is a plain jar name, else the plugin name with {@code .jar}. */
+    static String jarName(String plugin, String name) {
+        if (FILE_NAME.matcher(name).matches()) return name;
+        return UNSAFE_FILE_CHARACTERS.matcher(plugin).replaceAll("_") + JAR;
     }
 
     static <T> T required(@Nullable T value) {

@@ -66,7 +66,7 @@ final class UpdateReport {
             lines.add(status.row());
             lines.addAll(status.target().details(status.candidates()));
         }
-        if (statuses.stream().noneMatch(status -> status.state().isNotice())) {
+        if (statuses.stream().noneMatch(UpdateStatus::isNotice)) {
             lines.add(MessageLine.of("updater.overview.all-current"));
         }
         lines.add(MessageLine.of("updater.auto", automatic.isEmpty() ? NONE : String.join(", ", automatic)));
@@ -118,6 +118,15 @@ final class UpdateReport {
     static List<MessageLine> notInstalled(UpdateStatus status, boolean quiet) {
         String name = status.target().name();
         String available = status.available();
+        if (status.target().missing()) {
+            // Not on the server: by hand (source none) is said even for "all", no version only when asked for it
+            if (status.state() == UpdateStatus.State.MANUAL) {
+                return List.of(MessageLine.of("updater.install.missing-manual", name));
+            }
+            if (status.state() == UpdateStatus.State.UP_TO_DATE) {
+                return quiet ? List.of() : List.of(MessageLine.of("updater.install.missing-none", name));
+            }
+        }
         return switch (status.state()) {
             case INSTALLABLE -> List.of();
             case CHECK_FAILED -> List.of(MessageLine.of("updater.install.check-failed", name));

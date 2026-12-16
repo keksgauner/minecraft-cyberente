@@ -52,6 +52,11 @@ public interface UpdateTarget {
     /** Downloads and puts {@code candidate} in place. */
     InstallOutcome install(Candidate candidate) throws IOException;
 
+    /** True if the target is not installed yet and would be installed ({@code installMissing}). */
+    default boolean missing() {
+        return false;
+    }
+
     /** True if updates are installed after a check without a command ({@code autoUpdate}, ADR-027). */
     default boolean autoUpdate() {
         return false;

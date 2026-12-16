@@ -122,13 +122,34 @@ public record UpdateStatus(
     }
 
     /**
+     * The message key of the state. A missing plugin ({@code installMissing}) says so: "will be installed" (with
+     * {@code autoUpdate}), "installable", "install by hand" (source {@code none}) or "no version found".
+     */
+    String stateKey() {
+        State state = state();
+        if (!this.target.missing()) return state.key;
+        return switch (state) {
+            case INSTALLABLE -> this.target.autoUpdate() ? "updater.state.missing-auto" : "updater.state.missing";
+            case MANUAL -> "updater.state.missing-manual";
+            case UP_TO_DATE -> "updater.state.missing-none";
+            default -> state.key;
+        };
+    }
+
+    /** True if OPs get a notice; a missing plugin with source {@code none} too (it can only be installed by hand). */
+    boolean isNotice() {
+        State state = state();
+        return state.isNotice() || (this.target.missing() && state == State.MANUAL);
+    }
+
+    /**
      * One row of {@code /cyberente update check}: target, installed version, the version on offer (only if there
      * is a newer one), state and source.
      */
     public MessageLine row() {
         String name = this.target.name();
         String source = this.target.source().describe();
-        MessageLine state = MessageLine.of(state().key);
+        MessageLine state = MessageLine.of(stateKey());
         if (!state().isNotice())
             return MessageLine.of("updater.row.current", name, this.installed.text(), state, source);
         return MessageLine.of("updater.row", name, this.installed.text(), available(), state, source);
@@ -136,6 +157,6 @@ public record UpdateStatus(
 
     /** A notice for OPs (join, after the startup check), if there is something to do. */
     public Optional<MessageLine> notice() {
-        return state().isNotice() ? Optional.of(row()) : Optional.empty();
+        return isNotice() ? Optional.of(row()) : Optional.empty();
     }
 }

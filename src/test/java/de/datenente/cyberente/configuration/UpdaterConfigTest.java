@@ -223,6 +223,41 @@ class UpdaterConfigTest {
     }
 
     @Test
+    void defaultEntriesInstallMissingPlugins(@TempDir Path folder) throws IOException {
+        UpdaterConfig config = new UpdaterConfig(LOGGER, folder);
+        // the default list installs missing plugins, the own group has no such switch (User, 2026-12-16)
+        assertTrue(config.getPluginEntries().stream().allMatch(PluginEntry::installMissing));
+        assertTrue(config.getOwnEntries().stream().noneMatch(PluginEntry::installMissing));
+        String written = written(folder);
+        assertTrue(written.contains("\"installMissing\": true"), written);
+        UpdaterObject stored = new com.google.gson.Gson().fromJson(written, UpdaterObject.class);
+        assertTrue(stored.getCyberente().stream().allMatch(entry -> entry.getInstallMissing() == null));
+    }
+
+    @Test
+    void migrationInstallsMissingDefaultPluginsOnly(@TempDir Path folder) throws IOException {
+        UpdaterConfig old = config(folder, """
+                {"configVersion": 7,
+                 "plugins": [{"plugin": "viaversion", "source": "modrinth", "project": "viaversion"},
+                             {"plugin": "Geyser-Spigot", "source": "geysermc", "project": "geyser"},
+                             {"plugin": "Chunky", "source": "modrinth", "project": "chunky"},
+                             {"plugin": "Plan", "source": "modrinth", "project": "plan", "installMissing": false}]}
+                """);
+        // default entries (name in any case) true, own entries false, a set value stays
+        assertEquals(
+                List.of(true, true, false, false),
+                old.getPluginEntries().stream().map(PluginEntry::installMissing).toList());
+        assertEquals(UpdaterConfig.CONFIG_VERSION, old.getStorage().getConfigVersion());
+        // a current file: an entry without the key is false
+        UpdaterConfig current = config(folder, """
+                {"configVersion": 8,
+                 "plugins": [{"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion"}]}
+                """);
+        assertFalse(current.getPluginEntries().getFirst().installMissing());
+        assertTrue(written(folder).contains("\"installMissing\": false"), written(folder));
+    }
+
+    @Test
     void migrationOnlyAddsMissingKeys(@TempDir Path folder) throws IOException {
         // 3.2.0 (no configVersion): set values stay, missing switches are written with their default
         UpdaterConfig old = config(folder, """

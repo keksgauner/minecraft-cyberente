@@ -415,6 +415,9 @@ public final class Updater {
             case STOPPED -> {
                 // Plugin disabled meanwhile: nothing was moved, nobody to tell
             }
+            case SKIPPED -> {
+                // The notes below say why
+            }
         }
         lines.addAll(outcome.notes());
         return lines;

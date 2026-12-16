@@ -58,9 +58,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * with the two switches {@code emptyServer} and {@code countdown}. 4: entries have {@code notify} in place of
      * {@code enabled} and {@code majorUpdates}. 5: every switch is written at every entry. 6: {@code preReleases} is a
      * list of kinds ({@code true} = alpha, beta, rc, snapshot; {@code false} = none; read by
-     * {@code PreReleasesAdapter}). 7: {@code autoRestart.emptyDelaySeconds}, countdown 180 s instead of 300 s.
+     * {@code PreReleasesAdapter}). 7: {@code autoRestart.emptyDelaySeconds}, countdown 180 s instead of 300 s. 8:
+     * {@code installMissing} at the entries of {@code plugins}.
      */
-    public static final int CONFIG_VERSION = 7;
+    public static final int CONFIG_VERSION = 8;
 
     /** {@code countdownSeconds} of the template up to version 6. */
     static final int OLD_DEFAULT_COUNTDOWN_SECONDS = 300;
@@ -140,7 +141,25 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         if (from < 3) migrateToVersionThree(storage);
         if (from < 4) migrateToVersionFour(storage);
         if (from < 7) migrateToVersionSeven(storage);
+        if (from < 8) migrateToVersionEight(storage);
         storage.setConfigVersion(CONFIG_VERSION);
+    }
+
+    /**
+     * To 8: the entries of {@code plugins} that are also in the default list
+     * ({@link UpdaterObject.PluginOptions#defaults}, same plugin name) get {@code installMissing: true}, the operator's
+     * own entries {@code false} (User, 2026-12-16). A value that is already set stays.
+     */
+    static void migrateToVersionEight(UpdaterObject storage) {
+        if (storage.getPlugins() == null) return;
+        List<String> defaults = UpdaterObject.PluginOptions.defaults().stream()
+                .map(options -> options.getPlugin().toLowerCase(Locale.ROOT))
+                .toList();
+        for (UpdaterObject.PluginOptions options : storage.getPlugins()) {
+            if (options == null || options.getInstallMissing() != null) continue;
+            String plugin = options.getPlugin();
+            options.setInstallMissing(plugin != null && defaults.contains(plugin.toLowerCase(Locale.ROOT)));
+        }
     }
 
     /**
@@ -192,6 +211,11 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      */
     static void fillDefaults(UpdaterObject storage) {
         for (UpdaterObject.PluginOptions options : allEntries(storage)) options.fillDefaults();
+        if (storage.getPlugins() != null) {
+            for (UpdaterObject.PluginOptions options : storage.getPlugins()) {
+                if (options != null) options.fillInstallMissing();
+            }
+        }
         if (storage.getResourcePack() == null) storage.setResourcePack(new UpdaterObject.ResourcePackOptions());
         UpdaterObject.ResourcePackOptions pack = storage.getResourcePack();
         if (pack.getJava() == null) pack.setJava(new UpdaterObject.JavaOptions());
@@ -425,7 +449,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
             // "notify": false = ignored
             if (options == null || Boolean.FALSE.equals(options.getNotify())) continue;
             try {
-                entries.add(PluginEntry.of(
+                PluginEntry entry = PluginEntry.of(
                         options.getPlugin(),
                         options.getSource(),
                         options.getProject(),
@@ -444,7 +468,9 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                                 options.getUrl(),
                                 options.getChecksumUrl(),
                                 options.getChecksum(),
-                                options.getRequireChecksum())));
+                                options.getRequireChecksum()));
+                // missing = false (User, 2026-12-16)
+                entries.add(entry.withInstallMissing(Boolean.TRUE.equals(options.getInstallMissing())));
             } catch (IllegalArgumentException ex) {
                 this.getPluginLogger()
                         .warning("Skipping entry '" + options.getPlugin() + "' of " + groupName + " in " + FILE_NAME

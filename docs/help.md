@@ -92,6 +92,8 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
   `/cyberente update notify <eintrag|all> off` = Eintrag gar nicht mehr beachten.
 - Plugins landen in `plugins/update/` und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in
   `plugins/CyberEnte/backup/`.
+- Fehlt ein Plugin mit `installMissing: true` (Standard bei den mitgelieferten Einträgen), installiert der Updater
+  es nach denselben Regeln direkt in `plugins/`; die Übersicht zeigt es als „nicht installiert“.
 - Resource Pack: Java-Spieler bekommen das neue Pack beim nächsten Join, die Bedrock-Dateien liegen bei
   Geyser und brauchen einen Neustart.
 - Bis zum Neustart erinnert dich ein Hinweis beim Join. `/cyberente restart [sekunden|cancel]` beendet

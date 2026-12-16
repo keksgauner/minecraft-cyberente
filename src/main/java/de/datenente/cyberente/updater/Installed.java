@@ -45,6 +45,14 @@ public record Installed(
     /** Shown when nothing is installed yet. */
     public static final String NOTHING = "-";
 
+    /**
+     * A plugin that is not on the server ({@code installMissing}): no version to keep, so the newest version on offer
+     * is installable.
+     */
+    public static Installed missing() {
+        return new Installed(NOTHING, null, 0, true);
+    }
+
     /** A plugin: the same major version may be installed; an unreadable version only gets notices. */
     public static Installed plugin(String text, @Nullable Version version) {
         return plugin(text, version, false);

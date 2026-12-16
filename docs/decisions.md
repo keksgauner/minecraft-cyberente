@@ -276,3 +276,30 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   stammt aus dem Start; neue Einträge in der Datei erscheinen dort erst nach einem Neustart (der Befehl nimmt sie
   trotzdem an).
 - **Status:** akzeptiert
+
+## ADR-031: Fehlende Plugins installieren (`installMissing`, 3.4.0)
+
+- **Kontext:** Der Updater übersprang Einträge aus `plugins`, deren Plugin nicht auf dem Server ist. Ein neuer
+  Server sollte die Standard-Plugins aber ohne Handarbeit bekommen.
+- **Entscheidung (User, 2026-12-16):**
+  - Neues Feld **`installMissing`** an jedem Eintrag von `plugins` (Name vom User, „install“ ist zu allgemein).
+    `true`: Fehlt das Plugin, wird es aus seiner Quelle installiert – mit denselben Regeln wie ein Update
+    (Prüfsumme/`requireChecksum`, `preReleases`, `autoUpdate` bzw. `/cyberente update install`, Neustart-Hinweis
+    und `autoRestart`). `source: none` kann nichts installieren, nur Hinweis. Fehlt das Feld, gilt `false`.
+  - **Standard:** die mitgelieferten Einträge (`UpdaterObject.PluginOptions#defaults`) haben `true`. Migration auf
+    `configVersion` 8: Einträge mit dem Namen eines mitgelieferten Eintrags bekommen `true`, alle anderen `false`;
+    gesetzte Werte bleiben.
+  - Umsetzung: `UpdateTargets#others` baut für fehlende Plugins ein `MissingPluginTarget`. `Installed#missing`
+    (keine Version, Hauptversion 0, `majorUpdates`) macht die neueste angebotene Version installierbar; es gibt
+    keine Hauptversion zu schützen. Die Jar kommt direkt nach `plugins/` (`fileName`, sonst Name der
+    Release-Datei); Paper lädt sie beim nächsten Start. Status und Meldungen nennen den Fall eigens
+    (`updater.state.missing*`, `updater.install.missing-*`).
+  - **Nie zwei Jars eines Plugins:** Trägt eine andere Jar in `plugins/` den Plugin-Namen in
+    `paper-plugin.yml`/`plugin.yml` (etwa eine, die nicht geladen wurde), wird nichts installiert
+    (`FileInstaller.Result.SKIPPED` mit Hinweis). Eine eigene frühere, noch nicht geladene Download-Jar gleichen
+    Namens wird ersetzt (Backup).
+- **Konsequenzen:** Wer den Updater einschaltet, bekommt mit `autoUpdate` (Standard an) alle mitgelieferten
+  Plugins installiert, auch Plan und BlueMap – wer das nicht will, setzt `installMissing: false` an diesen
+  Einträgen. Einen Befehl für `installMissing` gibt es nicht (nur in der Datei). Die Gruppe `cyberente` kennt das
+  Feld nicht. Ein `skipVersions` gibt es im Updater nicht.
+- **Status:** akzeptiert

@@ -52,6 +52,18 @@ class PluginEntryTest {
         assertTrue(entry.majorUpdates());
         assertTrue(entry.requireChecksum());
         assertInstanceOf(ModrinthSource.class, entry.createSource(new FakeHttp(), "26.2"));
+        // installMissing only when set (User, 2026-12-16)
+        assertFalse(entry.installMissing());
+        PluginEntry install = entry.withInstallMissing(true);
+        assertTrue(install.installMissing());
+        assertEquals(entry, install.withInstallMissing(false));
+    }
+
+    @Test
+    void jarNameKeepsPlainNamesOnly() {
+        assertEquals("ViaVersion-5.2.0.jar", PluginEntry.jarName("ViaVersion", "ViaVersion-5.2.0.jar"));
+        assertEquals("My_Plugin.jar", PluginEntry.jarName("My Plugin", "../evil.jar"));
+        assertEquals("ViaVersion.jar", PluginEntry.jarName("ViaVersion", "download"));
     }
 
     @Test

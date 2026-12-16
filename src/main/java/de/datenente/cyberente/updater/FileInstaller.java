@@ -54,7 +54,9 @@ public final class FileInstaller {
         /** The download does not match a checksum; discarded. */
         CHECKSUM_MISMATCH,
         /** The updater was stopped meanwhile; nothing was moved. */
-        STOPPED
+        STOPPED,
+        /** Nothing installed on purpose; the notes of the outcome say why. */
+        SKIPPED
     }
 
     /** Prefix of the temporary file for downloads that are only verified (Java resource pack). */
