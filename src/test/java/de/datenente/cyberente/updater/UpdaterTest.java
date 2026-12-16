@@ -176,7 +176,7 @@ class UpdaterTest {
                 new PendingRestart(),
                 store,
                 List.of(targets),
-                new UpdaterSettings(true, false, true, Duration.ZERO),
+                new UpdaterSettings(true, false, true, Duration.ZERO, Duration.ofDays(7)),
                 autoRestart,
                 critical);
     }
@@ -265,5 +265,86 @@ class UpdaterTest {
 
         // the decision runs on the global region
         verify(scheduler, times(1)).runGlobal(any());
+    }
+
+    @Test
+    void checkByCommandInstallsLikeAnAutomaticCheck(@TempDir Path folder) {
+        CriticalWork critical = new CriticalWork();
+        Recording automatic = new Recording("Auto", true, critical);
+        Recording manual = new Recording("Manual", false, critical);
+        TaskScheduler scheduler = mock(TaskScheduler.class);
+        Updater updater =
+                updater(folder, scheduler, new AutoRestartSettings(true, false, 300), critical, automatic, manual);
+
+        List<MessageLine> lines = updater.checkAndInstallAutomatically();
+
+        // autoUpdate: installed; without: only reported
+        assertEquals(List.of("3.2.0"), automatic.installed);
+        assertTrue(manual.installed.isEmpty());
+        List<String> keys = lines.stream().map(MessageLine::key).toList();
+        assertEquals("updater.header", keys.getFirst());
+        assertTrue(keys.contains("updater.footer"), keys.toString());
+        int header = keys.indexOf("updater.check.installed-header");
+        assertTrue(header > 0, keys.toString());
+        assertEquals("updater.install.done-restart", keys.get(header + 1));
+        assertEquals("updater.restart-pending", keys.getLast());
+        // the overview shows the installed target as ready
+        assertEquals(UpdateStatus.State.READY, updater.statuses.get("auto").state());
+        // and the auto restart is asked, like after a timer run
+        verify(scheduler, times(1)).runGlobal(any());
+    }
+
+    @Test
+    void checkWithoutAutoUpdateOnlyReports(@TempDir Path folder) {
+        CriticalWork critical = new CriticalWork();
+        Recording manual = new Recording("Manual", false, critical);
+        Updater updater = updater(folder, mock(TaskScheduler.class), AutoRestartSettings.OFF, critical, manual);
+
+        List<MessageLine> lines = updater.checkAndInstallAutomatically();
+
+        assertTrue(manual.installed.isEmpty());
+        assertTrue(lines.stream().noneMatch(line -> line.key().equals("updater.check.installed-header")));
+        assertTrue(updater.pendingRestart.names().isEmpty());
+    }
+
+    @Test
+    void aRebuiltUpdaterKeepsTheStatuses(@TempDir Path folder) {
+        CriticalWork critical = new CriticalWork();
+        TaskScheduler scheduler = mock(TaskScheduler.class);
+        Updater before =
+                updater(folder, scheduler, AutoRestartSettings.OFF, critical, new Recording("Auto", false, critical));
+        before.checkAll();
+        Recording rebuilt = new Recording("Auto", true, critical);
+        Updater after = updater(folder, scheduler, AutoRestartSettings.OFF, critical, rebuilt);
+
+        after.keepStatuses(before);
+
+        UpdateStatus status = after.status("AUTO").orElseThrow();
+        assertEquals(rebuilt, status.target());
+        assertEquals("3.2.0", status.available());
+        assertEquals(UpdateStatus.State.INSTALLABLE, status.state());
+        assertTrue(after.status("other").isEmpty());
+    }
+
+    @Test
+    void aCheckCleansUpOldBackups(@TempDir Path folder) throws IOException {
+        Instant now = Instant.now();
+        Path oldest = Files.writeString(folder.resolve("Auto-3.0.0.jar"), "a");
+        Path newest = Files.writeString(folder.resolve("Auto-3.1.0.jar"), "b");
+        Files.setLastModifiedTime(oldest, java.nio.file.attribute.FileTime.from(now.minus(Duration.ofDays(30))));
+        Files.setLastModifiedTime(newest, java.nio.file.attribute.FileTime.from(now.minus(Duration.ofDays(20))));
+        CriticalWork critical = new CriticalWork();
+        Updater updater = updater(
+                folder,
+                mock(TaskScheduler.class),
+                AutoRestartSettings.OFF,
+                critical,
+                new Recording("Auto", false, critical));
+
+        updater.checkAll();
+
+        // older than 7 days: deleted, except the newest copy
+        assertFalse(Files.exists(oldest));
+        assertTrue(Files.exists(newest));
     }
 }

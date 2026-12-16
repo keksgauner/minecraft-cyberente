@@ -33,10 +33,14 @@ import java.time.Duration;
  * @param notifyOps OPs get the notices (on join and while online); false = only the console
  * @param checkOnStart check on the plugin start
  * @param checkInterval time between the automatic checks; zero = no periodic check
+ * @param backupRetention how long copies in the backup folder are kept (the newest of every file always stays);
+ *     zero = never deleted
  */
-public record UpdaterSettings(boolean enabled, boolean notifyOps, boolean checkOnStart, Duration checkInterval) {
+public record UpdaterSettings(
+        boolean enabled, boolean notifyOps, boolean checkOnStart, Duration checkInterval, Duration backupRetention) {
 
     public UpdaterSettings {
         if (checkInterval.isNegative()) checkInterval = Duration.ZERO;
+        if (backupRetention.isNegative()) backupRetention = Duration.ZERO;
     }
 }

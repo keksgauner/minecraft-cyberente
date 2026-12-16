@@ -77,8 +77,8 @@ public class CyberEnteCommand extends Command implements TreeCommand {
             new Subcommand(
                     "cyberente update",
                     Updater.PERMISSION,
-                    "command.cyberente.update.description",
-                    "command.cyberente.update.usage"),
+                    "command.cyberente.update.summary",
+                    "command.cyberente.update.syntax"),
             new Subcommand(
                     "cyberente restart",
                     ServerRestart.PERMISSION,
@@ -113,7 +113,7 @@ public class CyberEnteCommand extends Command implements TreeCommand {
                 commands.stream().sorted(Comparator.comparing(Command::getName)).toList();
         this.helpMenu = helpMenu;
         this.bedrockPlayers = bedrockPlayers;
-        this.update = new UpdateSubcommand(updater, messages);
+        this.update = new UpdateSubcommand(updater, messages, helpMenu, bedrockPlayers);
         this.restart = new RestartSubcommand(restart, messages);
         this.messages = messages;
     }

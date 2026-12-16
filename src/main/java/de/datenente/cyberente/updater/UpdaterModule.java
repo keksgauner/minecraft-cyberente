@@ -32,6 +32,7 @@ import de.datenente.cyberente.restart.AutoRestart;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.updater.pack.ActivePack;
 import de.datenente.cyberente.updater.pack.ResourcePackSender;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import de.datenente.cyberente.updater.pack.ResourcePackTarget;
@@ -39,8 +40,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -200,9 +203,14 @@ public final class UpdaterModule {
     }
 
     // region Lifecycle
-    /** Starts the check on start and the regular check (both only if configured). */
+    /**
+     * Cleans up the backup folder ({@code backupRetentionDays}, also with the updater off) and starts the check on
+     * start and the regular check (both only if configured).
+     */
     public void start() {
-        this.updater.start();
+        Updater current = this.updater;
+        this.scheduler.runAsync(current::cleanUpBackups);
+        current.start();
     }
 
     /** Cancels running checks and downloads; nothing is moved into the update folder afterwards. */
@@ -236,6 +244,80 @@ public final class UpdaterModule {
     /** The entries of {@code plugins} for {@code installmissing} (lower case). */
     public List<String> installMissingKeys() {
         return this.installMissingKeys;
+    }
+    // endregion
+
+    // region Entry info
+    /**
+     * {@code /cyberente update info <entry>}: switches, source, versions of the last check (no new request) and
+     * backups of one entry. Async; {@code show} runs on the sender's thread, with nothing for an unknown entry.
+     */
+    public void info(CommandSender sender, String key, Consumer<Optional<EntryInfo>> show) {
+        this.scheduler.runAsync(() -> {
+            Optional<EntryInfo> info;
+            synchronized (this.changeLock) {
+                if (this.stopped) return;
+                info = this.config.entrySettings(key).map(this::info);
+            }
+            this.output.run(sender, () -> show.accept(info));
+        });
+    }
+
+    EntryInfo info(EntrySettings settings) {
+        Updater current = this.updater;
+        Optional<UpdateStatus> status = current.status(settings.key());
+        Optional<UpdateTarget> target = current.target(settings.key());
+        Optional<Plugin> loaded = loaded(settings);
+        String installed =
+                status.map(found -> found.installed().text()).orElseGet(() -> installedVersion(settings, loaded));
+        String available = status.map(UpdateStatus::available).orElse(UpdateStatus.NONE);
+        MessageLine state = status.map(found -> MessageLine.of(found.stateKey()))
+                .orElseGet(() -> notChecked(settings, target.isPresent(), loaded.isPresent()));
+        List<String> files = target.map(UpdateTarget::backupFiles).orElseGet(() -> backupFiles(settings, loaded));
+        Backups backups = new Backups(
+                this.plugin.getLogger(), this.plugin.getDataFolder().toPath().resolve(BACKUP_FOLDER));
+        return new EntryInfo(
+                settings,
+                installed,
+                available,
+                state,
+                backups.summary(files),
+                this.config.getBackupRetention(),
+                this.state.lastCheck().orElse(null));
+    }
+
+    /** The plugin of an entry, if it is loaded; none for the resource pack. */
+    Optional<Plugin> loaded(EntrySettings settings) {
+        if (settings.group() == EntrySettings.Group.RESOURCE_PACK) return Optional.empty();
+        if (settings.name().equalsIgnoreCase(this.plugin.getName())) return Optional.of(this.plugin);
+        return Optional.ofNullable(this.plugin.getServer().getPluginManager().getPlugin(settings.name()));
+    }
+
+    /** Without a check: the version of the loaded plugin, the active Java pack or {@code -}. */
+    String installedVersion(EntrySettings settings, Optional<Plugin> loaded) {
+        if (settings.group() == EntrySettings.Group.RESOURCE_PACK) {
+            return this.state.activePack().map(ActivePack::version).orElse(Installed.NOTHING);
+        }
+        return loaded.map(found -> found.getPluginMeta().getVersion()).orElse(Installed.NOTHING);
+    }
+
+    /** Why an entry has no status: updater off, ignored, not checked yet, not installed or skipped (log). */
+    MessageLine notChecked(EntrySettings settings, boolean hasTarget, boolean installed) {
+        if (!this.config.isEnabled()) return MessageLine.of("updater.info.state-off");
+        if (settings.ignored()) return MessageLine.of("updater.info.state-ignored");
+        if (hasTarget) return MessageLine.of(UpdateStatus.State.NOT_CHECKED.key);
+        if (settings.group() != EntrySettings.Group.RESOURCE_PACK && !installed) {
+            return MessageLine.of("updater.info.state-not-installed");
+        }
+        return MessageLine.of("updater.info.state-skipped");
+    }
+
+    /** The backed up files of an entry without a target: the jar of the loaded plugin or the Bedrock files. */
+    List<String> backupFiles(EntrySettings settings, Optional<Plugin> loaded) {
+        if (settings.group() == EntrySettings.Group.RESOURCE_PACK) return ResourcePackTarget.BACKUP_FILES;
+        Optional<Path> jar = loaded.flatMap(
+                found -> found == this.plugin ? Optional.of(this.selfJar) : UpdateTargets.jarPath(found));
+        return jar.map(path -> List.of(path.getFileName().toString())).orElse(List.of());
     }
     // endregion
 
@@ -358,6 +440,8 @@ public final class UpdaterModule {
         old.retire();
         if (this.stopped) return;
         build();
+        // What the last check found stays (info, join notices) until the next check
+        this.updater.keepStatuses(old);
         this.autoRestart.update(this.config.getAutoRestartSettings());
         this.updater.start();
     }

@@ -26,6 +26,7 @@ package de.datenente.cyberente.configuration;
 import de.datenente.cyberente.configuration.mappings.UpdaterObject;
 import de.datenente.cyberente.restart.AutoRestartSettings;
 import de.datenente.cyberente.restart.Countdown;
+import de.datenente.cyberente.updater.EntrySettings;
 import de.datenente.cyberente.updater.GitHubSource;
 import de.datenente.cyberente.updater.PluginEntry;
 import de.datenente.cyberente.updater.PreReleases;
@@ -60,9 +61,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * list of kinds ({@code true} = alpha, beta, rc, snapshot; {@code false} = none; read by
      * {@code PreReleasesAdapter}). 7: {@code autoRestart.emptyDelaySeconds}, countdown 180 s instead of 300 s. 8:
      * {@code installMissing} at the entries of {@code plugins}. 9: {@code installMissing} only at the core of the
-     * default list ({@link #OPTIONAL_DEFAULT_PLUGINS} set to false).
+     * default list ({@link #OPTIONAL_DEFAULT_PLUGINS} set to false). 10: {@code backupRetentionDays} (a missing key
+     * gets its default 7).
      */
-    public static final int CONFIG_VERSION = 9;
+    public static final int CONFIG_VERSION = 10;
 
     /**
      * Default entries that had {@code installMissing: true} in version 8 (3.4.0) and default to false since 9 (User,
@@ -76,6 +78,9 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
 
     /** Key of the resource pack in commands. */
     public static final String RESOURCE_PACK_KEY = "resourcepack";
+
+    /** Between the parts of a nested key, e.g. {@code java.autoUpdate}. */
+    static final String PATH_SEPARATOR = ".";
 
     /** {@code autoupdate}/{@code prereleases} for every entry. */
     public static final String ALL = "all";
@@ -442,6 +447,33 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     }
     // endregion
 
+    // region Entry info
+    /**
+     * One entry as it is in the file ({@code plugin} name in any case or {@link #RESOURCE_PACK_KEY}), for
+     * {@code /cyberente update info}; also entries with {@code notify: false}. Empty for an unknown key.
+     */
+    public Optional<EntrySettings> entrySettings(String key) {
+        String wanted = key.toLowerCase(Locale.ROOT);
+        if (RESOURCE_PACK_KEY.equals(wanted))
+            return Optional.of(EntrySettingsReader.pack(resourcePackOptions(), RESOURCE_PACK_KEY));
+        for (UpdaterObject.PluginOptions options :
+                Optional.ofNullable(this.getStorage().getCyberente()).orElse(List.of())) {
+            if (options != null
+                    && options.getPlugin() != null
+                    && options.getPlugin().equalsIgnoreCase(wanted)) {
+                return Optional.of(EntrySettingsReader.entry(options, EntrySettings.Group.CYBERENTE));
+            }
+        }
+        for (UpdaterObject.PluginOptions options : pluginEntries(this.getStorage())) {
+            if (options.getPlugin().equalsIgnoreCase(wanted)) {
+                return Optional.of(EntrySettingsReader.entry(options, EntrySettings.Group.PLUGINS));
+            }
+        }
+        return Optional.empty();
+    }
+
+    // endregion
+
     /** {@code autoRestart}; an unusable countdown length or empty delay falls back to the default (logged). */
     public AutoRestartSettings getAutoRestartSettings() {
         UpdaterObject.AutoRestartOptions options = this.getStorage().getAutoRestart();
@@ -476,7 +508,19 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
 
     /** The switches at the top of the file. */
     public UpdaterSettings getSettings() {
-        return new UpdaterSettings(isEnabled(), isNotify(), isCheckOnStart(), getCheckInterval());
+        return new UpdaterSettings(isEnabled(), isNotify(), isCheckOnStart(), getCheckInterval(), getBackupRetention());
+    }
+
+    /** {@code backupRetentionDays}; zero = never delete, negative values fall back to the default (logged). */
+    public Duration getBackupRetention() {
+        int days = this.getStorage().getBackupRetentionDays();
+        if (days < 0) {
+            this.getPluginLogger()
+                    .warning("backupRetentionDays " + days + " in " + FILE_NAME + " is negative, using "
+                            + UpdaterObject.DEFAULT_BACKUP_RETENTION_DAYS);
+            days = UpdaterObject.DEFAULT_BACKUP_RETENTION_DAYS;
+        }
+        return Duration.ofDays(days);
     }
 
     /** {@code checkOnStart}: check on the plugin start. */

@@ -106,6 +106,12 @@ public record MissingPluginTarget(
         return new InstallOutcome(result, true, List.of());
     }
 
+    /** {@code fileName}; without it the name comes from the release file, unknown before the installation. */
+    @Override
+    public List<String> backupFiles() {
+        return this.fileName == null ? List.of() : List.of(this.fileName);
+    }
+
     /** {@code fileName}, else the name of the release file, else the plugin name with {@code .jar}. */
     String jarName(Candidate.Artifact jarFile) {
         if (this.fileName != null) return this.fileName;

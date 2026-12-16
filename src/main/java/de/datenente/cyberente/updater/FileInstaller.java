@@ -79,6 +79,11 @@ public final class FileInstaller {
         this.stopped = true;
     }
 
+    /** The backup folder: cleaning up and what is in it. */
+    public Backups backups() {
+        return new Backups(this.logger, this.backupFolder);
+    }
+
     /**
      * Downloads {@code artifact} to {@code destination}.
      *

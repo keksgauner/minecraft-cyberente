@@ -41,6 +41,9 @@ import lombok.Setter;
 @Getter
 @Setter
 public class UpdaterObject {
+    /** {@code backupRetentionDays} of a new file and for unusable values. */
+    public static final int DEFAULT_BACKUP_RETENTION_DAYS = 7;
+
     // Version of the file layout; older files are migrated on start (UpdaterConfig#migrate). Not to be changed by hand
     int configVersion = 0;
     // The whole updater: checks, installations and the resource pack. Off by default
@@ -51,6 +54,8 @@ public class UpdaterObject {
     boolean checkOnStart = true;
     // Minutes between automatic checks; 0 = no periodic check (default 480 = 8 hours)
     int checkIntervalMinutes = 480;
+    // Days copies in plugins/CyberEnte/backup are kept; the newest copy of every file always stays; 0 = never deleted
+    int backupRetentionDays = DEFAULT_BACKUP_RETENTION_DAYS;
     // CyberEnte and CyberEnte-Extended (same fields as plugins, versions compared strictly)
     List<PluginOptions> cyberente = PluginOptions.own();
     // Other plugins: checked on start and every checkIntervalMinutes, installed automatically (autoUpdate, default

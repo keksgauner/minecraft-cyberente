@@ -82,6 +82,13 @@ public record UpdateStatus(
         return new UpdateStatus(this.target, now, offered, canVerify, this.ready, false);
     }
 
+    /** The same status for a rebuilt target (a change by command); checks the checksums again. May read files. */
+    public UpdateStatus forTarget(UpdateTarget rebuilt) {
+        Candidate compatible = this.candidates.compatible();
+        boolean canVerify = compatible != null && rebuilt.verifiable(compatible);
+        return new UpdateStatus(rebuilt, this.installed, this.candidates, canVerify, this.ready, this.checkFailed);
+    }
+
     public UpdateStatus failed() {
         return new UpdateStatus(this.target, this.installed, this.candidates, this.verifiable, this.ready, true);
     }

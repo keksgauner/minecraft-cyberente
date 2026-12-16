@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.datenente.cyberente.configuration.mappings.UpdaterObject;
 import de.datenente.cyberente.restart.AutoRestartSettings;
+import de.datenente.cyberente.updater.EntrySettings;
 import de.datenente.cyberente.updater.PluginEntry;
 import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
@@ -285,13 +286,73 @@ class UpdaterConfigTest {
         assertEquals(
                 List.of(true, true, false, false, false, false, false, true),
                 old.getPluginEntries().stream().map(PluginEntry::installMissing).toList());
-        assertTrue(written(folder).contains("\"configVersion\": 9"), written(folder));
+        assertTrue(written(folder).contains("\"configVersion\": " + UpdaterConfig.CONFIG_VERSION), written(folder));
         // a file that already has 9: a value set by command stays
         UpdaterConfig current = config(folder, """
                 {"configVersion": 9,
                  "plugins": [{"plugin": "Plan", "source": "modrinth", "project": "plan", "installMissing": true}]}
                 """);
         assertTrue(current.getPluginEntries().getFirst().installMissing());
+    }
+
+    @Test
+    void migrationAddsTheBackupRetention(@TempDir Path folder) throws IOException {
+        // 9 -> 10: the missing key gets its default 7 days
+        UpdaterConfig old = config(folder, """
+                {"configVersion": 9, "enabled": true, "checkIntervalMinutes": 60}
+                """);
+        assertEquals(Duration.ofDays(7), old.getBackupRetention());
+        assertEquals(Duration.ofDays(7), old.getSettings().backupRetention());
+        assertTrue(written(folder).contains("\"backupRetentionDays\": 7"), written(folder));
+        assertTrue(written(folder).contains("\"configVersion\": 10"), written(folder));
+        assertEquals(Duration.ofMinutes(60), old.getCheckInterval());
+        // a set value stays; 0 = never delete; negative = default
+        assertEquals(
+                Duration.ofDays(30),
+                config(folder, "{\"backupRetentionDays\": 30}").getBackupRetention());
+        assertEquals(
+                Duration.ZERO, config(folder, "{\"backupRetentionDays\": 0}").getBackupRetention());
+        assertEquals(
+                Duration.ofDays(7),
+                config(folder, "{\"backupRetentionDays\": -3}").getBackupRetention());
+    }
+
+    @Test
+    void entrySettingsShowEverySwitchOfTheEntry(@TempDir Path folder) throws IOException {
+        UpdaterConfig config = config(folder, """
+                {"configVersion": 10,
+                 "plugins": [{"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion",
+                              "notify": false, "preReleases": ["beta"], "useSecret": true, "secretKey": "x"},
+                             {"plugin": "Mine", "source": "github", "repo": "a/b", "asset": "Mine-*.jar"}]}
+                """);
+        EntrySettings via = config.entrySettings("VIAVERSION").orElseThrow();
+        assertEquals("ViaVersion", via.name());
+        assertEquals(EntrySettings.Group.PLUGINS, via.group());
+        assertEquals("modrinth viaversion", via.source());
+        assertTrue(via.ignored());
+        assertEquals(
+                List.of(
+                        "notify",
+                        "autoUpdate",
+                        "installMissing",
+                        "preReleases",
+                        "majorUpdates",
+                        "requireChecksum",
+                        "useSecret"),
+                via.switches().stream().map(EntrySettings.Switch::name).toList());
+        assertEquals(List.of("beta"), via.switches().get(3).kinds());
+        assertEquals(
+                "github a/b (Mine-*.jar)",
+                config.entrySettings("mine").orElseThrow().source());
+        // the own plugins have no installMissing
+        EntrySettings own = config.entrySettings("cyberente").orElseThrow();
+        assertEquals(EntrySettings.Group.CYBERENTE, own.group());
+        assertTrue(own.switches().stream().noneMatch(entry -> entry.name().equals("installMissing")));
+        EntrySettings pack =
+                config.entrySettings(UpdaterConfig.RESOURCE_PACK_KEY).orElseThrow();
+        assertEquals("github keksgauner/minecraft-cyberente-resource-pack", pack.source());
+        assertTrue(pack.switches().stream().anyMatch(entry -> entry.name().equals("bedrock.autoUpdate")));
+        assertTrue(config.entrySettings("nope").isEmpty());
     }
 
     @Test

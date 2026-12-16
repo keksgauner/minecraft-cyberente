@@ -72,6 +72,11 @@ public interface UpdateTarget {
         return name();
     }
 
+    /** Names of the files whose replaced copies go into the backup folder (for {@code /cyberente update info}). */
+    default List<String> backupFiles() {
+        return List.of();
+    }
+
     /** Extra lines for the overview (e.g. the SHA-1 of the resource pack). */
     default List<MessageLine> details(UpdateCandidates candidates) {
         return List.of();

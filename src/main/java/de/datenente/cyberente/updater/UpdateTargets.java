@@ -178,16 +178,20 @@ public final class UpdateTargets {
 
     /** The jar another plugin was loaded from, found through the code source of its main class. */
     Optional<Path> jarOf(Plugin plugin) {
-        CodeSource source = plugin.getClass().getProtectionDomain().getCodeSource();
-        if (source == null || source.getLocation() == null) {
-            this.logger.warning("Updater: jar of " + plugin.getName() + " not found, it is not updated");
-            return Optional.empty();
+        Optional<Path> jar = jarPath(plugin);
+        if (jar.isEmpty()) {
+            this.logger.warning("Updater: jar of " + plugin.getName() + " not found or not usable, it is not updated");
         }
+        return jar;
+    }
+
+    /** The jar a plugin was loaded from, without logging; empty if it is not known. */
+    public static Optional<Path> jarPath(Plugin plugin) {
+        CodeSource source = plugin.getClass().getProtectionDomain().getCodeSource();
+        if (source == null || source.getLocation() == null) return Optional.empty();
         try {
             return Optional.of(Path.of(source.getLocation().toURI()));
         } catch (URISyntaxException | IllegalArgumentException | FileSystemNotFoundException ex) {
-            this.logger.warning(
-                    "Updater: jar of " + plugin.getName() + " not usable (" + ex.getMessage() + "), skipped");
             return Optional.empty();
         }
     }

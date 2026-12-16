@@ -93,6 +93,13 @@ public record PluginTarget(
                 result, true, List.of(MessageLine.of("updater.install.renamed", this.name, renamed.getFileName())));
     }
 
+    /** The running jar and, if the jar gets another name, that one. */
+    @Override
+    public List<String> backupFiles() {
+        String running = this.jar.getFileName().toString();
+        return renames() ? List.of(running, requireFileName()) : List.of(running);
+    }
+
     /** True if {@code fileName} asks for another name than the running jar has. */
     boolean renames() {
         return this.fileName != null

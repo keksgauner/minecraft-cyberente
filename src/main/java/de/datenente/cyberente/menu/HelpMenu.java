@@ -50,6 +50,13 @@ public final class HelpMenu {
     /** Width of the help text in pixels. */
     static final int TEXT_WIDTH = 300;
 
+    /**
+     * A button of {@link #commandPage}.
+     *
+     * @param command the command without the slash, run as the player
+     */
+    public record CommandButton(Component label, String command) {}
+
     final QuickMenu quickMenu;
     final Messages messages;
 
@@ -95,6 +102,30 @@ public final class HelpMenu {
                     "help.dialog.command", subcommand.name(), this.messages.raw(subcommand.descriptionKey())));
         }
         page(player, this.messages.text("help.dialog.commands"), lines, commands);
+    }
+
+    /**
+     * A text page with buttons that run commands as the player, e.g. {@code /cyberente update info} with its switches;
+     * without buttons only a close button. The commands check their permissions themselves.
+     *
+     * @param commands the buttons
+     */
+    public void commandPage(Player player, Component title, List<Component> lines, List<CommandButton> commands) {
+        List<DialogBody> body =
+                List.of(DialogBody.plainMessage(Component.join(JoinConfiguration.newlines(), lines), TEXT_WIDTH));
+        ActionButton close =
+                ActionButton.builder(this.messages.text("menu.close")).build();
+        if (commands.isEmpty()) {
+            DialogBase base = DialogBase.builder(title).body(body).build();
+            this.quickMenu.showDialog(player, base, DialogType.notice(close));
+            return;
+        }
+        List<ActionButton> buttons = new ArrayList<>();
+        for (CommandButton command : commands) {
+            buttons.add(this.quickMenu.button(
+                    command.label(), (clicker, view) -> clicker.performCommand(command.command())));
+        }
+        this.quickMenu.show(player, title, body, List.of(), buttons, 1, close);
     }
 
     /** A text page with a single back button (on Bedrock a form with one button). */
