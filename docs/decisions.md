@@ -300,6 +300,38 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     Namens wird ersetzt (Backup).
 - **Konsequenzen:** Wer den Updater einschaltet, bekommt mit `autoUpdate` (Standard an) alle mitgelieferten
   Plugins installiert, auch Plan und BlueMap – wer das nicht will, setzt `installMissing: false` an diesen
-  Einträgen. Einen Befehl für `installMissing` gibt es nicht (nur in der Datei). Die Gruppe `cyberente` kennt das
-  Feld nicht. Ein `skipVersions` gibt es im Updater nicht.
+  Einträgen. Die Gruppe `cyberente` kennt das Feld nicht. Ein `skipVersions` gibt es im Updater nicht.
+- **Geändert durch ADR-032:** Standard `true` nur noch am Kern (Geyser, Floodgate, ViaVersion, ViaBackwards),
+  Befehl `/cyberente update installmissing`.
+- **Status:** akzeptiert
+
+## ADR-032: `installMissing` nur für den Kern, Befehl dafür, Übersicht der Update-Befehle (3.5.0)
+
+- **Kontext:** 3.4.0 installierte mit eingeschaltetem Updater alle mitgelieferten Plugins, auch optionale wie Plan
+  und BlueMap; umschalten ging nur in der Datei. Die Hilfe zu `/cyberente update` war unvollständig: ohne Argument
+  prüfte der Befehl sofort, die Nutzungszeilen nannten weder `check` noch `/cyberente restart`, die Liste der
+  Ziele war bei ausgeschaltetem Updater leer, der Hinweis „Updater aus“ verlangte noch einen Neustart, und
+  `/cyberente help` führte `/cyberente update`/`restart` gar nicht in der Befehlsliste.
+- **Entscheidung (User, 2026-12-16):**
+  - **Standard:** `installMissing: true` nur bei Geyser-Spigot, floodgate, ViaVersion, ViaBackwards; ViaRewind,
+    InteractionVisualizer, NBTAPI, Plan, BlueMap `false`. **Migration `configVersion` 9:** diese fünf Einträge
+    (Name in beliebiger Schreibweise) bekommen `false`, auch wenn `true` gesetzt ist – 3.4.0 war erst einen Tag
+    alt, niemand hat den Wert bewusst gewählt. Die Migration auf 8 vergibt `true` nur noch an Kern-Namen.
+  - **Befehl** `/cyberente update installmissing <plugin|all> on|off` im Stil der anderen Eintrags-Schalter
+    (Name = Schlüssel in Kleinbuchstaben wie `autoupdate`, `majorupdates`), Permission `cyberente.update.manage`,
+    gespeichert und sofort angewendet (`UpdaterModule#change`). Nur Einträge von `plugins` (`all` = alle davon);
+    CyberEnte, Extended und das Resource Pack kennen das Feld nicht und gelten als unbekannter Eintrag. Die
+    Tab-Vervollständigung bietet nur diese Einträge an (`UpdaterConfig#installMissingKeys`).
+  - **Übersicht:** `/cyberente update` ohne Argument und `/cyberente update help` zeigen alle Update-Unterbefehle,
+    die der Absender benutzen darf (Schalter nur mit `cyberente.update.manage`, `/cyberente restart` nur mit
+    `cyberente.restart`), die Ziele bzw. den Hinweis, dass der Updater aus ist, und die Einträge. Geprüft wird
+    nur noch mit `/cyberente update check`. Ein falscher Unterbefehl zeigt dieselbe Übersicht unter „So geht's:“.
+    `/cyberente help` (Chat und Bedrock-Formular) listet `/cyberente update` und `/cyberente restart` als Befehle
+    (`CyberEnteCommand#SUBCOMMANDS`).
+  - **Texte mit neuen Schlüsseln:** `plugins/CyberEnte/messages.json` enthält auf dem Server alle Schlüssel und
+    überschreibt die mitgelieferten Texte; ein geänderter Text käme dort nie an. Die geänderten Texte haben daher
+    neue Schlüssel (`updater.help.*` statt `updater.usage`/`updater.manage.usage`, `updater.off` statt
+    `updater.disabled`); die alten verschwinden beim nächsten Start aus der Datei (einmal eine Log-Warnung).
+- **Konsequenzen:** Wer optionale Plugins fehlend installieren lassen will, schaltet sie per Befehl an. Wer
+  `/cyberente update` zum Prüfen gewohnt war, braucht jetzt `check`.
 - **Status:** akzeptiert

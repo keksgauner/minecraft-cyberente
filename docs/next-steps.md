@@ -23,9 +23,10 @@ Punkte entfernen und den Stand anpassen.
    alle ausdrücklich in der Datei; `autoRestart` mit zwei Schaltern
    `emptyServer` (nach `emptyDelaySeconds` 60) und `countdown` (180 s) (wartet auf `CriticalWork`); `updater.secrets` statt `secrets.json`,
    `updater-lock.json` statt `updater-state.json`; `configVersion` 7, Migration ergänzt nur fehlende Schlüssel; Schalter per
-   `/cyberente update enable|disable|notify|autoupdate|prereleases|majorupdates|autorestart`. Testpunkte in [TODO.md](../TODO.md).
-5. **Fehlende Plugins installieren prüfen** (3.4.0, ADR-031): `installMissing` an den Einträgen von `plugins`
-   (Standard an den mitgelieferten, `configVersion` 8); Testpunkt in [TODO.md](../TODO.md).
+   `/cyberente update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart`. Testpunkte in [TODO.md](../TODO.md).
+5. **Fehlende Plugins installieren prüfen** (3.4.0/3.5.0, ADR-031/032): `installMissing` an den Einträgen von
+   `plugins` (Standard nur Geyser, Floodgate, ViaVersion, ViaBackwards; `configVersion` 9), Befehl
+   `/cyberente update installmissing`, Übersicht `/cyberente update [help]`; Testpunkte in [TODO.md](../TODO.md).
 6. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
 7. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
 8. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
@@ -39,7 +40,8 @@ Punkte entfernen und den Stand anpassen.
 | Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml`, Updater mit periodischer Prüfung und automatischem Download | `master` (Tag `v3.1.0`) | `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
 | Version 3.2.0: Updater prüft beim Start und alle 8 h, Installation per Befehl, automatisch für Einträge mit `autoUpdate` (Standard an); Fremd-Plugins (Modrinth/GitHub) und Resource Pack über `updater.json`, Java-Pack beim Join, Neustart-Hinweis, `/cyberente restart`, `restart.mode` (ADR-026) | `feat/updater-startup-check` (PR) | umgesetzt, Unit-Tests lokal, Ergebnis der CI im PR, nicht live getestet |
 | Updater: Schalter `notify`, `autoUpdate`, `majorUpdates`, `requireChecksum` an jedem Eintrag (Standard an, Hauptschalter aus), `preReleases` als Liste der Arten, `autoRestart` (`emptyServer`, `countdown`), `updater.secrets`, `updater-lock.json`, Schalter per Befehl, `configVersion` 7 (ADR-030) | `feat/updater-auto-install` | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
-| Updater: fehlende Plugins mit `installMissing` installieren (Standard an den mitgelieferten Einträgen), `configVersion` 8 (ADR-031), Version 3.4.0 | `feat/updater-install-missing` (PR) | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
+| Updater: fehlende Plugins mit `installMissing` installieren, `configVersion` 8 (ADR-031), Version 3.4.0 | `master` (gemergt #20, Release `v3.4.0`) | Unit-Tests und CI grün, nicht live getestet |
+| Updater: `installMissing` nur für den Kern (`configVersion` 9), Befehl `installmissing`, Übersicht `/cyberente update [help]`, `/cyberente update`/`restart` in `/cyberente help` (ADR-032), Version 3.5.0 | `feat/updater-install-missing-command` (PR) | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
@@ -175,5 +177,9 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   `stream().anyMatch(Objects::isNull)` nehmen.
 - **`settings.restart-script`:** Paper hat dafür keine API (`Bukkit.spigot().getConfig()` ist zum Entfernen
   markiert); `RestartMode.restartScript` liest `spigot.yml` selbst. `Bukkit.restart()` stoppt ohne Skript.
+- **Geänderte Texte brauchen neue Schlüssel:** `plugins/CyberEnte/messages.json` auf dem Server enthält alle
+  Schlüssel und überschreibt die mitgelieferten Texte – ein geänderter Text unter altem Schlüssel kommt dort nie
+  an. Text inhaltlich ändern = neuen Schlüssel nehmen, den alten löschen (verschwindet beim nächsten Start aus der
+  Datei, einmal eine Log-Warnung). `help.json` liegt nur in der Jar, dort reicht die Änderung.
 - **MessagesTest:** String-Literale wie `"a.b"` gelten als Nachrichtenschlüssel – Dateinamen auf `.json`,
   `.yml` u. ä. sind ausgenommen, URLs immer mit `https://` am Anfang schreiben.

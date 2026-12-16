@@ -72,10 +72,10 @@ kaputte Einträge mit Warnung übersprungen. **Jeder Eintrag zeigt alle Schalter
 `preReleases`, `majorUpdates`, `requireChecksum`, in `plugins` zusätzlich `installMissing`): fehlende Schlüssel
 schreibt das Plugin beim Start mit ihrem Standard in die Datei, gesetzte Werte bleiben unverändert.
 
-Der Hauptschalter `enabled`, die Schalter der Einträge `notify`, `autoUpdate`, `preReleases`, `majorUpdates` und
-`autoRestart.emptyServer`/`countdown` lassen sich auch im Spiel ändern (`/cyberente update enable|disable`,
-`notify|autoupdate|majorupdates <eintrag|all> on|off`, `prereleases <eintrag|all> <art,…|none>`,
-`autorestart empty|countdown on|off`,
+Der Hauptschalter `enabled`, die Schalter der Einträge `notify`, `autoUpdate`, `preReleases`, `majorUpdates`,
+`installMissing` (nur `plugins`) und `autoRestart.emptyServer`/`countdown` lassen sich auch im Spiel ändern
+(`/cyberente update enable|disable`, `notify|autoupdate|majorupdates <eintrag|all> on|off`,
+`installmissing <plugin|all> on|off`, `prereleases <eintrag|all> <art,…|none>`, `autorestart empty|countdown on|off`,
 Permission `cyberente.update.manage`): Der Befehl liest die
 Datei neu (Änderungen von Hand bleiben erhalten), ändert den Schalter, speichert und wendet alles **sofort** an –
 der Updater wird mit der neuen Datei neu aufgebaut (eine laufende Prüfung oder Installation läuft vorher zu Ende),
@@ -84,7 +84,7 @@ bleibt erhalten.
 
 ```json
 {
-  "configVersion": 5,
+  "configVersion": 9,
   "enabled": false,
   "notify": true,
   "checkOnStart": true,
@@ -101,31 +101,31 @@ bleibt erhalten.
   ],
   "plugins": [
     { "plugin": "Geyser-Spigot", "source": "geysermc", "project": "geyser",
-      "notify": true, "autoUpdate": true, "preReleases": [],
+      "notify": true, "autoUpdate": true, "installMissing": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "floodgate", "source": "geysermc", "project": "floodgate",
-      "notify": true, "autoUpdate": true, "preReleases": [],
+      "notify": true, "autoUpdate": true, "installMissing": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "ViaVersion", "source": "modrinth", "project": "viaversion",
-      "notify": true, "autoUpdate": true, "preReleases": [],
+      "notify": true, "autoUpdate": true, "installMissing": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards",
-      "notify": true, "autoUpdate": true, "preReleases": [],
+      "notify": true, "autoUpdate": true, "installMissing": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "ViaRewind", "source": "modrinth", "project": "viarewind",
-      "notify": true, "autoUpdate": true, "preReleases": [],
+      "notify": true, "autoUpdate": true, "installMissing": false, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "InteractionVisualizer", "source": "modrinth", "project": "interactionvisualizer",
-      "notify": true, "autoUpdate": true, "preReleases": [],
+      "notify": true, "autoUpdate": true, "installMissing": false, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "NBTAPI", "source": "modrinth", "project": "nbtapi",
-      "notify": true, "autoUpdate": true, "preReleases": [],
+      "notify": true, "autoUpdate": true, "installMissing": false, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "Plan", "source": "modrinth", "project": "plan",
-      "notify": true, "autoUpdate": true, "preReleases": [],
+      "notify": true, "autoUpdate": true, "installMissing": false, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "BlueMap", "source": "modrinth", "project": "bluemap",
-      "notify": true, "autoUpdate": true, "preReleases": [],
+      "notify": true, "autoUpdate": true, "installMissing": false, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true }
   ],
   "resourcePack": {
@@ -151,34 +151,37 @@ wer das nicht will, schaltet `autoUpdate` oder `majorUpdates` am Eintrag (oder m
 Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
 
 - `configVersion` – Aufbau der Datei, vom Plugin gesetzt, nicht von Hand ändern. Eine ältere Datei wird beim Start
-  auf `7` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
+  auf `9` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
   Schlüssel übertragen, **gesetzte Werte bleiben unverändert**: aus Version `2` (`autoRestart` mit `enabled` +
   `when`) wird `when: empty` zu `emptyServer: true`, `when: countdown` zu `emptyServer` **und** `countdown: true`,
   ausgeschaltet bleibt aus; aus Version `3` wird `enabled` an den Einträgen und am Resource Pack zu `notify`.
   Das alte `preReleases: true` wird zu `["alpha", "beta", "rc", "snapshot"]`, `false` zu `[]`.
   Achtung: Ein Eintrag ohne `autoUpdate` (bis Version 4 hieß das „aus“) bekommt jetzt `true`.
+  Ausnahme von „gesetzte Werte bleiben“: Beim Umstieg von `8` (3.4.0) auf `9` bekommen ViaRewind,
+  InteractionVisualizer, NBTAPI, Plan und BlueMap `installMissing: false` (3.4.0 hatte sie ungefragt auf `true`
+  gesetzt); wer sie fehlend installieren lassen will, schaltet sie mit `/cyberente update installmissing` wieder an.
   Das Log nennt die Umstellung.
 
 - `enabled` – der ganze Updater (Standard `false`): Prüfungen, Installationen und das Resource Pack (auch das
-  Senden des Java-Packs beim Join). Aus = `/cyberente update` meldet nur, dass er aus ist.
+  Senden des Java-Packs beim Join). Aus = `/cyberente update check` und `install` melden nur, dass er aus ist (mit dem Hinweis auf `/cyberente update enable`).
 - `notify` – wer die Hinweise bekommt. `true` (Standard): OPs (`cyberente.update`) beim Join (neue Versionen,
   Neustart-Hinweis) und online nach automatischen Installationen, dazu die Konsole. `false`: nur die Konsole.
-  Die Antwort auf `/cyberente update` kommt immer beim Absender an.
+  Die Antwort auf `/cyberente update check`/`install` kommt immer beim Absender an.
 - `checkOnStart` – beim Plugin-Start prüfen (Standard `true`); `false` = nicht beim Start.
 - `checkIntervalMinutes` – Minuten zwischen zwei automatischen Prüfungen (Standard `480` = 8 Stunden);
   `0` = keine regelmäßige Prüfung. Ohne `checkOnStart` kommt die erste regelmäßige Prüfung nach einem vollen
-  Intervall. `checkOnStart: false` und `0` = nur per `/cyberente update`; dann installiert auch `autoUpdate`
+  Intervall. `checkOnStart: false` und `0` = nur per `/cyberente update check`; dann installiert auch `autoUpdate`
   nichts. Liegt die letzte Prüfung (`lastCheck` in
   `updater-lock.json`) beim Start weniger als das Intervall zurück, wird nicht sofort geprüft, sondern erst,
   wenn das Intervall seit der letzten Prüfung um ist – häufige Neustarts kosten so keine Anfragen. Bis dahin
-  gibt es keine Join-Hinweise; `/cyberente update` prüft jederzeit sofort. Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
+  gibt es keine Join-Hinweise; `/cyberente update check` prüft jederzeit sofort. Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
 - `notify` (an jedem Eintrag, Standard `true`) – den Eintrag prüfen und melden; `false` = gar nicht beachten (nicht
   geprüft, nicht gemeldet, nicht installiert). Nicht zu verwechseln mit dem `notify` oben (wer die Hinweise bekommt).
   Bis `configVersion` 3 hieß der Schalter `enabled`.
 - `autoUpdate` (an jedem Eintrag, Standard `true`) – nach einer Prüfung **ohne Befehl** installieren;
   `false` = nur per `/cyberente update install`. Es gelten
   dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion). Plugins werden erst nach dem Neustart aktiv
-  (Neustart-Hinweis, mit `autoRestart` automatisch). Die Übersicht von `/cyberente update` zeigt, was automatisch
+  (Neustart-Hinweis, mit `autoRestart` automatisch). Die Übersicht von `/cyberente update check` zeigt, was automatisch
   installiert wird und ob automatisch neu gestartet wird.
 - `preReleases` (an jedem Eintrag, Standard `[]` = nur stabile Releases) – Liste der Vorabversions-Arten, die
   zusätzlich angeboten und installiert werden: `alpha`, `beta`, `rc`, `snapshot`, dazu `any` (jede Vorabversion).
@@ -232,10 +235,13 @@ Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
     `plugins/` (etwa eine, die nicht geladen wurde), wird nichts installiert (Hinweis bei der Installation). Mit
     `source: none` ist nur ein Hinweis möglich („nicht installiert – bitte von Hand installieren“). In der Übersicht
     steht ein fehlendes Plugin mit `-` und „nicht installiert – wird installiert“ (mit `autoUpdate`) bzw.
-    „nicht installiert – installierbar“. Standard: `true` an den mitgelieferten Einträgen (Geyser-Spigot, floodgate,
-    ViaVersion, ViaBackwards, ViaRewind, InteractionVisualizer, NBTAPI, Plan, BlueMap), `false` an eigenen
-    Einträgen. Beim Umstieg auf `configVersion` 8 bekommen Einträge mit dem Namen eines mitgelieferten Eintrags
-    `true`, alle anderen `false`; ein gesetzter Wert bleibt. Gibt es nur in `plugins`, nicht in `cyberente`.
+    „nicht installiert – installierbar“. Standard: `true` nur am Kern der mitgelieferten Einträge (Geyser-Spigot,
+    floodgate, ViaVersion, ViaBackwards), `false` an ViaRewind, InteractionVisualizer, NBTAPI, Plan, BlueMap und
+    an eigenen Einträgen (fehlt der Schlüssel, gilt `false`). Beim Umstieg auf `configVersion` 8 bekommen Einträge
+    mit dem Namen eines Kern-Eintrags `true`, alle anderen `false`; beim Umstieg von 8 auf 9 werden die fünf
+    optionalen mitgelieferten Einträge auf `false` gesetzt (siehe `configVersion`). Umschalten im Spiel:
+    `/cyberente update installmissing <plugin|all> on|off` (`all` = alle Einträge von `plugins`). Gibt es nur in
+    `plugins`, nicht in `cyberente` und nicht beim Resource Pack.
   - `source` – `modrinth`, `github`, `geysermc` (Geyser/Floodgate), `url` (direkter Link auf die Jar)
     oder `none` (keine Quelle mit Prüfsumme, nur Link in `page`).
   - `project` bei `geysermc` – `geyser` oder `floodgate`. Gefragt wird die GeyserMC-Download-API
