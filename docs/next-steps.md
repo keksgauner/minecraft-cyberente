@@ -1,6 +1,6 @@
 # Weitermachen – Stand und nächste Schritte
 
-Stand: 2026-12-15. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
+Stand: 2026-12-16. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
 fortgesetzt werden. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Nächste Punkte
@@ -24,9 +24,11 @@ Punkte entfernen und den Stand anpassen.
    `emptyServer` (nach `emptyDelaySeconds` 60) und `countdown` (180 s) (wartet auf `CriticalWork`); `updater.secrets` statt `secrets.json`,
    `updater-lock.json` statt `updater-state.json`; `configVersion` 7, Migration ergänzt nur fehlende Schlüssel; Schalter per
    `/cyberente update enable|disable|notify|autoupdate|prereleases|majorupdates|autorestart`. Testpunkte in [TODO.md](../TODO.md).
-5. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
-6. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-7. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
+5. **Fehlende Plugins installieren prüfen** (3.4.0, ADR-031): `installMissing` an den Einträgen von `plugins`
+   (Standard an den mitgelieferten, `configVersion` 8); Testpunkt in [TODO.md](../TODO.md).
+6. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
+7. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
+8. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
 
 ## Stand
 
@@ -37,6 +39,7 @@ Punkte entfernen und den Stand anpassen.
 | Version 3.1.0: Schnellmenü `/menu` + Quick-Actions-Datapack + Menü-Item, `paper-plugin.yml`, Updater mit periodischer Prüfung und automatischem Download | `master` (Tag `v3.1.0`) | `/menu` öffnet live auf Bedrock, Rest nicht live getestet |
 | Version 3.2.0: Updater prüft beim Start und alle 8 h, Installation per Befehl, automatisch für Einträge mit `autoUpdate` (Standard an); Fremd-Plugins (Modrinth/GitHub) und Resource Pack über `updater.json`, Java-Pack beim Join, Neustart-Hinweis, `/cyberente restart`, `restart.mode` (ADR-026) | `feat/updater-startup-check` (PR) | umgesetzt, Unit-Tests lokal, Ergebnis der CI im PR, nicht live getestet |
 | Updater: Schalter `notify`, `autoUpdate`, `majorUpdates`, `requireChecksum` an jedem Eintrag (Standard an, Hauptschalter aus), `preReleases` als Liste der Arten, `autoRestart` (`emptyServer`, `countdown`), `updater.secrets`, `updater-lock.json`, Schalter per Befehl, `configVersion` 7 (ADR-030) | `feat/updater-auto-install` | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
+| Updater: fehlende Plugins mit `installMissing` installieren (Standard an den mitgelieferten Einträgen), `configVersion` 8 (ADR-031), Version 3.4.0 | `feat/updater-install-missing` (PR) | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt

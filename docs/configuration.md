@@ -69,8 +69,8 @@ nur, was **`autoUpdate: true`** hat (an jedem Eintrag Standard **an**, wirkt abe
 Vorabversionen nur mit den Arten in **`preReleases`** (Standard `[]` = nur stabile Releases), und neu gestartet wird von selbst nur mit
 **`autoRestart.emptyServer`** bzw. **`autoRestart.countdown`** (beide Standard aus). Werte werden beim Start gelesen,
 kaputte Einträge mit Warnung übersprungen. **Jeder Eintrag zeigt alle Schalter** (`notify`, `autoUpdate`,
-`preReleases`, `majorUpdates`, `requireChecksum`): fehlende Schlüssel schreibt das Plugin beim Start mit ihrem
-Standard in die Datei, gesetzte Werte bleiben unverändert.
+`preReleases`, `majorUpdates`, `requireChecksum`, in `plugins` zusätzlich `installMissing`): fehlende Schlüssel
+schreibt das Plugin beim Start mit ihrem Standard in die Datei, gesetzte Werte bleiben unverändert.
 
 Der Hauptschalter `enabled`, die Schalter der Einträge `notify`, `autoUpdate`, `preReleases`, `majorUpdates` und
 `autoRestart.emptyServer`/`countdown` lassen sich auch im Spiel ändern (`/cyberente update enable|disable`,
@@ -220,9 +220,22 @@ Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
     der nächste Versuch kommt nach der nächsten automatischen Prüfung.
 - `cyberente` – CyberEnte und CyberEnte-Extended, Felder wie bei `plugins` (Standard: GitHub-Releases). Versionen werden streng verglichen (SemVer). Ein gelöschter Eintrag oder `notify: false` wird nicht
   aktualisiert; fehlt Extended auf dem Server, steht eine Warnung im Log.
-- `plugins` – weitere Plugins; nicht installierte werden übersprungen. Versionen werden locker verglichen
-  (führende Zahlen + Build-Nummer). Felder:
+- `plugins` – weitere Plugins; nicht installierte werden übersprungen, außer mit `installMissing: true`. Versionen
+  werden locker verglichen (führende Zahlen + Build-Nummer). Felder:
   - `plugin` – exakter Plugin-Name (wie in `/plugins`).
+  - `installMissing` – `true`: Fehlt das Plugin auf dem Server, lädt der Updater es aus seiner Quelle und legt die
+    Jar direkt in `plugins/` (aktiv nach dem nächsten Neustart). Es gelten dieselben Regeln wie bei einem Update:
+    Prüfsumme (`requireChecksum`), Vorabversionen nur nach `preReleases`, ohne Befehl nur mit `autoUpdate`, sonst
+    per `/cyberente update install <ziel|all>`; danach Neustart-Hinweis bzw. `autoRestart`. Installiert wird die
+    neueste angebotene Version (es gibt keine installierte Hauptversion, `majorUpdates` spielt daher keine Rolle).
+    Dateiname: `fileName`, sonst der Name der Release-Datei. Liegt schon eine andere Jar mit diesem Plugin-Namen in
+    `plugins/` (etwa eine, die nicht geladen wurde), wird nichts installiert (Hinweis bei der Installation). Mit
+    `source: none` ist nur ein Hinweis möglich („nicht installiert – bitte von Hand installieren“). In der Übersicht
+    steht ein fehlendes Plugin mit `-` und „nicht installiert – wird installiert“ (mit `autoUpdate`) bzw.
+    „nicht installiert – installierbar“. Standard: `true` an den mitgelieferten Einträgen (Geyser-Spigot, floodgate,
+    ViaVersion, ViaBackwards, ViaRewind, InteractionVisualizer, NBTAPI, Plan, BlueMap), `false` an eigenen
+    Einträgen. Beim Umstieg auf `configVersion` 8 bekommen Einträge mit dem Namen eines mitgelieferten Eintrags
+    `true`, alle anderen `false`; ein gesetzter Wert bleibt. Gibt es nur in `plugins`, nicht in `cyberente`.
   - `source` – `modrinth`, `github`, `geysermc` (Geyser/Floodgate), `url` (direkter Link auf die Jar)
     oder `none` (keine Quelle mit Prüfsumme, nur Link in `page`).
   - `project` bei `geysermc` – `geyser` oder `floodgate`. Gefragt wird die GeyserMC-Download-API
