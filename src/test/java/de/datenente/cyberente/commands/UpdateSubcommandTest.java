@@ -24,6 +24,7 @@
 package de.datenente.cyberente.commands;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -43,6 +44,7 @@ import de.datenente.cyberente.updater.EntrySettings;
 import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
+import de.datenente.cyberente.updater.server.ServerCommands;
 import java.util.List;
 import java.util.Optional;
 import org.bukkit.command.CommandSender;
@@ -175,6 +177,50 @@ class UpdateSubcommandTest {
         verify(module, never()).setEntry(any(), anyString(), any(), anyBoolean());
         verify(module, never()).setAutoRestart(any(), any(), anyBoolean());
         verify(module, never()).setPreReleases(any(), anyString(), any());
+    }
+
+    @Test
+    void serverSoftwareOnlyByCommandAndWithItsPermission() {
+        UpdaterModule module = module();
+        ServerCommands server = mock(ServerCommands.class);
+        when(module.server()).thenReturn(server);
+        when(server.versions()).thenReturn(List.of("26.3", "26.4"));
+        Messages messages = mock(Messages.class);
+        UpdateSubcommand command = command(module, messages);
+        CommandSender admin = sender(true);
+        when(admin.hasPermission(ServerCommands.PERMISSION)).thenReturn(true);
+
+        command.execute(admin, new String[] {"update", "server"});
+        command.execute(admin, new String[] {"update", "Server", "check"});
+        verify(server, times(2)).check(admin);
+        command.execute(admin, new String[] {"update", "server", "install"});
+        verify(server).install(admin, null, false);
+        command.execute(admin, new String[] {"update", "server", "install", "26.4"});
+        verify(server).install(admin, "26.4", false);
+        command.execute(admin, new String[] {"update", "server", "install", "26.4", "confirm"});
+        verify(server).install(admin, "26.4", true);
+        // wrong words: the help
+        command.execute(admin, new String[] {"update", "server", "install", "26.4", "yes"});
+        command.execute(admin, new String[] {"update", "server", "upgrade"});
+        verify(server, times(3)).install(any(), any(), anyBoolean());
+        verify(messages, times(2)).send(admin, "updater.help.wrong");
+        verify(messages, times(2)).send(admin, "updater.help.server");
+
+        command.execute(admin, new String[] {"update", "info", "server"});
+        verify(server).info(admin, true);
+        command.execute(admin, new String[] {"update", "prereleases", "server", "beta"});
+        verify(module).setServerPreReleases(admin, PreReleases.of(PreReleases.Kind.BETA));
+        verify(module, never()).setPreReleases(any(), anyString(), any());
+        assertEquals(List.of("26.3", "26.4", "26.4 confirm"), command.serverVersions());
+        assertTrue(command.infoChoices().contains("server"));
+
+        // without cyberente.update.server: nothing about the server software
+        CommandSender op = sender(false);
+        command.execute(op, new String[] {"update", "server", "install"});
+        verify(messages).send(op, "common.no-permission");
+        command.execute(op, new String[] {"update", "info", "server"});
+        verify(server, never()).info(eq(op), anyBoolean());
+        verify(module).info(eq(op), eq("server"), any());
     }
 
     @Test

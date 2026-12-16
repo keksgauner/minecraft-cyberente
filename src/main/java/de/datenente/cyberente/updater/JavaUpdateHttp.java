@@ -48,7 +48,11 @@ import java.util.Set;
  */
 public final class JavaUpdateHttp implements UpdateHttp {
 
-    static final String USER_AGENT = "CyberEnte-Updater";
+    /**
+     * Names the software and where to reach its authors (the PaperMC download API requires a contact link); no
+     * data of the server or its admin.
+     */
+    static final String USER_AGENT = "CyberEnte-Updater (+https://github.com/keksgauner/minecraft-cyberente)";
     /** The GitHub API gets its own media type and API version; other hosts only the user agent. */
     static final String GITHUB_API_HOST = URI.create(GitHubSource.API).getHost();
 

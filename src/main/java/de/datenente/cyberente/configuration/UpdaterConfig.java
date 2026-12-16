@@ -62,9 +62,9 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * {@code PreReleasesAdapter}). 7: {@code autoRestart.emptyDelaySeconds}, countdown 180 s instead of 300 s. 8:
      * {@code installMissing} at the entries of {@code plugins}. 9: {@code installMissing} only at the core of the
      * default list ({@link #OPTIONAL_DEFAULT_PLUGINS} set to false). 10: {@code backupRetentionDays} (a missing key
-     * gets its default 7).
+     * gets its default 7). 11: {@code server} with {@code preReleases} for the server software (ADR-034).
      */
-    public static final int CONFIG_VERSION = 10;
+    public static final int CONFIG_VERSION = 11;
 
     /**
      * Default entries that had {@code installMissing: true} in version 8 (3.4.0) and default to false since 9 (User,
@@ -251,6 +251,8 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         if (pack.getJava() == null) pack.setJava(new UpdaterObject.JavaOptions());
         if (pack.getBedrock() == null) pack.setBedrock(new UpdaterObject.BedrockOptions());
         if (pack.getPreReleases() == null) pack.setPreReleases(new ArrayList<>());
+        if (storage.getServer() == null) storage.setServer(new UpdaterObject.ServerOptions());
+        if (storage.getServer().getPreReleases() == null) storage.getServer().setPreReleases(new ArrayList<>());
         if (storage.getAutoRestart() == null) storage.setAutoRestart(new UpdaterObject.AutoRestartOptions());
     }
     // endregion
@@ -317,6 +319,20 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         }
         if (!found) return Change.UNKNOWN_ENTRY;
         return changed ? Change.CHANGED : Change.UNCHANGED;
+    }
+
+    /** {@code server.preReleases}: the channels of server builds besides stable ones; true if it changed. */
+    public boolean setServerPreReleases(PreReleases kinds) {
+        UpdaterObject.ServerOptions server = serverOptions();
+        List<String> names = kinds.names();
+        boolean changed = !names.equals(server.getPreReleases());
+        server.setPreReleases(new ArrayList<>(names));
+        return changed;
+    }
+
+    UpdaterObject.ServerOptions serverOptions() {
+        if (this.getStorage().getServer() == null) this.getStorage().setServer(new UpdaterObject.ServerOptions());
+        return this.getStorage().getServer();
     }
 
     /** The keys for {@code installmissing}: the names of the entries of {@code plugins} in lower case. */
@@ -616,6 +632,17 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                         bedrock.isEnabled(),
                         bedrock.isAutoUpdate(),
                         geyserFolder(bedrock.getGeyserFolder(), defaults.getBedrock())));
+    }
+
+    /** {@code server.preReleases}; unknown kinds are logged and only stable builds are offered. */
+    public PreReleases getServerPreReleases() {
+        UpdaterObject.ServerOptions server = this.getStorage().getServer();
+        try {
+            return PreReleases.of(server == null ? null : server.getPreReleases());
+        } catch (IllegalArgumentException ex) {
+            this.getPluginLogger().warning("server.preReleases in " + FILE_NAME + ": " + ex.getMessage());
+            return PreReleases.NONE;
+        }
     }
 
     /** {@code resourcePack.preReleases}; unknown kinds are logged and the pack gets stable releases only. */

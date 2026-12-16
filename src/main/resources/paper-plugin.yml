@@ -115,6 +115,9 @@ permissions:
   cyberente.update.manage:
     description: Erlaubt /cyberente update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart - Updater und die Schalter seiner Einträge ändern (wird in updater.json gespeichert).
     default: op
+  cyberente.update.server:
+    description: Erlaubt /cyberente update server - Server-Software (Paper/Folia) prüfen und per Befehl auf einen neuen Build oder eine neue Minecraft-Version aktualisieren (aktiv nach dem Neustart); /cyberente update info server. Braucht auch cyberente.update.
+    default: op
   cyberente.restart:
     description: Erlaubt /cyberente restart - Server-Neustart mit Countdown starten oder abbrechen.
     default: op

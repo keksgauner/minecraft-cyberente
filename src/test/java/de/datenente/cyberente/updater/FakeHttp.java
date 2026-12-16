@@ -35,7 +35,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /** Answers from a map instead of the network; remembers the requested links. */
-final class FakeHttp implements UpdateHttp {
+public final class FakeHttp implements UpdateHttp {
 
     final Map<URI, byte[]> answers = new HashMap<>();
     final List<URI> requests = new ArrayList<>();
@@ -44,12 +44,17 @@ final class FakeHttp implements UpdateHttp {
     /** HEAD answers: ETag per URI. */
     final Map<URI, String> validators = new HashMap<>();
 
-    void put(URI uri, String body) {
+    public void put(URI uri, String body) {
         this.answers.put(uri, body.getBytes(StandardCharsets.UTF_8));
     }
 
-    void put(URI uri, byte[] body) {
+    public void put(URI uri, byte[] body) {
         this.answers.put(uri, body);
+    }
+
+    /** The requested links, in order. */
+    public List<URI> requests() {
+        return this.requests;
     }
 
     @Override

@@ -35,6 +35,7 @@ import de.datenente.cyberente.updater.EntryInfoView;
 import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
+import de.datenente.cyberente.updater.server.ServerCommands;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +57,15 @@ import org.bukkit.entity.Player;
  *   <li>{@code install all}: install every update that can be installed
  * </ul>
  *
+ * The server software (Paper/Folia, permission {@code cyberente.update.server}, ADR-034), only by command:
+ *
+ * <ul>
+ *   <li>{@code server [check]}: newest build of the running Minecraft version and newer versions
+ *   <li>{@code server install}: the newest build of the running version
+ *   <li>{@code server install <version> [confirm]}: another Minecraft version, after a warning
+ *   <li>{@code info server}: state, channel, last check and backups
+ * </ul>
+ *
  * Changing the switches in {@code updater.json} (permission {@code cyberente.update.manage}, saved and used at
  * once, {@link UpdaterModule}):
  *
@@ -65,6 +75,7 @@ import org.bukkit.entity.Player;
  *   <li>{@code installmissing <plugin|all> on|off}: install the plugin when it is missing (only entries of
  *       {@code plugins})
  *   <li>{@code prereleases <entry|all> <kind,...|none>}: the kinds of pre-releases of the entries
+ *   <li>{@code prereleases server <kind,...|none>}: the channels of the server builds ({@code beta}, {@code alpha})
  *   <li>{@code autorestart empty|countdown on|off}
  * </ul>
  *
@@ -85,6 +96,7 @@ final class UpdateSubcommand {
     static final String INSTALL_MISSING = "installmissing";
     static final String PRE_RELEASES = "prereleases";
     static final String AUTO_RESTART = "autorestart";
+    static final String SERVER = "server";
     static final String EMPTY = "empty";
     static final String COUNTDOWN = "countdown";
     static final String ON = "on";
@@ -139,14 +151,46 @@ final class UpdateSubcommand {
                     showUsage(sender);
                 }
             }
+            case SERVER -> server(sender, words);
             case ENABLE, DISABLE, NOTIFY, AUTO_UPDATE, PRE_RELEASES, MAJOR_UPDATES, INSTALL_MISSING, AUTO_RESTART ->
                 manage(sender, action, words);
             default -> showUsage(sender);
         }
     }
 
+    /**
+     * {@code server [check]}, {@code server install [<version> [confirm]]}; needs {@link ServerCommands#PERMISSION}.
+     */
+    void server(CommandSender sender, List<String> words) {
+        if (!sender.hasPermission(ServerCommands.PERMISSION)) {
+            this.messages.send(sender, "common.no-permission");
+            return;
+        }
+        ServerCommands server = this.updater.server();
+        String action = words.size() > 1 ? words.get(1).toLowerCase(Locale.ROOT) : CHECK;
+        if (CHECK.equals(action) && words.size() <= 2) {
+            server.check(sender);
+            return;
+        }
+        if (!INSTALL.equals(action) || words.size() > 4) {
+            showUsage(sender);
+            return;
+        }
+        String version = words.size() > 2 ? words.get(2) : null;
+        boolean confirmed = words.size() == 4;
+        if (confirmed && !ServerCommands.CONFIRM.equalsIgnoreCase(words.get(3))) {
+            showUsage(sender);
+            return;
+        }
+        server.install(sender, version, confirmed);
+    }
+
     /** {@code info <entry>}: chat lines (switches clickable with the manage permission) or a dialog on Bedrock. */
     void info(CommandSender sender, String entry) {
+        if (SERVER.equalsIgnoreCase(entry) && sender.hasPermission(ServerCommands.PERMISSION)) {
+            this.updater.server().info(sender, sender.hasPermission(UpdaterModule.MANAGE_PERMISSION));
+            return;
+        }
         this.updater.info(sender, entry, info -> {
             if (info.isEmpty()) {
                 this.messages.send(
@@ -203,8 +247,13 @@ final class UpdateSubcommand {
                     return;
                 }
                 String kinds = String.join(",", words.subList(2, words.size()));
+                String entry = words.get(1);
                 try {
-                    this.updater.setPreReleases(sender, words.get(1), preReleases(kinds));
+                    if (SERVER.equalsIgnoreCase(entry)) {
+                        this.updater.setServerPreReleases(sender, preReleases(kinds));
+                        return;
+                    }
+                    this.updater.setPreReleases(sender, entry, preReleases(kinds));
                 } catch (IllegalArgumentException ex) {
                     this.messages.send(sender, "updater.manage.pre-releases-unknown", kinds);
                 }
@@ -287,6 +336,7 @@ final class UpdateSubcommand {
                     String.join(", ", this.updater.entryKeys()),
                     String.join(", ", this.updater.installMissingKeys()));
         }
+        if (sender.hasPermission(ServerCommands.PERMISSION)) this.messages.send(sender, "updater.help.server");
         if (sender.hasPermission(ServerRestart.PERMISSION)) this.messages.send(sender, "updater.help.restart");
     }
 
@@ -309,7 +359,8 @@ final class UpdateSubcommand {
         update.then(nodes.literal(HELP));
         update.then(nodes.literal(CHECK));
         update.then(nodes.choices(nodes.literal(INSTALL), choices(), null));
-        update.then(nodes.choices(nodes.literal(INFO), this.updater.entryKeys(), null));
+        update.then(nodes.choices(nodes.literal(INFO), infoChoices(), null));
+        update.then(serverNode(nodes));
         update.then(nodes.literal(ENABLE, UpdaterModule.MANAGE_PERMISSION));
         update.then(nodes.literal(DISABLE, UpdaterModule.MANAGE_PERMISSION));
         update.then(withOnOff(nodes, nodes.literal(NOTIFY, UpdaterModule.MANAGE_PERMISSION), choices()));
@@ -317,10 +368,49 @@ final class UpdateSubcommand {
         update.then(withOnOff(nodes, nodes.literal(AUTO_UPDATE, UpdaterModule.MANAGE_PERMISSION), choices()));
         update.then(withOnOff(
                 nodes, nodes.literal(INSTALL_MISSING, UpdaterModule.MANAGE_PERMISSION), installMissingChoices()));
-        update.then(withPreReleases(nodes, nodes.literal(PRE_RELEASES, UpdaterModule.MANAGE_PERMISSION), choices()));
+        update.then(withPreReleases(
+                nodes, nodes.literal(PRE_RELEASES, UpdaterModule.MANAGE_PERMISSION), preReleaseChoices()));
         update.then(withOnOff(
                 nodes, nodes.literal(AUTO_RESTART, UpdaterModule.MANAGE_PERMISSION), List.of(EMPTY, COUNTDOWN)));
         return update;
+    }
+
+    /** {@code server check|install [<version> [confirm]]}; the versions come from the last check. */
+    LiteralArgumentBuilder<CommandSourceStack> serverNode(Nodes nodes) {
+        LiteralArgumentBuilder<CommandSourceStack> server = nodes.literal(SERVER, ServerCommands.PERMISSION);
+        server.then(nodes.literal(CHECK));
+        server.then(nodes.literal(INSTALL).then(nodes.text("version", (sender, words) -> serverVersions())));
+        return server;
+    }
+
+    /**
+     * Suggestions after {@code server install}: the running version (patch) and the newer ones from the last check,
+     * these also with {@code confirm}.
+     */
+    List<String> serverVersions() {
+        List<String> known = this.updater.server().versions();
+        List<String> versions = new ArrayList<>();
+        for (int index = 0; index < known.size(); index++) {
+            String version = known.get(index);
+            versions.add(version);
+            // The first one is the running version: no confirmation needed
+            if (index > 0) versions.add(version + " " + ServerCommands.CONFIRM);
+        }
+        return versions;
+    }
+
+    /** Values for {@code info}: every entry and {@code server}. */
+    List<String> infoChoices() {
+        List<String> choices = new ArrayList<>(this.updater.entryKeys());
+        if (!choices.contains(SERVER)) choices.add(SERVER);
+        return choices;
+    }
+
+    /** Values for {@code prereleases}: every entry, {@code all} and {@code server}. */
+    List<String> preReleaseChoices() {
+        List<String> choices = choices();
+        if (!choices.contains(SERVER)) choices.add(SERVER);
+        return choices;
     }
 
     /** Suggested values of {@code prereleases}; other lists like {@code beta,rc} work as well. */
