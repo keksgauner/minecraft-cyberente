@@ -84,11 +84,12 @@ bleibt erhalten.
 
 ```json
 {
-  "configVersion": 9,
+  "configVersion": 10,
   "enabled": false,
   "notify": true,
   "checkOnStart": true,
   "checkIntervalMinutes": 480,
+  "backupRetentionDays": 7,
   "cyberente": [
     { "plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
       "asset": "CyberEnte-paper.jar",
@@ -151,7 +152,7 @@ wer das nicht will, schaltet `autoUpdate` oder `majorUpdates` am Eintrag (oder m
 Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
 
 - `configVersion` – Aufbau der Datei, vom Plugin gesetzt, nicht von Hand ändern. Eine ältere Datei wird beim Start
-  auf `9` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
+  auf `10` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
   Schlüssel übertragen, **gesetzte Werte bleiben unverändert**: aus Version `2` (`autoRestart` mit `enabled` +
   `when`) wird `when: empty` zu `emptyServer: true`, `when: countdown` zu `emptyServer` **und** `countdown: true`,
   ausgeschaltet bleibt aus; aus Version `3` wird `enabled` an den Einträgen und am Resource Pack zu `notify`.
@@ -160,13 +161,14 @@ Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
   Ausnahme von „gesetzte Werte bleiben“: Beim Umstieg von `8` (3.4.0) auf `9` bekommen ViaRewind,
   InteractionVisualizer, NBTAPI, Plan und BlueMap `installMissing: false` (3.4.0 hatte sie ungefragt auf `true`
   gesetzt); wer sie fehlend installieren lassen will, schaltet sie mit `/cyberente update installmissing` wieder an.
-  Das Log nennt die Umstellung.
+  Das Log nennt die Umstellung. Von `9` auf `10` kommt nur `backupRetentionDays` mit `7` dazu.
 
 - `enabled` – der ganze Updater (Standard `false`): Prüfungen, Installationen und das Resource Pack (auch das
   Senden des Java-Packs beim Join). Aus = `/cyberente update check` und `install` melden nur, dass er aus ist (mit dem Hinweis auf `/cyberente update enable`).
 - `notify` – wer die Hinweise bekommt. `true` (Standard): OPs (`cyberente.update`) beim Join (neue Versionen,
   Neustart-Hinweis) und online nach automatischen Installationen, dazu die Konsole. `false`: nur die Konsole.
   Die Antwort auf `/cyberente update check`/`install` kommt immer beim Absender an.
+  `/cyberente update check` installiert nach der Prüfung wie die automatische Prüfung alles mit `autoUpdate`.
 - `checkOnStart` – beim Plugin-Start prüfen (Standard `true`); `false` = nicht beim Start.
 - `checkIntervalMinutes` – Minuten zwischen zwei automatischen Prüfungen (Standard `480` = 8 Stunden);
   `0` = keine regelmäßige Prüfung. Ohne `checkOnStart` kommt die erste regelmäßige Prüfung nach einem vollen
@@ -175,10 +177,16 @@ Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
   `updater-lock.json`) beim Start weniger als das Intervall zurück, wird nicht sofort geprüft, sondern erst,
   wenn das Intervall seit der letzten Prüfung um ist – häufige Neustarts kosten so keine Anfragen. Bis dahin
   gibt es keine Join-Hinweise; `/cyberente update check` prüft jederzeit sofort. Spätere Prüfungen melden nur Versionen, die sich seit der letzten Prüfung geändert haben.
+- `backupRetentionDays` – Tage, die Kopien in `plugins/CyberEnte/backup/` bleiben (Standard `7`; `0` = nie löschen,
+  negativ = Standard mit Warnung). Beim Plugin-Start (auch mit ausgeschaltetem Updater) und nach jeder Prüfung
+  löscht der Updater ältere Kopien (Zeit der letzten Änderung der Datei), nie während einer Installation; **die
+  jüngste Kopie jeder Datei bleibt immer**, auch wenn sie älter ist. Zu einer Datei gehören die Kopien mit gleichem
+  Namen bis zur Version und gleicher Endung (`CyberEnte-paper-3.3.0.jar`, `CyberEnte-paper-3.4.0.jar`). Jede
+  gelöschte Kopie steht im Log. Wie viele Kopien es zu einem Eintrag gibt, zeigt `/cyberente update info <eintrag>`.
 - `notify` (an jedem Eintrag, Standard `true`) – den Eintrag prüfen und melden; `false` = gar nicht beachten (nicht
   geprüft, nicht gemeldet, nicht installiert). Nicht zu verwechseln mit dem `notify` oben (wer die Hinweise bekommt).
   Bis `configVersion` 3 hieß der Schalter `enabled`.
-- `autoUpdate` (an jedem Eintrag, Standard `true`) – nach einer Prüfung **ohne Befehl** installieren;
+- `autoUpdate` (an jedem Eintrag, Standard `true`) – nach einer Prüfung (automatisch oder `/cyberente update check`) **ohne Install-Befehl** installieren;
   `false` = nur per `/cyberente update install`. Es gelten
   dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion). Plugins werden erst nach dem Neustart aktiv
   (Neustart-Hinweis, mit `autoRestart` automatisch). Die Übersicht von `/cyberente update check` zeigt, was automatisch
@@ -300,7 +308,8 @@ nur einen Hinweis. Die Jar wird in `plugins/update/` (Ordner aus `bukkit.yml`, `
 unter dem Namen der laufenden Jar abgelegt, erst nachdem ihre Prüfsumme passt (mit `requireChecksum: false` auch
 ohne); Paper tauscht sie beim
 nächsten Start aus. Die alte Jar wird vorher nach `plugins/CyberEnte/backup/<name>-<version>.jar`
-kopiert – zurück geht es, indem man diese Datei wieder in `plugins/` legt. Der Server startet nur mit
+kopiert – zurück geht es, indem man diese Datei wieder in `plugins/` legt (aufgeräumt nach `backupRetentionDays`,
+die jüngste Kopie bleibt). Der Server startet nur mit
 `autoRestart.emptyServer`/`countdown` von selbst neu; OPs bekommen bis zum Neustart bei jedem Join einen Hinweis.
 
 Ablauf Resource Pack (`/cyberente update install resourcepack`):

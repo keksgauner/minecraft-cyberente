@@ -27,9 +27,12 @@ Punkte entfernen und den Stand anpassen.
 5. **Fehlende Plugins installieren prüfen** (3.4.0/3.5.0, ADR-031/032): `installMissing` an den Einträgen von
    `plugins` (Standard nur Geyser, Floodgate, ViaVersion, ViaBackwards; `configVersion` 9), Befehl
    `/cyberente update installmissing`, Übersicht `/cyberente update [help]`; Testpunkte in [TODO.md](../TODO.md).
-6. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
-7. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-8. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
+6. **Backups, `update info`, `check` installiert prüfen** (3.6.0, ADR-033): `backupRetentionDays` (`configVersion` 10),
+   `/cyberente update info <eintrag>` mit anklickbaren Schaltern (Bedrock: Formular), `check` installiert danach
+   Einträge mit `autoUpdate`; Testpunkte in [TODO.md](../TODO.md).
+7. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
+8. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
+9. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
 
 ## Stand
 
@@ -42,6 +45,7 @@ Punkte entfernen und den Stand anpassen.
 | Updater: Schalter `notify`, `autoUpdate`, `majorUpdates`, `requireChecksum` an jedem Eintrag (Standard an, Hauptschalter aus), `preReleases` als Liste der Arten, `autoRestart` (`emptyServer`, `countdown`), `updater.secrets`, `updater-lock.json`, Schalter per Befehl, `configVersion` 7 (ADR-030) | `feat/updater-auto-install` | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
 | Updater: fehlende Plugins mit `installMissing` installieren, `configVersion` 8 (ADR-031), Version 3.4.0 | `master` (gemergt #20, Release `v3.4.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Updater: `installMissing` nur für den Kern (`configVersion` 9), Befehl `installmissing`, Übersicht `/cyberente update [help]`, `/cyberente update`/`restart` in `/cyberente help` (ADR-032), Version 3.5.0 | `master` (gemergt #22, Release `v3.5.0`) | Unit-Tests und CI grün, nicht live getestet |
+| Updater: Backups aufräumen (`backupRetentionDays`, `configVersion` 10), `/cyberente update info <eintrag>`, `check` installiert Einträge mit `autoUpdate` (ADR-033), Version 3.6.0 | `master` (PR, siehe Git) | Unit-Tests grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
@@ -182,4 +186,5 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   an. Text inhaltlich ändern = neuen Schlüssel nehmen, den alten löschen (verschwindet beim nächsten Start aus der
   Datei, einmal eine Log-Warnung). `help.json` liegt nur in der Jar, dort reicht die Änderung.
 - **MessagesTest:** String-Literale wie `"a.b"` gelten als Nachrichtenschlüssel – Dateinamen auf `.json`,
-  `.yml` u. ä. sind ausgenommen, URLs immer mit `https://` am Anfang schreiben.
+  `.yml` u. ä. sind ausgenommen, URLs immer mit `https://` am Anfang schreiben. Auch Config-Pfade wie
+  `"java.enabled"` gelten als Schlüssel – zusammensetzen (`JAVA + "enabled"`, `EntrySettingsReader`).

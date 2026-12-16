@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -34,8 +35,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.datenente.cyberente.configuration.UpdaterConfig;
+import de.datenente.cyberente.menu.HelpMenu;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.restart.ServerRestart;
+import de.datenente.cyberente.updater.EntrySettings;
 import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
@@ -53,6 +57,10 @@ class UpdateSubcommandTest {
         return sender;
     }
 
+    static UpdateSubcommand command(UpdaterModule module, Messages messages) {
+        return new UpdateSubcommand(module, messages, mock(HelpMenu.class), mock(BedrockPlayers.class));
+    }
+
     static UpdaterModule module() {
         UpdaterModule module = mock(UpdaterModule.class);
         Updater updater = mock(Updater.class);
@@ -66,7 +74,7 @@ class UpdateSubcommandTest {
     void withoutArgumentOrWithHelpTheSubcommandsAreListed() {
         UpdaterModule module = module();
         Messages messages = mock(Messages.class);
-        UpdateSubcommand command = new UpdateSubcommand(module, messages);
+        UpdateSubcommand command = command(module, messages);
         CommandSender admin = sender(true);
         when(admin.hasPermission(ServerRestart.PERMISSION)).thenReturn(true);
 
@@ -74,7 +82,7 @@ class UpdateSubcommandTest {
         command.execute(admin, new String[] {"update", "Help"});
         verify(module.updater(), never()).check(any());
         verify(messages, times(2)).send(admin, "updater.help.header");
-        verify(messages, times(2)).send(admin, "updater.help.commands");
+        verify(messages, times(2)).send(admin, "updater.help.command-lines");
         // the updater is off (no targets): says so instead of an empty list
         verify(messages, times(2)).send(admin, "updater.help.no-targets");
         verify(messages, times(2)).send(admin, "updater.help.manage", "viaversion, resourcepack", "viaversion");
@@ -93,7 +101,7 @@ class UpdateSubcommandTest {
         UpdaterModule module = module();
         when(module.updater().targetKeys()).thenReturn(List.of("viaversion", "resourcepack"));
         Messages messages = mock(Messages.class);
-        UpdateSubcommand command = new UpdateSubcommand(module, messages);
+        UpdateSubcommand command = command(module, messages);
         CommandSender op = sender(false);
 
         command.execute(op, new String[] {"update", "help"});
@@ -105,7 +113,7 @@ class UpdateSubcommandTest {
     @Test
     void installMissingIsSwitchedPerPlugin() {
         UpdaterModule module = module();
-        UpdateSubcommand command = new UpdateSubcommand(module, mock(Messages.class));
+        UpdateSubcommand command = command(module, mock(Messages.class));
         CommandSender admin = sender(true);
         command.execute(admin, new String[] {"update", "installmissing", "ViaRewind", "on"});
         verify(module).setInstallMissing(admin, "ViaRewind", true);
@@ -122,7 +130,7 @@ class UpdateSubcommandTest {
     @Test
     void switchesAreParsed() {
         UpdaterModule module = module();
-        UpdateSubcommand command = new UpdateSubcommand(module, mock(Messages.class));
+        UpdateSubcommand command = command(module, mock(Messages.class));
         CommandSender admin = sender(true);
 
         command.execute(admin, new String[] {"update", "enable"});
@@ -150,7 +158,7 @@ class UpdateSubcommandTest {
     @Test
     void brokenOrForbiddenChangesDoNothing() {
         UpdaterModule module = module();
-        UpdateSubcommand command = new UpdateSubcommand(module, mock(Messages.class));
+        UpdateSubcommand command = command(module, mock(Messages.class));
         CommandSender admin = sender(true);
         command.execute(admin, new String[] {"update", "disable", "viaversion"});
         command.execute(admin, new String[] {"update", "notify", "viaversion"});
@@ -174,5 +182,29 @@ class UpdateSubcommandTest {
         assertEquals(Optional.of(true), UpdateSubcommand.onOff("On"));
         assertEquals(Optional.of(false), UpdateSubcommand.onOff("off"));
         assertEquals(Optional.empty(), UpdateSubcommand.onOff("an"));
+    }
+
+    @Test
+    void infoAsksTheModuleForOneEntry() {
+        UpdaterModule module = module();
+        UpdateSubcommand command = command(module, mock(Messages.class));
+        CommandSender op = sender(false);
+        command.execute(op, new String[] {"update", "info", "ViaVersion"});
+        verify(module).info(eq(op), eq("ViaVersion"), any());
+        // without an entry or with too many words: the help
+        command.execute(op, new String[] {"update", "info"});
+        command.execute(op, new String[] {"update", "info", "a", "b"});
+        verify(module, times(1)).info(any(), anyString(), any());
+    }
+
+    @Test
+    void theInfoTogglesUseTheSubcommandWords() {
+        assertEquals(UpdateSubcommand.NOTIFY, EntrySettings.Toggle.NOTIFY.word());
+        assertEquals(UpdateSubcommand.AUTO_UPDATE, EntrySettings.Toggle.AUTO_UPDATE.word());
+        assertEquals(UpdateSubcommand.INSTALL_MISSING, EntrySettings.Toggle.INSTALL_MISSING.word());
+        assertEquals(UpdateSubcommand.PRE_RELEASES, EntrySettings.Toggle.PRE_RELEASES.word());
+        assertEquals(UpdateSubcommand.MAJOR_UPDATES, EntrySettings.Toggle.MAJOR_UPDATES.word());
+        assertEquals(UpdateSubcommand.ON, "on");
+        assertEquals(UpdateSubcommand.OFF, "off");
     }
 }

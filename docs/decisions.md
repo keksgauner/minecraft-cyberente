@@ -335,3 +335,42 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Konsequenzen:** Wer optionale Plugins fehlend installieren lassen will, schaltet sie per Befehl an. Wer
   `/cyberente update` zum Prüfen gewohnt war, braucht jetzt `check`.
 - **Status:** akzeptiert
+
+## ADR-033: Backups aufräumen, `/cyberente update info`, `check` installiert automatisch (3.6.0)
+
+- **Kontext:** Der Updater legt bei jeder Installation die ersetzte Datei nach `plugins/CyberEnte/backup/`
+  (Plugin-Jars, Bedrock-Pack, Geyser-Mappings), gelöscht wurde dort nie. Was an einem Eintrag eingestellt ist, sah
+  man nur in `updater.json`, Versionen nur in der ganzen Übersicht von `check`. `/cyberente update check` prüfte nur
+  und installierte nichts – automatisch installiert wurde nur nach der Prüfung beim Start bzw. im Intervall.
+- **Entscheidung (User, 2026-12-16):**
+  - **`backupRetentionDays`** in `updater.json` (Standard 7, `0` = nie löschen, negativ = Standard mit Warnung;
+    `configVersion` 10, die Migration ergänzt nur den fehlenden Schlüssel). Beim Plugin-Start (auch mit
+    ausgeschaltetem Updater) und nach jeder Prüfung (`Updater#checkAll`) löscht `updater/Backups` asynchron
+    Kopien, die älter sind (Zeit der letzten Änderung der Datei), unter der Sperre des Updaters, also nie während
+    einer Installation. **Die jüngste Kopie jeder Datei bleibt immer** (Weg zurück). „Datei“ = Name bis zur
+    Version (bis zum ersten `-` mit folgender Ziffer bzw. `-not-loaded`/`-unknown`) plus Endung; eine Version, die
+    nicht mit einer Ziffer beginnt, ergibt eine eigene Gruppe – im Zweifel bleibt eine Kopie also stehen. Jede
+    gelöschte Datei steht im Log.
+  - **`/cyberente update info <eintrag>`** (Permission `cyberente.update`): alle Schalter des Eintrags aus der Datei
+    (`EntrySettings`, auch bei `notify: false` oder ausgeschaltetem Updater), Quelle (Art + Projekt/Repo/Link),
+    installierte und verfügbare Version und Zustand aus dem letzten Prüfstand (`Updater#status`, keine neue
+    Anfrage; ohne Prüfstand die Version des geladenen Plugins bzw. des aktiven Java-Packs und der Grund), Zeit der
+    letzten Prüfung und die Backups (Anzahl, jüngste Kopie, Frist). Mit `cyberente.update.manage` sind die
+    An/Aus-Schalter im Chat anklickbar und führen den vorhandenen Schalter-Befehl aus (`notify`, `autoupdate`,
+    `installmissing`, `majorupdates` mit dem umgekehrten Wert; beim Resource Pack setzt `autoupdate` Java und
+    Bedrock zusammen); `preReleases` schlägt den Befehl vor; Schalter ohne Befehl (`requireChecksum`,
+    `useSecret`, `java.enabled` …) zeigen „nur in updater.json änderbar“. Bedrock: Formular mit den Zeilen und je
+    einem Knopf pro umschaltbarem Schalter (`HelpMenu#commandPage`, der Knopf führt den Befehl als Spieler aus).
+    Damit die Versionen nach einem Klick nicht verschwinden, übernimmt der neu gebaute `Updater` die Stände des
+    alten (`Updater#keepStatuses`).
+  - **`check` installiert wie die automatische Prüfung:** nach der Prüfung per Befehl werden die Ziele mit
+    `autoUpdate` installiert (fehlende Plugins mit `installMissing` eingeschlossen), danach Neustart-Hinweis bzw.
+    `autoRestart`; die Antwort zeigt die Übersicht und darunter „Danach automatisch installiert“. Ziele ohne
+    `autoUpdate` werden weiter nur gemeldet (`install`).
+  - **Texte mit neuen Schlüsseln** (Server-`messages.json` überschreibt): `updater.help.command-lines` statt
+    `updater.help.commands`, `updater.checking-auto` statt `updater.checking`,
+    `command.cyberente.update.summary`/`syntax` statt `description`/`usage`.
+- **Konsequenzen:** Der Backup-Ordner wächst nicht mehr unbegrenzt. Wer `check` nur zum Nachsehen nutzte,
+  installiert jetzt Einträge mit `autoUpdate` sofort – vorher kamen sie erst mit der nächsten automatischen
+  Prüfung; ohne `autoUpdate` bleibt alles beim Alten.
+- **Status:** akzeptiert

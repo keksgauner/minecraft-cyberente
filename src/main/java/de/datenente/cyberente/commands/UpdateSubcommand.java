@@ -26,8 +26,12 @@ package de.datenente.cyberente.commands;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.configuration.UpdaterConfig;
+import de.datenente.cyberente.menu.HelpMenu;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.restart.ServerRestart;
+import de.datenente.cyberente.updater.EntryInfo;
+import de.datenente.cyberente.updater.EntryInfoView;
 import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
@@ -36,14 +40,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import net.kyori.adventure.text.Component;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 
 /**
  * {@code /cyberente update} (permission {@code cyberente.update}). The words after {@code update}:
  *
  * <ul>
  *   <li>none or {@code help}: every update subcommand the sender may use ({@link #showHelp})
- *   <li>{@code check}: check now and show the overview ({@link Updater#check})
+ *   <li>{@code check}: check now, install what has {@code autoUpdate} and show the overview ({@link Updater#check})
+ *   <li>{@code info <entry>}: switches, source, versions of the last check and backups of one entry
+ *       ({@link UpdaterModule#info}); the switches are clickable with the manage permission
  *   <li>{@code install <target>}: install the update of one target ({@link Updater#install})
  *   <li>{@code install all}: install every update that can be installed
  * </ul>
@@ -68,6 +76,7 @@ final class UpdateSubcommand {
     static final String HELP = "help";
     static final String CHECK = "check";
     static final String INSTALL = "install";
+    static final String INFO = "info";
     static final String ENABLE = "enable";
     static final String DISABLE = "disable";
     static final String NOTIFY = "notify";
@@ -86,10 +95,16 @@ final class UpdateSubcommand {
 
     final UpdaterModule updater;
     final Messages messages;
+    final HelpMenu helpMenu;
+    final BedrockPlayers bedrockPlayers;
+    final EntryInfoView infoView;
 
-    UpdateSubcommand(UpdaterModule updater, Messages messages) {
+    UpdateSubcommand(UpdaterModule updater, Messages messages, HelpMenu helpMenu, BedrockPlayers bedrockPlayers) {
         this.updater = updater;
         this.messages = messages;
+        this.helpMenu = helpMenu;
+        this.bedrockPlayers = bedrockPlayers;
+        this.infoView = new EntryInfoView(messages);
     }
 
     void execute(CommandSender sender, String[] args) {
@@ -108,6 +123,14 @@ final class UpdateSubcommand {
                     showUsage(sender);
                 }
             }
+            case INFO -> {
+                if (words.size() == 2) {
+                    String entry = words.get(1);
+                    info(sender, entry);
+                } else {
+                    showUsage(sender);
+                }
+            }
             case INSTALL -> {
                 if (words.size() == 2) {
                     String target = words.get(1);
@@ -120,6 +143,33 @@ final class UpdateSubcommand {
                 manage(sender, action, words);
             default -> showUsage(sender);
         }
+    }
+
+    /** {@code info <entry>}: chat lines (switches clickable with the manage permission) or a dialog on Bedrock. */
+    void info(CommandSender sender, String entry) {
+        this.updater.info(sender, entry, info -> {
+            if (info.isEmpty()) {
+                this.messages.send(
+                        sender, "updater.manage.unknown-entry", entry, String.join(", ", this.updater.entryKeys()));
+                return;
+            }
+            showInfo(sender, info.get());
+        });
+    }
+
+    void showInfo(CommandSender sender, EntryInfo info) {
+        boolean manage = sender.hasPermission(UpdaterModule.MANAGE_PERMISSION);
+        if (sender instanceof Player player && this.bedrockPlayers.isBedrock(player)) {
+            List<Component> lines = this.infoView.lines(info, false);
+            List<HelpMenu.CommandButton> buttons = manage
+                    ? this.infoView.actions(info).stream()
+                            .map(action -> new HelpMenu.CommandButton(action.label(), action.command()))
+                            .toList()
+                    : List.of();
+            this.helpMenu.commandPage(player, lines.getFirst(), lines.subList(1, lines.size()), buttons);
+            return;
+        }
+        for (Component line : this.infoView.lines(info, manage)) sender.sendMessage(line);
     }
 
     /** The switches; needs {@link UpdaterModule#MANAGE_PERMISSION}. */
@@ -223,7 +273,7 @@ final class UpdateSubcommand {
      */
     void showHelp(CommandSender sender, boolean wrong) {
         this.messages.send(sender, wrong ? "updater.help.wrong" : "updater.help.header");
-        this.messages.send(sender, "updater.help.commands");
+        this.messages.send(sender, "updater.help.command-lines");
         List<String> targets = this.updater.updater().targetKeys();
         if (targets.isEmpty()) {
             this.messages.send(sender, "updater.help.no-targets");
@@ -259,6 +309,7 @@ final class UpdateSubcommand {
         update.then(nodes.literal(HELP));
         update.then(nodes.literal(CHECK));
         update.then(nodes.choices(nodes.literal(INSTALL), choices(), null));
+        update.then(nodes.choices(nodes.literal(INFO), this.updater.entryKeys(), null));
         update.then(nodes.literal(ENABLE, UpdaterModule.MANAGE_PERMISSION));
         update.then(nodes.literal(DISABLE, UpdaterModule.MANAGE_PERMISSION));
         update.then(withOnOff(nodes, nodes.literal(NOTIFY, UpdaterModule.MANAGE_PERMISSION), choices()));

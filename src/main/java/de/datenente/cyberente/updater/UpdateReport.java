@@ -76,6 +76,19 @@ final class UpdateReport {
         return lines;
     }
 
+    /**
+     * After {@code check}: what was installed on its own ({@code autoUpdate}) and the restart notice; empty if
+     * nothing was installed.
+     */
+    static List<MessageLine> installedAfterCheck(List<MessageLine> installed, List<String> waitingForRestart) {
+        if (installed.isEmpty()) return List.of();
+        List<MessageLine> lines = new ArrayList<>();
+        lines.add(MessageLine.of("updater.check.installed-header"));
+        lines.addAll(installed);
+        if (!waitingForRestart.isEmpty()) lines.add(restartNotice(waitingForRestart));
+        return lines;
+    }
+
     /** When the updater checks on its own. */
     static MessageLine schedule(boolean checkOnStart, Duration checkInterval) {
         boolean periodic = checkInterval.isPositive();

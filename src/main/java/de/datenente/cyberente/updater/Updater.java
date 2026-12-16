@@ -56,8 +56,8 @@ import org.jspecify.annotations.Nullable;
  *   <li><b>Plugin start</b> ({@link #start()}): with {@code checkOnStart} a check, with {@code checkIntervalMinutes}
  *       above 0 a check every interval. After each automatic check the targets with
  *       {@link UpdateTarget#autoUpdate()} are installed and the console and OPs are told ({@link #runAutomatically}).
- *   <li><b>{@code /cyberente update check}</b> ({@link #check}): checks now and answers with the overview,
- *       installs nothing.
+ *   <li><b>{@code /cyberente update check}</b> ({@link #check}): checks now, installs the targets with
+ *       {@link UpdateTarget#autoUpdate()} like an automatic check and answers with the overview.
  *   <li><b>{@code /cyberente update install <target|all>}</b> ({@link #install}): checks the chosen targets and
  *       installs their compatible updates.
  *   <li><b>Join of an OP</b> ({@link #notifyJoin}): available updates and the restart notice.
@@ -100,6 +100,9 @@ public final class Updater {
     /** Time between automatic checks; zero = no periodic check. */
     final Duration checkInterval;
 
+    /** How long copies in the backup folder are kept; zero = never deleted ({@link #cleanUpBackups}). */
+    final Duration backupRetention;
+
     /** Targets by key, in the order of the overview. */
     final Map<String, UpdateTarget> targets = new LinkedHashMap<>();
 
@@ -138,6 +141,7 @@ public final class Updater {
         this.notifyOps = settings.notifyOps();
         this.checkOnStart = settings.checkOnStart();
         this.checkInterval = settings.checkInterval();
+        this.backupRetention = settings.backupRetention();
         for (UpdateTarget target : targets) this.targets.putIfAbsent(target.key(), target);
     }
 
@@ -216,6 +220,37 @@ public final class Updater {
         }
     }
 
+    /**
+     * Deletes old copies in the backup folder ({@code backupRetentionDays}); the newest copy of every file stays. On
+     * the plugin start and after every check, never during an installation. Async only.
+     */
+    public void cleanUpBackups() {
+        synchronized (this.lock) {
+            if (this.stopped) return;
+            try {
+                this.installer.backups().cleanUp(this.backupRetention, Instant.now());
+            } catch (RuntimeException ex) {
+                this.logger.log(Level.WARNING, "Updater: cleaning up the backup folder failed", ex);
+            }
+        }
+    }
+
+    /**
+     * Takes over the last statuses of {@code previous} for the targets with the same key, so a change by command keeps
+     * what the last check found ({@code /cyberente update info}, notices on join). Async only (may read files).
+     */
+    public void keepStatuses(Updater previous) {
+        for (UpdateStatus status : previous.statuses.values()) {
+            UpdateTarget target = this.targets.get(status.target().key());
+            if (target != null) this.statuses.put(target.key(), status.forTarget(target));
+        }
+    }
+
+    /** The status of the last check of one target, if it was checked since the start. */
+    public Optional<UpdateStatus> status(String key) {
+        return Optional.ofNullable(this.statuses.get(key.toLowerCase(Locale.ROOT)));
+    }
+
     /** The keys for {@code /cyberente update install <key>}. */
     public List<String> targetKeys() {
         return List.copyOf(this.targets.keySet());
@@ -223,29 +258,39 @@ public final class Updater {
     // endregion
 
     // region Commands
-    /** {@code /cyberente update check}: checks all targets now and answers with the overview. */
+    /**
+     * {@code /cyberente update check}: checks all targets now, then installs what has {@code autoUpdate} (like an
+     * automatic check, missing plugins with {@code installMissing} included) and answers with the overview and what
+     * was installed. Targets without {@code autoUpdate} are only reported.
+     */
     public void check(CommandSender sender) {
         if (!this.enabled) {
             this.output.now(sender, "updater.off");
             return;
         }
-        this.output.now(sender, "updater.checking");
-        this.scheduler.runAsync(() -> {
-            List<UpdateStatus> results = checkAll();
-            List<String> automatic = this.targets.values().stream()
-                    .filter(UpdateTarget::autoUpdate)
-                    .map(UpdateTarget::autoUpdateText)
-                    .toList();
-            this.output.reply(
-                    sender,
-                    UpdateReport.overview(
-                            results,
-                            automatic,
-                            this.checkOnStart,
-                            this.checkInterval,
-                            installable(),
-                            UpdateReport.autoRestart(this.autoRestart.settings())));
-        });
+        this.output.now(sender, "updater.checking-auto");
+        this.scheduler.runAsync(() -> this.output.reply(sender, checkAndInstallAutomatically()));
+    }
+
+    /** The work of {@link #check(CommandSender)}: check, automatic installations, restart request. Async only. */
+    List<MessageLine> checkAndInstallAutomatically() {
+        checkAll();
+        List<MessageLine> installed = installAutomatically();
+        // Like after an automatic check: autoRestart, if switched on
+        if (this.pendingRestart.isPending()) this.autoRestart.restartNeeded();
+        List<String> automatic = this.targets.values().stream()
+                .filter(UpdateTarget::autoUpdate)
+                .map(UpdateTarget::autoUpdateText)
+                .toList();
+        List<MessageLine> lines = new ArrayList<>(UpdateReport.overview(
+                currentStatuses(),
+                automatic,
+                this.checkOnStart,
+                this.checkInterval,
+                installable(),
+                UpdateReport.autoRestart(this.autoRestart.settings())));
+        lines.addAll(UpdateReport.installedAfterCheck(installed, this.pendingRestart.names()));
+        return lines;
     }
 
     /** {@code /cyberente update install <key|all>}: checks the chosen targets and installs compatible updates. */
@@ -357,6 +402,7 @@ public final class Updater {
             }
         }
         rememberCheck();
+        cleanUpBackups();
         return results;
     }
 

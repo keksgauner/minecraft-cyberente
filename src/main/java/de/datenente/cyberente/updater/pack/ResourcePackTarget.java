@@ -70,6 +70,9 @@ public final class ResourcePackTarget implements UpdateTarget {
     public static final String BEDROCK_PACK = "CyberEnte-ResourcePack-Bedrock.mcpack";
     public static final String MAPPINGS = "geyser_mappings.json";
 
+    /** The files that are backed up when they are replaced. */
+    public static final List<String> BACKUP_FILES = List.of(BEDROCK_PACK, MAPPINGS);
+
     /** Names of the two parts in overviews. */
     static final String JAVA = "Java";
 
@@ -127,6 +130,12 @@ public final class ResourcePackTarget implements UpdateTarget {
     @Override
     public String name() {
         return NAME;
+    }
+
+    /** The Bedrock pack and the Geyser mappings (the Java pack is only sent, never put in place). */
+    @Override
+    public List<String> backupFiles() {
+        return BACKUP_FILES;
     }
 
     @Override

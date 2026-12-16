@@ -64,6 +64,16 @@ final class UpdateOutput {
         }
     }
 
+    /** Runs {@code action} on the sender's thread (player or global), from an async task. */
+    void run(CommandSender sender, Runnable action) {
+        if (this.stopped.getAsBoolean()) return;
+        if (sender instanceof Player player) {
+            this.scheduler.runOn(player, action, null);
+        } else {
+            this.scheduler.runGlobal(action);
+        }
+    }
+
     /** To every OP online (permission {@link Updater#PERMISSION}), from an async task. */
     void toOps(List<MessageLine> lines) {
         if (lines.isEmpty() || this.stopped.getAsBoolean()) return;
