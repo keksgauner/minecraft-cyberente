@@ -45,7 +45,7 @@ Punkte entfernen und den Stand anpassen.
 | Updater: Schalter `notify`, `autoUpdate`, `majorUpdates`, `requireChecksum` an jedem Eintrag (Standard an, Hauptschalter aus), `preReleases` als Liste der Arten, `autoRestart` (`emptyServer`, `countdown`), `updater.secrets`, `updater-lock.json`, Schalter per Befehl, `configVersion` 7 (ADR-030) | `feat/updater-auto-install` | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
 | Updater: fehlende Plugins mit `installMissing` installieren, `configVersion` 8 (ADR-031), Version 3.4.0 | `master` (gemergt #20, Release `v3.4.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Updater: `installMissing` nur für den Kern (`configVersion` 9), Befehl `installmissing`, Übersicht `/cyberente update [help]`, `/cyberente update`/`restart` in `/cyberente help` (ADR-032), Version 3.5.0 | `master` (gemergt #22, Release `v3.5.0`) | Unit-Tests und CI grün, nicht live getestet |
-| Updater: Backups aufräumen (`backupRetentionDays`, `configVersion` 10), `/cyberente update info <eintrag>`, `check` installiert Einträge mit `autoUpdate` (ADR-033), Version 3.6.0 | `master` (PR, siehe Git) | Unit-Tests grün, nicht live getestet |
+| Updater: Backups aufräumen (`backupRetentionDays`, `configVersion` 10), `/cyberente update info <eintrag>`, `check` installiert Einträge mit `autoUpdate` (ADR-033), Version 3.6.0 | `master` (gemergt #24, Release `v3.6.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
