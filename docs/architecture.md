@@ -21,7 +21,8 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  ├─ flags/    FlagDesigns, FlagItem, FlagRegistry (+ Modell, Welle, Bedrock-Modell)
  ├─ deathmessages/ DeathMessages, DeathCategory
  ├─ menu/     QuickMenu (Dialoge für /menu), QuickActionsDatapack
- ├─ updater/  Updater, Ziele (PluginTarget, pack/ResourcePackTarget), Quellen (GitHub, Modrinth), FileInstaller (ADR-025/026)
+ ├─ updater/  Updater, Ziele (PluginTarget, pack/ResourcePackTarget), Quellen (GitHub, Modrinth), FileInstaller (ADR-025/026),
+ │            server/ Server-Software Paper/Folia nur per Befehl (ADR-034)
  ├─ restart/  ServerRestart (/cyberente restart, Countdown), RestartMode, AutoRestart, CriticalWork (ADR-030)
  └─ listeners/*, commands/* (+ commands/stats, commands/worlds)   Abhängigkeiten per Konstruktor
 ```
@@ -142,7 +143,17 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 - **`FileInstaller`** (ohne Bukkit-API): Download in temporäre Datei neben dem Ziel, alle erwarteten Hashes prüfen (`Checksums`), Backup nach `plugins/CyberEnte/backup/` (`UpdateFiles`), atomares Verschieben; nach `stop()` wird nichts mehr verschoben.
 - **`Backups`** (ohne Bukkit-API, ADR-033): Backup-Ordner – `cleanUp(frist, jetzt)` löscht Kopien älter als `backupRetentionDays`, außer der jüngsten je Datei (`group`: Name bis zur Version + Endung), `summary(dateien)` für `info`; die Zeit kommt als Parameter (Tests mit fester Zeit).
 - **`/cyberente update info`** (ADR-033): `UpdaterConfig#entrySettings` (über `configuration/EntrySettingsReader`) liest einen Eintrag als `EntrySettings` (Schalter mit `Toggle` = Unterbefehl, Quelle), `UpdaterModule#info` ergänzt asynchron Prüfstand (`Updater#status`), Backups (`UpdateTarget#backupFiles`) und letzte Prüfung zu `EntryInfo`; `EntryInfoView` baut die Zeilen (Klick auf einen Schalter führt den Schalter-Befehl aus) bzw. die Knöpfe für das Bedrock-Formular (`menu/HelpMenu#commandPage`).
-- **`UpdateHttp`** / `JavaUpdateHttp`: JDK-HttpClient, nur HTTPS (jede Weiterleitung geprüft, selbst verfolgt), User-Agent `CyberEnte-Updater`, Timeouts, Größenlimit; GitHub-Header nur an `api.github.com`; Anfragen als `UpdateRequest` (URI, `Credential`, Accept); in Tests ersetzt.
+- **Server-Software** (`updater/server/`, ADR-034), nur per Befehl: `ServerPlatform` (Paper/Folia, Minecraft-Version,
+  Build aus `ServerBuildInfo`), `FillApi` (PaperMC-Download-API Fill v3: Versionen eines Projekts, Builds je Version
+  mit `ServerChannel` und SHA-256), `ServerUpdates` (ohne Bukkit-API: Prüfen = Patch + neuere Versionen als
+  `ServerCheck`, Installieren mit Ablehnung älterer/unbekannter Versionen und Bestätigung bei neuer Minecraft-Version,
+  Ergebnis `ServerInstall`; eine Sperre, `CriticalWork`-Ticket), `RunningJar` (laufende Paperclip-Jar über die
+  Klasse `io.papermc.paperclip.Main` bzw. den Klassenpfad, Manifest geprüft), `ServerInstaller` (Download als
+  `<name>.new` über `FileInstaller`, Backup per `FileInstaller#backupAs`, Umbenennen über die laufende Jar; gesperrt =
+  `.new` bleibt liegen), `ServerView` (Zeilen mit Klick-Befehlen, Versionen nur nach `FillApi.VERSION`) und
+  `ServerCommands` (Befehle async, Antwort über `UpdateOutput`, Join-Hinweis). `UpdaterModule` baut sie einmal mit
+  eigenem HTTP-Client; Änderungen per Befehl bauen sie nicht neu, `server.preReleases` wird bei jedem Lauf gelesen.
+- **`UpdateHttp`** / `JavaUpdateHttp`: JDK-HttpClient, nur HTTPS (jede Weiterleitung geprüft, selbst verfolgt), User-Agent `CyberEnte-Updater (+https://github.com/keksgauner/minecraft-cyberente)`, Timeouts, Größenlimit; GitHub-Header nur an `api.github.com`; Anfragen als `UpdateRequest` (URI, `Credential`, Accept); in Tests ersetzt.
 - **Geheimnisse** (ADR-028): `configuration/SecretsConfig` liest `updater.secrets` zu `Credentials`; `PluginEntry#createSource` holt daraus mit `useSecret`/`secretKey` das `Credential` des Eintrags (Header nur für einen Host).
 - **`pack/ResourcePackSender`** schickt das aktive Java-Pack beim Join (`listeners/ResourcePackListener`, feste Pack-UUID, `required` aus der Config, Prompt aus `messages.json`), Bedrock-Spieler ausgenommen; warnt beim Start, wenn `server.properties` auch ein Pack setzt.
 

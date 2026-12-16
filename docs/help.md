@@ -2,7 +2,7 @@
 
 Im Spiel zeigt **`/cyberente help`** (kurz `/ce`) nur das, worauf du Zugriff hast: alle Befehle, die du benutzen darfst – ein Klick
 auf einen Befehl schreibt ihn in den Chat, der Hover zeigt die Benutzung. OPs sehen dort auch
-`/cyberente update` und `/cyberente restart`. Darunter stehen die
+`/cyberente update`, `/cyberente update server` und `/cyberente restart`. Darunter stehen die
 Themen dieser Seite zum Anklicken – Themen wie Flaggen, Schilder oder Auto nur mit der passenden
 Berechtigung. Die Themen heißen englisch wie die Befehle, die deutschen
 Namen (z. B. `flaggen`) gehen auch. Bedrock-Spieler (Geyser) bekommen die Hilfe als Formular:
@@ -104,6 +104,12 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
   `plugins/`; die Übersicht zeigt es als „nicht installiert“.
 - Resource Pack: Java-Spieler bekommen das neue Pack beim nächsten Join, die Bedrock-Dateien liegen bei
   Geyser und brauchen einen Neustart.
+- Server-Software (Paper/Folia, Recht `cyberente.update.server`), nur per Befehl: `/cyberente update server` zeigt den
+  neuesten Build der laufenden Minecraft-Version und neuere Versionen. `/cyberente update server install` installiert
+  den neuesten Build der laufenden Version, `/cyberente update server install <version>` wechselt nach einem Hinweis
+  (Welten, Plugins, Backup) und `confirm` auf eine neue Minecraft-Version. Die Server-Jar wird unter ihrem Namen
+  ersetzt (die alte liegt in `plugins/CyberEnte/backup/`) und wirkt erst nach dem Neustart. Nur stabile Builds, außer
+  `server.preReleases` erlaubt beta/alpha (`/cyberente update prereleases server beta`).
 - Bis zum Neustart erinnert dich ein Hinweis beim Join. `/cyberente restart [sekunden|cancel]` beendet
   den Server mit Countdown (Standard 30 Sekunden); das Panel startet ihn danach neu.
 - Automatischer Neustart nach automatischen Installationen (Standard aus): `/cyberente update autorestart empty on|off`

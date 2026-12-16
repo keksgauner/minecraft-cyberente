@@ -30,9 +30,12 @@ Punkte entfernen und den Stand anpassen.
 6. **Backups, `update info`, `check` installiert prüfen** (3.6.0, ADR-033): `backupRetentionDays` (`configVersion` 10),
    `/cyberente update info <eintrag>` mit anklickbaren Schaltern (Bedrock: Formular), `check` installiert danach
    Einträge mit `autoUpdate`; Testpunkte in [TODO.md](../TODO.md).
-7. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
-8. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-9. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
+7. **Server-Software per Befehl prüfen** (3.7.0, ADR-034): `/cyberente update server [check]`,
+   `server install [<version> [confirm]]`, `info server`, `server.preReleases` (`configVersion` 11); Paper und Folia
+   lokal geprüft (ohne Installation), Testpunkte in [TODO.md](../TODO.md).
+8. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
+9. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
+10. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
 
 ## Stand
 
@@ -46,6 +49,7 @@ Punkte entfernen und den Stand anpassen.
 | Updater: fehlende Plugins mit `installMissing` installieren, `configVersion` 8 (ADR-031), Version 3.4.0 | `master` (gemergt #20, Release `v3.4.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Updater: `installMissing` nur für den Kern (`configVersion` 9), Befehl `installmissing`, Übersicht `/cyberente update [help]`, `/cyberente update`/`restart` in `/cyberente help` (ADR-032), Version 3.5.0 | `master` (gemergt #22, Release `v3.5.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Updater: Backups aufräumen (`backupRetentionDays`, `configVersion` 10), `/cyberente update info <eintrag>`, `check` installiert Einträge mit `autoUpdate` (ADR-033), Version 3.6.0 | `master` (gemergt #24, Release `v3.6.0`) | Unit-Tests und CI grün, nicht live getestet |
+| Updater: Server-Software Paper/Folia nur per Befehl (Patch oder neue Minecraft-Version mit Bestätigung, Jar unter ihrem Namen ersetzt, `server.preReleases`, `configVersion` 11, ADR-034), Version 3.7.0 | `feat/updater-server-software` (PR) | Unit-Tests grün, Prüfen/Info lokal auf Paper und Folia, Installation nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
@@ -177,6 +181,10 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
   BlueMap hat je Loader eine eigene Datei (`-paper`/`-spigot`), daher Standard-Loader nur `paper`.
   Versionsnummern fremder Plugins sind kein SemVer (`5.31-paper`, `5.9+build.3904`, `2026.1.5.0`) –
   `Version.parseLoose` vergleicht nur Zahlen (+ Build-Nummer), ein Suffix ist dort kein Pre-Release.
+- **PaperMC-Download-API (Fill v3):** `builds/latest` ignoriert `?channel=` (liefert auch ALPHA) – Kanal immer selbst
+  filtern. Folia hat nicht für jede Version stabile Builds (26.2 nur `BETA`). Fill verlangt einen User-Agent mit
+  Kontakt-Link. `./gradlew runServer`/`runFolia` starten die Server-Jar aus dem Gradle-Cache
+  (`~/.gradle/caches/run-task-jars/…`) – `/cyberente update server install` dort nicht ausführen.
 - **`List.of(...).contains(null)`** wirft NPE (auch in `ResourcePackTarget#oldest` getroffen) –
   `stream().anyMatch(Objects::isNull)` nehmen.
 - **`settings.restart-script`:** Paper hat dafür keine API (`Bukkit.spigot().getConfig()` ist zum Entfernen
