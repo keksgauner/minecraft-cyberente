@@ -40,9 +40,14 @@ import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.RestartMode;
 import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -195,6 +200,54 @@ class UpdaterTest {
         assertEquals(List.of("manual"), updater.installable());
         // autoRestart off: nothing is planned
         verify(scheduler, never()).runGlobal(any());
+    }
+
+    @Test
+    void missingPluginIsInstalledLikeAnUpdate(@TempDir Path folder) throws IOException {
+        byte[] content = "neue Jar".getBytes(StandardCharsets.UTF_8);
+        URI download = URI.create("https://example.org/Plan-6.0.jar");
+        FakeHttp http = new FakeHttp();
+        http.put(download, content);
+        String hex = HexFormat.of().formatHex(HashAlgorithm.SHA256.digest().digest(content));
+        Candidate release = new Candidate(
+                "6.0",
+                Version.parseLoose("6.0").orElseThrow(),
+                download,
+                List.of(new Candidate.Artifact(
+                        "Plan-6.0.jar", download, List.of(new Checksum(HashAlgorithm.SHA256, hex)))));
+        Path plugins = Files.createDirectories(folder.resolve("plugins"));
+        FileInstaller installer = new FileInstaller(Logger.getLogger("test"), http, folder.resolve("backup"));
+        // a source that selects like the real ones
+        UpdateSource source = new UpdateSource() {
+            @Override
+            public UpdateCandidates check(Installed installed) {
+                return UpdateCandidates.select(installed, List.of(release));
+            }
+
+            @Override
+            public String describe() {
+                return "Test";
+            }
+        };
+        MissingPluginTarget automatic = new MissingPluginTarget("Plan", source, true, null, plugins, installer, true);
+        MissingPluginTarget byCommand =
+                new MissingPluginTarget("BlueMap", source, false, "BlueMap.jar", plugins, installer, true);
+        CriticalWork critical = new CriticalWork();
+        Updater updater =
+                updater(folder, mock(TaskScheduler.class), AutoRestartSettings.OFF, critical, automatic, byCommand);
+
+        updater.runAutomatically(true);
+
+        // autoUpdate: installed into the plugins folder, restart pending; without: only installable
+        assertTrue(Files.exists(plugins.resolve("Plan-6.0.jar")));
+        assertFalse(Files.exists(plugins.resolve("BlueMap.jar")));
+        assertEquals(List.of("Plan"), updater.pendingRestart.names());
+        assertEquals(List.of("bluemap"), updater.installable());
+        assertEquals(UpdateStatus.State.READY, updater.statuses.get("plan").state());
+        // the command installs it
+        updater.checkAndInstall(byCommand, false);
+        assertTrue(Files.exists(plugins.resolve("BlueMap.jar")));
+        assertEquals(List.of("BlueMap", "Plan"), updater.pendingRestart.names());
     }
 
     @Test

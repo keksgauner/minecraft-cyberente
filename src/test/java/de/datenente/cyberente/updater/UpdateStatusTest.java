@@ -28,6 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.URI;
+import java.nio.file.Path;
+import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 
 class UpdateStatusTest {
@@ -76,6 +78,48 @@ class UpdateStatusTest {
         UpdateTarget manual = new Candidates.Target(new ManualSource(URI.create("https://example.org")));
         assertEquals(
                 UpdateStatus.State.MANUAL, UpdateStatus.initial(manual, CURRENT).state());
+    }
+
+    static UpdateStatus missing(UpdateSource source, boolean autoUpdate, UpdateCandidates offered) {
+        UpdateTarget target = new MissingPluginTarget(
+                "Test",
+                source,
+                autoUpdate,
+                null,
+                Path.of("plugins"),
+                new FileInstaller(Logger.getLogger("test"), new FakeHttp(), Path.of("backup")),
+                true);
+        Installed nothing = Installed.missing();
+        return UpdateStatus.initial(target, nothing).checked(nothing, offered);
+    }
+
+    @Test
+    void missingPluginsSaySo() {
+        UpdateCandidates offered = new UpdateCandidates(VERIFIED, null, VERIFIED);
+        UpdateSource fixed = new Candidates.Fixed(offered);
+        UpdateStatus automatic = missing(fixed, true, offered);
+        assertEquals(UpdateStatus.State.INSTALLABLE, automatic.state());
+        assertEquals("updater.row", automatic.row().key());
+        assertEquals(Installed.NOTHING, automatic.row().values().get(1));
+        assertEquals(
+                MessageLine.of("updater.state.missing-auto"),
+                automatic.row().values().get(3));
+        assertEquals(
+                MessageLine.of("updater.state.missing"),
+                missing(fixed, false, offered).row().values().get(3));
+        // source none: only a notice
+        UpdateStatus manual = missing(new ManualSource(URI.create("https://example.org")), true, UpdateCandidates.NONE);
+        assertEquals(UpdateStatus.State.MANUAL, manual.state());
+        assertTrue(manual.notice().isPresent());
+        assertEquals(
+                MessageLine.of("updater.state.missing-manual"),
+                manual.row().values().get(2));
+        // nothing on offer
+        UpdateStatus none = missing(fixed, true, UpdateCandidates.NONE);
+        assertTrue(none.notice().isEmpty());
+        assertEquals(
+                MessageLine.of("updater.state.missing-none"),
+                none.row().values().get(2));
     }
 
     @Test

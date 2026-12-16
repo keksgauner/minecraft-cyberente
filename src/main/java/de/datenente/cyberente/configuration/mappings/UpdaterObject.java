@@ -54,7 +54,7 @@ public class UpdaterObject {
     // CyberEnte and CyberEnte-Extended (same fields as plugins, versions compared strictly)
     List<PluginOptions> cyberente = PluginOptions.own();
     // Other plugins: checked on start and every checkIntervalMinutes, installed automatically (autoUpdate, default
-    // true) or on /cyberente update install. Not installed ones are skipped.
+    // true) or on /cyberente update install. Not installed ones are skipped, unless installMissing is true.
     List<PluginOptions> plugins = PluginOptions.defaults();
     // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
     ResourcePackOptions resourcePack = new ResourcePackOptions();
@@ -89,6 +89,10 @@ public class UpdaterObject {
         Boolean notify;
         // true = installed after a check without a command; false = only with /cyberente update install (default true)
         Boolean autoUpdate;
+        // Only in plugins: true = installed from its source when it is not on the server, like an update (autoUpdate
+        // or /cyberente update install); false = not installed ones are skipped (default false, the default
+        // entries true)
+        Boolean installMissing;
         // Kinds of pre-releases offered besides stable releases: alpha, beta, rc, snapshot, any (default [] = only
         // stable releases). GitHub: by tag suffix; Modrinth: alpha/beta add those version types
         @JsonAdapter(PreReleasesAdapter.class)
@@ -141,11 +145,17 @@ public class UpdaterObject {
             return plugins;
         }
 
+        /** Writes {@code installMissing} with its default (false) if missing; only for entries of {@code plugins}. */
+        public void fillInstallMissing() {
+            if (this.installMissing == null) this.installMissing = false;
+        }
+
         static PluginOptions modrinth(String plugin, String project) {
             PluginOptions options = new PluginOptions();
             options.plugin = plugin;
             options.source = "modrinth";
             options.project = project;
+            options.installMissing = true;
             options.fillDefaults();
             return options;
         }
@@ -155,12 +165,16 @@ public class UpdaterObject {
             options.plugin = plugin;
             options.source = "geysermc";
             options.project = project;
+            options.installMissing = true;
             options.fillDefaults();
             return options;
         }
 
-        /** The plugins of the CyberEnte server; Geyser and Floodgate over the GeyserMC download API. */
-        static List<PluginOptions> defaults() {
+        /**
+         * The plugins of the CyberEnte server, all with {@code installMissing}; Geyser and Floodgate over the GeyserMC
+         * download API.
+         */
+        public static List<PluginOptions> defaults() {
             List<PluginOptions> plugins = new ArrayList<>();
             plugins.add(geysermc("Geyser-Spigot", "geyser"));
             plugins.add(geysermc("floodgate", "floodgate"));

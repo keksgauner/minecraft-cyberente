@@ -37,7 +37,8 @@ import org.bukkit.plugin.PluginManager;
 
 /**
  * Builds the plugin targets from the running server (composition helper): the groups {@code cyberente} and
- * {@code plugins} from {@code updater.json}. Plugins that are not installed are skipped.
+ * {@code plugins} from {@code updater.json}. Plugins that are not installed are skipped, unless their entry has
+ * {@code installMissing} ({@link MissingPluginTarget}).
  */
 public final class UpdateTargets {
 
@@ -54,6 +55,8 @@ public final class UpdateTargets {
     final UpdateHttp http;
     final FileInstaller installer;
     final Path updateFolder;
+    /** Where missing plugins are installed. */
+    final Path pluginsFolder;
     /** Secrets from updater.secrets. */
     final Credentials credentials;
 
@@ -63,8 +66,10 @@ public final class UpdateTargets {
             UpdateHttp http,
             FileInstaller installer,
             Path updateFolder,
+            Path pluginsFolder,
             Credentials credentials) {
         this.logger = logger;
+        this.pluginsFolder = pluginsFolder;
         this.credentials = credentials;
         this.plugins = plugins;
         this.http = http;
@@ -96,7 +101,8 @@ public final class UpdateTargets {
     }
 
     /**
-     * The installed plugins of the group {@code plugins} (loose versions).
+     * The installed plugins of the group {@code plugins} (loose versions) and the missing ones with
+     * {@code installMissing}.
      *
      * @param skip names already handled (group {@code cyberente})
      * @param gameVersion the running Minecraft version for Modrinth
@@ -105,7 +111,13 @@ public final class UpdateTargets {
         List<UpdateTarget> targets = new ArrayList<>();
         for (PluginEntry entry : entries) {
             Plugin plugin = this.plugins.getPlugin(entry.plugin());
-            if (plugin == null || skip.contains(plugin.getName())) continue;
+            if (plugin == null) {
+                if (entry.installMissing() && !skip.contains(entry.plugin())) {
+                    missing(entry, gameVersion).ifPresent(targets::add);
+                }
+                continue;
+            }
+            if (skip.contains(plugin.getName())) continue;
             jarOf(plugin)
                     .flatMap(jar -> target(plugin, jar, entry, false, gameVersion))
                     .ifPresent(targets::add);
@@ -141,6 +153,25 @@ public final class UpdateTargets {
                 entry.fileName(),
                 jar,
                 this.updateFolder,
+                this.installer,
+                entry.requireChecksum()));
+    }
+
+    /** A plugin that is not on the server and is installed from its source ({@code installMissing}). */
+    Optional<MissingPluginTarget> missing(PluginEntry entry, String gameVersion) {
+        UpdateSource source;
+        try {
+            source = entry.createSource(this.http, gameVersion, this.credentials, null);
+        } catch (IllegalArgumentException ex) {
+            this.logger.warning("Updater: " + entry.plugin() + " skipped: " + ex.getMessage());
+            return Optional.empty();
+        }
+        return Optional.of(new MissingPluginTarget(
+                entry.plugin(),
+                source,
+                entry.autoUpdate(),
+                entry.fileName(),
+                this.pluginsFolder,
                 this.installer,
                 entry.requireChecksum()));
     }

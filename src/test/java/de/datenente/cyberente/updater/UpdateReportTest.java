@@ -29,8 +29,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.datenente.cyberente.restart.AutoRestartSettings;
+import java.net.URI;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 
 class UpdateReportTest {
@@ -106,6 +109,39 @@ class UpdateReportTest {
                         "updater.auto-restart.off"),
                 keys(lines));
         assertEquals(MessageLine.of("updater.auto", UpdateReport.NONE), lines.get(3));
+    }
+
+    @Test
+    void missingPluginsGiveTheirOwnReasons() {
+        UpdateTarget manual = new MissingPluginTarget(
+                "Test",
+                new ManualSource(URI.create("https://example.org")),
+                true,
+                null,
+                Path.of("plugins"),
+                new FileInstaller(Logger.getLogger("test"), new FakeHttp(), Path.of("b")),
+                true);
+        Installed nothing = Installed.missing();
+        UpdateStatus byHand = UpdateStatus.initial(manual, nothing).checked(nothing, UpdateCandidates.NONE);
+        // by hand is said even for "install all"
+        assertEquals(
+                List.of(MessageLine.of("updater.install.missing-manual", "Test")),
+                UpdateReport.notInstalled(byHand, true));
+        UpdateTarget fixed = new MissingPluginTarget(
+                "Test",
+                new Candidates.Fixed(UpdateCandidates.NONE),
+                true,
+                null,
+                Path.of("plugins"),
+                new FileInstaller(Logger.getLogger("test"), new FakeHttp(), Path.of("b")),
+                true);
+        UpdateStatus none = UpdateStatus.initial(fixed, nothing).checked(nothing, UpdateCandidates.NONE);
+        assertTrue(UpdateReport.notInstalled(none, true).isEmpty());
+        assertEquals(
+                List.of(MessageLine.of("updater.install.missing-none", "Test")),
+                UpdateReport.notInstalled(none, false));
+        // a missing plugin with source none counts as something to report
+        assertFalse(UpdateReport.available(List.of(byHand), List.of()).isEmpty());
     }
 
     @Test

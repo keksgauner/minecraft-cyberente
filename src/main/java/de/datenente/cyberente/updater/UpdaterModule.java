@@ -184,6 +184,7 @@ public final class UpdaterModule {
                 http,
                 installer,
                 server.getUpdateFolderFile().toPath(),
+                server.getPluginsFolder().toPath(),
                 credentials);
         String gameVersion = server.getMinecraftVersion();
         List<UpdateTarget> targets =
