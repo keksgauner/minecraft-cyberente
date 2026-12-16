@@ -1,7 +1,8 @@
 # ❓ Hilfe für Spieler
 
 Im Spiel zeigt **`/cyberente help`** (kurz `/ce`) nur das, worauf du Zugriff hast: alle Befehle, die du benutzen darfst – ein Klick
-auf einen Befehl schreibt ihn in den Chat, der Hover zeigt die Benutzung. Darunter stehen die
+auf einen Befehl schreibt ihn in den Chat, der Hover zeigt die Benutzung. OPs sehen dort auch
+`/cyberente update` und `/cyberente restart`. Darunter stehen die
 Themen dieser Seite zum Anklicken – Themen wie Flaggen, Schilder oder Auto nur mit der passenden
 Berechtigung. Die Themen heißen englisch wie die Befehle, die deutschen
 Namen (z. B. `flaggen`) gehen auch. Bedrock-Spieler (Geyser) bekommen die Hilfe als Formular:
@@ -82,8 +83,9 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 - Beim Start und danach alle 8 Stunden (`checkOnStart` und `checkIntervalMinutes` in `updater.json`, 0 = nicht regelmäßig)
   prüft das Plugin, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen
   beim Join einen Hinweis.
-- `/cyberente update` zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es installierbar ist
-  oder nur ein Hinweis.
+- `/cyberente update` (oder `/cyberente update help`) listet alle Update-Befehle, die du benutzen darfst.
+- `/cyberente update check` prüft jetzt und zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es
+  installierbar ist oder nur ein Hinweis.
 - Installiert wird mit `/cyberente update install <ziel|all>` und nur mit Prüfsumme. Automatisch
   Einträge mit `autoUpdate: true` (Standard an; `/cyberente update autoupdate <eintrag|all> on|off`).
   Vorabversionen nur mit den gewählten Arten in `preReleases` (Standard keine;
@@ -92,8 +94,9 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
   `/cyberente update notify <eintrag|all> off` = Eintrag gar nicht mehr beachten.
 - Plugins landen in `plugins/update/` und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in
   `plugins/CyberEnte/backup/`.
-- Fehlt ein Plugin mit `installMissing: true` (Standard bei den mitgelieferten Einträgen), installiert der Updater
-  es nach denselben Regeln direkt in `plugins/`; die Übersicht zeigt es als „nicht installiert“.
+- Fehlt ein Plugin mit `installMissing: true` (Standard bei Geyser, Floodgate, ViaVersion und ViaBackwards;
+  `/cyberente update installmissing <plugin|all> on|off`), installiert der Updater es nach denselben Regeln direkt in
+  `plugins/`; die Übersicht zeigt es als „nicht installiert“.
 - Resource Pack: Java-Spieler bekommen das neue Pack beim nächsten Join, die Bedrock-Dateien liegen bei
   Geyser und brauchen einen Neustart.
 - Bis zum Neustart erinnert dich ein Hinweis beim Join. `/cyberente restart [sekunden|cancel]` beendet

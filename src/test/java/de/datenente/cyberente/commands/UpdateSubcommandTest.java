@@ -29,11 +29,13 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.datenente.cyberente.configuration.UpdaterConfig;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
@@ -56,7 +58,65 @@ class UpdateSubcommandTest {
         Updater updater = mock(Updater.class);
         when(module.updater()).thenReturn(updater);
         when(module.entryKeys()).thenReturn(List.of("viaversion", "resourcepack"));
+        when(module.installMissingKeys()).thenReturn(List.of("viaversion"));
         return module;
+    }
+
+    @Test
+    void withoutArgumentOrWithHelpTheSubcommandsAreListed() {
+        UpdaterModule module = module();
+        Messages messages = mock(Messages.class);
+        UpdateSubcommand command = new UpdateSubcommand(module, messages);
+        CommandSender admin = sender(true);
+        when(admin.hasPermission(ServerRestart.PERMISSION)).thenReturn(true);
+
+        command.execute(admin, new String[] {"update"});
+        command.execute(admin, new String[] {"update", "Help"});
+        verify(module.updater(), never()).check(any());
+        verify(messages, times(2)).send(admin, "updater.help.header");
+        verify(messages, times(2)).send(admin, "updater.help.commands");
+        // the updater is off (no targets): says so instead of an empty list
+        verify(messages, times(2)).send(admin, "updater.help.no-targets");
+        verify(messages, times(2)).send(admin, "updater.help.manage", "viaversion, resourcepack", "viaversion");
+        verify(messages, times(2)).send(admin, "updater.help.restart");
+
+        command.execute(admin, new String[] {"update", "check"});
+        verify(module.updater()).check(admin);
+        command.execute(admin, new String[] {"update", "nope"});
+        command.execute(admin, new String[] {"update", "check", "now"});
+        verify(messages, times(2)).send(admin, "updater.help.wrong");
+        verify(module.updater()).check(admin);
+    }
+
+    @Test
+    void helpShowsOnlyWhatTheSenderMayUse() {
+        UpdaterModule module = module();
+        when(module.updater().targetKeys()).thenReturn(List.of("viaversion", "resourcepack"));
+        Messages messages = mock(Messages.class);
+        UpdateSubcommand command = new UpdateSubcommand(module, messages);
+        CommandSender op = sender(false);
+
+        command.execute(op, new String[] {"update", "help"});
+        verify(messages).send(op, "updater.help.targets", "viaversion, resourcepack");
+        verify(messages, never()).send(op, "updater.help.manage", "viaversion, resourcepack", "viaversion");
+        verify(messages, never()).send(op, "updater.help.restart");
+    }
+
+    @Test
+    void installMissingIsSwitchedPerPlugin() {
+        UpdaterModule module = module();
+        UpdateSubcommand command = new UpdateSubcommand(module, mock(Messages.class));
+        CommandSender admin = sender(true);
+        command.execute(admin, new String[] {"update", "installmissing", "ViaRewind", "on"});
+        verify(module).setInstallMissing(admin, "ViaRewind", true);
+        command.execute(admin, new String[] {"update", "InstallMissing", "all", "off"});
+        verify(module).setInstallMissing(admin, "all", false);
+        // incomplete, wrong value or without the manage permission: nothing changes
+        command.execute(admin, new String[] {"update", "installmissing", "viarewind"});
+        command.execute(admin, new String[] {"update", "installmissing", "viarewind", "yes"});
+        command.execute(sender(false), new String[] {"update", "installmissing", "viarewind", "on"});
+        verify(module, times(2)).setInstallMissing(any(), anyString(), anyBoolean());
+        assertEquals(List.of("viaversion", "all"), command.installMissingChoices());
     }
 
     @Test

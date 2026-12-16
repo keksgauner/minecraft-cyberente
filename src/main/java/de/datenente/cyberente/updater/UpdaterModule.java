@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -58,7 +59,8 @@ import org.jspecify.annotations.Nullable;
  * off (default) there are no targets and no resource pack.
  *
  * <p>Listeners and commands talk to this module, not to the {@link Updater}: a change by command
- * ({@code /cyberente update enable|disable|notify|autoupdate|prereleases|majorupdates|autorestart}, {@link #change}) is saved to
+ * ({@code /cyberente update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart},
+ * {@link #change}) is saved to
  * {@code updater.json} and applied at once by building a new {@link Updater} and {@link ResourcePackSender}
  * (async; the old updater finishes its run first). What waits for a restart ({@link PendingRestart}) is kept.
  */
@@ -95,6 +97,8 @@ public final class UpdaterModule {
     volatile ResourcePackSender resourcePackSender;
     /** {@link UpdaterConfig#entryKeys()}, kept here: commands read it while a change re-reads the file. */
     volatile List<String> entryKeys;
+    /** {@link UpdaterConfig#installMissingKeys()}, kept here like {@link #entryKeys}. */
+    volatile List<String> installMissingKeys;
 
     /**
      * @param plugin CyberEnte
@@ -130,6 +134,7 @@ public final class UpdaterModule {
                 this.pendingRestart::names,
                 () -> server.getOnlinePlayers().size());
         this.entryKeys = this.config.entryKeys();
+        this.installMissingKeys = this.config.installMissingKeys();
         build();
         this.resourcePackSender.warnAboutServerPack(server.getResourcePack(), logger);
     }
@@ -227,6 +232,11 @@ public final class UpdaterModule {
     public List<String> entryKeys() {
         return this.entryKeys;
     }
+
+    /** The entries of {@code plugins} for {@code installmissing} (lower case). */
+    public List<String> installMissingKeys() {
+        return this.installMissingKeys;
+    }
     // endregion
 
     // region Changes by command
@@ -272,26 +282,57 @@ public final class UpdaterModule {
     }
 
     /**
+     * {@code installmissing <plugin|all> on|off}: {@code installMissing} of one entry of {@code plugins} or of all of
+     * them; saved and used at once.
+     */
+    public void setInstallMissing(CommandSender sender, String key, boolean on) {
+        MessageLine done =
+                MessageLine.of(on ? "updater.manage.install-missing-on" : "updater.manage.install-missing-off", key);
+        change(
+                sender,
+                key,
+                UpdaterConfig::installMissingKeys,
+                () -> this.config.setInstallMissing(key, on) == UpdaterConfig.Change.CHANGED,
+                done);
+    }
+
+    void change(CommandSender sender, @Nullable String entry, BooleanSupplier edit, MessageLine done) {
+        change(sender, entry, UpdaterConfig::entryKeys, edit, done);
+    }
+
+    /**
      * Re-reads the file, applies {@code edit}, saves and rebuilds; async, one change at a time.
      *
      * @param entry the entry the change is about ({@code null} = a switch at the top); unknown ones are refused
+     * @param known the entries the change is possible for (read after the file)
      * @param edit changes {@link #config}, true if something changed
      * @param done the answer after a change
      */
-    void change(CommandSender sender, @Nullable String entry, BooleanSupplier edit, MessageLine done) {
+    void change(
+            CommandSender sender,
+            @Nullable String entry,
+            Function<UpdaterConfig, List<String>> known,
+            BooleanSupplier edit,
+            MessageLine done) {
         this.scheduler.runAsync(() -> {
             synchronized (this.changeLock) {
                 if (this.stopped) return;
-                this.output.reply(sender, List.of(changeNow(sender, entry, edit, done)));
+                this.output.reply(sender, List.of(changeNow(sender, entry, known, edit, done)));
             }
         });
     }
 
-    MessageLine changeNow(CommandSender sender, @Nullable String entry, BooleanSupplier edit, MessageLine done) {
+    MessageLine changeNow(
+            CommandSender sender,
+            @Nullable String entry,
+            Function<UpdaterConfig, List<String>> known,
+            BooleanSupplier edit,
+            MessageLine done) {
         try {
             this.config.reloadFromFile();
-            List<String> keys = this.config.entryKeys();
-            this.entryKeys = keys;
+            this.entryKeys = this.config.entryKeys();
+            this.installMissingKeys = this.config.installMissingKeys();
+            List<String> keys = known.apply(this.config);
             if (entry != null
                     && !keys.contains(entry.toLowerCase(Locale.ROOT))
                     && !UpdaterConfig.ALL.equalsIgnoreCase(entry)) {

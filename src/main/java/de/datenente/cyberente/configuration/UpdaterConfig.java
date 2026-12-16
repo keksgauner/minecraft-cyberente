@@ -59,9 +59,17 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * {@code enabled} and {@code majorUpdates}. 5: every switch is written at every entry. 6: {@code preReleases} is a
      * list of kinds ({@code true} = alpha, beta, rc, snapshot; {@code false} = none; read by
      * {@code PreReleasesAdapter}). 7: {@code autoRestart.emptyDelaySeconds}, countdown 180 s instead of 300 s. 8:
-     * {@code installMissing} at the entries of {@code plugins}.
+     * {@code installMissing} at the entries of {@code plugins}. 9: {@code installMissing} only at the core of the
+     * default list ({@link #OPTIONAL_DEFAULT_PLUGINS} set to false).
      */
-    public static final int CONFIG_VERSION = 8;
+    public static final int CONFIG_VERSION = 9;
+
+    /**
+     * Default entries that had {@code installMissing: true} in version 8 (3.4.0) and default to false since 9 (User,
+     * 2026-12-16).
+     */
+    static final List<String> OPTIONAL_DEFAULT_PLUGINS =
+            List.of("viarewind", "interactionvisualizer", "nbtapi", "plan", "bluemap");
 
     /** {@code countdownSeconds} of the template up to version 6. */
     static final int OLD_DEFAULT_COUNTDOWN_SECONDS = 300;
@@ -142,17 +150,34 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         if (from < 4) migrateToVersionFour(storage);
         if (from < 7) migrateToVersionSeven(storage);
         if (from < 8) migrateToVersionEight(storage);
+        if (from < 9) migrateToVersionNine(storage);
         storage.setConfigVersion(CONFIG_VERSION);
     }
 
     /**
-     * To 8: the entries of {@code plugins} that are also in the default list
-     * ({@link UpdaterObject.PluginOptions#defaults}, same plugin name) get {@code installMissing: true}, the operator's
-     * own entries {@code false} (User, 2026-12-16). A value that is already set stays.
+     * To 9: the optional plugins of the default list ({@link #OPTIONAL_DEFAULT_PLUGINS}, same plugin name in any case)
+     * get {@code installMissing: false}; 3.4.0 set them to true without anyone choosing it (User, 2026-12-16). Other
+     * entries stay as they are.
+     */
+    static void migrateToVersionNine(UpdaterObject storage) {
+        if (storage.getPlugins() == null) return;
+        for (UpdaterObject.PluginOptions options : storage.getPlugins()) {
+            if (options == null || options.getPlugin() == null) continue;
+            if (OPTIONAL_DEFAULT_PLUGINS.contains(options.getPlugin().toLowerCase(Locale.ROOT))) {
+                options.setInstallMissing(false);
+            }
+        }
+    }
+
+    /**
+     * To 8: the entries of {@code plugins} that have {@code installMissing: true} in the default list
+     * ({@link UpdaterObject.PluginOptions#defaults}, same plugin name) get {@code true}, every other entry
+     * {@code false} (User, 2026-12-16). A value that is already set stays.
      */
     static void migrateToVersionEight(UpdaterObject storage) {
         if (storage.getPlugins() == null) return;
         List<String> defaults = UpdaterObject.PluginOptions.defaults().stream()
+                .filter(options -> Boolean.TRUE.equals(options.getInstallMissing()))
                 .map(options -> options.getPlugin().toLowerCase(Locale.ROOT))
                 .toList();
         for (UpdaterObject.PluginOptions options : storage.getPlugins()) {
@@ -268,6 +293,45 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                     pack.setPreReleases(new ArrayList<>(names));
                     return changed;
                 });
+    }
+
+    /**
+     * Sets {@code installMissing} of one entry of {@code plugins} or of all of them ({@link #ALL}); CyberEnte,
+     * Extended and the resource pack have no such switch ({@link Change#UNKNOWN_ENTRY}). Save with {@link #save()}.
+     */
+    public Change setInstallMissing(String key, boolean on) {
+        String wanted = key.toLowerCase(Locale.ROOT);
+        boolean all = ALL.equals(wanted);
+        boolean found = false;
+        boolean changed = false;
+        for (UpdaterObject.PluginOptions options : pluginEntries(this.getStorage())) {
+            if (!all && !options.getPlugin().equalsIgnoreCase(wanted)) continue;
+            found = true;
+            changed |= !Boolean.valueOf(on).equals(options.getInstallMissing());
+            options.setInstallMissing(on);
+        }
+        if (!found) return Change.UNKNOWN_ENTRY;
+        return changed ? Change.CHANGED : Change.UNCHANGED;
+    }
+
+    /** The keys for {@code installmissing}: the names of the entries of {@code plugins} in lower case. */
+    public List<String> installMissingKeys() {
+        List<String> keys = new ArrayList<>();
+        for (UpdaterObject.PluginOptions options : pluginEntries(this.getStorage())) {
+            String key = options.getPlugin().toLowerCase(Locale.ROOT);
+            if (!keys.contains(key)) keys.add(key);
+        }
+        return keys;
+    }
+
+    /** The entries of {@code plugins} with a plugin name. */
+    static List<UpdaterObject.PluginOptions> pluginEntries(UpdaterObject storage) {
+        List<UpdaterObject.PluginOptions> entries = new ArrayList<>();
+        for (UpdaterObject.PluginOptions options :
+                Optional.ofNullable(storage.getPlugins()).orElse(List.of())) {
+            if (options != null && options.getPlugin() != null) entries.add(options);
+        }
+        return entries;
     }
 
     Change change(
