@@ -374,3 +374,59 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   installiert jetzt Einträge mit `autoUpdate` sofort – vorher kamen sie erst mit der nächsten automatischen
   Prüfung; ohne `autoUpdate` bleibt alles beim Alten.
 - **Status:** akzeptiert
+
+## ADR-034: Server-Software (Paper/Folia) per Befehl aktualisieren (3.7.0)
+
+- **Kontext:** Der Updater kümmerte sich nur um Plugins und das Resource Pack; Paper bzw. Folia wurde von Hand
+  getauscht. Paper hat einen Update-Ordner nur für Plugins (`plugins/update/`); die Server-Jar liegt außerhalb von
+  `plugins/`, ihr Name steht im Startskript bzw. im Panel und ist dem Plugin unbekannt. Ein Wechsel der
+  Minecraft-Version wandelt die Welten um und ist nicht umkehrbar.
+- **Entscheidung (User, 2026-12-16):**
+  - **Nur per Befehl**, nie automatisch: kein Prüfen beim Start oder im Intervall, nichts nach `check`, kein
+    automatischer Neustart. Befehle `/cyberente update server [check]`, `/cyberente update server install
+    [<version> [confirm]]`, `/cyberente update info server`; Permission `cyberente.update.server` (OP, dazu
+    `cyberente.update`); Updater muss an sein (`enabled`).
+  - **Erkennung** über `ServerBuildInfo` (Brand `papermc:paper`/`papermc:folia`, Minecraft-Version, Build-Nummer);
+    andere Brands (Purpur, Canvas …) werden nicht unterstützt (Hinweis).
+  - **Quelle:** PaperMC-Download-API **Fill v3** (`https://fill.papermc.io/v3/projects/<paper|folia>`, Builds unter
+    `…/versions/<version>/builds`, Datei `downloads."server:default"` mit SHA-256). Die ältere v2-API
+    (`api.papermc.io`) wird nicht mehr gepflegt. Builds ohne gültige SHA-256 werden nicht angeboten; ein Opt-out wie
+    `requireChecksum: false` gibt es für die Server-Jar nicht. Der Parameter `?channel=` wird nicht genutzt
+    (`builds/latest` ignoriert ihn), gefiltert wird im Plugin. Fill verlangt einen User-Agent mit Kontakt: der
+    Updater schickt jetzt überall `CyberEnte-Updater (+https://github.com/keksgauner/minecraft-cyberente)`.
+  - **Kanal** wie `preReleases`: `server.preReleases` in `updater.json` (Standard `[]` = `STABLE`/`RECOMMENDED`),
+    `beta` → `BETA`, `alpha` → `ALPHA`, `any` beide; `rc`/`snapshot` ohne Wirkung. Pre-Release-Versionen von
+    Minecraft (mit `-`, z. B. `26.4-rc-1`) werden nur mit `alpha` gelistet. Im Spiel
+    `/cyberente update prereleases server …` (`all` lässt `server` aus). `configVersion` 11, die Migration ergänzt nur
+    den Abschnitt.
+  - **Zwei Wege:** Patch = neuester Build der laufenden Version; neue Version = auswählbar aus der Liste der API
+    (neuer als die laufende, bis zu fünf, anklickbar, Tab-Vervollständigung aus der letzten Prüfung), erst Hinweis
+    (Welten, Backup, Plugins), installiert erst mit `confirm`. Ältere Versionen und unbekannte werden abgelehnt.
+  - **Installation – die Jar wird unter ihrem Namen ersetzt:** Die laufende Jar ist der Paperclip-Launcher, mit dem
+    die JVM gestartet wurde: die Herkunft der Klasse `io.papermc.paperclip.Main` im System-Classloader, sonst der
+    Klassenpfad, wenn er genau eine Jar ist; nur eine Jar mit `Main-Class: io.papermc.paperclip.Main` zählt. Der
+    Build wird daneben als `<name>.new` geladen (erst `.download`, SHA-256 geprüft, dann atomar umbenannt), die alte
+    Jar nach `plugins/CyberEnte/backup/<projekt>-<version>-<build>.jar` kopiert (gilt `backupRetentionDays`, die
+    jüngste bleibt), dann `<name>.new` per atomarem `rename` über `<name>` gelegt. So bleiben Startskript und Panel
+    unverändert. Danach Join-Hinweis für OPs bis zum Neustart; der Neustart kommt nur über `/cyberente restart`. Der
+    Hinweis steht nicht in `PendingRestart`, sonst würde `autoRestart` nach der nächsten automatischen Prüfung
+    neu starten.
+  - **Threads:** alles (HTTP, Hash, Dateien) über `runAsync`, eine Sperre, ein `CriticalWork`-Ticket während der
+    Installation (kein Neustart mittendrin); Antwort über `UpdateOutput` im Thread des Absenders.
+- **Begründung der Jar-Ersetzung / Risiken:**
+  - **Linux/macOS:** `rename` über eine geöffnete Datei ist erlaubt und atomar; die laufende JVM liest weiter aus der
+    alten Inode (Paperclip hat die Server-Klassen ohnehin nach `versions/` entpackt). Kein halber Zustand: entweder
+    alte oder neue Datei unter dem Namen.
+  - **Windows:** Die laufende Jar ist gesperrt, `rename` scheitert. Dann bleibt die geprüfte Datei als `<name>.new`
+    liegen und die Antwort erklärt den Tausch von Hand nach dem Stopp. Kein Neustart-Skript, das die Datei tauscht
+    (Startskript ist unbekannt).
+  - **Kein Paperclip** (eigener Launcher, Start direkt aus `versions/…`, `-cp` mit mehreren Einträgen): nur Hinweis mit
+    Download-Link, nichts wird ersetzt.
+  - **Panels** (Pterodactyl o. ä.) können die Jar beim Start selbst herunterladen oder überschreiben – dann gewinnt das
+    Panel. Live zu prüfen.
+  - Der Dateiname kann danach „lügen“ (`paper-26.3-270.jar` enthält Build 277); bewusst, damit das Startskript passt.
+  - Ein automatischer Neustart wegen eines Plugin-Updates (`autoRestart`) aktiviert eine schon installierte
+    Server-Jar mit – sie wurde aber nur per Befehl installiert.
+  - `run-paper` (`./gradlew runServer`/`runFolia`) startet die Jar im Gradle-Cache; dort ersetzt eine Installation
+    den Cache-Eintrag – lokal nur prüfen, nicht installieren.
+- **Status:** akzeptiert

@@ -62,7 +62,8 @@ nächsten Speichern entfernt; `notify` steht jetzt in [`updater.json`](#updaterj
 ## `updater.json`
 
 Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pack (siehe
-`/cyberente update` in [commands.md](commands.md), ADR-025/026/027/030). **Standardmäßig aus** (`enabled: false`): dann
+`/cyberente update` in [commands.md](commands.md), ADR-025/026/027/030); dazu die Server-Software Paper/Folia, die
+nur per Befehl aktualisiert wird ([Abschnitt unten](#server-software-paperfolia), ADR-034). **Standardmäßig aus** (`enabled: false`): dann
 prüft und installiert er nichts und schickt auch kein Resource Pack. Eingeschaltet prüft er mit `checkOnStart` **beim Plugin-Start
 und dann alle `checkIntervalMinutes`** im Hintergrund. Installiert wird per `/cyberente update install <ziel|all>`; von selbst
 nur, was **`autoUpdate: true`** hat (an jedem Eintrag Standard **an**, wirkt aber erst mit eingeschaltetem Updater),
@@ -84,7 +85,7 @@ bleibt erhalten.
 
 ```json
 {
-  "configVersion": 10,
+  "configVersion": 11,
   "enabled": false,
   "notify": true,
   "checkOnStart": true,
@@ -137,6 +138,9 @@ bleibt erhalten.
     "java": { "enabled": true, "autoUpdate": true, "required": false, "prompt": ["…"] },
     "bedrock": { "enabled": true, "autoUpdate": true, "geyserFolder": "plugins/Geyser-Spigot" }
   },
+  "server": {
+    "preReleases": []
+  },
   "autoRestart": {
     "emptyServer": false,
     "emptyDelaySeconds": 60,
@@ -152,7 +156,7 @@ wer das nicht will, schaltet `autoUpdate` oder `majorUpdates` am Eintrag (oder m
 Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
 
 - `configVersion` – Aufbau der Datei, vom Plugin gesetzt, nicht von Hand ändern. Eine ältere Datei wird beim Start
-  auf `10` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
+  auf `11` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
   Schlüssel übertragen, **gesetzte Werte bleiben unverändert**: aus Version `2` (`autoRestart` mit `enabled` +
   `when`) wird `when: empty` zu `emptyServer: true`, `when: countdown` zu `emptyServer` **und** `countdown: true`,
   ausgeschaltet bleibt aus; aus Version `3` wird `enabled` an den Einträgen und am Resource Pack zu `notify`.
@@ -161,7 +165,8 @@ Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
   Ausnahme von „gesetzte Werte bleiben“: Beim Umstieg von `8` (3.4.0) auf `9` bekommen ViaRewind,
   InteractionVisualizer, NBTAPI, Plan und BlueMap `installMissing: false` (3.4.0 hatte sie ungefragt auf `true`
   gesetzt); wer sie fehlend installieren lassen will, schaltet sie mit `/cyberente update installmissing` wieder an.
-  Das Log nennt die Umstellung. Von `9` auf `10` kommt nur `backupRetentionDays` mit `7` dazu.
+  Das Log nennt die Umstellung. Von `9` auf `10` kommt nur `backupRetentionDays` mit `7` dazu, von `10` auf `11` nur der Abschnitt `server`
+  mit `preReleases: []` (nur stabile Server-Builds).
 
 - `enabled` – der ganze Updater (Standard `false`): Prüfungen, Installationen und das Resource Pack (auch das
   Senden des Java-Packs beim Join). Aus = `/cyberente update check` und `install` melden nur, dass er aus ist (mit dem Hinweis auf `/cyberente update enable`).
@@ -298,9 +303,16 @@ Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
     - `enabled` – installieren (Standard `true`).
     - `autoUpdate` – neue Bedrock-Dateien ohne Befehl installieren (Standard `true`); aktiv nach dem Neustart.
     - `geyserFolder` – Geysers Ordner (Standard `plugins/Geyser-Spigot`). Fehlt er, wird Bedrock übersprungen.
+- `server` – die Server-Software (Paper oder Folia), **nur per Befehl** (`/cyberente update server …`, siehe
+  [unten](#server-software-paperfolia)):
+  - `preReleases` – Kanäle der PaperMC-Download-API, die zusätzlich zu `STABLE`/`RECOMMENDED` angeboten werden:
+    `beta`, `alpha`, `any` (beide); Standard `[]` = nur stabile Builds. `rc` und `snapshot` gibt es dort nicht (ohne
+    Wirkung); eine unbekannte Art: Warnung, nur stabile Builds. Pre-Release-Versionen von Minecraft (`26.4-rc-1`)
+    erscheinen nur mit `alpha`. Im Spiel: `/cyberente update prereleases server beta,alpha|none` (gilt ab dem
+    nächsten Befehl; `prereleases all` ändert `server` nicht).
 
 Ablauf Plugins: GitHub-API `api.github.com/repos/<repo>/releases` bzw. Modrinth-API
-`api.modrinth.com/v2/project/<slug>/version` (HTTPS, ohne Token, User-Agent `CyberEnte-Updater`).
+`api.modrinth.com/v2/project/<slug>/version` (HTTPS, ohne Token, User-Agent `CyberEnte-Updater (+https://github.com/keksgauner/minecraft-cyberente)`).
 Entwürfe werden übersprungen, Pre-Releases und Tags mit Suffix (`v3.2.0-SNAPSHOT`) ebenso, außer ihre Art steht
 in `preReleases`. Eine neue Hauptversion wird installiert (Standard `majorUpdates: true`), mit
 `majorUpdates: false` nur gemeldet; ist die installierte Version nicht lesbar, gibt es
@@ -326,6 +338,40 @@ Ablauf Resource Pack (`/cyberente update install resourcepack`):
   installierte Version liest das Plugin aus `manifest.json` im `.mcpack`.
 - `server.properties` bleibt unverändert. Ist dort `resource-pack` gesetzt und `java.enabled` an, warnt
   das Log beim Start (Spieler bekämen zwei Packs) – dann `resource-pack` leeren oder `java.enabled` auf `false`.
+
+### Server-Software (Paper/Folia)
+
+`/cyberente update server` (Permission `cyberente.update.server`, dazu `cyberente.update`; nur mit eingeschaltetem
+Updater) aktualisiert die Server-Jar **nur per Befehl** – nie beim Start, nicht nach `check` oder im Intervall, kein
+automatischer Neustart (ADR-034).
+
+- **Erkennung:** Plattform, Minecraft-Version und Build über die Server-API (`ServerBuildInfo`): Paper
+  (`papermc:paper`) oder Folia (`papermc:folia`); andere (Purpur, Canvas …) werden nicht unterstützt.
+- **Quelle:** PaperMC-Download-API Fill v3 (`fill.papermc.io/v3/projects/<paper|folia>`, Builds je Version unter
+  `…/versions/<version>/builds`) mit Kanal und SHA-256 je Build; geladen wird `downloads."server:default"`. Ohne
+  SHA-256 wird ein Build nicht angeboten (anders als bei Plugins gibt es kein `requireChecksum: false`).
+- **Prüfen** (`/cyberente update server` bzw. `… server check`): neuester Build der laufenden Minecraft-Version im
+  erlaubten Kanal (anklickbar, wenn er neuer ist) und bis zu fünf neuere Minecraft-Versionen mit ihrem neuesten Build
+  (anklickbar; ohne Build im Kanal: „nur experimentelle Builds“). Installiert wird dabei nichts.
+- **Patch** (`/cyberente update server install`): neuester Build der laufenden Version.
+- **Neue Minecraft-Version** (`/cyberente update server install <version>`): erst ein deutlicher Hinweis (Welten
+  werden umgewandelt, Backup, Plugins prüfen) mit Klick auf `… install <version> confirm`; erst dann wird
+  installiert. Ältere Versionen (auch Release-Kandidaten vor der laufenden) werden abgelehnt.
+- **Installation:** Die laufende Jar ist die, mit der der Server gestartet wurde (Paperclip-Launcher, z. B.
+  `java -jar server.jar`): gefunden über die Klasse `io.papermc.paperclip.Main` bzw. den Klassenpfad, nur wenn ihr
+  Manifest Paperclip nennt. Der Build wird neben ihr als `<name>.new` geladen und gegen die SHA-256 geprüft, die alte
+  Jar nach `plugins/CyberEnte/backup/<paper|folia>-<version>-<build>.jar` kopiert (aufgeräumt nach
+  `backupRetentionDays`, die jüngste bleibt) und die neue **unter demselben Namen** atomar umbenannt – das
+  Startskript bleibt gleich. Die laufende JVM arbeitet mit der alten Datei weiter; die neue wirkt nach dem nächsten
+  Neustart (OPs bekommen bis dahin beim Join einen Hinweis; `/cyberente restart` startet neu). Paperclip entpackt
+  beim Start die neue Version nach `versions/` und `libraries/`.
+- **Zurück:** Server stoppen, die Kopie aus `backup/` unter dem Namen der Server-Jar zurücklegen. Nach einem Wechsel
+  der Minecraft-Version geht das nur mit dem Welt-Backup.
+- **Nicht gefunden / gesperrt:** Läuft der Server nicht über Paperclip (eigener Launcher, Start aus `versions/`),
+  gibt es nur einen Hinweis mit Download-Link. Lässt sich die laufende Jar nicht ersetzen (Windows sperrt sie), bleibt
+  die geprüfte Datei als `<name>.new` liegen: Server stoppen, alte Jar durch sie ersetzen, starten.
+- **`/cyberente update info server`:** Plattform, Jar, Kanal (mit `cyberente.update.manage` anklickbar), Stand der
+  letzten Prüfung (keine neue Abfrage), wartende Installation, Backups.
 
 ## `updater.secrets`
 

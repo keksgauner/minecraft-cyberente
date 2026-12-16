@@ -167,13 +167,23 @@ public final class FileInstaller {
 
     /** Copies the file that is replaced into the backup folder, the way back if the update misbehaves. */
     void backup(Path replaced, String version) throws IOException {
-        Files.createDirectories(this.backupFolder);
-        Path backup = UpdateFiles.backup(this.backupFolder, replaced, version);
-        Files.copy(replaced, backup, StandardCopyOption.REPLACE_EXISTING);
-        this.logger.info("Backed up " + replaced.getFileName() + " to " + backup);
+        backupAs(replaced, replaced.getFileName().toString(), version);
     }
 
-    static void move(Path source, Path destination) throws IOException {
+    /**
+     * Copies {@code replaced} into the backup folder under {@code name} with the version, e.g. the server jar
+     * {@code server.jar} as {@code backup/paper-26.3-277.jar} ({@code name} {@code paper.jar}). Blocking I/O.
+     */
+    public Path backupAs(Path replaced, String name, String version) throws IOException {
+        Files.createDirectories(this.backupFolder);
+        Path backup = UpdateFiles.backup(this.backupFolder, Path.of(name), version);
+        Files.copy(replaced, backup, StandardCopyOption.REPLACE_EXISTING);
+        this.logger.info("Backed up " + replaced.getFileName() + " to " + backup);
+        return backup;
+    }
+
+    /** Moves atomically within one folder (replacing the destination); a plain replace if atomic is not possible. */
+    public static void move(Path source, Path destination) throws IOException {
         try {
             Files.move(source, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (AtomicMoveNotSupportedException ex) {

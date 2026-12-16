@@ -296,6 +296,33 @@ class UpdaterConfigTest {
     }
 
     @Test
+    void migrationAddsTheServerSection(@TempDir Path folder) throws IOException {
+        // 10 -> 11: server with preReleases [] (only stable builds); other values stay
+        UpdaterConfig old = config(folder, """
+                {"configVersion": 10, "enabled": true, "backupRetentionDays": 3}
+                """);
+        assertEquals(PreReleases.NONE, old.getServerPreReleases());
+        String written = written(folder);
+        assertTrue(written.contains("\"server\": {"), written);
+        assertTrue(written.contains("\"configVersion\": 11"), written);
+        assertTrue(written.contains("\"backupRetentionDays\": 3"), written);
+
+        // a set channel stays; unknown kinds fall back to stable only
+        assertEquals(
+                PreReleases.of(PreReleases.Kind.BETA),
+                config(folder, "{\"server\": {\"preReleases\": [\"beta\"]}}").getServerPreReleases());
+        assertEquals(
+                PreReleases.NONE,
+                config(folder, "{\"server\": {\"preReleases\": [\"nightly\"]}}").getServerPreReleases());
+
+        UpdaterConfig config = config(folder, "{\"configVersion\": 11}");
+        assertTrue(config.setServerPreReleases(PreReleases.of(PreReleases.Kind.ALPHA)));
+        assertFalse(config.setServerPreReleases(PreReleases.of(PreReleases.Kind.ALPHA)));
+        config.save();
+        assertTrue(written(folder).contains("\"alpha\""), written(folder));
+    }
+
+    @Test
     void migrationAddsTheBackupRetention(@TempDir Path folder) throws IOException {
         // 9 -> 10: the missing key gets its default 7 days
         UpdaterConfig old = config(folder, """
@@ -304,7 +331,7 @@ class UpdaterConfigTest {
         assertEquals(Duration.ofDays(7), old.getBackupRetention());
         assertEquals(Duration.ofDays(7), old.getSettings().backupRetention());
         assertTrue(written(folder).contains("\"backupRetentionDays\": 7"), written(folder));
-        assertTrue(written(folder).contains("\"configVersion\": 10"), written(folder));
+        assertTrue(written(folder).contains("\"configVersion\": " + UpdaterConfig.CONFIG_VERSION), written(folder));
         assertEquals(Duration.ofMinutes(60), old.getCheckInterval());
         // a set value stays; 0 = never delete; negative = default
         assertEquals(

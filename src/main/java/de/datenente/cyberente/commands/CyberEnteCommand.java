@@ -33,6 +33,7 @@ import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
+import de.datenente.cyberente.updater.server.ServerCommands;
 import de.datenente.cyberente.utils.Message;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Comparator;
@@ -72,13 +73,18 @@ public class CyberEnteCommand extends Command implements TreeCommand {
      */
     public record Subcommand(String name, String permission, String descriptionKey, String usageKey) {}
 
-    /** {@code /cyberente update} and {@code /cyberente restart} in the command list (chat and Bedrock dialog). */
+    /** {@code /cyberente update}, {@code update server} and {@code /cyberente restart} in the command list (chat and Bedrock dialog). */
     public static final List<Subcommand> SUBCOMMANDS = List.of(
             new Subcommand(
                     "cyberente update",
                     Updater.PERMISSION,
                     "command.cyberente.update.summary",
                     "command.cyberente.update.syntax"),
+            new Subcommand(
+                    "cyberente update server",
+                    ServerCommands.PERMISSION,
+                    "command.cyberente.update-server.summary",
+                    "command.cyberente.update-server.syntax"),
             new Subcommand(
                     "cyberente restart",
                     ServerRestart.PERMISSION,

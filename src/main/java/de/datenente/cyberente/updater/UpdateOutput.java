@@ -36,26 +36,26 @@ import org.bukkit.entity.Player;
  * scheduler ({@link TaskScheduler#runOn}), the console through the global one. Nothing is sent once the updater
  * has stopped. Only players with {@link Updater#PERMISSION} get notices.
  */
-final class UpdateOutput {
+public final class UpdateOutput {
 
     final TaskScheduler scheduler;
     final Messages messages;
     /** True once the updater has stopped (plugin disabled). */
     final BooleanSupplier stopped;
 
-    UpdateOutput(TaskScheduler scheduler, Messages messages, BooleanSupplier stopped) {
+    public UpdateOutput(TaskScheduler scheduler, Messages messages, BooleanSupplier stopped) {
         this.scheduler = scheduler;
         this.messages = messages;
         this.stopped = stopped;
     }
 
     /** A single line right away, e.g. "checking …" before the async work starts. Main/region thread only. */
-    void now(CommandSender receiver, String key, Object... values) {
+    public void now(CommandSender receiver, String key, Object... values) {
         this.messages.send(receiver, key, values);
     }
 
     /** The answer to a command, from an async task. */
-    void reply(CommandSender sender, List<MessageLine> lines) {
+    public void reply(CommandSender sender, List<MessageLine> lines) {
         if (this.stopped.getAsBoolean()) return;
         if (sender instanceof Player player) {
             this.scheduler.runOn(player, () -> send(player, lines), null);
@@ -65,7 +65,7 @@ final class UpdateOutput {
     }
 
     /** Runs {@code action} on the sender's thread (player or global), from an async task. */
-    void run(CommandSender sender, Runnable action) {
+    public void run(CommandSender sender, Runnable action) {
         if (this.stopped.getAsBoolean()) return;
         if (sender instanceof Player player) {
             this.scheduler.runOn(player, action, null);
@@ -85,7 +85,7 @@ final class UpdateOutput {
     }
 
     /** To one player after {@code delayTicks} (join notices come after the join messages). */
-    void toPlayerLater(Player player, List<MessageLine> lines, long delayTicks) {
+    public void toPlayerLater(Player player, List<MessageLine> lines, long delayTicks) {
         if (lines.isEmpty()) return;
         this.scheduler.runOnLater(player, () -> sendIfAllowed(player, lines), null, delayTicks);
     }

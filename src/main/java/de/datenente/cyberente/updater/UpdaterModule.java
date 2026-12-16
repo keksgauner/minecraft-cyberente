@@ -36,6 +36,13 @@ import de.datenente.cyberente.updater.pack.ActivePack;
 import de.datenente.cyberente.updater.pack.ResourcePackSender;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import de.datenente.cyberente.updater.pack.ResourcePackTarget;
+import de.datenente.cyberente.updater.server.FillApi;
+import de.datenente.cyberente.updater.server.RunningJar;
+import de.datenente.cyberente.updater.server.ServerCommands;
+import de.datenente.cyberente.updater.server.ServerInstaller;
+import de.datenente.cyberente.updater.server.ServerPlatform;
+import de.datenente.cyberente.updater.server.ServerUpdates;
+import de.datenente.cyberente.updater.server.ServerView;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +73,9 @@ import org.jspecify.annotations.Nullable;
  * {@link #change}) is saved to
  * {@code updater.json} and applied at once by building a new {@link Updater} and {@link ResourcePackSender}
  * (async; the old updater finishes its run first). What waits for a restart ({@link PendingRestart}) is kept.
+ *
+ * <p>The server software (Paper/Folia, ADR-034) has its own {@link ServerCommands}: only by command, with its own
+ * HTTP client, kept across changes.
  */
 public final class UpdaterModule {
 
@@ -91,6 +101,9 @@ public final class UpdaterModule {
 
     @Getter
     final AutoRestart autoRestart;
+
+    /** {@code /cyberente update server} (ADR-034); not rebuilt by changes, it reads the file at every run. */
+    final ServerCommands server;
 
     /** Changes by command run one at a time. */
     final Object changeLock = new Object();
@@ -138,6 +151,7 @@ public final class UpdaterModule {
                 () -> server.getOnlinePlayers().size());
         this.entryKeys = this.config.entryKeys();
         this.installMissingKeys = this.config.installMissingKeys();
+        this.server = serverCommands();
         build();
         this.resourcePackSender.warnAboutServerPack(server.getResourcePack(), logger);
     }
@@ -179,6 +193,31 @@ public final class UpdaterModule {
                 this.critical);
     }
 
+    /** The server software update: platform from the server API, own HTTP client and installer. */
+    ServerCommands serverCommands() {
+        Logger logger = this.plugin.getLogger();
+        Path backupFolder = this.plugin.getDataFolder().toPath().resolve(BACKUP_FOLDER);
+        UpdateHttp http = new JavaUpdateHttp();
+        Optional<ServerPlatform> platform = ServerPlatform.detect();
+        ServerUpdates updates = new ServerUpdates(
+                logger,
+                platform.orElse(null),
+                new FillApi(http, platform.map(ServerPlatform::project).orElse(FillApi.PAPER)),
+                new ServerInstaller(logger, new FileInstaller(logger, http, backupFolder)),
+                this.critical,
+                () -> new ServerUpdates.Settings(this.config.getServerPreReleases()),
+                RunningJar::find);
+        return new ServerCommands(
+                updates,
+                this.scheduler,
+                this.output,
+                new ServerView(this.messages),
+                this.config::isEnabled,
+                ServerPlatform.brand(),
+                () -> new Backups(logger, backupFolder),
+                this.config::getBackupRetention);
+    }
+
     /** Group {@code cyberente} (own plugins) and group {@code plugins} from {@code updater.json}. */
     List<UpdateTarget> pluginTargets(UpdateHttp http, FileInstaller installer) {
         Logger logger = this.plugin.getLogger();
@@ -218,6 +257,7 @@ public final class UpdaterModule {
         this.stopped = true;
         this.autoRestart.stop();
         this.updater.stop();
+        this.server.stop();
     }
     // endregion
 
@@ -234,6 +274,12 @@ public final class UpdaterModule {
     /** On join of an OP: available updates and the restart notice. */
     public void notifyJoin(Player player) {
         this.updater.notifyJoin(player);
+        this.server.notifyJoin(player);
+    }
+
+    /** {@code /cyberente update server …} and {@code info server}. */
+    public ServerCommands server() {
+        return this.server;
     }
 
     /** Every entry of {@code updater.json} for commands (lower case) and the resource pack. */
@@ -353,6 +399,14 @@ public final class UpdaterModule {
                 key,
                 () -> this.config.change(key, setting, on) == UpdaterConfig.Change.CHANGED,
                 MessageLine.of(done, key));
+    }
+
+    /** {@code server.preReleases}: the channels of server builds (ADR-034); saved, used by the next server run. */
+    public void setServerPreReleases(CommandSender sender, PreReleases kinds) {
+        MessageLine done = kinds.isEmpty()
+                ? MessageLine.of("updater.manage.server-pre-releases-off")
+                : MessageLine.of("updater.manage.server-pre-releases-on", String.join(", ", kinds.names()));
+        change(sender, null, () -> this.config.setServerPreReleases(kinds), done);
     }
 
     /** {@code preReleases} of one entry or of every entry ({@code all}); saved and used at once. */

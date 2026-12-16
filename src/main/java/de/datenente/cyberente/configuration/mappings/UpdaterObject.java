@@ -63,6 +63,8 @@ public class UpdaterObject {
     List<PluginOptions> plugins = PluginOptions.defaults();
     // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
     ResourcePackOptions resourcePack = new ResourcePackOptions();
+    // The server software (Paper or Folia): only updated by command (/cyberente update server), never on its own
+    ServerOptions server = new ServerOptions();
     // Restart the server on its own after automatic installations (off by default)
     AutoRestartOptions autoRestart = new AutoRestartOptions();
 
@@ -240,6 +242,16 @@ public class UpdaterObject {
         boolean autoUpdate = true;
         // Geyser's folder; the Bedrock pack goes into packs/, the mappings into custom_mappings/
         String geyserFolder = "plugins/Geyser-Spigot";
+    }
+
+    /** {@code server}: the server software, updated only by command (ADR-034). */
+    @Getter
+    @Setter
+    public static class ServerOptions {
+        // Builds offered besides stable ones: beta, alpha, any (default [] = only stable builds; rc and snapshot
+        // have no channel in the PaperMC download API)
+        @JsonAdapter(PreReleasesAdapter.class)
+        List<String> preReleases = new ArrayList<>();
     }
 
     /**
