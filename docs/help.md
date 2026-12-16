@@ -84,8 +84,12 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
   prüft das Plugin, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen
   beim Join einen Hinweis.
 - `/cyberente update` (oder `/cyberente update help`) listet alle Update-Befehle, die du benutzen darfst.
-- `/cyberente update check` prüft jetzt und zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es
-  installierbar ist oder nur ein Hinweis.
+- `/cyberente update check` prüft jetzt, installiert danach wie die automatische Prüfung alles mit
+  `autoUpdate: true` und zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es installierbar ist oder nur
+  ein Hinweis.
+- `/cyberente update info <eintrag>` zeigt für einen Eintrag alle Schalter, die Quelle, installierte und verfügbare
+  Version der letzten Prüfung und die Backups. Mit Schalter-Recht schaltest du die Schalter per Klick um
+  (Bedrock: Knöpfe im Formular).
 - Installiert wird mit `/cyberente update install <ziel|all>` und nur mit Prüfsumme. Automatisch
   Einträge mit `autoUpdate: true` (Standard an; `/cyberente update autoupdate <eintrag|all> on|off`).
   Vorabversionen nur mit den gewählten Arten in `preReleases` (Standard keine;
@@ -93,7 +97,8 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
   mit `majorUpdates: false` (`/cyberente update majorupdates <eintrag|all> on|off`), dann nur gemeldet.
   `/cyberente update notify <eintrag|all> off` = Eintrag gar nicht mehr beachten.
 - Plugins landen in `plugins/update/` und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in
-  `plugins/CyberEnte/backup/`.
+  `plugins/CyberEnte/backup/`. Backups älter als `backupRetentionDays` (Standard 7, 0 = nie) löscht der Updater,
+  das jüngste je Datei bleibt.
 - Fehlt ein Plugin mit `installMissing: true` (Standard bei Geyser, Floodgate, ViaVersion und ViaBackwards;
   `/cyberente update installmissing <plugin|all> on|off`), installiert der Updater es nach denselben Regeln direkt in
   `plugins/`; die Übersicht zeigt es als „nicht installiert“.
