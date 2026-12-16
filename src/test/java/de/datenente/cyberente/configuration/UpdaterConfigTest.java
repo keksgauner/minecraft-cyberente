@@ -225,11 +225,18 @@ class UpdaterConfigTest {
     @Test
     void defaultEntriesInstallMissingPlugins(@TempDir Path folder) throws IOException {
         UpdaterConfig config = new UpdaterConfig(LOGGER, folder);
-        // the default list installs missing plugins, the own group has no such switch (User, 2026-12-16)
-        assertTrue(config.getPluginEntries().stream().allMatch(PluginEntry::installMissing));
+        // only the core of the default list installs missing plugins, the own group has no such switch (User,
+        // 2026-12-16)
+        assertEquals(
+                List.of("Geyser-Spigot", "floodgate", "ViaVersion", "ViaBackwards"),
+                config.getPluginEntries().stream()
+                        .filter(PluginEntry::installMissing)
+                        .map(PluginEntry::plugin)
+                        .toList());
         assertTrue(config.getOwnEntries().stream().noneMatch(PluginEntry::installMissing));
         String written = written(folder);
         assertTrue(written.contains("\"installMissing\": true"), written);
+        assertTrue(written.contains("\"installMissing\": false"), written);
         UpdaterObject stored = new com.google.gson.Gson().fromJson(written, UpdaterObject.class);
         assertTrue(stored.getCyberente().stream().allMatch(entry -> entry.getInstallMissing() == null));
     }
@@ -255,6 +262,71 @@ class UpdaterConfigTest {
                 """);
         assertFalse(current.getPluginEntries().getFirst().installMissing());
         assertTrue(written(folder).contains("\"installMissing\": false"), written(folder));
+    }
+
+    @Test
+    void migrationTurnsInstallMissingOffForTheOptionalDefaults(@TempDir Path folder) throws IOException {
+        // 3.4.0 wrote true at every default entry; 9 keeps it only at the core (User, 2026-12-16)
+        UpdaterConfig old = config(folder, """
+                {"configVersion": 8,
+                 "plugins": [{"plugin": "Geyser-Spigot", "source": "geysermc", "project": "geyser",
+                              "installMissing": true},
+                             {"plugin": "ViaBackwards", "source": "modrinth", "project": "viabackwards",
+                              "installMissing": true},
+                             {"plugin": "viarewind", "source": "modrinth", "project": "viarewind",
+                              "installMissing": true},
+                             {"plugin": "InteractionVisualizer", "source": "modrinth",
+                              "project": "interactionvisualizer", "installMissing": true},
+                             {"plugin": "NBTAPI", "source": "modrinth", "project": "nbtapi", "installMissing": true},
+                             {"plugin": "Plan", "source": "modrinth", "project": "plan", "installMissing": true},
+                             {"plugin": "BlueMap", "source": "modrinth", "project": "bluemap", "installMissing": true},
+                             {"plugin": "Chunky", "source": "modrinth", "project": "chunky", "installMissing": true}]}
+                """);
+        assertEquals(
+                List.of(true, true, false, false, false, false, false, true),
+                old.getPluginEntries().stream().map(PluginEntry::installMissing).toList());
+        assertTrue(written(folder).contains("\"configVersion\": 9"), written(folder));
+        // a file that already has 9: a value set by command stays
+        UpdaterConfig current = config(folder, """
+                {"configVersion": 9,
+                 "plugins": [{"plugin": "Plan", "source": "modrinth", "project": "plan", "installMissing": true}]}
+                """);
+        assertTrue(current.getPluginEntries().getFirst().installMissing());
+    }
+
+    @Test
+    void commandSwitchesInstallMissing(@TempDir Path folder) throws IOException {
+        UpdaterConfig config = new UpdaterConfig(LOGGER, folder);
+        assertEquals(UpdaterConfig.Change.CHANGED, config.setInstallMissing("ViaRewind", true));
+        assertEquals(UpdaterConfig.Change.UNCHANGED, config.setInstallMissing("viarewind", true));
+        assertEquals(UpdaterConfig.Change.UNCHANGED, config.setInstallMissing("viaversion", true));
+        // only entries of plugins: not CyberEnte, Extended or the resource pack
+        assertEquals(UpdaterConfig.Change.UNKNOWN_ENTRY, config.setInstallMissing("cyberente", true));
+        assertEquals(
+                UpdaterConfig.Change.UNKNOWN_ENTRY, config.setInstallMissing(UpdaterConfig.RESOURCE_PACK_KEY, true));
+        assertEquals(UpdaterConfig.Change.UNKNOWN_ENTRY, config.setInstallMissing("nope", true));
+        assertEquals(
+                List.of(
+                        "geyser-spigot",
+                        "floodgate",
+                        "viaversion",
+                        "viabackwards",
+                        "viarewind",
+                        "interactionvisualizer",
+                        "nbtapi",
+                        "plan",
+                        "bluemap"),
+                config.installMissingKeys());
+        config.save();
+
+        UpdaterConfig again = new UpdaterConfig(LOGGER, folder);
+        assertTrue(again.getPluginEntries().stream()
+                .filter(entry -> entry.plugin().equals("ViaRewind"))
+                .allMatch(PluginEntry::installMissing));
+        assertEquals(UpdaterConfig.Change.CHANGED, again.setInstallMissing(UpdaterConfig.ALL, false));
+        assertTrue(again.getPluginEntries().stream().noneMatch(PluginEntry::installMissing));
+        assertEquals(UpdaterConfig.Change.UNCHANGED, again.setInstallMissing(UpdaterConfig.ALL, false));
+        assertTrue(again.getStorage().getCyberente().stream().allMatch(entry -> entry.getInstallMissing() == null));
     }
 
     @Test

@@ -27,6 +27,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.configuration.UpdaterConfig;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
@@ -41,7 +42,8 @@ import org.bukkit.command.CommandSender;
  * {@code /cyberente update} (permission {@code cyberente.update}). The words after {@code update}:
  *
  * <ul>
- *   <li>none or {@code check}: check now and show the overview ({@link Updater#check})
+ *   <li>none or {@code help}: every update subcommand the sender may use ({@link #showHelp})
+ *   <li>{@code check}: check now and show the overview ({@link Updater#check})
  *   <li>{@code install <target>}: install the update of one target ({@link Updater#install})
  *   <li>{@code install all}: install every update that can be installed
  * </ul>
@@ -52,15 +54,18 @@ import org.bukkit.command.CommandSender;
  * <ul>
  *   <li>{@code enable|disable}: the whole updater
  *   <li>{@code notify|autoupdate|majorupdates <entry|all> on|off}: the switches of the entries
+ *   <li>{@code installmissing <plugin|all> on|off}: install the plugin when it is missing (only entries of
+ *       {@code plugins})
  *   <li>{@code prereleases <entry|all> <kind,...|none>}: the kinds of pre-releases of the entries
  *   <li>{@code autorestart empty|countdown on|off}
  * </ul>
  *
- * Anything else shows how to use it, with the targets to choose from.
+ * Anything else shows the help as well, headed "how to use it".
  */
 final class UpdateSubcommand {
 
     static final String NAME = "update";
+    static final String HELP = "help";
     static final String CHECK = "check";
     static final String INSTALL = "install";
     static final String ENABLE = "enable";
@@ -68,6 +73,7 @@ final class UpdateSubcommand {
     static final String NOTIFY = "notify";
     static final String AUTO_UPDATE = "autoupdate";
     static final String MAJOR_UPDATES = "majorupdates";
+    static final String INSTALL_MISSING = "installmissing";
     static final String PRE_RELEASES = "prereleases";
     static final String AUTO_RESTART = "autorestart";
     static final String EMPTY = "empty";
@@ -92,10 +98,11 @@ final class UpdateSubcommand {
             return;
         }
         List<String> words = List.of(args).subList(Math.min(FIRST_WORD, args.length), args.length);
-        String action = words.isEmpty() ? CHECK : words.getFirst().toLowerCase(Locale.ROOT);
+        String action = words.isEmpty() ? HELP : words.getFirst().toLowerCase(Locale.ROOT);
         switch (action) {
+            case HELP -> showHelp(sender, words.size() > 1);
             case CHECK -> {
-                if (words.size() <= 1) {
+                if (words.size() == 1) {
                     this.updater.updater().check(sender);
                 } else {
                     showUsage(sender);
@@ -109,7 +116,7 @@ final class UpdateSubcommand {
                     showUsage(sender);
                 }
             }
-            case ENABLE, DISABLE, NOTIFY, AUTO_UPDATE, PRE_RELEASES, MAJOR_UPDATES, AUTO_RESTART ->
+            case ENABLE, DISABLE, NOTIFY, AUTO_UPDATE, PRE_RELEASES, MAJOR_UPDATES, INSTALL_MISSING, AUTO_RESTART ->
                 manage(sender, action, words);
             default -> showUsage(sender);
         }
@@ -159,6 +166,10 @@ final class UpdateSubcommand {
                     return;
                 }
                 String entry = words.get(1);
+                if (INSTALL_MISSING.equals(action)) {
+                    this.updater.setInstallMissing(sender, entry, on.get());
+                    return;
+                }
                 UpdaterConfig.Setting setting = switch (action) {
                     case NOTIFY -> UpdaterConfig.Setting.NOTIFY;
                     case AUTO_UPDATE -> UpdaterConfig.Setting.AUTO_UPDATE;
@@ -199,14 +210,34 @@ final class UpdateSubcommand {
         return Optional.empty();
     }
 
+    /** A wrong or incomplete subcommand: the help, headed "how to use it". */
     void showUsage(CommandSender sender) {
-        this.messages.send(
-                sender,
-                "updater.usage",
-                String.join(", ", this.updater.updater().targetKeys()));
-        if (sender.hasPermission(UpdaterModule.MANAGE_PERMISSION)) {
-            this.messages.send(sender, "updater.manage.usage", String.join(", ", this.updater.entryKeys()));
+        showHelp(sender, true);
+    }
+
+    /**
+     * Every update subcommand the sender may use: check and install, the targets (or that the updater is off), the
+     * switches with {@link UpdaterModule#MANAGE_PERMISSION} and {@code /cyberente restart} with its permission.
+     *
+     * @param wrong true after a wrong or incomplete subcommand
+     */
+    void showHelp(CommandSender sender, boolean wrong) {
+        this.messages.send(sender, wrong ? "updater.help.wrong" : "updater.help.header");
+        this.messages.send(sender, "updater.help.commands");
+        List<String> targets = this.updater.updater().targetKeys();
+        if (targets.isEmpty()) {
+            this.messages.send(sender, "updater.help.no-targets");
+        } else {
+            this.messages.send(sender, "updater.help.targets", String.join(", ", targets));
         }
+        if (sender.hasPermission(UpdaterModule.MANAGE_PERMISSION)) {
+            this.messages.send(
+                    sender,
+                    "updater.help.manage",
+                    String.join(", ", this.updater.entryKeys()),
+                    String.join(", ", this.updater.installMissingKeys()));
+        }
+        if (sender.hasPermission(ServerRestart.PERMISSION)) this.messages.send(sender, "updater.help.restart");
     }
 
     /** Targets for {@code install}: every entry and {@code all} (the targets change with the switches). */
@@ -216,8 +247,16 @@ final class UpdateSubcommand {
         return choices;
     }
 
+    /** Values for {@code installmissing}: the entries of {@code plugins} and {@code all}. */
+    List<String> installMissingChoices() {
+        List<String> choices = new ArrayList<>(this.updater.installMissingKeys());
+        choices.add(UpdaterConfig.ALL);
+        return choices;
+    }
+
     LiteralArgumentBuilder<CommandSourceStack> node(Nodes nodes) {
         LiteralArgumentBuilder<CommandSourceStack> update = nodes.literal(NAME, Updater.PERMISSION);
+        update.then(nodes.literal(HELP));
         update.then(nodes.literal(CHECK));
         update.then(nodes.choices(nodes.literal(INSTALL), choices(), null));
         update.then(nodes.literal(ENABLE, UpdaterModule.MANAGE_PERMISSION));
@@ -225,6 +264,8 @@ final class UpdateSubcommand {
         update.then(withOnOff(nodes, nodes.literal(NOTIFY, UpdaterModule.MANAGE_PERMISSION), choices()));
         update.then(withOnOff(nodes, nodes.literal(MAJOR_UPDATES, UpdaterModule.MANAGE_PERMISSION), choices()));
         update.then(withOnOff(nodes, nodes.literal(AUTO_UPDATE, UpdaterModule.MANAGE_PERMISSION), choices()));
+        update.then(withOnOff(
+                nodes, nodes.literal(INSTALL_MISSING, UpdaterModule.MANAGE_PERMISSION), installMissingChoices()));
         update.then(withPreReleases(nodes, nodes.literal(PRE_RELEASES, UpdaterModule.MANAGE_PERMISSION), choices()));
         update.then(withOnOff(
                 nodes, nodes.literal(AUTO_RESTART, UpdaterModule.MANAGE_PERMISSION), List.of(EMPTY, COUNTDOWN)));

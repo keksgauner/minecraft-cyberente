@@ -113,7 +113,7 @@ permissions:
     description: Erlaubt /cyberente update - Updates für CyberEnte, Extended, weitere Plugins aus updater.json und das Resource Pack prüfen und installieren; Update- und Neustart-Hinweise beim Join.
     default: op
   cyberente.update.manage:
-    description: Erlaubt /cyberente update enable|disable|notify|autoupdate|prereleases|majorupdates|autorestart - Updater und die Schalter seiner Einträge ändern (wird in updater.json gespeichert).
+    description: Erlaubt /cyberente update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart - Updater und die Schalter seiner Einträge ändern (wird in updater.json gespeichert).
     default: op
   cyberente.restart:
     description: Erlaubt /cyberente restart - Server-Neustart mit Countdown starten oder abbrechen.

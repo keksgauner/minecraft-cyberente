@@ -56,7 +56,7 @@ import org.jspecify.annotations.Nullable;
  *   <li><b>Plugin start</b> ({@link #start()}): with {@code checkOnStart} a check, with {@code checkIntervalMinutes}
  *       above 0 a check every interval. After each automatic check the targets with
  *       {@link UpdateTarget#autoUpdate()} are installed and the console and OPs are told ({@link #runAutomatically}).
- *   <li><b>{@code /cyberente update [check]}</b> ({@link #check}): checks now and answers with the overview,
+ *   <li><b>{@code /cyberente update check}</b> ({@link #check}): checks now and answers with the overview,
  *       installs nothing.
  *   <li><b>{@code /cyberente update install <target|all>}</b> ({@link #install}): checks the chosen targets and
  *       installs their compatible updates.
@@ -223,10 +223,10 @@ public final class Updater {
     // endregion
 
     // region Commands
-    /** {@code /cyberente update [check]}: checks all targets now and answers with the overview. */
+    /** {@code /cyberente update check}: checks all targets now and answers with the overview. */
     public void check(CommandSender sender) {
         if (!this.enabled) {
-            this.output.now(sender, "updater.disabled");
+            this.output.now(sender, "updater.off");
             return;
         }
         this.output.now(sender, "updater.checking");
@@ -251,7 +251,7 @@ public final class Updater {
     /** {@code /cyberente update install <key|all>}: checks the chosen targets and installs compatible updates. */
     public void install(CommandSender sender, String key) {
         if (!this.enabled) {
-            this.output.now(sender, "updater.disabled");
+            this.output.now(sender, "updater.off");
             return;
         }
         boolean all = ALL.equalsIgnoreCase(key);

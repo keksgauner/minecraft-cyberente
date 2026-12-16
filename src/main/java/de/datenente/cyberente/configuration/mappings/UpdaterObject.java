@@ -36,7 +36,7 @@ import lombok.Setter;
 /**
  * {@code plugins/CyberEnte/updater.json}. Gson keeps the defaults below for keys missing in the file; the file is
  * saved once on start, so new keys show up. Changes need a restart, except those made with
- * {@code /cyberente update enable|disable|autoupdate|prereleases|autorestart}.
+ * {@code /cyberente update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart}.
  */
 @Getter
 @Setter
@@ -90,8 +90,8 @@ public class UpdaterObject {
         // true = installed after a check without a command; false = only with /cyberente update install (default true)
         Boolean autoUpdate;
         // Only in plugins: true = installed from its source when it is not on the server, like an update (autoUpdate
-        // or /cyberente update install); false = not installed ones are skipped (default false, the default
-        // entries true)
+        // or /cyberente update install); false = not installed ones are skipped (default false; true at Geyser,
+        // Floodgate, ViaVersion and ViaBackwards)
         Boolean installMissing;
         // Kinds of pre-releases offered besides stable releases: alpha, beta, rc, snapshot, any (default [] = only
         // stable releases). GitHub: by tag suffix; Modrinth: alpha/beta add those version types
@@ -150,12 +150,12 @@ public class UpdaterObject {
             if (this.installMissing == null) this.installMissing = false;
         }
 
-        static PluginOptions modrinth(String plugin, String project) {
+        static PluginOptions modrinth(String plugin, String project, boolean installMissing) {
             PluginOptions options = new PluginOptions();
             options.plugin = plugin;
             options.source = "modrinth";
             options.project = project;
-            options.installMissing = true;
+            options.installMissing = installMissing;
             options.fillDefaults();
             return options;
         }
@@ -171,20 +171,21 @@ public class UpdaterObject {
         }
 
         /**
-         * The plugins of the CyberEnte server, all with {@code installMissing}; Geyser and Floodgate over the GeyserMC
-         * download API.
+         * The plugins of the CyberEnte server; Geyser and Floodgate over the GeyserMC download API. Only the core
+         * (Geyser, Floodgate, ViaVersion, ViaBackwards) has {@code installMissing}, the others are installed only
+         * when they are already there (User, 2026-12-16).
          */
         public static List<PluginOptions> defaults() {
             List<PluginOptions> plugins = new ArrayList<>();
             plugins.add(geysermc("Geyser-Spigot", "geyser"));
             plugins.add(geysermc("floodgate", "floodgate"));
-            plugins.add(modrinth("ViaVersion", "viaversion"));
-            plugins.add(modrinth("ViaBackwards", "viabackwards"));
-            plugins.add(modrinth("ViaRewind", "viarewind"));
-            plugins.add(modrinth("InteractionVisualizer", "interactionvisualizer"));
-            plugins.add(modrinth("NBTAPI", "nbtapi"));
-            plugins.add(modrinth("Plan", "plan"));
-            plugins.add(modrinth("BlueMap", "bluemap"));
+            plugins.add(modrinth("ViaVersion", "viaversion", true));
+            plugins.add(modrinth("ViaBackwards", "viabackwards", true));
+            plugins.add(modrinth("ViaRewind", "viarewind", false));
+            plugins.add(modrinth("InteractionVisualizer", "interactionvisualizer", false));
+            plugins.add(modrinth("NBTAPI", "nbtapi", false));
+            plugins.add(modrinth("Plan", "plan", false));
+            plugins.add(modrinth("BlueMap", "bluemap", false));
             return plugins;
         }
     }

@@ -31,6 +31,7 @@ import de.datenente.cyberente.menu.HelpMenu;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.restart.ServerRestart;
+import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.utils.Message;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -48,8 +49,9 @@ import org.jetbrains.annotations.NotNull;
  * {@code /cyberente [help|hilfe] [topic]}: lists the plugin commands and help topics the sender may use, or
  * shows a short guide for a feature without a command of its own ({@link HelpTopics}).
  *
- * <p>{@code /cyberente update [check|install <target|all>]} and {@code /cyberente restart [seconds|cancel]} are
- * handled by {@link UpdateSubcommand} and {@link RestartSubcommand}.
+ * <p>{@code /cyberente update ...} (overview of its subcommands: {@code /cyberente update [help]}) and
+ * {@code /cyberente restart [seconds|cancel]} are handled by {@link UpdateSubcommand} and {@link RestartSubcommand};
+ * the command list shows them as {@link #SUBCOMMANDS}.
  *
  * <p>Bedrock players get the help as dialogs ({@link HelpMenu}): the chat help relies on click and
  * hover events, which Bedrock does not have.
@@ -62,6 +64,26 @@ public class CyberEnteCommand extends Command implements TreeCommand {
 
     static final String TOPIC_TOKEN = "%topic%";
     static final String LINE_TOKEN = "%line%";
+
+    /**
+     * A subcommand of {@code /cyberente} with its own permission, listed with the plugin commands.
+     *
+     * @param name the words after the slash, e.g. {@code cyberente update}
+     */
+    public record Subcommand(String name, String permission, String descriptionKey, String usageKey) {}
+
+    /** {@code /cyberente update} and {@code /cyberente restart} in the command list (chat and Bedrock dialog). */
+    public static final List<Subcommand> SUBCOMMANDS = List.of(
+            new Subcommand(
+                    "cyberente update",
+                    Updater.PERMISSION,
+                    "command.cyberente.update.description",
+                    "command.cyberente.update.usage"),
+            new Subcommand(
+                    "cyberente restart",
+                    ServerRestart.PERMISSION,
+                    "command.cyberente.restart.description",
+                    "command.cyberente.restart.usage"));
 
     final List<Command> commands;
 
@@ -141,6 +163,16 @@ public class CyberEnteCommand extends Command implements TreeCommand {
             // The name is a fixed command name, so it may go into the raw click argument
             String template = this.messages.raw("help.command").replace(COMMAND_TOKEN, command.getName());
             sender.sendMessage(Message.text(template, command.getDescription(), hover(command)));
+        }
+        for (Subcommand subcommand : SUBCOMMANDS) {
+            if (!sender.hasPermission(subcommand.permission())) continue;
+            // Fixed words, so they may go into the raw click argument
+            String template = this.messages.raw("help.command").replace(COMMAND_TOKEN, subcommand.name());
+            Component hover = this.messages
+                    .text("help.hover.usage", this.messages.raw(subcommand.usageKey()))
+                    .appendNewline()
+                    .append(this.messages.text("help.hover.click"));
+            sender.sendMessage(Message.text(template, this.messages.raw(subcommand.descriptionKey()), hover));
         }
         sender.sendMessage(topicList(sender));
     }

@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.menu;
 
+import de.datenente.cyberente.commands.CyberEnteCommand;
 import de.datenente.cyberente.commands.help.HelpTopics;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.utils.Message;
@@ -87,6 +88,11 @@ public final class HelpMenu {
         for (Command command : commands) {
             if (!command.testPermissionSilent(player)) continue;
             lines.add(this.messages.text("help.dialog.command", command.getName(), command.getDescription()));
+        }
+        for (CyberEnteCommand.Subcommand subcommand : CyberEnteCommand.SUBCOMMANDS) {
+            if (!player.hasPermission(subcommand.permission())) continue;
+            lines.add(this.messages.text(
+                    "help.dialog.command", subcommand.name(), this.messages.raw(subcommand.descriptionKey())));
         }
         page(player, this.messages.text("help.dialog.commands"), lines, commands);
     }
