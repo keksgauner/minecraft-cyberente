@@ -41,7 +41,7 @@ Punkte entfernen und den Stand anpassen.
 | Version 3.2.0: Updater prüft beim Start und alle 8 h, Installation per Befehl, automatisch für Einträge mit `autoUpdate` (Standard an); Fremd-Plugins (Modrinth/GitHub) und Resource Pack über `updater.json`, Java-Pack beim Join, Neustart-Hinweis, `/cyberente restart`, `restart.mode` (ADR-026) | `feat/updater-startup-check` (PR) | umgesetzt, Unit-Tests lokal, Ergebnis der CI im PR, nicht live getestet |
 | Updater: Schalter `notify`, `autoUpdate`, `majorUpdates`, `requireChecksum` an jedem Eintrag (Standard an, Hauptschalter aus), `preReleases` als Liste der Arten, `autoRestart` (`emptyServer`, `countdown`), `updater.secrets`, `updater-lock.json`, Schalter per Befehl, `configVersion` 7 (ADR-030) | `feat/updater-auto-install` | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
 | Updater: fehlende Plugins mit `installMissing` installieren, `configVersion` 8 (ADR-031), Version 3.4.0 | `master` (gemergt #20, Release `v3.4.0`) | Unit-Tests und CI grün, nicht live getestet |
-| Updater: `installMissing` nur für den Kern (`configVersion` 9), Befehl `installmissing`, Übersicht `/cyberente update [help]`, `/cyberente update`/`restart` in `/cyberente help` (ADR-032), Version 3.5.0 | `feat/updater-install-missing-command` (PR) | umgesetzt, Unit-Tests lokal grün, nicht live getestet |
+| Updater: `installMissing` nur für den Kern (`configVersion` 9), Befehl `installmissing`, Übersicht `/cyberente update [help]`, `/cyberente update`/`restart` in `/cyberente help` (ADR-032), Version 3.5.0 | `master` (gemergt #22, Release `v3.5.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
