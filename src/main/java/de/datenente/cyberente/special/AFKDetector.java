@@ -48,7 +48,6 @@ public class AFKDetector {
     final Map<UUID, Boolean> status = new ConcurrentHashMap<>();
 
     static final String TEAM_NAME = "afk";
-    static final long AFK_TIME_SECONDS = 60 * 5; // 5 minutes
     /** The AFK check runs once a second. */
     static final long CHECK_INTERVAL_TICKS = 20L;
 
@@ -57,9 +56,13 @@ public class AFKDetector {
 
     TaskHandle checkTask;
 
+    /** Seconds without moving until a player is AFK (config.json afk.timeoutSeconds). */
+    final long afkTimeSeconds;
+
     final Messages messages;
 
-    public AFKDetector(TaskScheduler scheduler, ServerPlatform platform, Messages messages) {
+    public AFKDetector(TaskScheduler scheduler, ServerPlatform platform, Messages messages, long afkTimeSeconds) {
+        this.afkTimeSeconds = afkTimeSeconds;
         this.scheduler = scheduler;
         this.platform = platform;
         this.messages = messages;
@@ -193,7 +196,7 @@ public class AFKDetector {
         long last = lastMovement(player);
         long idleSeconds = TimeUnit.MILLISECONDS.toSeconds(now - last);
 
-        if (idleSeconds >= AFK_TIME_SECONDS) {
+        if (idleSeconds >= this.afkTimeSeconds) {
             status(player, true);
         }
     }

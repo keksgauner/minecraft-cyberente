@@ -35,7 +35,7 @@ permissions:
     description: Erlaubt /chatimage (/ci) - Bilder aus dem Internet im Chat anzeigen.
     default: op
   cyberente.chatimage.bypasscooldown:
-    description: Umgeht die 30-Sekunden-Wartezeit von /chatimage (/ci). Ohne Permission-Plugin = OPs.
+    description: Umgeht die Wartezeit von /chatimage (/ci), Standard 30 Sekunden (config.json). Ohne Permission-Plugin = OPs.
     default: op
   cyberente.clearchat:
     description: Erlaubt /clearchat (/cc) - leert den Chat für alle Spieler.

@@ -430,3 +430,31 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   - `run-paper` (`./gradlew runServer`/`runFolia`) startet die Jar im Gradle-Cache; dort ersetzt eine Installation
     den Cache-Eintrag – lokal nur prüfen, nicht installieren.
 - **Status:** akzeptiert
+
+## ADR-035: Einstellbare Werte in `config.json` (3.8.0)
+
+- **Kontext:** Grenzen, Zeiten und Reichweiten standen als Konstanten im Code (z. B. `FlagDesigns.MAX_SIZE`,
+  `HomeCommand.MAX_HOMES`, `AFKDetector.AFK_TIME_SECONDS`, `Car.MAX_SPEED`); einige Schalter und Flaggen-Grenzen standen
+  in `storage.json` zwischen den Welt-Daten, die das Plugin selbst schreibt.
+- **Entscheidung (User, 2026-12-17: „Config-Sachen kommen in config.json“):**
+  - Neue Datei `plugins/CyberEnte/config.json` (`PluginConfig`/`PluginObject`) mit `configVersion` 1 und Abschnitten
+    je Bereich (`features`, `restart`, `flags`, `vehicle`, `homes`, `afk`, `chatImage`, `sign`, `dropChest`, `stats`).
+    Standard = bisheriger Wert im Code, das Verhalten bleibt ohne Änderung gleich.
+  - Fehlende Schlüssel und Abschnitte bekommen beim Start ihren Standard und werden in die Datei geschrieben
+    (wie `updater.json`); gesetzte Werte bleiben.
+  - **Grenzen** stehen in `PluginConfig`: Werte außerhalb werden beim Lesen auf die Grenze gesetzt, einmal pro Schlüssel
+    geloggt; die Datei behält den eingetragenen Wert.
+  - **Umzug:** Die Schalter (`chickenRewardEnabled`, `cheatBlockEnabled`, `deathMessagesEnabled`), die Flaggen-Grenzen
+    (`flagMaxPerChunk`, `flagMaxDisplays`, `flagUpdatePeriod`) und `restart.mode` ziehen aus `storage.json` nach
+    `config.json`. Eine `config.json` ohne `configVersion` übernimmt die Werte einmal aus `storage.json`;
+    `PluginConfig` wird deshalb vor `StorageConfig` geladen, das die alten Schlüssel beim Speichern verliert.
+    `storage.json` enthält danach nur noch Daten (Welten, Welt-Gruppen).
+  - Gelesen wird nur beim Start; die Werte gehen per Konstruktor an die Dienste (ADR-003) und ändern sich zur Laufzeit
+    nicht – damit sind sie auf Folia ohne Synchronisierung aus allen Region-Threads lesbar.
+  - **Nicht übernommen** (Technik, kein sinnvoller Betreiber-Wert): Protokoll-/Format-Konstanten, Download-Grenzen und
+    Timeouts des Updaters und von `/ci`, Physik des Autos außer den Höchstgeschwindigkeiten, Animations-Schritte
+    (Huhn, Flaggen-Modell), Menü-Layout, DB-Executor/Watchdog, Mindesthöhe des Fahnenmasts (Spielregel, in den Texten
+    fest).
+- **Konsequenzen:** Neue einstellbare Werte kommen in `config.json` (neuer Abschnitt oder Schlüssel, `configVersion`
+  nur bei Umbenennungen/Umzügen erhöhen). Änderungen brauchen einen Neustart.
+- **Status:** akzeptiert

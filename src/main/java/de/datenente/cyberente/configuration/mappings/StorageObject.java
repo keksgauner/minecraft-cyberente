@@ -38,22 +38,8 @@ import org.bukkit.World;
 public class StorageObject {
     HashMap<String, Worlds> worlds = new HashMap<>(); // World Name
     HashMap<String, List<String>> worldGroups = new HashMap<>();
-    // Random reward (rabbit, lightning, particles, loot structure) after a planted chicken has grown.
-    // Missing in older storage.json files -> Gson keeps this default.
-    boolean chickenRewardEnabled = true;
-    // Blocks game mode changes (except survival), game rule changes and command teleports for
-    // everyone. Off by default: it breaks the creative mode in moon/mars worlds and /gm.
-    boolean cheatBlockEnabled = false;
-    // Funny death messages below the vanilla one (or instead, see death-messages.json)
-    boolean deathMessagesEnabled = true;
-    // Flags: technical limits (no limit per player). Changes need a restart.
-    int flagMaxPerChunk = 8;
-    int flagMaxDisplays = 128;
-    int flagUpdatePeriod = 4;
-    // /cyberente restart: "stop" (default; the host panel restarts the server), "auto" (restart script
-    // from spigot.yml if it exists, else stop) or "restart".
-    // The updater has its own file (updater.json); an old "updater" key here is ignored and removed.
-    RestartOptions restart = new RestartOptions();
+    // Settings (feature switches, flag limits, restart mode) are in config.json since 3.8.0 (PluginConfig); the old
+    // keys and an old "updater" key are ignored here and removed on the next save.
 
     @Getter
     @Setter
@@ -79,14 +65,6 @@ public class StorageObject {
             World realWorld = Bukkit.getWorld(world);
             return new Location(realWorld, x, y, z, yaw, pitch);
         }
-    }
-
-    /** {@code "restart"} in storage.json; Gson keeps the default for a missing key. */
-    @Getter
-    @Setter
-    public static class RestartOptions {
-        // stop | auto | restart
-        String mode = "stop";
     }
 
     @Getter

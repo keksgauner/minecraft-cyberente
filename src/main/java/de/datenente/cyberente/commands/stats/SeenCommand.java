@@ -51,7 +51,8 @@ public class SeenCommand extends PlayerStatsCommand {
                 "cyberente.seen",
                 database,
                 scheduler,
-                messages);
+                messages,
+                0);
         this.afkDetector = afkDetector;
     }
 

@@ -71,11 +71,18 @@ public class FlagCommand extends Command implements TreeCommand {
     final FlagDesigns designs;
     final FlagItem flagItem;
     final TaskScheduler scheduler;
+    /** Largest custom flag size (config.json flags.maxLength, flags.maxHeight). */
+    final FlagItem.Limits limits;
 
     final Messages messages;
 
     public FlagCommand(
-            FlagRegistry registry, FlagDesigns designs, FlagItem flagItem, TaskScheduler scheduler, Messages messages) {
+            FlagRegistry registry,
+            FlagDesigns designs,
+            FlagItem flagItem,
+            TaskScheduler scheduler,
+            Messages messages,
+            FlagItem.Limits limits) {
         super(
                 "flag",
                 messages.raw("command.flag.description"),
@@ -87,6 +94,7 @@ public class FlagCommand extends Command implements TreeCommand {
         this.flagItem = flagItem;
         this.scheduler = scheduler;
         this.messages = messages;
+        this.limits = limits;
     }
 
     @Override
@@ -168,16 +176,16 @@ public class FlagCommand extends Command implements TreeCommand {
         FlagItem.Scale scale = FlagItem.Scale.uniform(FlagItem.Size.DEFAULT.scale());
         if (sizeText != null) {
             Optional<FlagItem.Scale> parsed =
-                    FlagItem.size(sizeText, design.get().width(), design.get().height());
+                    FlagItem.size(sizeText, design.get().width(), design.get().height(), this.limits);
             if (parsed.isEmpty()) {
                 this.messages.send(
                         sender,
                         "flag.unknown-size",
                         String.join(", ", FlagItem.Size.NAMES),
                         (int) FlagItem.MIN_LENGTH,
-                        (int) FlagItem.MAX_LENGTH,
+                        FlagItem.number(this.limits.maxLength()),
                         FlagItem.number(FlagItem.MIN_HEIGHT),
-                        (int) FlagItem.MAX_HEIGHT);
+                        FlagItem.number(this.limits.maxHeight()));
                 return null;
             }
             scale = parsed.get();

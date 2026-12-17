@@ -66,19 +66,21 @@ public final class FlagDesigns {
 
     static final String FILE_NAME = "flags.json";
     static final Pattern ID_PATTERN = Pattern.compile("[a-z0-9_-]{1,32}");
-    static final int MAX_SIZE = 64;
     static final int DEFAULT_WIDTH = 15;
     static final int DEFAULT_HEIGHT = 9;
 
     final Logger logger;
     final Path file;
     final int maxDisplays;
+    /** Largest width and height of a design in pixels (config.json flags.maxDesignSize). */
+    final int maxSize;
 
     volatile Map<String, FlagDesign> designs = Map.of();
     /** Bundled designs not replaced by the server's file: only these are in the resource pack. */
     volatile Set<String> resourcePackIds = Set.of();
 
-    public FlagDesigns(Logger logger, Path dataDirectory, int maxDisplays) {
+    public FlagDesigns(Logger logger, Path dataDirectory, int maxDisplays, int maxSize) {
+        this.maxSize = maxSize;
         this.logger = logger;
         this.file = dataDirectory.resolve(FILE_NAME);
         this.maxDisplays = maxDisplays;
@@ -210,9 +212,9 @@ public final class FlagDesigns {
         return design;
     }
 
-    static void checkSize(int width, int height) {
-        if (width < 1 || height < 1 || width > MAX_SIZE || height > MAX_SIZE) {
-            throw new IllegalArgumentException("width and height must be between 1 and " + MAX_SIZE);
+    void checkSize(int width, int height) {
+        if (width < 1 || height < 1 || width > this.maxSize || height > this.maxSize) {
+            throw new IllegalArgumentException("width and height must be between 1 and " + this.maxSize);
         }
     }
 

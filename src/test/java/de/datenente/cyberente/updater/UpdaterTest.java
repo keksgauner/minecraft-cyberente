@@ -36,6 +36,7 @@ import static org.mockito.Mockito.verify;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.restart.AutoRestart;
 import de.datenente.cyberente.restart.AutoRestartSettings;
+import de.datenente.cyberente.restart.Countdown;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.RestartMode;
 import de.datenente.cyberente.restart.ServerRestart;
@@ -153,7 +154,8 @@ class UpdaterTest {
             UpdateTarget... targets) {
         Logger logger = Logger.getLogger(UpdaterTest.class.getName());
         Messages messages = mock(Messages.class);
-        ServerRestart serverRestart = new ServerRestart(logger, scheduler, messages, RestartMode.STOP, critical);
+        ServerRestart serverRestart =
+                new ServerRestart(logger, scheduler, messages, RestartMode.STOP, Countdown.DEFAULT_SECONDS, critical);
         AutoRestart autoRestart = new AutoRestart(logger, scheduler, serverRestart, restart, List::of, () -> 0);
         FakeHttp http = new FakeHttp();
         LastCheckStore store = new LastCheckStore() {

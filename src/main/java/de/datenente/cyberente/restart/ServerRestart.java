@@ -57,6 +57,8 @@ public final class ServerRestart {
     final Messages messages;
     final RestartMode mode;
     final CriticalWork critical;
+    /** Countdown of {@code /cyberente restart} without a number (config.json restart.countdownSeconds). */
+    final int defaultSeconds;
 
     final Object lock = new Object();
 
@@ -73,12 +75,23 @@ public final class ServerRestart {
     volatile boolean scriptFound;
 
     public ServerRestart(
-            Logger logger, TaskScheduler scheduler, Messages messages, RestartMode mode, CriticalWork critical) {
+            Logger logger,
+            TaskScheduler scheduler,
+            Messages messages,
+            RestartMode mode,
+            int defaultSeconds,
+            CriticalWork critical) {
+        this.defaultSeconds = defaultSeconds;
         this.logger = logger;
         this.scheduler = scheduler;
         this.messages = messages;
         this.mode = mode;
         this.critical = critical;
+    }
+
+    /** Countdown of {@code /cyberente restart} without a number. */
+    public int defaultSeconds() {
+        return this.defaultSeconds;
     }
 
     /** Starts the countdown; refused while one is running. */

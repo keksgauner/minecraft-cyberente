@@ -34,7 +34,7 @@ import org.bukkit.command.CommandSender;
 /** {@code /death [spieler|top]}: how often a player died. */
 public class DeathCommand extends PlayerStatsCommand {
 
-    public DeathCommand(PlayerDatabase database, TaskScheduler scheduler, Messages messages) {
+    public DeathCommand(PlayerDatabase database, TaskScheduler scheduler, Messages messages, int topLimit) {
         super(
                 "death",
                 messages.raw("command.death.description"),
@@ -43,7 +43,8 @@ public class DeathCommand extends PlayerStatsCommand {
                 "cyberente.death",
                 database,
                 scheduler,
-                messages);
+                messages,
+                topLimit);
     }
 
     @Override
@@ -63,7 +64,7 @@ public class DeathCommand extends PlayerStatsCommand {
 
     @Override
     CompletableFuture<List<SQLPlayer>> loadTop() {
-        return this.database.topByDeaths(TOP_LIMIT);
+        return this.database.topByDeaths(this.topLimit);
     }
 
     @Override

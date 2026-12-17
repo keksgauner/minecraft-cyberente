@@ -53,7 +53,8 @@ import org.jetbrains.annotations.NotNull;
 abstract class PlayerStatsCommand extends Command implements TreeCommand {
 
     static final String OTHERS_PERMISSION = "cyberente.stats.others";
-    static final int TOP_LIMIT = 10;
+    /** Entries of the leaderboard (config.json stats.topLimit); 0 for commands without one. */
+    final int topLimit;
 
     final PlayerDatabase database;
     final TaskScheduler scheduler;
@@ -68,8 +69,10 @@ abstract class PlayerStatsCommand extends Command implements TreeCommand {
             String permission,
             PlayerDatabase database,
             TaskScheduler scheduler,
-            Messages messages) {
+            Messages messages,
+            int topLimit) {
         super(name, description, usage, aliases);
+        this.topLimit = topLimit;
         this.setPermission(permission);
         this.database = database;
         this.scheduler = scheduler;

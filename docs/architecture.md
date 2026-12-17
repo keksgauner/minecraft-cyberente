@@ -9,7 +9,7 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  ├─ platform/ServerPlatform           Paper/Folia-Erkennung, Capability-Checks
  ├─ scheduler/TaskScheduler           Strategy-Interface für alle Tasks
  │    └─ PaperFoliaTaskScheduler      eine Implementierung für beide Plattformen
- ├─ MySQLConfig, StorageConfig        JSON-Configs (mysql.json, storage.json)
+ ├─ MySQLConfig, PluginConfig, StorageConfig  JSON-Configs (mysql.json, config.json, storage.json)
  ├─ UpdaterConfig, UpdaterState      updater.json (Fremd-Plugins, Resource Pack), updater-lock.json (aktives Pack)
  ├─ SecretsConfig                   updater.secrets (Geheimnisse mit Schlüssel, nur wenn der Updater an ist)
  ├─ messages/Messages                 alle Spielertexte aus messages.json (Jar + Plugin-Ordner)
@@ -100,7 +100,7 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 - **Ein** `ChickenPlantListener` (`@EventHandler(ignoreCancelled = true)`); `ChickenPlantRandomEntityListener` ist gelöscht.
 - Ablauf: Baby-Huhn spawnen → `runOnTimer(chicken, …, 1, 20)` mit `GROWTH_STEPS = 13` → `runOnLater(chicken, growUp, 2)` → Belohnung über `runAt(target, () -> reward.grant(target))`.
 - Strategy `listeners/chicken/ChickenReward` mit `ChickenReward.NONE` und `RandomChickenReward` (Hase, Blitz, Partikel, Loot-Struktur; Texte als Adventure-Components).
-- Config: **`chickenRewardEnabled`** (Default `true`) in `storage.json` (`StorageObject`). Wird beim Start gelesen → Änderung braucht Neustart.
+- Config: **`features.chickenReward`** (Default `true`) in `config.json` (`PluginObject`). Wird beim Start gelesen → Änderung braucht Neustart.
 
 ## Flaggen (`flags/`)
 
@@ -159,7 +159,7 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 
 ## Neustart (`restart/`)
 
-- **`ServerRestart`** (Service): `/cyberente restart [sekunden|cancel]`, Countdown per `runGlobalTimer` (1 s), Broadcasts nach `Countdown.announces`, am Ende `Bukkit.restart()` oder `Bukkit.shutdown()` je nach `RestartMode` (`storage.json` `restart.mode`; `auto` prüft `settings.restart-script` aus `spigot.yml`, gelesen async beim Start des Countdowns). Am Ende wartet der Countdown, solange `CriticalWork` läuft (Installationen, Welt-Aktionen).
+- **`ServerRestart`** (Service): `/cyberente restart [sekunden|cancel]`, Countdown per `runGlobalTimer` (1 s), Broadcasts nach `Countdown.announces`, am Ende `Bukkit.restart()` oder `Bukkit.shutdown()` je nach `RestartMode` (`config.json` `restart.mode`; `auto` prüft `settings.restart-script` aus `spigot.yml`, gelesen async beim Start des Countdowns). Am Ende wartet der Countdown, solange `CriticalWork` läuft (Installationen, Welt-Aktionen).
 - **`AutoRestart`**: nach automatischen Installationen mit ausstehendem Neustart (`autoRestart` in `updater.json`, Schalter `emptyServer` und `countdown`, beide Standard aus) – wartet, bis der Server `emptyDelaySeconds` leer war (Prüfung jede Sekunde), oder startet den Countdown von `ServerRestart` (`startAutomatically`); Entscheidung in `AutoRestart#decide` ohne Server getestet.
 
 ## Chat & Nachrichten

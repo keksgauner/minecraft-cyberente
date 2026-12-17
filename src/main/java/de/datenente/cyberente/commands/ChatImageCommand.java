@@ -52,10 +52,6 @@ public class ChatImageCommand extends Command {
 
     public static final String PERMISSION = "cyberente.chatimage";
     public static final String BYPASS_COOLDOWN_PERMISSION = "cyberente.chatimage.bypasscooldown";
-    static final long COOLDOWN_SECONDS = 30;
-    static final long COOLDOWN_NANOS = TimeUnit.SECONDS.toNanos(COOLDOWN_SECONDS);
-    static final int MAX_WIDTH = 60;
-    static final int MAX_HEIGHT = 40;
     static final int DEFAULT_PLAYER_WIDTH = 30;
     static final int DEFAULT_PLAYER_HEIGHT = 20;
     static final int DEFAULT_CONSOLE_WIDTH = 50;
@@ -72,7 +68,20 @@ public class ChatImageCommand extends Command {
 
     final Messages messages;
 
-    public ChatImageCommand(Logger logger, TaskScheduler scheduler, Messages messages) {
+    /** Waiting time between two images of a player (config.json chatImage.cooldownSeconds). */
+    final long cooldownNanos;
+    /** Largest picture (config.json chatImage.maxWidth, chatImage.maxHeight). */
+    final int maxWidth;
+
+    final int maxHeight;
+
+    public ChatImageCommand(
+            Logger logger,
+            TaskScheduler scheduler,
+            Messages messages,
+            int cooldownSeconds,
+            int maxWidth,
+            int maxHeight) {
         super(
                 "chatimage",
                 messages.raw("command.chatimage.description"),
@@ -82,6 +91,9 @@ public class ChatImageCommand extends Command {
         this.logger = logger;
         this.scheduler = scheduler;
         this.messages = messages;
+        this.cooldownNanos = TimeUnit.SECONDS.toNanos(cooldownSeconds);
+        this.maxWidth = maxWidth;
+        this.maxHeight = maxHeight;
     }
 
     @Override
@@ -98,10 +110,10 @@ public class ChatImageCommand extends Command {
             return true;
         }
 
-        int playerWidth = DEFAULT_PLAYER_WIDTH;
-        int playerHeight = DEFAULT_PLAYER_HEIGHT;
-        int consoleWidth = DEFAULT_CONSOLE_WIDTH;
-        int consoleHeight = DEFAULT_CONSOLE_HEIGHT;
+        int playerWidth = Math.min(DEFAULT_PLAYER_WIDTH, this.maxWidth);
+        int playerHeight = Math.min(DEFAULT_PLAYER_HEIGHT, this.maxHeight);
+        int consoleWidth = Math.min(DEFAULT_CONSOLE_WIDTH, this.maxWidth);
+        int consoleHeight = Math.min(DEFAULT_CONSOLE_HEIGHT, this.maxHeight);
         if (args.length == 3) {
             String width = args[1];
             String height = args[2];
@@ -112,8 +124,8 @@ public class ChatImageCommand extends Command {
                 this.messages.send(sender, "chatimage.size-not-number");
                 return true;
             }
-            if (playerWidth < 1 || playerWidth > MAX_WIDTH || playerHeight < 1 || playerHeight > MAX_HEIGHT) {
-                this.messages.send(sender, "chatimage.size-range", MAX_WIDTH, MAX_HEIGHT);
+            if (playerWidth < 1 || playerWidth > this.maxWidth || playerHeight < 1 || playerHeight > this.maxHeight) {
+                this.messages.send(sender, "chatimage.size-range", this.maxWidth, this.maxHeight);
                 return true;
             }
         }
@@ -161,12 +173,12 @@ public class ChatImageCommand extends Command {
      */
     boolean acquire(CommandSender sender, UUID playerId) {
         long now = System.nanoTime();
-        this.lastUse.values().removeIf(time -> now - time >= COOLDOWN_NANOS);
+        this.lastUse.values().removeIf(time -> now - time >= this.cooldownNanos);
 
         boolean bypass = sender.hasPermission(BYPASS_COOLDOWN_PERMISSION);
         Long last = this.lastUse.get(playerId);
         if (!bypass && last != null) {
-            long remaining = COOLDOWN_NANOS - (now - last);
+            long remaining = this.cooldownNanos - (now - last);
             long seconds = Math.max(1, (remaining + 999_999_999L) / 1_000_000_000L); // round up
             this.messages.send(sender, "chatimage.cooldown", seconds);
             return false;
