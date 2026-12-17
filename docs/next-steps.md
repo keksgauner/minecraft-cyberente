@@ -38,6 +38,7 @@ Punkte entfernen und den Stand anpassen.
    `flags.maxLength`, `homes.maxHomes`, `vehicle.maxSpeedKmh` nach einem Neustart wirksam.
 9. **Spieler-Befehle prüfen** (3.8.0, ADR-036): `/spawn`, `/setspawn`, `/tp`, `/tpa`/`/tpahere`/`/tpaccept`/`/tpdeny`
    (Bedrock-Formular, Countdown, Abbruch beim Gehen), `/heal`, `/feed`, `/god`, `/vanish` (Leuchten, leise Kisten);
+   seit 3.8.1: `/spawn` mit Countdown, alter `/tpa`-Knopf nimmt eine ersetzte Anfrage nicht an, Trichter unter leiser Kiste;
    Testpunkte in [TODO.md](../TODO.md).
 10. **Hupe prüfen** (3.8.0, ADR-037): Tüt-Tüt und Melodie klingen im Auto für alle in der Nähe, Leertaste gedrückt
     halten spielt die Folge nicht doppelt, `/vehicle horn` und der Knopf im `/menu` wechseln sofort.
@@ -61,6 +62,7 @@ Punkte entfernen und den Stand anpassen.
 | Einstellbare Werte in `config.json` (`configVersion` 1, Umzug der Schalter/Flaggen-Grenzen/`restart.mode` aus `storage.json`, ADR-035), Version 3.8.0 | `master` (gemergt #28, Release `v3.8.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Spieler-Befehle `/spawn`, `/setspawn`, `/tp`, `/tpa` (+ `/tpahere`, `/tpaccept`, `/tpdeny`, Bedrock-Formular), `/heal`, `/feed`, `/god`, `/vanish` (ADR-036), Version 3.8.0 | `master` (gemergt #29, Release `v3.8.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Hupe als Tonfolge, zwei Arten (Klassisch/Melodie), `/vehicle horn` + Knopf im `/menu` (ADR-037), Version 3.8.0 | `master` (gemergt #30, Release `v3.8.0`) | Unit-Tests und CI grün, nicht live getestet |
+| Befunde der Codeprüfung 3.8.0: leise Kisten ohne Dupe/Verlust (Verrechnen bzw. Rückgängig am Spieler, keine Shulker in Shulker), `/tpa`-Knöpfe mit Anfrage-Nummer, AFK-Meldungen verraten Vanish nicht, `/spawn` mit Countdown (`teleport.spawnWarmupSeconds`, OPs sofort), Version 3.8.1 | `master` (gemergt #32, Release `v3.8.1`) | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
