@@ -57,6 +57,10 @@ public class PluginObject {
     DropChest dropChest = new DropChest();
     // /playtime top, /death top
     Stats stats = new Stats();
+    // /tpa, /tpahere
+    Teleport teleport = new Teleport();
+    // /vanish
+    Vanish vanish = new Vanish();
 
     /** {@code "features"}. */
     @Getter
@@ -161,5 +165,29 @@ public class PluginObject {
     public static class Stats {
         // Entries of the leaderboards (/playtime top, /death top)
         int topLimit = 10;
+    }
+
+    /** {@code "teleport"}. */
+    @Getter
+    @Setter
+    public static class Teleport {
+        // A /tpa request expires after this many seconds
+        int tpaTimeoutSeconds = 60;
+        // Waiting time between two requests of a player
+        int tpaCooldownSeconds = 10;
+        // Countdown before the teleport after accepting; moving to another block cancels it. 0 = at once
+        int tpaWarmupSeconds = 3;
+    }
+
+    /** {@code "vanish"}. */
+    @Getter
+    @Setter
+    public static class Vanish {
+        // Vanished players pick up items
+        boolean itemPickup = false;
+        // Vanished players open chests, barrels and shulker boxes without animation and sound
+        boolean silentContainers = true;
+        // Vanished players see other vanished players glowing
+        boolean glow = true;
     }
 }

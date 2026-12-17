@@ -83,6 +83,11 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 | Kritische Vorgänge | `CriticalWork` (`ConcurrentHashMap`, aus jedem Thread); Tickets um Installationen (`Updater#install`, Async) und Welt-Aktionen (Erstellen im Global-Thread, Entladen/Löschen bis zum `whenComplete`) | `restart/CriticalWork`, `commands/worlds/WorldManagement` |
 | Server-Software (`/cyberente update server`, `info server`) | nur per Befehl, nie per Timer: Fill-API-Abfragen, Download, Hash, Backup und Umbenennen der Server-Jar per `runAsync` (eine Sperre, `CriticalWork`-Ticket); Antwort per `runOn(sender)` bzw. `runGlobal` (Konsole); Join-Hinweis `runOnLater(player, …, 60)` ohne IO; `ServerBuildInfo` beim Plugin-Start | `updater/server/ServerCommands`, `ServerUpdates` |
 | Updater-Schalter per Befehl | `runAsync`: Datei neu lesen, ändern, speichern, alten `Updater` unter seiner Sperre stoppen (`retire`), neuen bauen und starten (Ziele, `updater.secrets`); Antwort per `runOn(sender)`; ein Wechsel zur Zeit | `updater/UpdaterModule` |
+| `/spawn`, `/setspawn` | Welt-Spawn lesen bzw. setzen per `runGlobal`, Teleport per `runOn(player)` + `teleportAsync` | `commands/teleport/SpawnCommand`, `SetSpawnCommand` |
+| `/tp`, `/tpa` | Position des Ziels per `runOn(ziel)`, Teleport per `runOn(spieler)` + `teleportAsync` (`thenAccept`); Anfragen und Countdowns in `ConcurrentHashMap`s, Countdown `runOnTimer(spieler, …, 1, 20)`, Ablauf `runGlobalLater`; Bedrock-Formular-Knöpfe per `runOn(spieler)` | `commands/teleport/` |
+| `/heal`, `/feed`, `/god`, `/vanish` | Aktion per `runOn(ziel)`, Antwort per `runOn(absender)`; Zustand im PDC des Spielers | `commands/staff/`, `staff/` |
+| Vanish: verstecken/zeigen | `hidePlayer`/`showPlayer` im Thread des **versteckten** Spielers (berührt seinen Tracker), Set der Unsichtbaren als `ConcurrentHashMap` | `staff/Vanish` |
+| Leise Kisten | Kopie im Thread des Spielers, Abgleich jeden Tick per `runOnTimer(spieler)`, Kiste nur, solange `Bukkit.isOwnedByCurrentRegion(kiste)` gilt (sonst schließt die Kopie) | `staff/SilentContainers` |
 | Todesnachrichten, `/cyberente help`, Befehle allgemein | im Thread des Spielers (Event bzw. Befehl), kein Scheduler nötig | – |
 
 ## Auf Folia testen

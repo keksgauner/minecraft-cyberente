@@ -458,3 +458,33 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Konsequenzen:** Neue einstellbare Werte kommen in `config.json` (neuer Abschnitt oder Schlüssel, `configVersion`
   nur bei Umbenennungen/Umzügen erhöhen). Änderungen brauchen einen Neustart.
 - **Status:** akzeptiert
+
+## ADR-036: Teleport- und OP-Befehle (`/spawn`, `/tp`, `/tpa`, `/god`, `/vanish` …, 3.8.0)
+
+- **Kontext:** Wunsch des Users (2026-12-13/17): `/spawn` für alle, `/setspawn`, `/heal`, `/feed`, `/god`, `/vanish`, `/tp`
+  nur für OPs, `/tpa` für alle mit Bedrock-Unterstützung, 3 s Wartezeit und Abbruch bei Bewegung. Der Server hat kein
+  Permission-Plugin (OP = `default: op`), kein ProtocolLib/packetevents.
+- **Entscheidung:**
+  - **Spawn:** `/setspawn` setzt den Welt-Spawn der aktuellen Welt (Vanilla-Speicher in der Welt, mit Blickrichtung);
+    `/spawn` führt immer zum Spawn der Hauptwelt (erste Welt). Kein eigener Speicher.
+  - **`/tp`** ersetzt den Vanilla-`/tp` (nur die Plugin-Formen Name/Koordinaten/Welt, freier Text mit eigener
+    Tab-Vervollständigung). Selektoren (`@p`) und `~`/`^` werden an `minecraft:tp` weitergereicht, `/teleport` bleibt
+    Vanilla – so geht für OPs nichts verloren, ohne Selektoren selbst auszuwerten (das ginge auf Folia nicht über
+    alle Regionen). Ursache `COMMAND`, die Cheat-Sperre greift wie vorher; `/spawn` und `/tpa` nutzen `PLUGIN`.
+  - **`/tpa`:** Anfragen in `TpaBook` (ohne Bukkit getestet), eine Anfrage je Paar, die neueste zählt bei
+    `/tpaccept` ohne Namen. Java: Knöpfe im Chat (`run_command`), Bedrock: Paper-Dialog mit zwei Knöpfen (Geyser:
+    Formular), ohne Namen eine Spielerauswahl als Dialog (Java und Bedrock). `/tpahere` kam ohne Mehraufwand dazu.
+    Ablauf, Wartezeit und Countdown in `config.json` (`teleport`, Standard 60/10/3 s). Countdown in der Actionbar;
+    Abbruch bei Blockwechsel (nicht beim Umsehen) und Schaden. Unsichtbare gelten als offline.
+  - **`/god` und `/vanish`** speichern den Zustand im PersistentDataContainer des Spielers (wie der Schalter der
+    Todesnachrichten): er bleibt über Rejoin und Neustart, ohne DB. `/god` lässt Leere und `/kill` durch.
+  - **Vanish-Leuchten ohne Pakete:** Der unsichtbare Spieler bekommt das Glow-Flag; sehen können ihn ohnehin nur andere
+    Unsichtbare, also leuchtet er nur für sie (Schalter `vanish.glow`). Verstecken per `hidePlayer` im Thread des
+    versteckten Spielers (Folia, Tracker).
+  - **Leise Kisten ohne Pakete:** Der Server spielt Deckel und Geräusch, sobald die echte Kiste geöffnet wird. Unsichtbare
+    bekommen daher eine Kopie, die jeden Tick mit der Kiste abgeglichen wird (`ContainerMerge`: Änderung des Spielers →
+    Kiste, Änderung der Welt → Kopie, beide im selben Slot → Welt gewinnt). Endertruhe = eigenes Inventar (lautlos).
+    Kisten mit noch nicht erzeugtem Loot öffnen normal.
+- **Konsequenzen:** Kein neues Plugin nötig. Restrisiko der Kopie (seltene Doppelung bei gleichzeitiger Änderung) und
+  Verraten über `/seen`, `/info`, AFK stehen in [findings.md](findings.md).
+- **Status:** akzeptiert
