@@ -488,3 +488,21 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Konsequenzen:** Kein neues Plugin nötig. Restrisiko der Kopie (seltene Doppelung bei gleichzeitiger Änderung) und
   Verraten über `/seen`, `/info`, AFK stehen in [findings.md](findings.md).
 - **Status:** akzeptiert
+
+## ADR-037: Hupe als Tonfolge mit zwei Arten (3.8.0)
+
+- **Kontext:** Die Hupe war ein einzelner Didgeridoo-Ton. Wunsch: eine kleine Tonfolge, zwei Arten („Klassisch“
+  Tüt-Tüt als Standard, „Melodie“), umschaltbar durch den Fahrer.
+- **Entscheidung:**
+  - Tonfolgen in `config.json` (`vehicle.horns.classic`/`.melody`: Sound, Lautstärke, Töne 0–24 wie am Notenblock mit
+    Ticks bis zum nächsten Ton). `HornTune` (rein, getestet) rechnet aus, welcher Ton in welchem Tick kommt; `HornPlayer`
+    spielt sie im Tick des Autos ab – also im Region-Thread des Autos (Folia), ohne eigene Tasks.
+  - Solange die Folge läuft und 5 Ticks danach startet keine neue: Die Sperre ist Länge + 5 Ticks (statt fester 15).
+  - **Umschalten:** `/vehicle horn [klassisch|melodie]` (ohne Art: wechseln) und ein Knopf „Hupe wechseln“ im
+    Auto-Untermenü von `/menu` (für Bedrock). Gespeichert im PersistentDataContainer des **Spielers**: Das Auto
+    verschwindet beim Aussteigen, die Wahl gilt so für jedes neue Auto und sofort für das, in dem er sitzt.
+  - Ungültige Werte: Sound, der kein Schlüssel ist, oder keine Töne → Standard-Hupe; Zahlen werden begrenzt, Folgen
+    über 5 s abgeschnitten (Warnung einmal im Log).
+- **Konsequenzen:** Neue Hupen nur per Konfiguration, keine Code-Änderung. Ein Sound-Name, den der Client nicht kennt,
+  bleibt stumm (der Server prüft nur die Form).
+- **Status:** akzeptiert

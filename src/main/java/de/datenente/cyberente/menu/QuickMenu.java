@@ -191,6 +191,7 @@ public final class QuickMenu {
             Component label = this.messages.text("menu.color." + color);
             buttons.add(button(label, (clicker, view) -> run(clicker, "vehicle " + color)));
         }
+        buttons.add(button(this.messages.text("menu.car.horn"), (clicker, view) -> run(clicker, "vehicle horn")));
         showSubmenu(player, "menu.car.title", List.of(), List.of(), buttons, COLOR_COLUMNS);
     }
 

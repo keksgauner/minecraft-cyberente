@@ -28,15 +28,20 @@ import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.listeners.VehicleListener;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.vehicles.HornKind;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 public class VehicleCommand extends Command implements TreeCommand {
+
+    /** {@code /vehicle horn} (German {@code hupe}). */
+    static final List<String> HORN_WORDS = List.of("horn", "hupe");
 
     final VehicleListener vehicleListener;
 
@@ -67,7 +72,12 @@ public class VehicleCommand extends Command implements TreeCommand {
             this.vehicleListener.spawnCar(player, VehicleListener.DEFAULT_COLOR);
             return true;
         }
-        String color = args.length == 1 ? args[0].toLowerCase(Locale.ROOT) : null;
+        String first = args[0].toLowerCase(Locale.ROOT);
+        if (HORN_WORDS.contains(first)) {
+            horn(player, args);
+            return true;
+        }
+        String color = args.length == 1 ? first : null;
         if (color != null && VehicleListener.COLORS.containsKey(color)) {
             this.vehicleListener.spawnCar(player, color);
             return true;
@@ -77,8 +87,33 @@ public class VehicleCommand extends Command implements TreeCommand {
         return true;
     }
 
+    /** {@code /vehicle horn [art]}: switches to the given horn, or to the other one. */
+    void horn(Player player, String[] args) {
+        if (args.length > 2) {
+            this.messages.send(player, "vehicle.horn.usage");
+            return;
+        }
+        HornKind kind;
+        if (args.length == 2) {
+            String kindName = args[1];
+            Optional<HornKind> parsed = HornKind.parse(kindName);
+            if (parsed.isEmpty()) {
+                this.messages.send(player, "vehicle.horn.usage");
+                return;
+            }
+            kind = parsed.get();
+        } else {
+            kind = this.vehicleListener.hornOf(player).next();
+        }
+        this.vehicleListener.setHorn(player, kind);
+        this.messages.send(player, "vehicle.horn.changed", this.messages.raw(kind.messageKey()));
+    }
+
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         nodes.choices(root, VehicleListener.COLOR_NAMES, null);
+        for (String word : HORN_WORDS) {
+            root.then(nodes.choices(nodes.literal(word), HornKind.inputs(), null));
+        }
     }
 }

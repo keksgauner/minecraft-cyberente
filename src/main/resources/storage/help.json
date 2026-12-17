@@ -39,6 +39,7 @@
         "<white>Vorwärts</white> gibt Gas, <white>Rückwärts</white> bremst bzw. fährt rückwärts.",
         "Java: <white>A</white> und <white>D</white> lenken. Bedrock: Das Auto lenkt dorthin, wohin du schaust.",
         "<white>Springen</white> hupt, <white>Schleichen</white> steigt aus \u2013 dann verschwindet das Auto.",
+        "<yellow>/vehicle horn</yellow> wechselt zwischen der klassischen Hupe und der Melodie (auch im <yellow>/menu</yellow> unter Auto).",
         "Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar."
       ]
     },
