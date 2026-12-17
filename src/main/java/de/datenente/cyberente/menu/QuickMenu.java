@@ -423,7 +423,7 @@ public final class QuickMenu {
     }
 
     /** A button whose callback runs on the player's thread; dropped if the player is gone. */
-    ActionButton button(Component label, BiConsumer<Player, DialogResponseView> onClick) {
+    public ActionButton button(Component label, BiConsumer<Player, DialogResponseView> onClick) {
         ClickCallback.Options options = ClickCallback.Options.builder()
                 .uses(1)
                 .lifetime(CALLBACK_LIFETIME)
@@ -469,7 +469,7 @@ public final class QuickMenu {
         showDialog(player, base, type);
     }
 
-    void showDialog(Player player, DialogBase base, DialogType type) {
+    public void showDialog(Player player, DialogBase base, DialogType type) {
         Dialog dialog = Dialog.create(builder -> builder.empty().base(base).type(type));
         player.showDialog(dialog);
     }

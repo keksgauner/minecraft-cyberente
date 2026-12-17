@@ -107,6 +107,31 @@
       ]
     },
     {
+      "name": "teleport",
+      "aliases": ["teleportieren", "tpa"],
+      "permission": "cyberente.tpa",
+      "title": "Teleportieren",
+      "lines": [
+        "<yellow>/spawn</yellow> bringt dich zum Spawn.",
+        "<yellow>/tpa \\<spieler></yellow> fragt, ob du dich zu ihm teleportieren darfst, <yellow>/tpahere \\<spieler></yellow>, ob er zu dir kommt. Ohne Namen wählst du den Spieler aus einer Liste.",
+        "Wer gefragt wird, klickt <green>[Annehmen]</green> oder <red>[Ablehnen]</red> (Bedrock: Formular) bzw. schreibt <yellow>/tpaccept</yellow> oder <yellow>/tpdeny</yellow>. Die Anfrage gilt eine Minute.",
+        "Nach dem Annehmen läuft ein kurzer Countdown: stehen bleiben \u2013 wer geht oder Schaden nimmt, bricht den Teleport ab."
+      ]
+    },
+    {
+      "name": "staff",
+      "aliases": ["op"],
+      "permission": "cyberente.vanish",
+      "title": "OP-Werkzeuge",
+      "lines": [
+        "<yellow>/tp \\<spieler></yellow>, <yellow>/tp \\<spieler> \\<ziel></yellow>, <yellow>/tp [spieler] \\<x> \\<y> \\<z> [welt]</yellow> \u2013 auch in andere Welten; mit @p, ~ oder ^ gilt der Vanilla-Befehl.",
+        "<yellow>/setspawn</yellow> setzt den Spawn der Welt, in der du stehst.",
+        "<yellow>/heal</yellow>, <yellow>/feed</yellow> und <yellow>/god</yellow> (kein Schaden, kein Hunger) gehen für dich oder einen Spieler.",
+        "<yellow>/vanish</yellow> macht dich für alle unsichtbar, die nicht selbst unsichtbar sind, auch in der Tab-Liste und ohne Join-Meldung. Unsichtbare sehen sich leuchtend, Truhen öffnen leise, Druckplatten und Mobs reagieren nicht.",
+        "<white>/god</white> und <white>/vanish</white> bleiben nach Rejoin und Neustart an, bis du sie ausschaltest."
+      ]
+    },
+    {
       "name": "update",
       "aliases": ["updates"],
       "permission": "cyberente.update",

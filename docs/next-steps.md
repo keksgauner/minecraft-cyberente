@@ -36,9 +36,12 @@ Punkte entfernen und den Stand anpassen.
 8. **`config.json` prüfen** (3.8.0, ADR-035): beim ersten Start übernimmt sie die Schalter, Flaggen-Grenzen und
    `restart.mode` aus `storage.json` (Log-Meldung, `storage.json` danach ohne diese Schlüssel); Werte wie
    `flags.maxLength`, `homes.maxHomes`, `vehicle.maxSpeedKmh` nach einem Neustart wirksam.
-9. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
-10. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-11. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
+9. **Spieler-Befehle prüfen** (3.8.0, ADR-036): `/spawn`, `/setspawn`, `/tp`, `/tpa`/`/tpahere`/`/tpaccept`/`/tpdeny`
+   (Bedrock-Formular, Countdown, Abbruch beim Gehen), `/heal`, `/feed`, `/god`, `/vanish` (Leuchten, leise Kisten);
+   Testpunkte in [TODO.md](../TODO.md).
+10. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
+11. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
+12. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
 
 ## Stand
 
@@ -54,6 +57,7 @@ Punkte entfernen und den Stand anpassen.
 | Updater: Backups aufräumen (`backupRetentionDays`, `configVersion` 10), `/cyberente update info <eintrag>`, `check` installiert Einträge mit `autoUpdate` (ADR-033), Version 3.6.0 | `master` (gemergt #24, Release `v3.6.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Updater: Server-Software Paper/Folia nur per Befehl (Patch oder neue Minecraft-Version mit Bestätigung, Jar unter ihrem Namen ersetzt, `server.preReleases`, `configVersion` 11, ADR-034), Version 3.7.0 | `master` (gemergt #26, Release `v3.7.0`) | Unit-Tests und CI grün, Prüfen/Info lokal auf Paper und Folia, Installation nicht live getestet |
 | Einstellbare Werte in `config.json` (`configVersion` 1, Umzug der Schalter/Flaggen-Grenzen/`restart.mode` aus `storage.json`, ADR-035), für 3.8.0 | `feat/config-json` (PR) | Unit-Tests grün, nicht live getestet |
+| Spieler-Befehle `/spawn`, `/setspawn`, `/tp`, `/tpa` (+ `/tpahere`, `/tpaccept`, `/tpdeny`, Bedrock-Formular), `/heal`, `/feed`, `/god`, `/vanish` (ADR-036), für 3.8.0 | `feat/player-commands` (PR, baut auf `feat/config-json` auf) | Unit-Tests grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt

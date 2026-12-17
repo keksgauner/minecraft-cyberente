@@ -40,7 +40,9 @@ Start gelesen, Änderungen brauchen einen Neustart.** Werte außerhalb ihres Ber
   "chatImage": { "cooldownSeconds": 30, "maxWidth": 60, "maxHeight": 40 },
   "sign": { "range": 5 },
   "dropChest": { "range": 10 },
-  "stats": { "topLimit": 10 }
+  "stats": { "topLimit": 10 },
+  "teleport": { "tpaTimeoutSeconds": 60, "tpaCooldownSeconds": 10, "tpaWarmupSeconds": 3 },
+  "vanish": { "itemPickup": false, "silentContainers": true, "glow": true }
 }
 ```
 
@@ -68,6 +70,12 @@ Start gelesen, Änderungen brauchen einen Neustart.** Werte außerhalb ihres Ber
 | `sign.range` | `5` | 1–16 | Wie weit das Schild für `/sign` entfernt sein darf (Blöcke) |
 | `dropChest.range` | `10` | 1–32 | Wie weit eine Kiste entfernt sein darf, um Items hineinzuwerfen (Blöcke) |
 | `stats.topLimit` | `10` | 1–50 | Einträge der Bestenlisten (`/playtime top`, `/death top`) |
+| `teleport.tpaTimeoutSeconds` | `60` | 10–600 | So lange gilt eine `/tpa`- bzw. `/tpahere`-Anfrage |
+| `teleport.tpaCooldownSeconds` | `10` | 0–600 | Wartezeit zwischen zwei Anfragen eines Spielers |
+| `teleport.tpaWarmupSeconds` | `3` | 0–30 | Countdown nach dem Annehmen; Gehen auf einen anderen Block oder Schaden bricht ab. `0` = sofort |
+| `vanish.itemPickup` | `false` | – | Unsichtbare (`/vanish`) heben Items auf |
+| `vanish.silentContainers` | `true` | – | Unsichtbare öffnen Truhen, Fässer und Shulkerkisten ohne Deckel und Geräusch (Kopie, die jeden Tick mit der Kiste abgeglichen wird); Kisten mit noch nicht erzeugtem Loot öffnen normal |
+| `vanish.glow` | `true` | – | Unsichtbare sehen andere Unsichtbare leuchtend |
 
 **Umzug aus `storage.json`:** Bis 3.7.0 standen die Schalter, die Flaggen-Grenzen und `restart.mode` in
 `storage.json` (`chickenRewardEnabled`, `cheatBlockEnabled`, `deathMessagesEnabled`, `flagMaxPerChunk`,

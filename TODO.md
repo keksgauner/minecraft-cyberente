@@ -24,12 +24,11 @@
 - [ ] Resource Pack: eigener `resourcePack.java.prompt` erscheint im Client; gleiche Version mit neu hochgeladenem Java-Zip (andere SHA-1) wird als Update erkannt und neu geschickt
 - [ ] Resource Pack live: `/cyberente update install resourcepack` → Java-Pack-Prompt beim Join (Text aus `messages.json`, `required` an/aus, Bedrock-Spieler bekommen keinen Java-Prompt), nach Neustart ohne API-Aufruf weiter gesendet (`updater-lock.json`), neue Version → Client lädt neu; Bedrock-Dateien erst ab einem Pack-Release mit `SHA256SUMS.txt` (vorher nur Hinweis), danach `packs/` + `custom_mappings/` mit Backup und Version aus `manifest.json`; Warnung bei `resource-pack` in `server.properties`
 - [ ] Neustart: Hinweis mit Klick (schlägt `/cyberente restart` vor) bei jedem OP-Join nach einer Installation; `/cyberente restart` (30 s, eigene Sekunden, `cancel`), Ansagen; `restart.mode` `auto` mit/ohne `settings.restart-script` in `spigot.yml`, `restart`, `stop`; auf Paper und Folia (`Bukkit.restart()` auf Folia unklar)
+- [ ] Spieler-Befehle (3.8.0): `/tpa` Java (Klick Annehmen/Ablehnen) und **Bedrock** (Formular, Spielerwahl ohne Namen), 3-s-Countdown in der Actionbar, Abbruch beim Gehen (Kopfdrehen nicht), Ablauf nach 60 s; `/tp` mit Namen, Koordinaten und Welt sowie `@p`/`~` (Vanilla); `/vanish`: unsichtbar auch in der Tab-Liste, keine Join-/Quit-Meldung, zwei Unsichtbare sehen sich leuchtend, Truhe/Fass/Shulker leise öffnen und Inhalt ändern (andere sehen keinen Deckel, Trichter laufen weiter), keine Druckplatten, Mobs greifen nicht an; `/god` überlebt Rejoin; `/spawn`, `/setspawn`; auf Folia
 - [ ] Schnellmenü `/menu` auf Java und Bedrock, Quick Actions nach Neustart, Menü-Item – [quick-menu.md](docs/concepts/quick-menu.md#noch-zu-prüfen-live)
 
 ## 🐣 Features
 
-- [ ] **`/spawn` und `/setspawn`** – zum Spawn teleportieren bzw. den Spawnpunkt setzen (`/setspawn` nur OP); Folia: `teleportAsync`,
-  Spawn über `ServerPlatform`/Welt-Spawn speichern; Permissions in `plugin.yml` + `docs/commands.md` (User, 2026-12-13)
 - [ ] **Sitzen nur auf normalen Treppen** – `StairSittingListener`: nur Stufen mit `Bisected.Half.BOTTOM` (Sitzfläche oben),
   umgedrehte Treppen (`TOP`, „nach unten zeigend“) nicht; Test + Hilfe-Text `sit` anpassen (User, 2026-12-13)
 - [ ] **Zufallsrezepte-Welt** – Plan in [next-steps.md](docs/next-steps.md#plan-zufallsrezepte-welt), Konzept: [random-recipes.md](docs/concepts/random-recipes.md)

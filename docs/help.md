@@ -76,6 +76,25 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 - Farben und Styles im Chat: `<red>`, `<bold>`, `<gradient:red:blue>`, `<rainbow>` …
 - `@Name` pingt einen Spieler mit Sound. Auf Java sind Links anklickbar.
 
+## 🧭 Teleportieren – `/cyberente help teleport` (oder `teleportieren`, `tpa`)
+
+- `/spawn` bringt dich zum Spawn.
+- `/tpa <spieler>` fragt, ob du dich zu ihm teleportieren darfst, `/tpahere <spieler>`, ob er zu dir kommt. Ohne
+  Namen wählst du den Spieler aus einer Liste.
+- Wer gefragt wird, klickt **[Annehmen]** oder **[Ablehnen]** (Bedrock: Formular) bzw. schreibt `/tpaccept` oder
+  `/tpdeny`. Die Anfrage gilt eine Minute.
+- Nach dem Annehmen läuft ein kurzer Countdown: stehen bleiben – wer geht oder Schaden nimmt, bricht den Teleport ab.
+
+## 🛡️ OP-Werkzeuge (nur OPs) – `/cyberente help staff` (oder `op`)
+
+- `/tp <spieler>`, `/tp <spieler> <ziel>`, `/tp [spieler] <x> <y> <z> [welt]` – auch in andere Welten; mit `@p`, `~`
+  oder `^` gilt der Vanilla-Befehl.
+- `/setspawn` setzt den Spawn der Welt, in der du stehst.
+- `/heal`, `/feed` und `/god` (kein Schaden, kein Hunger) gehen für dich oder einen Spieler.
+- `/vanish` macht dich für alle unsichtbar, die nicht selbst unsichtbar sind, auch in der Tab-Liste und ohne
+  Join-Meldung. Unsichtbare sehen sich leuchtend, Truhen öffnen leise, Druckplatten und Mobs reagieren nicht.
+- `/god` und `/vanish` bleiben nach Rejoin und Neustart an, bis du sie ausschaltest.
+
 ## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
 
 - Der Updater ist standardmäßig aus. Einschalten mit `/cyberente update enable` (gilt sofort und wird in

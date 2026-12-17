@@ -75,6 +75,10 @@ public class PluginConfig extends JsonDocument<PluginObject> {
     static final int MAX_SIGN_RANGE = 16;
     static final int MAX_DROP_CHEST_RANGE = 32;
     static final int MAX_TOP_LIMIT = 50;
+    static final int MIN_TPA_TIMEOUT_SECONDS = 10;
+    static final int MAX_TPA_TIMEOUT_SECONDS = 600;
+    static final int MAX_TPA_COOLDOWN_SECONDS = 600;
+    static final int MAX_TPA_WARMUP_SECONDS = 30;
     // endregion
 
     /** Section prefixes for log keys: a dotted lower-case literal would count as a message key (MessagesTest). */
@@ -164,6 +168,8 @@ public class PluginConfig extends JsonDocument<PluginObject> {
         if (config.getSign() == null) config.setSign(new PluginObject.Sign());
         if (config.getDropChest() == null) config.setDropChest(new PluginObject.DropChest());
         if (config.getStats() == null) config.setStats(new PluginObject.Stats());
+        if (config.getTeleport() == null) config.setTeleport(new PluginObject.Teleport());
+        if (config.getVanish() == null) config.setVanish(new PluginObject.Vanish());
     }
     // endregion
 
@@ -290,6 +296,42 @@ public class PluginConfig extends JsonDocument<PluginObject> {
 
     public int getStatsTopLimit() {
         return bounded("stats.topLimit", this.getStorage().getStats().getTopLimit(), 1, MAX_TOP_LIMIT);
+    }
+
+    public int getTpaTimeoutSeconds() {
+        return bounded(
+                "teleport.tpaTimeoutSeconds",
+                this.getStorage().getTeleport().getTpaTimeoutSeconds(),
+                MIN_TPA_TIMEOUT_SECONDS,
+                MAX_TPA_TIMEOUT_SECONDS);
+    }
+
+    public int getTpaCooldownSeconds() {
+        return bounded(
+                "teleport.tpaCooldownSeconds",
+                this.getStorage().getTeleport().getTpaCooldownSeconds(),
+                0,
+                MAX_TPA_COOLDOWN_SECONDS);
+    }
+
+    public int getTpaWarmupSeconds() {
+        return bounded(
+                "teleport.tpaWarmupSeconds",
+                this.getStorage().getTeleport().getTpaWarmupSeconds(),
+                0,
+                MAX_TPA_WARMUP_SECONDS);
+    }
+
+    public boolean isVanishItemPickup() {
+        return this.getStorage().getVanish().isItemPickup();
+    }
+
+    public boolean isVanishSilentContainers() {
+        return this.getStorage().getVanish().isSilentContainers();
+    }
+
+    public boolean isVanishGlow() {
+        return this.getStorage().getVanish().isGlow();
     }
     // endregion
 

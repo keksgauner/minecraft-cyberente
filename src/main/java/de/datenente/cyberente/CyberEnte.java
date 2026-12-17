@@ -25,11 +25,21 @@ package de.datenente.cyberente;
 
 import de.datenente.cyberente.commands.*;
 import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
+import de.datenente.cyberente.commands.staff.FeedCommand;
+import de.datenente.cyberente.commands.staff.GodCommand;
+import de.datenente.cyberente.commands.staff.HealCommand;
+import de.datenente.cyberente.commands.staff.VanishCommand;
 import de.datenente.cyberente.commands.stats.DeathCommand;
 import de.datenente.cyberente.commands.stats.InfoCommand;
 import de.datenente.cyberente.commands.stats.InvseeCommand;
 import de.datenente.cyberente.commands.stats.PlaytimeCommand;
 import de.datenente.cyberente.commands.stats.SeenCommand;
+import de.datenente.cyberente.commands.teleport.SetSpawnCommand;
+import de.datenente.cyberente.commands.teleport.SpawnCommand;
+import de.datenente.cyberente.commands.teleport.TeleportCommand;
+import de.datenente.cyberente.commands.teleport.TpaAnswerCommand;
+import de.datenente.cyberente.commands.teleport.TpaCommand;
+import de.datenente.cyberente.commands.teleport.TpaService;
 import de.datenente.cyberente.commands.worlds.WorldsCommand;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.PluginConfig;
@@ -61,6 +71,9 @@ import de.datenente.cyberente.special.AFKDetector;
 import de.datenente.cyberente.special.DayNight;
 import de.datenente.cyberente.special.PlayTime;
 import de.datenente.cyberente.special.WorldLoader;
+import de.datenente.cyberente.staff.GodMode;
+import de.datenente.cyberente.staff.SilentContainers;
+import de.datenente.cyberente.staff.Vanish;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import de.datenente.cyberente.vehicles.CarSettings;
@@ -120,6 +133,9 @@ public final class CyberEnte extends JavaPlugin {
     VehicleListener vehicleListener;
     DeathSkullListener deathSkullListener;
     SignColorListener signColorListener;
+    GodMode godMode;
+    SilentContainers silentContainers;
+    Vanish vanish;
 
     // region Lifecycle
     @Override
@@ -239,6 +255,10 @@ public final class CyberEnte extends JavaPlugin {
             // Folia: flags belong to different regions; they are not persistent and vanish with their chunks
             safely("flag cleanup", this.flagRegistry::despawnAll);
         }
+        if (this.silentContainers != null && this.platform.supportsWorldEntityIteration()) {
+            // Paper: close the silent container copies after a last sync (Folia: players are on other threads)
+            safely("silent container close", this.silentContainers::closeAll);
+        }
         if (this.afkDetector != null) safely("AFK cleanup", this.afkDetector::removeAll);
         if (this.dayNight != null) safely("DayNight cleanup", this.dayNight::removeAll);
 
@@ -321,6 +341,22 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(this.signColorListener, this);
         pluginManager.registerEvents(
                 new FlagListener(this.flagRegistry, this.flagDesigns, this.flagItem, this.messages), this);
+
+        // Staff tools (/god, /vanish)
+        this.godMode = new GodMode(this);
+        pluginManager.registerEvents(this.godMode, this);
+        this.silentContainers = new SilentContainers(this.taskScheduler);
+        pluginManager.registerEvents(this.silentContainers, this);
+        this.vanish = new Vanish(
+                this,
+                this.taskScheduler,
+                new Vanish.Settings(
+                        this.pluginConfig.isVanishItemPickup(),
+                        this.pluginConfig.isVanishSilentContainers(),
+                        this.pluginConfig.isVanishGlow()),
+                this.silentContainers,
+                this.messages);
+        pluginManager.registerEvents(this.vanish, this);
     }
 
     void registerCommands() {
@@ -387,6 +423,29 @@ public final class CyberEnte extends JavaPlugin {
         getServer()
                 .getPluginManager()
                 .registerEvents(new QuickMenuListener(this.taskScheduler, this.quickMenu, menuItem), this);
+
+        // Teleports and staff tools
+        commands.add(new SpawnCommand(this.taskScheduler, this.messages));
+        commands.add(new SetSpawnCommand(this.taskScheduler, this.messages));
+        commands.add(new TeleportCommand(this.taskScheduler, this.messages));
+        TpaService tpaService = new TpaService(
+                this.taskScheduler,
+                this.messages,
+                this.bedrockPlayers,
+                this.quickMenu,
+                new TpaService.Settings(
+                        this.pluginConfig.getTpaTimeoutSeconds(),
+                        this.pluginConfig.getTpaCooldownSeconds(),
+                        this.pluginConfig.getTpaWarmupSeconds()));
+        getServer().getPluginManager().registerEvents(tpaService, this);
+        commands.add(TpaCommand.tpa(tpaService, this.messages));
+        commands.add(TpaCommand.tpaHere(tpaService, this.messages));
+        commands.add(TpaAnswerCommand.accept(tpaService, this.messages));
+        commands.add(TpaAnswerCommand.deny(tpaService, this.messages));
+        commands.add(new HealCommand(this.taskScheduler, this.messages));
+        commands.add(new FeedCommand(this.taskScheduler, this.messages));
+        commands.add(new GodCommand(this.godMode, this.taskScheduler, this.messages));
+        commands.add(new VanishCommand(this.vanish, this.taskScheduler, this.messages));
 
         // The help lists all commands above, so it is created last
         HelpMenu helpMenu = new HelpMenu(this.quickMenu, this.messages);

@@ -18,13 +18,14 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  │    ├─ HomeDatabase                 async Repository (SQLHome) + Home-Namen-Cache
  │    └─ FlagDatabase                 async Repository (SQLFlag)
  ├─ special/  AFKDetector, DayNight, PlayTime, WorldLoader
+ ├─ staff/    GodMode, Vanish, SilentContainers (/god, /vanish)
  ├─ flags/    FlagDesigns, FlagItem, FlagRegistry (+ Modell, Welle, Bedrock-Modell)
  ├─ deathmessages/ DeathMessages, DeathCategory
  ├─ menu/     QuickMenu (Dialoge für /menu), QuickActionsDatapack
  ├─ updater/  Updater, Ziele (PluginTarget, pack/ResourcePackTarget), Quellen (GitHub, Modrinth), FileInstaller (ADR-025/026),
  │            server/ Server-Software Paper/Folia nur per Befehl (ADR-034)
  ├─ restart/  ServerRestart (/cyberente restart, Countdown), RestartMode, AutoRestart, CriticalWork (ADR-030)
- └─ listeners/*, commands/* (+ commands/stats, commands/worlds)   Abhängigkeiten per Konstruktor
+ └─ listeners/*, commands/* (+ commands/stats, commands/worlds, commands/teleport, commands/staff)   Abhängigkeiten per Konstruktor
 ```
 
 ## Scheduler (`scheduler/`)
