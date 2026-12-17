@@ -385,6 +385,14 @@ public class PluginConfig extends JsonDocument<PluginObject> {
                 MAX_TPA_WARMUP_SECONDS);
     }
 
+    public int getSpawnWarmupSeconds() {
+        return bounded(
+                "teleport.spawnWarmupSeconds",
+                this.getStorage().getTeleport().getSpawnWarmupSeconds(),
+                0,
+                MAX_TPA_WARMUP_SECONDS);
+    }
+
     public boolean isVanishItemPickup() {
         return this.getStorage().getVanish().isItemPickup();
     }

@@ -105,6 +105,27 @@ public final class TpaBook {
         return found;
     }
 
+    /**
+     * Takes the request with {@code number} from {@code requester} to {@code target} (the button of exactly that
+     * request). Empty if it expired, was answered or was replaced by a newer request of the requester (a button of an
+     * old {@code /tpa} must not accept a new {@code /tpahere}); a replacing request stays open.
+     */
+    public Optional<Request> take(UUID target, UUID requester, long number, long now) {
+        Map<UUID, Request> open = this.requests.get(target);
+        if (open == null) return Optional.empty();
+        open.values().removeIf(request -> expired(request, now));
+        Request request = open.get(requester);
+        if (request == null || request.number() != number || !open.remove(requester, request)) return Optional.empty();
+        return Optional.of(request);
+    }
+
+    /** Whether an open request from {@code requester} to {@code target} exists. */
+    public boolean has(UUID target, UUID requester, long now) {
+        Map<UUID, Request> open = this.requests.get(target);
+        Request request = open == null ? null : open.get(requester);
+        return request != null && !expired(request, now);
+    }
+
     /** Removes the request if it is still open and expired; true if it was removed (for the expiry notice). */
     public boolean expire(Request request, long now) {
         if (!expired(request, now)) return false;

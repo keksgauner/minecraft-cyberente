@@ -37,22 +37,28 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code /spawn}: teleports to the spawn of the main world (the first world of the server, its world spawn set with
- * {@code /setspawn} or vanilla {@code /setworldspawn}).
+ * {@code /setspawn} or vanilla {@code /setworldspawn}) after a countdown ({@link TeleportWarmup},
+ * {@code teleport.spawnWarmupSeconds}); players with {@link #NO_WARMUP_PERMISSION} (OPs) go at once.
  */
 public class SpawnCommand extends Command {
 
     public static final String PERMISSION = "cyberente.spawn";
+    public static final String NO_WARMUP_PERMISSION = "cyberente.spawn.nowarmup";
 
     static final double BLOCK_CENTER = 0.5;
 
     final TaskScheduler scheduler;
     final Messages messages;
+    final TeleportWarmup warmup;
+    final int warmupSeconds;
 
-    public SpawnCommand(TaskScheduler scheduler, Messages messages) {
+    public SpawnCommand(TaskScheduler scheduler, Messages messages, TeleportWarmup warmup, int warmupSeconds) {
         super("spawn", messages.raw("command.spawn.description"), messages.raw("command.spawn.usage"), List.of());
         this.setPermission(PERMISSION);
         this.scheduler = scheduler;
         this.messages = messages;
+        this.warmup = warmup;
+        this.warmupSeconds = warmupSeconds;
     }
 
     @Override
@@ -63,6 +69,13 @@ public class SpawnCommand extends Command {
             this.messages.send(sender, "common.player-only");
             return true;
         }
+        int seconds = player.hasPermission(NO_WARMUP_PERMISSION) ? 0 : this.warmupSeconds;
+        this.warmup.start(player, seconds, null, this::teleport);
+        return true;
+    }
+
+    /** Teleports to the spawn of the main world; on the player's thread. */
+    void teleport(Player player) {
         // Folia: the world spawn is world data, read it on the global region
         this.scheduler.runGlobal(() -> {
             World world = Bukkit.getWorlds().getFirst();
@@ -80,6 +93,5 @@ public class SpawnCommand extends Command {
                             }),
                     null);
         });
-        return true;
     }
 }

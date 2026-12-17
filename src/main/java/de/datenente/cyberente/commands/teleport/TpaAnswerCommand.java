@@ -34,7 +34,10 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** {@code /tpaccept [spieler]} and {@code /tpdeny [spieler]}: answers the request of the player, or the latest one. */
+/**
+ * {@code /tpaccept [spieler [nummer]]} and {@code /tpdeny [spieler [nummer]]}: answers the request of the player, or
+ * the latest one. The number comes from the chat buttons and pins the exact request.
+ */
 public class TpaAnswerCommand extends Command implements TreeCommand {
 
     final TpaService service;
@@ -78,17 +81,28 @@ public class TpaAnswerCommand extends Command implements TreeCommand {
             this.messages.send(sender, "common.player-only");
             return true;
         }
-        if (args.length > 1) {
+        long number = args.length == 2 ? number(args[1]) : 0;
+        if (args.length > 2 || number < 0) {
             this.messages.send(sender, "common.usage", this.getUsage());
             return true;
         }
-        String requesterName = args.length == 1 ? args[0] : null;
-        this.service.answer(player, requesterName, this.accept);
+        String requesterName = args.length >= 1 ? args[0] : null;
+        this.service.answer(player, requesterName, number, this.accept);
         return true;
+    }
+
+    /** The request number of a button, -1 if it is none. */
+    static long number(String text) {
+        try {
+            long number = Long.parseLong(text);
+            return number > 0 ? number : -1;
+        } catch (NumberFormatException ex) {
+            return -1;
+        }
     }
 
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
-        root.then(nodes.player("spieler"));
+        root.then(nodes.player("spieler").then(nodes.integer("nummer", 1, Integer.MAX_VALUE)));
     }
 }

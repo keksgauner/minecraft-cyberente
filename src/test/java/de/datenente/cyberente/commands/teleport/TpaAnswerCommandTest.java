@@ -23,20 +23,17 @@
  */
 package de.datenente.cyberente.commands.teleport;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.bukkit.Location;
 import org.junit.jupiter.api.Test;
 
-class TpaServiceTest {
+class TpaAnswerCommandTest {
 
     @Test
-    void onlyAnotherBlockCancelsTheWarmup() {
-        Location origin = new Location(null, 10.2, 64, -3.7, 0f, 0f);
-        assertFalse(TpaService.leftBlock(origin, new Location(null, 10.9, 64.5, -3.1, 90f, 45f)));
-        assertTrue(TpaService.leftBlock(origin, new Location(null, 11.0, 64, -3.7)));
-        assertTrue(TpaService.leftBlock(origin, new Location(null, 10.2, 65, -3.7)));
-        assertTrue(TpaService.leftBlock(origin, new Location(null, 10.2, 64, -4.1)));
+    void requestNumberOfAButton() {
+        assertEquals(42, TpaAnswerCommand.number("42"));
+        assertEquals(-1, TpaAnswerCommand.number("0"));
+        assertEquals(-1, TpaAnswerCommand.number("-3"));
+        assertEquals(-1, TpaAnswerCommand.number("abc"));
     }
 }
