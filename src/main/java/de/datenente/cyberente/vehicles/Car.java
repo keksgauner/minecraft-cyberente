@@ -78,9 +78,7 @@ import org.jspecify.annotations.Nullable;
 public final class Car implements Consumer<TaskHandle> {
 
     // Physics, per tick (20 ticks = 1 second)
-    static final double MAX_SPEED = 0.6; // 12 blocks/s ≈ 43 km/h
-    static final double MAX_REVERSE_SPEED = 0.15;
-    static final double MAX_WATER_SPEED = 0.08;
+    // Top speeds come from config.json (CarSettings), default 0.6 = 12 blocks/s ≈ 43 km/h
     static final double ACCELERATION = 0.015;
     static final double REVERSE_ACCELERATION = 0.01;
     static final double BRAKE = 0.04;
@@ -137,6 +135,8 @@ public final class Car implements Consumer<TaskHandle> {
 
     final Consumer<Car> onRemove;
 
+    final CarSettings settings;
+
     /** The driver plays Bedrock and steers with the view, see the class comment. */
     final boolean steerByView;
 
@@ -158,8 +158,10 @@ public final class Car implements Consumer<TaskHandle> {
             float yaw,
             boolean steerByView,
             Messages messages,
+            CarSettings settings,
             Consumer<Car> onRemove) {
         this.seat = seat;
+        this.settings = settings;
         this.steerByView = steerByView;
         this.messages = messages;
         this.parts = parts;
@@ -182,6 +184,7 @@ public final class Car implements Consumer<TaskHandle> {
             TaskScheduler scheduler,
             BedrockPlayers bedrockPlayers,
             Messages messages,
+            CarSettings settings,
             Consumer<Car> onRemove) {
         Location location = player.getLocation();
         float yaw = location.getYaw();
@@ -240,7 +243,7 @@ public final class Car implements Consumer<TaskHandle> {
         seat.addPassenger(player);
 
         boolean steerByView = bedrockPlayers.isBedrock(player);
-        Car car = new Car(seat, parts, bedrockBody, yaw, steerByView, messages, onRemove);
+        Car car = new Car(seat, parts, bedrockBody, yaw, steerByView, messages, settings, onRemove);
 
         TaskHandle task = scheduler.runOnTimer(seat, car, car::remove, 1L, 1L);
         if (task == null) {
@@ -329,8 +332,8 @@ public final class Car implements Consumer<TaskHandle> {
             this.speed = Math.min(0, this.speed + ROLL_FRICTION);
         }
 
-        double max = this.seat.isInWater() ? MAX_WATER_SPEED : MAX_SPEED;
-        this.speed = Math.clamp(this.speed, -Math.min(max, MAX_REVERSE_SPEED), max);
+        double max = this.seat.isInWater() ? this.settings.maxWaterSpeed() : this.settings.maxSpeed();
+        this.speed = Math.clamp(this.speed, -Math.min(max, this.settings.maxReverseSpeed()), max);
     }
 
     /** Like a real car: a standing car cannot turn, reversing turns the other way round. */

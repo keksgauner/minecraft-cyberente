@@ -99,15 +99,22 @@ public final class FlagItem {
         }
     }
 
-    /** Custom sizes: length of the flag in blocks. */
+    /** Custom sizes: smallest length of the flag in blocks. */
     public static final double MIN_LENGTH = 1.0;
 
-    public static final double MAX_LENGTH = 8.0;
-
-    /** Custom heights ({@code 4x2}): height of the flag in blocks. */
+    /** Custom heights ({@code 4x2}): smallest height of the flag in blocks. */
     public static final double MIN_HEIGHT = 0.5;
 
-    public static final double MAX_HEIGHT = 6.0;
+    /**
+     * Largest custom size in blocks (config.json {@code flags.maxLength}, {@code flags.maxHeight}).
+     *
+     * @param maxLength largest length
+     * @param maxHeight largest height of a stretched flag ({@code 4x2})
+     */
+    public record Limits(double maxLength, double maxHeight) {
+        /** The limits up to 3.7.0, still the defaults. */
+        public static final Limits DEFAULT = new Limits(8.0, 6.0);
+    }
 
     static final int VERSION = 1;
 
@@ -115,33 +122,40 @@ public final class FlagItem {
     /**
      * Blocks per pixel for a size input: a preset ({@code klein}, {@code mittel}, {@code groß}) or
      * the length of the flag in blocks ({@code 4}, {@code 2,5}, {@code 2.5}), from
-     * {@link #MIN_LENGTH} to {@link #MAX_LENGTH}. Empty if the input is neither.
+     * {@link #MIN_LENGTH} to {@link Limits#maxLength}. Empty if the input is neither.
      *
      * @param width columns of the design, the height follows from its aspect ratio
      */
-    public static OptionalDouble scale(String input, int width) {
+    public static OptionalDouble scale(String input, int width, Limits limits) {
         Optional<Size> preset = Size.parse(input);
         if (preset.isPresent()) return OptionalDouble.of(preset.get().scale());
         OptionalDouble length = number(input);
         if (length.isEmpty()) return OptionalDouble.empty();
         double value = length.getAsDouble();
-        if (!(value >= MIN_LENGTH && value <= MAX_LENGTH)) return OptionalDouble.empty();
+        if (!(value >= MIN_LENGTH && value <= limits.maxLength())) return OptionalDouble.empty();
         return OptionalDouble.of(value / width);
     }
 
     /**
-     * Scale for a size input: everything {@link #scale(String, int)} accepts (the height follows the
+     * Scale for a size input with the default limits; see {@link #size(String, int, int, Limits)}.
+     */
+    public static Optional<Scale> size(String input, int width, int height) {
+        return size(input, width, height, Limits.DEFAULT);
+    }
+
+    /**
+     * Scale for a size input: everything {@link #scale(String, int, Limits)} accepts (the height follows the
      * aspect ratio), or length × height in blocks ({@code 4x2}, {@code 2,5x1,5}, {@code 4×2}): the
-     * picture is stretched. Length from {@link #MIN_LENGTH} to {@link #MAX_LENGTH}, height from
-     * {@link #MIN_HEIGHT} to {@link #MAX_HEIGHT}. Empty if the input is invalid.
+     * picture is stretched. Length from {@link #MIN_LENGTH} to {@link Limits#maxLength}, height from
+     * {@link #MIN_HEIGHT} to {@link Limits#maxHeight}. Empty if the input is invalid.
      *
      * @param width columns of the design
      * @param height rows (pixels from top to bottom) of the design
      */
-    public static Optional<Scale> size(String input, int width, int height) {
+    public static Optional<Scale> size(String input, int width, int height, Limits limits) {
         String[] parts = input.toLowerCase(Locale.ROOT).split("[x\u00D7*]", -1);
         if (parts.length == 1) {
-            OptionalDouble scale = scale(input, width);
+            OptionalDouble scale = scale(input, width, limits);
             return scale.isPresent() ? Optional.of(Scale.uniform(scale.getAsDouble())) : Optional.empty();
         }
         if (parts.length != 2) return Optional.empty();
@@ -150,7 +164,7 @@ public final class FlagItem {
         if (length.isEmpty() || flagHeight.isEmpty()) return Optional.empty();
         double x = length.getAsDouble();
         double y = flagHeight.getAsDouble();
-        if (!(x >= MIN_LENGTH && x <= MAX_LENGTH) || !(y >= MIN_HEIGHT && y <= MAX_HEIGHT)) {
+        if (!(x >= MIN_LENGTH && x <= limits.maxLength()) || !(y >= MIN_HEIGHT && y <= limits.maxHeight())) {
             return Optional.empty();
         }
         return Optional.of(new Scale(x / width, y / height));

@@ -17,9 +17,66 @@ Datenbank-Verbindung:
 }
 ```
 
+## `config.json`
+
+Einstellbare Werte – Grenzen, Zeiten, Abklingzeiten, Reichweiten und Schalter (ADR-035). Die Standardwerte sind die
+Werte, die bis 3.7.0 fest im Code standen; ohne Änderung verhält sich das Plugin also wie vorher. Fehlende Schlüssel
+schreibt das Plugin beim Start mit ihrem Standard in die Datei, gesetzte Werte bleiben unverändert. **Werte werden beim
+Start gelesen, Änderungen brauchen einen Neustart.** Werte außerhalb ihres Bereichs werden auf die Grenze gesetzt
+(einmal eine Warnung im Log), in der Datei bleibt der eingetragene Wert stehen.
+
+```json
+{
+  "configVersion": 1,
+  "features": { "chickenReward": true, "cheatBlock": false, "deathMessages": true },
+  "restart": { "mode": "stop", "countdownSeconds": 30 },
+  "flags": {
+    "maxPerChunk": 8, "maxDisplays": 128, "updatePeriod": 4,
+    "maxDesignSize": 64, "maxLength": 8.0, "maxHeight": 6.0
+  },
+  "vehicle": { "maxSpeedKmh": 43.2, "maxReverseSpeedKmh": 10.8, "maxWaterSpeedKmh": 5.76 },
+  "homes": { "maxHomes": 3 },
+  "afk": { "timeoutSeconds": 300 },
+  "chatImage": { "cooldownSeconds": 30, "maxWidth": 60, "maxHeight": 40 },
+  "sign": { "range": 5 },
+  "dropChest": { "range": 10 },
+  "stats": { "topLimit": 10 }
+}
+```
+
+| Schlüssel | Standard | Bereich | Bedeutung |
+|---|---|---|---|
+| `configVersion` | `1` | – | Aufbau der Datei, nicht von Hand ändern |
+| `features.chickenReward` | `true` | – | Zufalls-Belohnung nach dem Wachsen eines gepflanzten Huhns |
+| `features.cheatBlock` | `false` | – | Cheat-Sperre: verhindert für alle Spieler Spielmodus-Wechsel außer zu Survival, Gamerule-Änderungen und Teleports per Befehl. Kollidiert mit dem Kreativmodus auf Mond/Mars und mit `/gm`, daher nur bei Bedarf einschalten |
+| `features.deathMessages` | `true` | – | Todesnachrichten unter der Vanilla-Meldung |
+| `restart.mode` | `stop` | `stop`, `auto`, `restart` | Wie `/cyberente restart` den Server beendet: `stop` = immer Stopp (das Panel startet den Server danach neu); `auto` = Neustart über das Restart-Skript, wenn in `spigot.yml` `settings.restart-script` gesetzt ist und die Datei existiert, sonst Stopp; `restart` = immer `Bukkit.restart()` (ohne Skript stoppt der Server). Unbekannte Werte → `stop` |
+| `restart.countdownSeconds` | `30` | 1–3600 | Countdown von `/cyberente restart` ohne Zahl |
+| `flags.maxPerChunk` | `8` | 1–256 | Höchstens so viele Flaggen pro Chunk; ein Limit pro Spieler gibt es nicht |
+| `flags.maxDisplays` | `128` | 1–1024 | Entwürfe, die mehr Block-Displays brauchen, werden beim Laden übersprungen |
+| `flags.updatePeriod` | `4` | 1–20 | Alle wie viele Ticks die Flaggen-Welle neu berechnet wird; der Client interpoliert dazwischen |
+| `flags.maxDesignSize` | `64` | 8–256 | Größte Breite und Höhe eines Entwurfs in `flags.json` (Pixel) |
+| `flags.maxLength` | `8.0` | 1–32 | Größte Länge eines Flaggen-Items in Blöcken (`/flag item <design> <länge>` bzw. `<länge>x<höhe>`) |
+| `flags.maxHeight` | `6.0` | 0,5–32 | Größte Höhe einer gestreckten Flagge in Blöcken (`<länge>x<höhe>`) |
+| `vehicle.maxSpeedKmh` | `43.2` | 1–100 | Höchstgeschwindigkeit des Autos vorwärts an Land (km/h, 1 Block = 1 m) |
+| `vehicle.maxReverseSpeedKmh` | `10.8` | 1–100 | Höchstgeschwindigkeit rückwärts |
+| `vehicle.maxWaterSpeedKmh` | `5.76` | 1–100 | Höchstgeschwindigkeit im Wasser |
+| `homes.maxHomes` | `3` | 1–100 | Homes pro Spieler |
+| `afk.timeoutSeconds` | `300` | 30–86400 | Sekunden ohne Bewegung, bis ein Spieler AFK ist |
+| `chatImage.cooldownSeconds` | `30` | 0–3600 | Wartezeit zwischen zwei Bildern eines Spielers (`/ci`); `cyberente.chatimage.bypasscooldown` umgeht sie |
+| `chatImage.maxWidth`, `chatImage.maxHeight` | `60`, `40` | 1–120, 1–80 | Größtes Bild im Chat (Zeichen × Zeilen) |
+| `sign.range` | `5` | 1–16 | Wie weit das Schild für `/sign` entfernt sein darf (Blöcke) |
+| `dropChest.range` | `10` | 1–32 | Wie weit eine Kiste entfernt sein darf, um Items hineinzuwerfen (Blöcke) |
+| `stats.topLimit` | `10` | 1–50 | Einträge der Bestenlisten (`/playtime top`, `/death top`) |
+
+**Umzug aus `storage.json`:** Bis 3.7.0 standen die Schalter, die Flaggen-Grenzen und `restart.mode` in
+`storage.json` (`chickenRewardEnabled`, `cheatBlockEnabled`, `deathMessagesEnabled`, `flagMaxPerChunk`,
+`flagMaxDisplays`, `flagUpdatePeriod`, `restart.mode`). Fehlt in `config.json` die `configVersion` (neue Datei), übernimmt
+das Plugin diese Werte beim Start einmal (Meldung im Log); `storage.json` verliert die Schlüssel beim nächsten Speichern.
+
 ## `storage.json`
 
-Welten, Welt-Gruppen und Feature-Schalter:
+Welten und Welt-Gruppen (Daten, die das Plugin per Befehl selbst schreibt):
 
 ```json
 {
@@ -28,36 +85,15 @@ Welten, Welt-Gruppen und Feature-Schalter:
   },
   "worldGroups": {
     "space": ["moon", "mars"]
-  },
-  "chickenRewardEnabled": true,
-  "cheatBlockEnabled": false,
-  "deathMessagesEnabled": true,
-  "flagMaxPerChunk": 8,
-  "flagMaxDisplays": 128,
-  "flagUpdatePeriod": 4,
-  "restart": {
-    "mode": "auto"
   }
 }
 ```
 
 - `worlds` – per `/worlds generate` angelegte Welten, werden beim Start geladen (nicht auf Folia).
 - `worldGroups` – Welten einer Gruppe teilen sich ein Inventar; Welten ohne Gruppe gehören zu `default`.
-- `chickenRewardEnabled` – Zufalls-Belohnung nach dem Wachsen eines gepflanzten Huhns (Standard `true`).
-- `cheatBlockEnabled` – Cheat-Sperre (Standard `false`): verhindert für alle Spieler Spielmodus-Wechsel außer zu Survival, Gamerule-Änderungen und Teleports per Befehl. Kollidiert mit dem Kreativmodus auf Mond/Mars und mit `/gm`, daher nur bei Bedarf einschalten.
-- `deathMessagesEnabled` – Todesnachrichten unter der Vanilla-Meldung (Standard `true`).
-- `flagMaxPerChunk` – höchstens so viele Flaggen pro Chunk (Standard `8`); ein Limit pro Spieler gibt es nicht.
-- `flagMaxDisplays` – Entwürfe, die mehr Block-Displays brauchen, werden beim Laden übersprungen (Standard `128`).
-- `flagUpdatePeriod` – alle wie viele Ticks die Flaggen-Welle neu berechnet wird (Standard `4`, 1–20); der Client interpoliert dazwischen.
-- `restart.mode` – wie `/cyberente restart` den Server beendet (Standard `stop`, weil der Server unter einem Panel läuft, das ihn nach dem Stopp selbst neu startet):
-  `stop` = immer Stopp; `auto` = Neustart über das Restart-Skript, wenn in `spigot.yml` `settings.restart-script` gesetzt ist
-  und die Datei existiert, sonst Stopp; `restart` = immer `Bukkit.restart()` (ohne Skript stoppt der
-  Server). Bereits gespeichertes `auto` bleibt unverändert. Unbekannte Werte → `stop`.
 
-Die Flaggen-Werte werden beim Start gelesen, Änderungen brauchen einen Neustart.
-
-Der frühere Block `updater` (`notify`, `autoDownload`, `checkIntervalHours`) wird ignoriert und beim
-nächsten Speichern entfernt; `notify` steht jetzt in [`updater.json`](#updaterjson).
+Einstellungen stehen seit 3.8.0 in [`config.json`](#configjson); alte Schlüssel (auch der frühere Block `updater`) werden
+ignoriert und beim nächsten Speichern entfernt.
 
 ## `updater.json`
 

@@ -33,20 +33,20 @@ class CarTest {
 
     @Test
     void steerTowardsTurnsAtMostTheFullTurn() {
-        assertEquals(Car.MAX_TURN, Car.steerTowards(0f, 90f, Car.MAX_SPEED), DELTA);
-        assertEquals(-Car.MAX_TURN, Car.steerTowards(0f, -90f, Car.MAX_SPEED), DELTA);
-        assertEquals(10f, Car.steerTowards(6f, 10f, Car.MAX_SPEED), DELTA);
+        assertEquals(Car.MAX_TURN, Car.steerTowards(0f, 90f, CarSettings.DEFAULT.maxSpeed()), DELTA);
+        assertEquals(-Car.MAX_TURN, Car.steerTowards(0f, -90f, CarSettings.DEFAULT.maxSpeed()), DELTA);
+        assertEquals(10f, Car.steerTowards(6f, 10f, CarSettings.DEFAULT.maxSpeed()), DELTA);
     }
 
     @Test
     void steerTowardsTakesTheShortWayRound() {
-        assertEquals(175f, Car.steerTowards(170f, -170f, Car.MAX_SPEED), DELTA);
-        assertEquals(-175f, Car.steerTowards(-170f, 170f, Car.MAX_SPEED), DELTA);
+        assertEquals(175f, Car.steerTowards(170f, -170f, CarSettings.DEFAULT.maxSpeed()), DELTA);
+        assertEquals(-175f, Car.steerTowards(-170f, 170f, CarSettings.DEFAULT.maxSpeed()), DELTA);
     }
 
     @Test
     void steerTowardsKeepsCourseInsideDeadZoneAndWhenStanding() {
-        assertEquals(0f, Car.steerTowards(0f, Car.VIEW_DEAD_ZONE / 2, Car.MAX_SPEED), DELTA);
+        assertEquals(0f, Car.steerTowards(0f, Car.VIEW_DEAD_ZONE / 2, CarSettings.DEFAULT.maxSpeed()), DELTA);
         assertEquals(0f, Car.steerTowards(0f, 90f, 0), DELTA);
     }
 

@@ -23,11 +23,9 @@
  */
 package de.datenente.cyberente.configuration;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.datenente.cyberente.restart.RestartMode;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -50,36 +48,19 @@ class StorageConfigTest {
     }
 
     @Test
-    void restartDefaultIsWrittenIntoOldFiles(@TempDir Path folder) throws IOException {
-        StorageConfig config = config(folder, "{\"chickenRewardEnabled\": false}");
-        assertEquals(RestartMode.STOP, config.getRestartMode());
-        assertTrue(written(folder).contains("\"mode\": \"stop\""), written(folder));
-    }
-
-    @Test
-    void savedAutoStaysAuto(@TempDir Path folder) throws IOException {
-        StorageConfig config = config(folder, "{\"restart\": {\"mode\": \"auto\"}}");
-        assertEquals(RestartMode.AUTO, config.getRestartMode());
-        assertTrue(written(folder).contains("\"mode\": \"auto\""), written(folder));
-    }
-
-    @Test
-    void restartModeIsRead(@TempDir Path folder) throws IOException {
-        assertEquals(
-                RestartMode.STOP,
-                config(folder, "{\"restart\": {\"mode\": \"stop\"}}").getRestartMode());
-        assertEquals(
-                RestartMode.STOP,
-                config(folder, "{\"restart\": {\"mode\": \"reboot\"}}").getRestartMode());
-        assertEquals(RestartMode.STOP, config(folder, "{\"restart\": null}").getRestartMode());
-    }
-
-    @Test
     void oldUpdaterKeyIsIgnoredAndDropped(@TempDir Path folder) throws IOException {
-        StorageConfig config =
-                config(folder, "{\"updater\": {\"notify\": false, \"autoDownload\": true, \"checkIntervalHours\": 6}}");
-        assertEquals(RestartMode.STOP, config.getRestartMode());
+        config(folder, "{\"updater\": {\"notify\": false, \"autoDownload\": true, \"checkIntervalHours\": 6}}");
         assertFalse(written(folder).contains("updater"), written(folder));
         assertFalse(written(folder).contains("checkIntervalHours"), written(folder));
+    }
+
+    @Test
+    void settingsMovedToConfigJsonAreDropped(@TempDir Path folder) throws IOException {
+        config(
+                folder,
+                "{\"worldGroups\": {\"space\": [\"moon\"]}, \"flagMaxPerChunk\": 4, \"restart\": {\"mode\": \"auto\"}}");
+        assertFalse(written(folder).contains("flagMaxPerChunk"), written(folder));
+        assertFalse(written(folder).contains("restart"), written(folder));
+        assertTrue(written(folder).contains("moon"), written(folder));
     }
 }

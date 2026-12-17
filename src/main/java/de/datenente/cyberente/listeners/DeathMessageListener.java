@@ -56,9 +56,13 @@ public class DeathMessageListener implements Listener {
 
     final DeathMessages messages;
     final StorageConfig storageConfig;
+    /** config.json features.deathMessages */
+    final boolean enabled;
+
     final NamespacedKey optOutKey;
 
-    public DeathMessageListener(Plugin plugin, DeathMessages messages, StorageConfig storageConfig) {
+    public DeathMessageListener(Plugin plugin, DeathMessages messages, StorageConfig storageConfig, boolean enabled) {
+        this.enabled = enabled;
         this.messages = messages;
         this.storageConfig = storageConfig;
         this.optOutKey = optOutKey(plugin);
@@ -71,7 +75,7 @@ public class DeathMessageListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onDeath(PlayerDeathEvent event) {
-        if (!this.storageConfig.isDeathMessagesEnabled()) return;
+        if (!this.enabled) return;
         Player player = event.getEntity();
         if (Boolean.TRUE.equals(player.getPersistentDataContainer().get(this.optOutKey, PersistentDataType.BOOLEAN))) {
             return;

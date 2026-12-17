@@ -74,7 +74,9 @@ import org.jspecify.annotations.Nullable;
  */
 public class SignCommand extends Command implements Listener, TreeCommand {
 
-    static final int RANGE = 5;
+    /** How far away the sign may be (config.json sign.range). */
+    final int range;
+
     static final int LINES = 4;
     /** Raw input per line, generous for tags (the sign only shows about 15 characters). */
     public static final int MAX_LINE_LENGTH = 120;
@@ -91,11 +93,12 @@ public class SignCommand extends Command implements Listener, TreeCommand {
 
     final Messages messages;
 
-    public SignCommand(SignColorListener signColorListener, Messages messages) {
+    public SignCommand(SignColorListener signColorListener, Messages messages, int range) {
         super("sign", messages.raw("command.sign.description"), messages.raw("command.sign.usage"), List.of("schild"));
         this.setPermission(SignColorListener.PERMISSION);
         this.signColorListener = signColorListener;
         this.messages = messages;
+        this.range = range;
     }
 
     @Override
@@ -207,7 +210,7 @@ public class SignCommand extends Command implements Listener, TreeCommand {
     @Nullable Sign targetSign(Player player) {
         Sign sign = lookedAtSign(player);
         if (sign == null) {
-            this.messages.send(player, "sign.look-at", RANGE);
+            this.messages.send(player, "sign.look-at", this.range);
             return null;
         }
         if (sign.isWaxed()) {
@@ -217,9 +220,9 @@ public class SignCommand extends Command implements Listener, TreeCommand {
         return sign;
     }
 
-    /** The sign the player looks at within {@link #RANGE}, without a message. */
-    static @Nullable Sign lookedAtSign(Player player) {
-        Block block = player.getTargetBlockExact(RANGE);
+    /** The sign the player looks at within {@link #range}, without a message. */
+    @Nullable Sign lookedAtSign(Player player) {
+        Block block = player.getTargetBlockExact(this.range);
         return block != null && block.getState() instanceof Sign sign ? sign : null;
     }
 

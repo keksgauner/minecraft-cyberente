@@ -65,7 +65,7 @@ final class RestartSubcommand {
             return;
         }
         if (args.length <= ARGUMENT_INDEX) {
-            this.restart.start(sender, Countdown.DEFAULT_SECONDS);
+            this.restart.start(sender, this.restart.defaultSeconds());
             return;
         }
         String argument = args[ARGUMENT_INDEX];

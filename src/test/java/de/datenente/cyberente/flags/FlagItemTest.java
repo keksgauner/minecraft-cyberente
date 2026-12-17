@@ -36,24 +36,26 @@ class FlagItemTest {
 
     @Test
     void presets() {
-        assertEquals(0.2, FlagItem.scale("mittel", 15).orElseThrow(), 1e-9);
-        assertEquals(0.3, FlagItem.scale("groß", 15).orElseThrow(), 1e-9);
-        assertEquals(0.3, FlagItem.scale("GROSS", 15).orElseThrow(), 1e-9);
+        assertEquals(0.2, FlagItem.scale("mittel", 15, FlagItem.Limits.DEFAULT).orElseThrow(), 1e-9);
+        assertEquals(0.3, FlagItem.scale("groß", 15, FlagItem.Limits.DEFAULT).orElseThrow(), 1e-9);
+        assertEquals(0.3, FlagItem.scale("GROSS", 15, FlagItem.Limits.DEFAULT).orElseThrow(), 1e-9);
     }
 
     @Test
     void lengthInBlocks() {
-        assertEquals(4.0 / 15, FlagItem.scale("4", 15).orElseThrow(), 1e-9);
-        assertEquals(2.5 / 10, FlagItem.scale("2,5", 10).orElseThrow(), 1e-9);
-        assertEquals(2.5 / 10, FlagItem.scale("2.5", 10).orElseThrow(), 1e-9);
+        assertEquals(4.0 / 15, FlagItem.scale("4", 15, FlagItem.Limits.DEFAULT).orElseThrow(), 1e-9);
+        assertEquals(
+                2.5 / 10, FlagItem.scale("2,5", 10, FlagItem.Limits.DEFAULT).orElseThrow(), 1e-9);
+        assertEquals(
+                2.5 / 10, FlagItem.scale("2.5", 10, FlagItem.Limits.DEFAULT).orElseThrow(), 1e-9);
     }
 
     @Test
     void outOfRange() {
-        assertTrue(FlagItem.scale("0.5", 15).isEmpty());
-        assertTrue(FlagItem.scale("9", 15).isEmpty());
-        assertTrue(FlagItem.scale("NaN", 15).isEmpty());
-        assertTrue(FlagItem.scale("riesig", 15).isEmpty());
+        assertTrue(FlagItem.scale("0.5", 15, FlagItem.Limits.DEFAULT).isEmpty());
+        assertTrue(FlagItem.scale("9", 15, FlagItem.Limits.DEFAULT).isEmpty());
+        assertTrue(FlagItem.scale("NaN", 15, FlagItem.Limits.DEFAULT).isEmpty());
+        assertTrue(FlagItem.scale("riesig", 15, FlagItem.Limits.DEFAULT).isEmpty());
     }
 
     @Test
@@ -81,6 +83,17 @@ class FlagItemTest {
         assertTrue(FlagItem.size("4x2x1", 15, 9).isEmpty());
         assertTrue(FlagItem.size("x2", 15, 9).isEmpty());
         assertTrue(FlagItem.size("4xNaN", 15, 9).isEmpty());
+    }
+
+    @Test
+    void limitsFromTheConfigAllowLargerFlags() {
+        FlagItem.Limits limits = new FlagItem.Limits(16.0, 10.0);
+        assertEquals(12.0 / 15, FlagItem.scale("12", 15, limits).orElseThrow(), 1e-9);
+        assertEquals(
+                new FlagItem.Scale(16.0 / 16, 9.0 / 10),
+                FlagItem.size("16x9", 16, 10, limits).orElseThrow());
+        assertTrue(FlagItem.size("17x2", 15, 9, limits).isEmpty());
+        assertTrue(FlagItem.size("4x11", 15, 9, limits).isEmpty());
     }
 
     @Test

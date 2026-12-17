@@ -51,7 +51,8 @@ import org.jetbrains.annotations.NotNull;
  * scheduler before touching the Bukkit API (messages, teleport).
  */
 public class HomeCommand extends Command implements TreeCommand {
-    static final int MAX_HOMES = 3;
+    /** Homes per player (config.json homes.maxHomes). */
+    final int maxHomes;
     /** Subcommand names; a home with one of these names could never be teleported to. */
     static final Set<String> RESERVED_NAMES = Set.of("set", "delete", "list");
     /** Letters, digits, '_' and '-' only: no MiniMessage tags in names that are echoed back. */
@@ -61,12 +62,13 @@ public class HomeCommand extends Command implements TreeCommand {
     final TaskScheduler scheduler;
     final Messages messages;
 
-    public HomeCommand(Databases databases, TaskScheduler scheduler, Messages messages) {
+    public HomeCommand(Databases databases, TaskScheduler scheduler, Messages messages, int maxHomes) {
         super("home", messages.raw("command.home.description"), messages.raw("command.home.usage"), List.of());
         this.setPermission("cyberente.home");
         this.databases = databases;
         this.scheduler = scheduler;
         this.messages = messages;
+        this.maxHomes = maxHomes;
     }
 
     @Override
@@ -101,7 +103,7 @@ public class HomeCommand extends Command implements TreeCommand {
                                     player,
                                     "home.list",
                                     homes.size(),
-                                    MAX_HOMES,
+                                    this.maxHomes,
                                     String.join(
                                             ", ",
                                             homes.stream()
@@ -185,14 +187,14 @@ public class HomeCommand extends Command implements TreeCommand {
                                 location.getZ(),
                                 location.getYaw(),
                                 location.getPitch(),
-                                MAX_HOMES)
+                                this.maxHomes)
                         .whenComplete((result, error) -> this.onPlayerThread(player, () -> {
                             if (error != null) {
                                 this.messages.send(player, "common.database-unavailable");
                                 return;
                             }
                             if (result == HomeDatabase.SetHomeResult.LIMIT_REACHED) {
-                                this.messages.send(player, "home.limit", MAX_HOMES);
+                                this.messages.send(player, "home.limit", this.maxHomes);
                                 return;
                             }
                             this.messages.send(player, "home.saved", homeName);

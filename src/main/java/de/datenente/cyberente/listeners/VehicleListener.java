@@ -28,6 +28,7 @@ import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.vehicles.Car;
+import de.datenente.cyberente.vehicles.CarSettings;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -86,12 +87,17 @@ public class VehicleListener implements Listener {
 
     final Messages messages;
 
+    /** Top speeds from config.json. */
+    final CarSettings settings;
+
     public VehicleListener(
             Plugin plugin,
             ServerPlatform platform,
             TaskScheduler scheduler,
             BedrockPlayers bedrockPlayers,
-            Messages messages) {
+            Messages messages,
+            CarSettings settings) {
+        this.settings = settings;
         this.plugin = plugin;
         this.platform = platform;
         this.scheduler = scheduler;
@@ -124,10 +130,18 @@ public class VehicleListener implements Listener {
             return;
         }
         Material body = COLORS.getOrDefault(colorName.toLowerCase(Locale.ROOT), COLORS.get(DEFAULT_COLOR));
-        Car car = Car.spawn(player, body, this.plugin, this.scheduler, this.bedrockPlayers, this.messages, removed -> {
-            this.cars.remove(removed.getSeat().getUniqueId());
-            this.cars.remove(removed.getBedrockBody().getUniqueId());
-        });
+        Car car = Car.spawn(
+                player,
+                body,
+                this.plugin,
+                this.scheduler,
+                this.bedrockPlayers,
+                this.messages,
+                this.settings,
+                removed -> {
+                    this.cars.remove(removed.getSeat().getUniqueId());
+                    this.cars.remove(removed.getBedrockBody().getUniqueId());
+                });
         if (car != null) {
             this.cars.put(car.getSeat().getUniqueId(), car);
             this.cars.put(car.getBedrockBody().getUniqueId(), car);

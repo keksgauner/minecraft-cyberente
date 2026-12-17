@@ -32,6 +32,7 @@ import de.datenente.cyberente.commands.stats.PlaytimeCommand;
 import de.datenente.cyberente.commands.stats.SeenCommand;
 import de.datenente.cyberente.commands.worlds.WorldsCommand;
 import de.datenente.cyberente.configuration.MySQLConfig;
+import de.datenente.cyberente.configuration.PluginConfig;
 import de.datenente.cyberente.configuration.StorageConfig;
 import de.datenente.cyberente.deathmessages.DeathMessages;
 import de.datenente.cyberente.flags.BedrockFlagModel;
@@ -62,6 +63,7 @@ import de.datenente.cyberente.special.PlayTime;
 import de.datenente.cyberente.special.WorldLoader;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
+import de.datenente.cyberente.vehicles.CarSettings;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -94,6 +96,7 @@ public final class CyberEnte extends JavaPlugin {
     TaskScheduler taskScheduler;
 
     MySQLConfig mySQLConfig;
+    PluginConfig pluginConfig;
     StorageConfig storageConfig;
     Databases databases;
 
@@ -139,6 +142,8 @@ public final class CyberEnte extends JavaPlugin {
 
         // Configuration
         this.mySQLConfig = new MySQLConfig(logger, dataDirectory);
+        // config.json before storage.json: it takes the settings that were in storage.json up to 3.7.0
+        this.pluginConfig = new PluginConfig(logger, dataDirectory);
         this.storageConfig = new StorageConfig(logger, dataDirectory);
         // All texts players see (messages.json); needed by almost everything below
         this.messages = new Messages(logger, dataDirectory);
@@ -150,14 +155,19 @@ public final class CyberEnte extends JavaPlugin {
         this.databases.startDatabaseConnectTask();
 
         // Features
-        this.afkDetector = new AFKDetector(this.taskScheduler, this.platform, this.messages);
+        this.afkDetector = new AFKDetector(
+                this.taskScheduler, this.platform, this.messages, this.pluginConfig.getAfkTimeoutSeconds());
         this.dayNight = new DayNight(this.taskScheduler, this.messages);
         this.playTime = new PlayTime(logger, this.taskScheduler, this.databases);
         this.worldLoader = new WorldLoader(logger, this.platform, this.storageConfig);
         this.bedrockPlayers = new BedrockPlayers(logger);
 
         // Flags
-        this.flagDesigns = new FlagDesigns(logger, dataDirectory, this.storageConfig.getFlagMaxDisplays());
+        this.flagDesigns = new FlagDesigns(
+                logger,
+                dataDirectory,
+                this.pluginConfig.getFlagMaxDisplays(),
+                this.pluginConfig.getFlagMaxDesignSize());
         this.flagDesigns.load();
         this.flagItem = new FlagItem(this, this.messages);
         this.flagRegistry = new FlagRegistry(
@@ -167,8 +177,8 @@ public final class CyberEnte extends JavaPlugin {
                 this.flagDesigns,
                 this.flagItem,
                 new BedrockFlagModel(this, this.bedrockPlayers),
-                this.storageConfig.getFlagMaxPerChunk(),
-                this.storageConfig.getFlagUpdatePeriod(),
+                this.pluginConfig.getFlagMaxPerChunk(),
+                this.pluginConfig.getFlagUpdatePeriod(),
                 this.messages);
 
         this.deathMessages = new DeathMessages(logger, dataDirectory);
@@ -176,7 +186,12 @@ public final class CyberEnte extends JavaPlugin {
 
         // Restart (ADR-026): never during critical work (installations, world management)
         this.serverRestart = new ServerRestart(
-                logger, this.taskScheduler, this.messages, this.storageConfig.getRestartMode(), this.criticalWork);
+                logger,
+                this.taskScheduler,
+                this.messages,
+                this.pluginConfig.getRestartMode(),
+                this.pluginConfig.getRestartCountdownSeconds(),
+                this.criticalWork);
         // Updater (ADR-025/026/027/030): checks on start and every checkIntervalMinutes, installs per command or
         // autoUpdate, restarts on its own only with autoRestart
         this.updaterModule = new UpdaterModule(
@@ -267,22 +282,30 @@ public final class CyberEnte extends JavaPlugin {
         PluginManager pluginManager = getServer().getPluginManager();
 
         this.stairSittingListener = new StairSittingListener(this, this.platform, this.taskScheduler);
-        this.vehicleListener =
-                new VehicleListener(this, this.platform, this.taskScheduler, this.bedrockPlayers, this.messages);
+        this.vehicleListener = new VehicleListener(
+                this,
+                this.platform,
+                this.taskScheduler,
+                this.bedrockPlayers,
+                this.messages,
+                CarSettings.of(this.pluginConfig));
         this.deathSkullListener = new DeathSkullListener(this, this.messages);
 
         pluginManager.registerEvents(new ChatListener(this.taskScheduler, this.messages), this);
-        ChickenReward chickenReward = this.storageConfig.isChickenRewardEnabled()
+        ChickenReward chickenReward = this.pluginConfig.isChickenRewardEnabled()
                 ? new RandomChickenReward(this.messages)
                 : ChickenReward.NONE;
         pluginManager.registerEvents(new ChickenPlantListener(this.taskScheduler, chickenReward, this.messages), this);
         pluginManager.registerEvents(new DeathListener(this.databases, this.messages), this);
         pluginManager.registerEvents(this.deathSkullListener, this);
-        pluginManager.registerEvents(new DeathMessageListener(this, this.deathMessages, this.storageConfig), this);
-        pluginManager.registerEvents(new DropChestListener(), this);
-        // Off by default (storage.json "cheatBlockEnabled"): it cancels every non-survival game mode
+        pluginManager.registerEvents(
+                new DeathMessageListener(
+                        this, this.deathMessages, this.storageConfig, this.pluginConfig.isDeathMessagesEnabled()),
+                this);
+        pluginManager.registerEvents(new DropChestListener(this.pluginConfig.getDropChestRange()), this);
+        // Off by default (config.json features.cheatBlock): it cancels every non-survival game mode
         // change, which breaks the creative mode in moon/mars worlds and /gm, and blocks all game rules.
-        if (this.storageConfig.isCheatBlockEnabled()) {
+        if (this.pluginConfig.isCheatBlockEnabled()) {
             pluginManager.registerEvents(new CheatBlockListener(this.messages), this);
         }
         pluginManager.registerEvents(new JoinLeaveListener(this.messages), this);
@@ -305,7 +328,13 @@ public final class CyberEnte extends JavaPlugin {
 
         commands.add(new PingCommand(this.bedrockPlayers, this.messages));
         commands.add(new ClearChatCommand(this.messages));
-        commands.add(new ChatImageCommand(getLogger(), this.taskScheduler, this.messages));
+        commands.add(new ChatImageCommand(
+                getLogger(),
+                this.taskScheduler,
+                this.messages,
+                this.pluginConfig.getChatImageCooldownSeconds(),
+                this.pluginConfig.getChatImageMaxWidth(),
+                this.pluginConfig.getChatImageMaxHeight()));
         commands.add(new VehicleCommand(this.vehicleListener, this.messages));
         commands.add(new WorldsCommand(
                 getLogger(),
@@ -318,11 +347,14 @@ public final class CyberEnte extends JavaPlugin {
         commands.add(new TrashCommand(this.messages));
         commands.add(new GameModeCommand(this.taskScheduler, this.messages));
         commands.add(new AFKCommand(this.afkDetector, this.messages));
-        commands.add(new HomeCommand(this.databases, this.taskScheduler, this.messages));
+        commands.add(
+                new HomeCommand(this.databases, this.taskScheduler, this.messages, this.pluginConfig.getMaxHomes()));
         PlayerDatabase playerDatabase = this.databases.getPlayerDatabase();
         commands.add(new SeenCommand(playerDatabase, this.taskScheduler, this.afkDetector, this.messages));
-        commands.add(new PlaytimeCommand(playerDatabase, this.taskScheduler, this.messages));
-        commands.add(new DeathCommand(playerDatabase, this.taskScheduler, this.messages));
+        commands.add(new PlaytimeCommand(
+                playerDatabase, this.taskScheduler, this.messages, this.pluginConfig.getStatsTopLimit()));
+        commands.add(new DeathCommand(
+                playerDatabase, this.taskScheduler, this.messages, this.pluginConfig.getStatsTopLimit()));
         commands.add(new InfoCommand(
                 this,
                 this.databases,
@@ -336,11 +368,17 @@ public final class CyberEnte extends JavaPlugin {
         commands.add(invseeCommand);
         getServer().getPluginManager().registerEvents(invseeCommand, this);
 
-        SignCommand signCommand = new SignCommand(this.signColorListener, this.messages);
+        SignCommand signCommand =
+                new SignCommand(this.signColorListener, this.messages, this.pluginConfig.getSignRange());
         commands.add(signCommand);
         getServer().getPluginManager().registerEvents(signCommand, this);
-        commands.add(
-                new FlagCommand(this.flagRegistry, this.flagDesigns, this.flagItem, this.taskScheduler, this.messages));
+        commands.add(new FlagCommand(
+                this.flagRegistry,
+                this.flagDesigns,
+                this.flagItem,
+                this.taskScheduler,
+                this.messages,
+                new FlagItem.Limits(this.pluginConfig.getFlagMaxLength(), this.pluginConfig.getFlagMaxHeight())));
 
         this.quickMenu = new QuickMenu(
                 this.taskScheduler, this.messages, this.databases.getHomeDatabase(), this.flagDesigns, signCommand);

@@ -35,7 +35,7 @@ import org.bukkit.command.CommandSender;
 /** {@code /playtime [spieler|top]}: playtime, counted every minute by {@code PlayTime}. */
 public class PlaytimeCommand extends PlayerStatsCommand {
 
-    public PlaytimeCommand(PlayerDatabase database, TaskScheduler scheduler, Messages messages) {
+    public PlaytimeCommand(PlayerDatabase database, TaskScheduler scheduler, Messages messages, int topLimit) {
         super(
                 "playtime",
                 messages.raw("command.playtime.description"),
@@ -44,7 +44,8 @@ public class PlaytimeCommand extends PlayerStatsCommand {
                 "cyberente.playtime",
                 database,
                 scheduler,
-                messages);
+                messages,
+                topLimit);
     }
 
     @Override
@@ -64,7 +65,7 @@ public class PlaytimeCommand extends PlayerStatsCommand {
 
     @Override
     CompletableFuture<List<SQLPlayer>> loadTop() {
-        return this.database.topByPlaytime(TOP_LIMIT);
+        return this.database.topByPlaytime(this.topLimit);
     }
 
     @Override
