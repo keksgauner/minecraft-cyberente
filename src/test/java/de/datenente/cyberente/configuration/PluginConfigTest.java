@@ -30,10 +30,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.datenente.cyberente.restart.RestartMode;
+import de.datenente.cyberente.vehicles.HornKind;
+import de.datenente.cyberente.vehicles.HornTune;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -58,7 +61,18 @@ class PluginConfigTest {
         JsonObject json = written(folder);
         assertEquals(PluginConfig.CONFIG_VERSION, json.get("configVersion").getAsInt());
         for (String section : new String[] {
-            "features", "restart", "flags", "vehicle", "homes", "afk", "chatImage", "sign", "dropChest", "stats"
+            "features",
+            "restart",
+            "flags",
+            "vehicle",
+            "homes",
+            "afk",
+            "chatImage",
+            "sign",
+            "dropChest",
+            "stats",
+            "teleport",
+            "vanish"
         }) {
             assertTrue(json.has(section), section);
         }
@@ -157,5 +171,45 @@ class PluginConfigTest {
         assertEquals(1, config.getRestartCountdownSeconds());
         assertEquals(
                 100.0, written(folder).getAsJsonObject("flags").get("maxLength").getAsDouble());
+    }
+
+    @Test
+    void hornsHaveTheirDefaultsAlsoInAnOldVehicleSection(@TempDir Path folder) throws IOException {
+        write(folder, PluginConfig.FILE_NAME, "{\"configVersion\": 1, \"vehicle\": {\"maxSpeedKmh\": 40}}");
+
+        PluginConfig config = new PluginConfig(LOGGER, folder);
+
+        HornTune classic = config.getHorn(HornKind.CLASSIC);
+        assertEquals("minecraft:block.note_block.didgeridoo", classic.sound());
+        assertEquals(2, classic.notes().size());
+        assertEquals(5, config.getHorn(HornKind.MELODY).notes().size());
+        JsonObject horns = written(folder).getAsJsonObject("vehicle").getAsJsonObject("horns");
+        assertTrue(horns.has("classic"));
+        assertTrue(horns.has("melody"));
+    }
+
+    @Test
+    void brokenHornsFallBackToTheDefault(@TempDir Path folder) throws IOException {
+        write(
+                folder,
+                PluginConfig.FILE_NAME,
+                "{\"configVersion\": 1, \"vehicle\": {\"horns\": {"
+                        + "\"classic\": {\"sound\": \"Not A Sound!\", \"volume\": 99, \"notes\": []},"
+                        + "\"melody\": {\"sound\": \"block.note_block.bell\", \"volume\": 1,"
+                        + " \"notes\": [{\"note\": 30, \"ticks\": 60}, {\"note\": -3, \"ticks\": 60},"
+                        + " {\"note\": 12, \"ticks\": 60}]}}}}");
+
+        PluginConfig config = new PluginConfig(LOGGER, folder);
+
+        HornTune classic = config.getHorn(HornKind.CLASSIC);
+        assertEquals("minecraft:block.note_block.didgeridoo", classic.sound());
+        assertEquals((float) PluginConfig.MAX_HORN_VOLUME, classic.volume());
+        assertEquals(2, classic.notes().size());
+        HornTune melody = config.getHorn(HornKind.MELODY);
+        assertEquals("block.note_block.bell", melody.sound());
+        // Notes clamped to 0..24 and 20 ticks; cut off after 5 seconds
+        assertEquals(
+                List.of(new HornTune.Note(24, 20), new HornTune.Note(0, 20), new HornTune.Note(12, 20)),
+                melody.notes());
     }
 }

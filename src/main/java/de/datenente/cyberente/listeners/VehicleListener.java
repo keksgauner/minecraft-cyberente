@@ -29,6 +29,7 @@ import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.vehicles.Car;
 import de.datenente.cyberente.vehicles.CarSettings;
+import de.datenente.cyberente.vehicles.HornKind;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -36,6 +37,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -47,6 +49,7 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
 /**
@@ -87,8 +90,11 @@ public class VehicleListener implements Listener {
 
     final Messages messages;
 
-    /** Top speeds from config.json. */
+    /** Top speeds and horns from config.json. */
     final CarSettings settings;
+
+    /** The driver's horn ({@link HornKind#id}) in his PersistentDataContainer; applies to every car he spawns. */
+    final NamespacedKey hornKey;
 
     public VehicleListener(
             Plugin plugin,
@@ -98,6 +104,7 @@ public class VehicleListener implements Listener {
             Messages messages,
             CarSettings settings) {
         this.settings = settings;
+        this.hornKey = new NamespacedKey(plugin, "car_horn");
         this.plugin = plugin;
         this.platform = platform;
         this.scheduler = scheduler;
@@ -138,6 +145,7 @@ public class VehicleListener implements Listener {
                 this.bedrockPlayers,
                 this.messages,
                 this.settings,
+                hornOf(player),
                 removed -> {
                     this.cars.remove(removed.getSeat().getUniqueId());
                     this.cars.remove(removed.getBedrockBody().getUniqueId());
@@ -146,6 +154,20 @@ public class VehicleListener implements Listener {
             this.cars.put(car.getSeat().getUniqueId(), car);
             this.cars.put(car.getBedrockBody().getUniqueId(), car);
         }
+    }
+
+    /** The player's horn, default {@link HornKind#CLASSIC}. On the player's thread. */
+    public HornKind hornOf(Player player) {
+        String stored = player.getPersistentDataContainer().get(this.hornKey, PersistentDataType.STRING);
+        return stored == null ? HornKind.CLASSIC : HornKind.parse(stored).orElse(HornKind.CLASSIC);
+    }
+
+    /** Stores the player's horn and switches the car he is driving. On the player's thread (= the car's region). */
+    public void setHorn(Player player, HornKind kind) {
+        player.getPersistentDataContainer().set(this.hornKey, PersistentDataType.STRING, kind.id());
+        Entity vehicle = player.getVehicle();
+        Car car = vehicle == null ? null : carOf(vehicle);
+        if (car != null) car.setHorn(kind);
     }
 
     Car carOf(Entity entity) {

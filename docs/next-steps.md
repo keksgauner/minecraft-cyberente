@@ -39,9 +39,11 @@ Punkte entfernen und den Stand anpassen.
 9. **Spieler-Befehle prüfen** (3.8.0, ADR-036): `/spawn`, `/setspawn`, `/tp`, `/tpa`/`/tpahere`/`/tpaccept`/`/tpdeny`
    (Bedrock-Formular, Countdown, Abbruch beim Gehen), `/heal`, `/feed`, `/god`, `/vanish` (Leuchten, leise Kisten);
    Testpunkte in [TODO.md](../TODO.md).
-10. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
-11. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-12. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
+10. **Hupe prüfen** (3.8.0, ADR-037): Tüt-Tüt und Melodie klingen im Auto für alle in der Nähe, Leertaste gedrückt
+    halten spielt die Folge nicht doppelt, `/vehicle horn` und der Knopf im `/menu` wechseln sofort.
+11. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
+12. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
+13. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
 
 ## Stand
 
@@ -58,6 +60,7 @@ Punkte entfernen und den Stand anpassen.
 | Updater: Server-Software Paper/Folia nur per Befehl (Patch oder neue Minecraft-Version mit Bestätigung, Jar unter ihrem Namen ersetzt, `server.preReleases`, `configVersion` 11, ADR-034), Version 3.7.0 | `master` (gemergt #26, Release `v3.7.0`) | Unit-Tests und CI grün, Prüfen/Info lokal auf Paper und Folia, Installation nicht live getestet |
 | Einstellbare Werte in `config.json` (`configVersion` 1, Umzug der Schalter/Flaggen-Grenzen/`restart.mode` aus `storage.json`, ADR-035), für 3.8.0 | `feat/config-json` (PR) | Unit-Tests grün, nicht live getestet |
 | Spieler-Befehle `/spawn`, `/setspawn`, `/tp`, `/tpa` (+ `/tpahere`, `/tpaccept`, `/tpdeny`, Bedrock-Formular), `/heal`, `/feed`, `/god`, `/vanish` (ADR-036), für 3.8.0 | `feat/player-commands` (PR, baut auf `feat/config-json` auf) | Unit-Tests grün, nicht live getestet |
+| Hupe als Tonfolge, zwei Arten (Klassisch/Melodie), `/vehicle horn` + Knopf im `/menu` (ADR-037), für 3.8.0 | `feat/car-horn` (PR, baut auf `feat/player-commands` auf) | Unit-Tests grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt

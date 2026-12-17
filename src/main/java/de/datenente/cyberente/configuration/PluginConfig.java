@@ -31,12 +31,18 @@ import de.datenente.cyberente.restart.Countdown;
 import de.datenente.cyberente.restart.RestartMode;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import de.datenente.cyberente.utils.configuration.JsonFiles;
+import de.datenente.cyberente.vehicles.HornKind;
+import de.datenente.cyberente.vehicles.HornTune;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
 /**
  * {@code plugins/CyberEnte/config.json}: limits, times and switches a server admin may change (ADR-035). Read on
@@ -66,6 +72,15 @@ public class PluginConfig extends JsonDocument<PluginObject> {
     static final double MAX_FLAG_HEIGHT = 32.0;
     static final double MIN_SPEED_KMH = 1.0;
     static final double MAX_SPEED_KMH = 100.0;
+    static final double MIN_HORN_VOLUME = 0.1;
+    static final double MAX_HORN_VOLUME = 4.0;
+    static final int MAX_HORN_NOTES = 32;
+    static final int MAX_NOTE_TICKS = 20;
+    /** A horn sequence may last at most 5 seconds. */
+    static final int MAX_HORN_TICKS = 100;
+    /** A namespaced sound key like {@code minecraft:block.note_block.pling}. */
+    static final Pattern SOUND_KEY = Pattern.compile("([a-z0-9_.-]+:)?[a-z0-9_./-]+");
+
     static final int MAX_HOMES = 100;
     static final int MIN_AFK_SECONDS = 30;
     static final int MAX_AFK_SECONDS = 86_400;
@@ -85,6 +100,10 @@ public class PluginConfig extends JsonDocument<PluginObject> {
     static final String RESTART = "restart.";
 
     static final String SIGN = "sign.";
+
+    static final String VEHICLE = "vehicle.";
+
+    static final String HORNS = VEHICLE + "horns.";
 
     /** Keys already warned about, so a clamped value is logged once and not on every read. */
     final Set<String> warned = ConcurrentHashMap.newKeySet();
@@ -162,6 +181,11 @@ public class PluginConfig extends JsonDocument<PluginObject> {
         if (config.getRestart() == null) config.setRestart(new PluginObject.Restart());
         if (config.getFlags() == null) config.setFlags(new PluginObject.Flags());
         if (config.getVehicle() == null) config.setVehicle(new PluginObject.Vehicle());
+        PluginObject.Vehicle vehicle = config.getVehicle();
+        if (vehicle.getHorns() == null) vehicle.setHorns(new PluginObject.Horns());
+        PluginObject.Horns defaultHorns = new PluginObject.Horns();
+        if (vehicle.getHorns().getClassic() == null) vehicle.getHorns().setClassic(defaultHorns.getClassic());
+        if (vehicle.getHorns().getMelody() == null) vehicle.getHorns().setMelody(defaultHorns.getMelody());
         if (config.getHomes() == null) config.setHomes(new PluginObject.Homes());
         if (config.getAfk() == null) config.setAfk(new PluginObject.Afk());
         if (config.getChatImage() == null) config.setChatImage(new PluginObject.ChatImage());
@@ -258,6 +282,45 @@ public class PluginConfig extends JsonDocument<PluginObject> {
     double speed(String key, double kmh) {
         return bounded(key, kmh, MIN_SPEED_KMH, MAX_SPEED_KMH);
     }
+
+    /** The horn of one kind; broken parts are replaced by the default horn (logged once). */
+    public HornTune getHorn(HornKind kind) {
+        PluginObject.Horns horns = this.getStorage().getVehicle().getHorns();
+        PluginObject.Horns defaults = new PluginObject.Horns();
+        PluginObject.Horn fallback = kind == HornKind.CLASSIC ? defaults.getClassic() : defaults.getMelody();
+        PluginObject.Horn horn =
+                horns == null ? null : kind == HornKind.CLASSIC ? horns.getClassic() : horns.getMelody();
+        return tune(horn == null ? fallback : horn, HORNS + kind.id(), fallback);
+    }
+
+    HornTune tune(PluginObject.Horn horn, String key, PluginObject.Horn fallback) {
+        String sound = horn.getSound();
+        if (sound == null || !SOUND_KEY.matcher(sound).matches()) {
+            warnOnce(key + ".sound", sound, "is no sound key, using " + fallback.getSound());
+            sound = fallback.getSound();
+        }
+        float volume = (float) bounded(key + ".volume", horn.getVolume(), MIN_HORN_VOLUME, MAX_HORN_VOLUME);
+        List<PluginObject.Note> notes = horn.getNotes() == null
+                ? List.of()
+                : horn.getNotes().stream().filter(Objects::nonNull).toList();
+        if (notes.isEmpty() || notes.size() > MAX_HORN_NOTES) {
+            warnOnce(key + ".notes", notes.size(), "needs 1 to " + MAX_HORN_NOTES + " notes, using the default");
+            notes = fallback.getNotes();
+        }
+        List<HornTune.Note> tuned = new ArrayList<>();
+        int length = 0;
+        for (PluginObject.Note note : notes) {
+            int pitch = bounded(key + ".notes.note", note.getNote(), HornTune.MIN_NOTE, HornTune.MAX_NOTE);
+            int ticks = bounded(key + ".notes.ticks", note.getTicks(), 0, MAX_NOTE_TICKS);
+            if (length + ticks > MAX_HORN_TICKS) {
+                warnOnce(key + ".notes", length + ticks, "is longer than " + MAX_HORN_TICKS + " ticks, cut off");
+                break;
+            }
+            length += ticks;
+            tuned.add(new HornTune.Note(pitch, ticks));
+        }
+        return new HornTune(sound, volume, tuned);
+    }
     // endregion
 
     // region Others
@@ -348,6 +411,11 @@ public class PluginConfig extends JsonDocument<PluginObject> {
         double clamped = Double.isNaN(value) ? min : Math.clamp(value, min, max);
         if (clamped != value) warn(key, value, clamped, min, max);
         return clamped;
+    }
+
+    void warnOnce(String key, Object value, String problem) {
+        if (!this.warned.add(key)) return;
+        this.getPluginLogger().warning(FILE_NAME + ": " + key + " = " + value + " " + problem);
     }
 
     void warn(String key, Object value, Object clamped, Object min, Object max) {

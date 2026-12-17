@@ -23,7 +23,11 @@
  */
 package de.datenente.cyberente.configuration.mappings;
 
+import java.util.ArrayList;
+import java.util.List;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
@@ -114,6 +118,50 @@ public class PluginObject {
         double maxReverseSpeedKmh = 10.8;
         // Top speed in water
         double maxWaterSpeedKmh = 5.76;
+        // The two horns (space bar); the driver switches with /vehicle horn
+        Horns horns = new Horns();
+    }
+
+    /** The {@code horns} object inside {@code vehicle}. */
+    @Getter
+    @Setter
+    public static class Horns {
+        // Two short tones (default horn)
+        Horn classic = new Horn("minecraft:block.note_block.didgeridoo", 1.5f, new int[][] {{16, 5}, {16, 5}});
+        // A short cheerful tune (La Cucaracha)
+        Horn melody = new Horn(
+                "minecraft:block.note_block.pling", 1.5f, new int[][] {{6, 2}, {6, 2}, {6, 2}, {11, 4}, {15, 6}});
+    }
+
+    /** One horn: a sound played as a sequence of notes. */
+    @Getter
+    @Setter
+    public static class Horn {
+        // Sound key, e.g. minecraft:block.note_block.pling (note block instruments: harp, bass, bell, flute, chime,
+        // guitar, xylophone, iron_xylophone, cow_bell, didgeridoo, bit, banjo, pling, basedrum, snare, hat)
+        String sound;
+        // 1.0 = normal; more is heard farther
+        float volume;
+        // note: 0-24 like a note block (12 = the sound's own pitch), ticks: time until the next note (20 = 1 s)
+        List<Note> notes = new ArrayList<>();
+
+        public Horn() {}
+
+        Horn(String sound, float volume, int[][] notes) {
+            this.sound = sound;
+            this.volume = volume;
+            for (int[] note : notes) this.notes.add(new Note(note[0], note[1]));
+        }
+    }
+
+    /** One note of a horn. */
+    @Getter
+    @Setter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class Note {
+        int note;
+        int ticks;
     }
 
     /** {@code "homes"}. */

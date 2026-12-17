@@ -24,6 +24,10 @@
 package de.datenente.cyberente.vehicles;
 
 import de.datenente.cyberente.configuration.PluginConfig;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Settings of the cars from config.json ({@code vehicle}), as blocks per tick. Immutable, so the car tasks on
@@ -32,18 +36,31 @@ import de.datenente.cyberente.configuration.PluginConfig;
  * @param maxSpeed top speed forward on land
  * @param maxReverseSpeed top speed backward
  * @param maxWaterSpeed top speed in water
+ * @param horns the horn sequences
  */
-public record CarSettings(double maxSpeed, double maxReverseSpeed, double maxWaterSpeed) {
+public record CarSettings(
+        double maxSpeed, double maxReverseSpeed, double maxWaterSpeed, Map<HornKind, HornTune> horns) {
 
-    /** The values up to 3.7.0, still the defaults: 0.6 blocks per tick ≈ 43 km/h. */
-    public static final CarSettings DEFAULT = new CarSettings(0.6, 0.15, 0.08);
+    /** The speeds up to 3.7.0, still the defaults: 0.6 blocks per tick ≈ 43 km/h. No horns (tests). */
+    public static final CarSettings DEFAULT = new CarSettings(0.6, 0.15, 0.08, Map.of());
+
+    public CarSettings {
+        horns = Map.copyOf(horns);
+    }
+
+    /** The sequence of a horn; silent if it is missing. */
+    public HornTune horn(HornKind kind) {
+        HornTune tune = this.horns.get(kind);
+        return tune == null ? new HornTune("", 0f, List.of()) : tune;
+    }
 
     /** From the km/h values in config.json. */
     public static CarSettings of(PluginConfig config) {
         return new CarSettings(
                 toBlocksPerTick(config.getVehicleMaxSpeedKmh()),
                 toBlocksPerTick(config.getVehicleMaxReverseSpeedKmh()),
-                toBlocksPerTick(config.getVehicleMaxWaterSpeedKmh()));
+                toBlocksPerTick(config.getVehicleMaxWaterSpeedKmh()),
+                Arrays.stream(HornKind.values()).collect(Collectors.toMap(kind -> kind, config::getHorn)));
     }
 
     static double toBlocksPerTick(double kmh) {
