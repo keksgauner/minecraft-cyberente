@@ -37,6 +37,7 @@ import de.datenente.cyberente.commands.stats.SeenCommand;
 import de.datenente.cyberente.commands.teleport.SetSpawnCommand;
 import de.datenente.cyberente.commands.teleport.SpawnCommand;
 import de.datenente.cyberente.commands.teleport.TeleportCommand;
+import de.datenente.cyberente.commands.teleport.TeleportWarmup;
 import de.datenente.cyberente.commands.teleport.TpaAnswerCommand;
 import de.datenente.cyberente.commands.teleport.TpaCommand;
 import de.datenente.cyberente.commands.teleport.TpaService;
@@ -345,7 +346,7 @@ public final class CyberEnte extends JavaPlugin {
         // Staff tools (/god, /vanish)
         this.godMode = new GodMode(this);
         pluginManager.registerEvents(this.godMode, this);
-        this.silentContainers = new SilentContainers(this.taskScheduler);
+        this.silentContainers = new SilentContainers(this.taskScheduler, this.getLogger());
         pluginManager.registerEvents(this.silentContainers, this);
         this.vanish = new Vanish(
                 this,
@@ -425,7 +426,10 @@ public final class CyberEnte extends JavaPlugin {
                 .registerEvents(new QuickMenuListener(this.taskScheduler, this.quickMenu, menuItem), this);
 
         // Teleports and staff tools
-        commands.add(new SpawnCommand(this.taskScheduler, this.messages));
+        TeleportWarmup teleportWarmup = new TeleportWarmup(this.taskScheduler, this.messages);
+        getServer().getPluginManager().registerEvents(teleportWarmup, this);
+        commands.add(new SpawnCommand(
+                this.taskScheduler, this.messages, teleportWarmup, this.pluginConfig.getSpawnWarmupSeconds()));
         commands.add(new SetSpawnCommand(this.taskScheduler, this.messages));
         commands.add(new TeleportCommand(this.taskScheduler, this.messages));
         TpaService tpaService = new TpaService(
@@ -433,6 +437,7 @@ public final class CyberEnte extends JavaPlugin {
                 this.messages,
                 this.bedrockPlayers,
                 this.quickMenu,
+                teleportWarmup,
                 new TpaService.Settings(
                         this.pluginConfig.getTpaTimeoutSeconds(),
                         this.pluginConfig.getTpaCooldownSeconds(),

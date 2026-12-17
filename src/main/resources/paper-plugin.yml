@@ -122,8 +122,11 @@ permissions:
     description: Erlaubt /cyberente restart - Server-Neustart mit Countdown starten oder abbrechen.
     default: op
   cyberente.spawn:
-    description: Erlaubt /spawn - zum Spawn der Hauptwelt teleportieren.
+    description: Erlaubt /spawn - zum Spawn der Hauptwelt teleportieren (nach dem Countdown teleport.spawnWarmupSeconds).
     default: true
+  cyberente.spawn.nowarmup:
+    description: /spawn teleportiert sofort, ohne Countdown.
+    default: op
   cyberente.setspawn:
     description: Erlaubt /setspawn - den Spawn der aktuellen Welt setzen.
     default: op

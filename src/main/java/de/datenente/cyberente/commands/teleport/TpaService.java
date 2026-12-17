@@ -26,7 +26,6 @@ package de.datenente.cyberente.commands.teleport;
 import de.datenente.cyberente.menu.QuickMenu;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
-import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
@@ -34,11 +33,8 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -46,10 +42,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.jspecify.annotations.Nullable;
@@ -57,8 +50,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Teleport requests between players ({@code /tpa}, {@code /tpahere}, {@code /tpaccept}, {@code /tpdeny}): the target
  * gets clickable buttons in the chat (Java) or a form (Bedrock, Paper dialog via Geyser). After accepting, the player
- * who is teleported waits {@code tpaWarmupSeconds} (countdown in the action bar); moving to another block or taking
- * damage cancels it.
+ * who is teleported waits {@code tpaWarmupSeconds} ({@link TeleportWarmup}).
  *
  * <p>Folia: requests and warmups live in thread-safe maps; everything at a player runs on his thread, the position of
  * the destination is read on the destination's thread.
@@ -78,43 +70,27 @@ public class TpaService implements Listener {
      */
     public record Settings(int timeoutSeconds, int cooldownSeconds, int warmupSeconds) {}
 
-    /** A running countdown before a teleport. */
-    static final class Warmup {
-        final UUID mover;
-        final UUID destination;
-        final String destinationName;
-        final Location origin;
-        int secondsLeft;
-        TaskHandle task = TaskHandle.NONE;
-
-        Warmup(UUID mover, UUID destination, String destinationName, Location origin, int seconds) {
-            this.mover = mover;
-            this.destination = destination;
-            this.destinationName = destinationName;
-            this.origin = origin;
-            this.secondsLeft = seconds;
-        }
-    }
-
     final TaskScheduler scheduler;
     final Messages messages;
     final BedrockPlayers bedrockPlayers;
     final QuickMenu dialogs;
     final Settings settings;
     final TpaBook book;
-    final Map<UUID, Warmup> warmups = new ConcurrentHashMap<>();
+    final TeleportWarmup warmup;
 
     public TpaService(
             TaskScheduler scheduler,
             Messages messages,
             BedrockPlayers bedrockPlayers,
             QuickMenu dialogs,
+            TeleportWarmup warmup,
             Settings settings) {
         this.scheduler = scheduler;
         this.messages = messages;
         this.bedrockPlayers = bedrockPlayers;
         this.dialogs = dialogs;
         this.settings = settings;
+        this.warmup = warmup;
         this.book = new TpaBook(
                 TimeUnit.SECONDS.toNanos(settings.timeoutSeconds()),
                 TimeUnit.SECONDS.toNanos(settings.cooldownSeconds()));
@@ -154,9 +130,11 @@ public class TpaService implements Listener {
         String key = request.here() ? "tpa.request-here" : "tpa.request";
         if (this.bedrockPlayers.isBedrock(target)) {
             ActionButton accept = this.dialogs.button(
-                    this.messages.text("tpa.button.accept"), (clicker, view) -> answer(clicker, name, true));
+                    this.messages.text("tpa.button.accept"),
+                    (clicker, view) -> answer(clicker, name, request.number(), true));
             ActionButton deny = this.dialogs.button(
-                    this.messages.text("tpa.button.deny"), (clicker, view) -> answer(clicker, name, false));
+                    this.messages.text("tpa.button.deny"),
+                    (clicker, view) -> answer(clicker, name, request.number(), false));
             DialogBase base = DialogBase.builder(this.messages.text("tpa.dialog.title"))
                     .body(List.of(
                             DialogBody.plainMessage(this.messages.text(key, name, this.settings.timeoutSeconds()))))
@@ -165,14 +143,23 @@ public class TpaService implements Listener {
             return;
         }
         target.sendMessage(this.messages.text(key, name, this.settings.timeoutSeconds()));
-        Component accept =
-                this.messages.text("tpa.button.accept").clickEvent(ClickEvent.runCommand("/tpaccept " + name));
-        Component deny = this.messages.text("tpa.button.deny").clickEvent(ClickEvent.runCommand("/tpdeny " + name));
+        Component accept = this.messages
+                .text("tpa.button.accept")
+                .clickEvent(ClickEvent.runCommand("/tpaccept " + name + " " + request.number()));
+        Component deny = this.messages
+                .text("tpa.button.deny")
+                .clickEvent(ClickEvent.runCommand("/tpdeny " + name + " " + request.number()));
         target.sendMessage(accept.append(Component.space()).append(deny));
     }
 
-    /** {@code /tpaccept [name]} or {@code /tpdeny [name]}; on the target's thread. */
-    public void answer(Player target, @Nullable String requesterName, boolean accept) {
+    /**
+     * {@code /tpaccept [name [number]]} or {@code /tpdeny [name [number]]}; on the target's thread. With a number (the
+     * buttons) only exactly that request is answered: if the requester replaced it meanwhile (e.g. {@code /tpa} by
+     * {@code /tpahere}), nothing happens and the target is told. Without a number the current request is answered.
+     *
+     * @param number the request's {@link TpaBook.Request#number()}, 0 = the current one
+     */
+    public void answer(Player target, @Nullable String requesterName, long number, boolean accept) {
         UUID requesterId = null;
         if (requesterName != null) {
             Player requester = Bukkit.getPlayerExact(requesterName);
@@ -182,10 +169,15 @@ public class TpaService implements Listener {
             }
             requesterId = requester.getUniqueId();
         }
-        Optional<TpaBook.Request> taken = this.book.take(target.getUniqueId(), requesterId, System.nanoTime());
+        long now = System.nanoTime();
+        Optional<TpaBook.Request> taken = requesterId != null && number > 0
+                ? this.book.take(target.getUniqueId(), requesterId, number, now)
+                : this.book.take(target.getUniqueId(), requesterId, now);
         if (taken.isEmpty()) {
             if (requesterName == null) {
                 this.messages.send(target, "tpa.none");
+            } else if (number > 0 && this.book.has(target.getUniqueId(), requesterId, now)) {
+                this.messages.send(target, "tpa.changed", requesterName);
             } else {
                 this.messages.send(target, "tpa.none-from", requesterName);
             }
@@ -206,7 +198,17 @@ public class TpaService implements Listener {
         tell(request.requester(), "tpa.accepted-requester", target.getName());
         Player mover = request.here() ? target : requester;
         Player destination = request.here() ? requester : target;
-        this.scheduler.runOn(mover, () -> startWarmup(mover, destination), null);
+        this.scheduler.runOn(
+                mover,
+                () -> this.warmup.start(mover, this.settings.warmupSeconds(), destination, moving -> {
+                    Player stillOnline = Bukkit.getPlayer(destination.getUniqueId());
+                    if (stillOnline == null) {
+                        this.messages.send(moving, "common.player-left", destination.getName());
+                        return;
+                    }
+                    teleport(moving, stillOnline);
+                }),
+                null);
     }
 
     /** The player picker of {@code /tpa} without a name (Java and Bedrock): one button per visible player. */
@@ -234,53 +236,7 @@ public class TpaService implements Listener {
     }
     // endregion
 
-    // region Warmup
-    /** On the mover's thread. */
-    void startWarmup(Player mover, Player destination) {
-        cancelWarmup(mover.getUniqueId());
-        if (this.settings.warmupSeconds() <= 0) {
-            teleport(mover, destination);
-            return;
-        }
-        Warmup warmup = new Warmup(
-                mover.getUniqueId(),
-                destination.getUniqueId(),
-                destination.getName(),
-                mover.getLocation(),
-                this.settings.warmupSeconds());
-        TaskHandle task = this.scheduler.runOnTimer(
-                mover,
-                handle -> tick(mover, warmup, handle),
-                () -> this.warmups.remove(mover.getUniqueId(), warmup),
-                1L,
-                TICKS_PER_SECOND);
-        if (task == null) return;
-        warmup.task = task;
-        this.warmups.put(mover.getUniqueId(), warmup);
-        this.messages.send(mover, "tpa.warmup", this.settings.warmupSeconds());
-    }
-
-    void tick(Player mover, Warmup warmup, TaskHandle handle) {
-        if (this.warmups.get(mover.getUniqueId()) != warmup) {
-            handle.cancel();
-            return;
-        }
-        if (warmup.secondsLeft <= 0) {
-            handle.cancel();
-            this.warmups.remove(mover.getUniqueId(), warmup);
-            mover.sendActionBar(Component.empty());
-            Player destination = Bukkit.getPlayer(warmup.destination);
-            if (destination == null) {
-                this.messages.send(mover, "common.player-left", warmup.destinationName);
-                return;
-            }
-            teleport(mover, destination);
-            return;
-        }
-        mover.sendActionBar(this.messages.text("tpa.countdown", warmup.secondsLeft));
-        warmup.secondsLeft--;
-    }
-
+    // region Teleport
     /** Reads the destination's position on its thread, then teleports the mover on his. */
     void teleport(Player mover, Player destination) {
         this.scheduler.runOn(
@@ -298,54 +254,9 @@ public class TpaService implements Listener {
                 () -> tell(mover.getUniqueId(), "common.player-left", destination.getName()));
     }
 
-    /** Stops a countdown without a message; true if there was one. */
-    boolean cancelWarmup(UUID mover) {
-        Warmup warmup = this.warmups.remove(mover);
-        if (warmup == null) return false;
-        warmup.task.cancel();
-        return true;
-    }
-
-    /** Cancels a countdown with a message to both players; on the mover's thread. */
-    void abort(Player mover, String reasonKey) {
-        Warmup warmup = this.warmups.get(mover.getUniqueId());
-        if (warmup == null || !cancelWarmup(mover.getUniqueId())) return;
-        mover.sendActionBar(Component.empty());
-        this.messages.send(mover, reasonKey);
-        tell(warmup.destination, "tpa.cancelled-other", mover.getName());
-    }
-
-    /** Whether the player left the block of {@code origin} (turning the head does not count). */
-    static boolean leftBlock(Location origin, Location now) {
-        return !Objects.equals(origin.getWorld(), now.getWorld())
-                || origin.getBlockX() != now.getBlockX()
-                || origin.getBlockY() != now.getBlockY()
-                || origin.getBlockZ() != now.getBlockZ();
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onMove(PlayerMoveEvent moveEvent) {
-        Warmup warmup = this.warmups.get(moveEvent.getPlayer().getUniqueId());
-        if (warmup == null || !leftBlock(warmup.origin, moveEvent.getTo())) return;
-        abort(moveEvent.getPlayer(), "tpa.cancelled-move");
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDamage(EntityDamageEvent damageEvent) {
-        if (!(damageEvent.getEntity() instanceof Player player)) return;
-        if (this.warmups.containsKey(player.getUniqueId())) abort(player, "tpa.cancelled-damage");
-    }
-
     @EventHandler
     public void onQuit(PlayerQuitEvent quitEvent) {
-        UUID player = quitEvent.getPlayer().getUniqueId();
-        cancelWarmup(player);
-        for (Map.Entry<UUID, Warmup> entry : this.warmups.entrySet()) {
-            if (entry.getValue().destination.equals(player) && cancelWarmup(entry.getKey())) {
-                tell(entry.getKey(), "tpa.cancelled-quit", quitEvent.getPlayer().getName());
-            }
-        }
-        this.book.removeAll(player);
+        this.book.removeAll(quitEvent.getPlayer().getUniqueId());
     }
     // endregion
 

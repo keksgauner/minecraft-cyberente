@@ -66,6 +66,36 @@ class TpaBookTest {
     }
 
     @Test
+    void buttonOfAReplacedRequestDoesNotAcceptTheNewOne() {
+        // Alice asks /tpa, then replaces it with /tpahere: the old button must not take the new request
+        TpaBook.Request tpa = this.book.add(ALICE, "Alice", CAROL, false, 0);
+        TpaBook.Request tpahere = this.book.add(ALICE, "Alice", CAROL, true, SECOND);
+
+        assertTrue(this.book.take(CAROL, ALICE, tpa.number(), 2 * SECOND).isEmpty());
+        assertTrue(this.book.has(CAROL, ALICE, 2 * SECOND));
+        TpaBook.Request taken =
+                this.book.take(CAROL, ALICE, tpahere.number(), 2 * SECOND).orElseThrow();
+        assertTrue(taken.here());
+        assertFalse(this.book.has(CAROL, ALICE, 2 * SECOND));
+    }
+
+    @Test
+    void typedAnswerWithoutNumberTakesTheCurrentRequest() {
+        this.book.add(ALICE, "Alice", CAROL, false, 0);
+        this.book.add(ALICE, "Alice", CAROL, true, SECOND);
+
+        assertTrue(this.book.take(CAROL, ALICE, 2 * SECOND).orElseThrow().here());
+    }
+
+    @Test
+    void numberedTakeIgnoresExpiredRequests() {
+        TpaBook.Request request = this.book.add(ALICE, "Alice", CAROL, false, 0);
+
+        assertFalse(this.book.has(CAROL, ALICE, 60 * SECOND));
+        assertTrue(this.book.take(CAROL, ALICE, request.number(), 60 * SECOND).isEmpty());
+    }
+
+    @Test
     void requestsExpire() {
         TpaBook.Request request = this.book.add(ALICE, "Alice", BOB, false, 0);
 

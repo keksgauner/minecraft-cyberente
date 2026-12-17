@@ -35,6 +35,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -135,14 +136,22 @@ public class AFKDetector {
 
         // AFK Message & Info
         if (status) {
-            this.messages.broadcast("afk.on", player.getName());
+            announce(player, "afk.on");
 
             updateTeam(player);
             return;
         }
-        this.messages.broadcast("afk.off", player.getName());
+        announce(player, "afk.off");
 
         updateTeam(player);
+    }
+
+    /** The AFK message only to players who can see the player, so it does not give away a vanished one. */
+    void announce(Player player, String key) {
+        Component message = this.messages.text(key, player.getName());
+        for (Player other : Bukkit.getOnlinePlayers()) {
+            if (other.equals(player) || other.canSee(player)) other.sendMessage(message);
+        }
     }
 
     public Team getTeam(Player player) {

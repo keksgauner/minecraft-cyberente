@@ -50,7 +50,7 @@ Start gelesen, Änderungen brauchen einen Neustart.** Werte außerhalb ihres Ber
   "sign": { "range": 5 },
   "dropChest": { "range": 10 },
   "stats": { "topLimit": 10 },
-  "teleport": { "tpaTimeoutSeconds": 60, "tpaCooldownSeconds": 10, "tpaWarmupSeconds": 3 },
+  "teleport": { "tpaTimeoutSeconds": 60, "tpaCooldownSeconds": 10, "tpaWarmupSeconds": 3, "spawnWarmupSeconds": 3 },
   "vanish": { "itemPickup": false, "silentContainers": true, "glow": true }
 }
 ```
@@ -83,8 +83,9 @@ Start gelesen, Änderungen brauchen einen Neustart.** Werte außerhalb ihres Ber
 | `teleport.tpaTimeoutSeconds` | `60` | 10–600 | So lange gilt eine `/tpa`- bzw. `/tpahere`-Anfrage |
 | `teleport.tpaCooldownSeconds` | `10` | 0–600 | Wartezeit zwischen zwei Anfragen eines Spielers |
 | `teleport.tpaWarmupSeconds` | `3` | 0–30 | Countdown nach dem Annehmen; Gehen auf einen anderen Block oder Schaden bricht ab. `0` = sofort |
+| `teleport.spawnWarmupSeconds` | `3` | 0–30 | Countdown vor `/spawn`, Abbruch wie bei `/tpa`. `0` = sofort; mit `cyberente.spawn.nowarmup` (OPs) immer sofort |
 | `vanish.itemPickup` | `false` | – | Unsichtbare (`/vanish`) heben Items auf |
-| `vanish.silentContainers` | `true` | – | Unsichtbare öffnen Truhen, Fässer und Shulkerkisten ohne Deckel und Geräusch (Kopie, die jeden Tick mit der Kiste abgeglichen wird); Kisten mit noch nicht erzeugtem Loot öffnen normal |
+| `vanish.silentContainers` | `true` | – | Unsichtbare öffnen Truhen, Fässer und Shulkerkisten ohne Deckel und Geräusch (Kopie, die jeden Tick mit der Kiste abgeglichen wird; ändern Spieler und Welt denselben Platz, werden gleiche Items verrechnet, sonst wird die Änderung des Spielers rückgängig gemacht – nichts wird verdoppelt oder geht verloren); Kisten mit noch nicht erzeugtem Loot öffnen normal; in die Kopie einer Shulkerkiste passen keine Shulkerkisten |
 | `vanish.glow` | `true` | – | Unsichtbare sehen andere Unsichtbare leuchtend |
 
 **Umzug aus `storage.json`:** Bis 3.7.0 standen die Schalter, die Flaggen-Grenzen und `restart.mode` in

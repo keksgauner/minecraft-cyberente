@@ -466,14 +466,16 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   Permission-Plugin (OP = `default: op`), kein ProtocolLib/packetevents.
 - **Entscheidung:**
   - **Spawn:** `/setspawn` setzt den Welt-Spawn der aktuellen Welt (Vanilla-Speicher in der Welt, mit Blickrichtung);
-    `/spawn` führt immer zum Spawn der Hauptwelt (erste Welt). Kein eigener Speicher.
+    `/spawn` führt immer zum Spawn der Hauptwelt (erste Welt). Kein eigener Speicher. Countdown wie bei `/tpa`
+    (`TeleportWarmup`, `teleport.spawnWarmupSeconds`, Standard 3 s), OPs (`cyberente.spawn.nowarmup`) sofort (3.8.1).
   - **`/tp`** ersetzt den Vanilla-`/tp` (nur die Plugin-Formen Name/Koordinaten/Welt, freier Text mit eigener
     Tab-Vervollständigung). Selektoren (`@p`) und `~`/`^` werden an `minecraft:tp` weitergereicht, `/teleport` bleibt
     Vanilla – so geht für OPs nichts verloren, ohne Selektoren selbst auszuwerten (das ginge auf Folia nicht über
     alle Regionen). Ursache `COMMAND`, die Cheat-Sperre greift wie vorher; `/spawn` und `/tpa` nutzen `PLUGIN`.
   - **`/tpa`:** Anfragen in `TpaBook` (ohne Bukkit getestet), eine Anfrage je Paar, die neueste zählt bei
     `/tpaccept` ohne Namen. Java: Knöpfe im Chat (`run_command`), Bedrock: Paper-Dialog mit zwei Knöpfen (Geyser:
-    Formular), ohne Namen eine Spielerauswahl als Dialog (Java und Bedrock). `/tpahere` kam ohne Mehraufwand dazu.
+    Formular), ohne Namen eine Spielerauswahl als Dialog (Java und Bedrock). Knöpfe tragen die Nummer der Anfrage und
+    nehmen nur genau diese an; eine inzwischen ersetzte Anfrage (`/tpa` → `/tpahere`) meldet „geändert“ (3.8.1). `/tpahere` kam ohne Mehraufwand dazu.
     Ablauf, Wartezeit und Countdown in `config.json` (`teleport`, Standard 60/10/3 s). Countdown in der Actionbar;
     Abbruch bei Blockwechsel (nicht beim Umsehen) und Schaden. Unsichtbare gelten als offline.
   - **`/god` und `/vanish`** speichern den Zustand im PersistentDataContainer des Spielers (wie der Schalter der
@@ -483,10 +485,14 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     versteckten Spielers (Folia, Tracker).
   - **Leise Kisten ohne Pakete:** Der Server spielt Deckel und Geräusch, sobald die echte Kiste geöffnet wird. Unsichtbare
     bekommen daher eine Kopie, die jeden Tick mit der Kiste abgeglichen wird (`ContainerMerge`: Änderung des Spielers →
-    Kiste, Änderung der Welt → Kopie, beide im selben Slot → Welt gewinnt). Endertruhe = eigenes Inventar (lautlos).
+    Kiste, Änderung der Welt → Kopie). Beide im selben Slot: gleiche Items werden verrechnet (`Kiste + (Kopie − Stand)`,
+    Überlauf zurück an den Spieler), sonst gewinnt die Welt und die Änderung des Spielers wird an ihm rückgängig gemacht
+    (Genommenes von Cursor/Inventar abziehen, Hineingelegtes zurückgeben, sonst droppen); ebenso, wenn die Kiste
+    verschwindet oder nicht mehr erreichbar ist (3.8.1). Shulkerkisten-Kopie ohne Shulkerkisten. Endertruhe = eigenes
+    Inventar (lautlos).
     Kisten mit noch nicht erzeugtem Loot öffnen normal.
-- **Konsequenzen:** Kein neues Plugin nötig. Restrisiko der Kopie (seltene Doppelung bei gleichzeitiger Änderung) und
-  Verraten über `/seen`, `/info`, AFK stehen in [findings.md](findings.md).
+- **Konsequenzen:** Kein neues Plugin nötig. Restrisiko der Kopie und Verraten über `/seen`, `/info` stehen in
+  [findings.md](findings.md); AFK-Meldungen gehen nur an Spieler, die den Unsichtbaren sehen.
 - **Status:** akzeptiert
 
 ## ADR-037: Hupe als Tonfolge mit zwei Arten (3.8.0)

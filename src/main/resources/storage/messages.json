@@ -360,6 +360,7 @@
   "tpa.cancelled-move": "<red>Teleport abgebrochen:</red> <gray>Du hast dich bewegt.</gray>",
   "tpa.cancelled-other": "<yellow>Der Teleport von {0} wurde abgebrochen.</yellow>",
   "tpa.cancelled-quit": "<yellow>Teleport abgebrochen:</yellow> <gray>{0} ist nicht mehr online.</gray>",
+  "tpa.changed": "<red>Die Anfrage von {0} wurde geändert.</red> <gray>Nutze die Knöpfe der neuen Anfrage.</gray>",
   "tpa.cooldown": "<red>Warte noch {0} s bis zur nächsten Anfrage.</red>",
   "tpa.countdown": "<yellow>Teleport in {0} \u2026</yellow> <gray>nicht bewegen</gray>",
   "tpa.denied-requester": "<red>{0} hat deine Teleport-Anfrage abgelehnt.</red>",
