@@ -58,9 +58,9 @@ Punkte entfernen und den Stand anpassen.
 | Updater: `installMissing` nur für den Kern (`configVersion` 9), Befehl `installmissing`, Übersicht `/cyberente update [help]`, `/cyberente update`/`restart` in `/cyberente help` (ADR-032), Version 3.5.0 | `master` (gemergt #22, Release `v3.5.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Updater: Backups aufräumen (`backupRetentionDays`, `configVersion` 10), `/cyberente update info <eintrag>`, `check` installiert Einträge mit `autoUpdate` (ADR-033), Version 3.6.0 | `master` (gemergt #24, Release `v3.6.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Updater: Server-Software Paper/Folia nur per Befehl (Patch oder neue Minecraft-Version mit Bestätigung, Jar unter ihrem Namen ersetzt, `server.preReleases`, `configVersion` 11, ADR-034), Version 3.7.0 | `master` (gemergt #26, Release `v3.7.0`) | Unit-Tests und CI grün, Prüfen/Info lokal auf Paper und Folia, Installation nicht live getestet |
-| Einstellbare Werte in `config.json` (`configVersion` 1, Umzug der Schalter/Flaggen-Grenzen/`restart.mode` aus `storage.json`, ADR-035), für 3.8.0 | `feat/config-json` (PR) | Unit-Tests grün, nicht live getestet |
-| Spieler-Befehle `/spawn`, `/setspawn`, `/tp`, `/tpa` (+ `/tpahere`, `/tpaccept`, `/tpdeny`, Bedrock-Formular), `/heal`, `/feed`, `/god`, `/vanish` (ADR-036), für 3.8.0 | `feat/player-commands` (PR, baut auf `feat/config-json` auf) | Unit-Tests grün, nicht live getestet |
-| Hupe als Tonfolge, zwei Arten (Klassisch/Melodie), `/vehicle horn` + Knopf im `/menu` (ADR-037), für 3.8.0 | `feat/car-horn` (PR, baut auf `feat/player-commands` auf) | Unit-Tests grün, nicht live getestet |
+| Einstellbare Werte in `config.json` (`configVersion` 1, Umzug der Schalter/Flaggen-Grenzen/`restart.mode` aus `storage.json`, ADR-035), Version 3.8.0 | `master` (gemergt #28, Release `v3.8.0`) | Unit-Tests und CI grün, nicht live getestet |
+| Spieler-Befehle `/spawn`, `/setspawn`, `/tp`, `/tpa` (+ `/tpahere`, `/tpaccept`, `/tpdeny`, Bedrock-Formular), `/heal`, `/feed`, `/god`, `/vanish` (ADR-036), Version 3.8.0 | `master` (gemergt #29, Release `v3.8.0`) | Unit-Tests und CI grün, nicht live getestet |
+| Hupe als Tonfolge, zwei Arten (Klassisch/Melodie), `/vehicle horn` + Knopf im `/menu` (ADR-037), Version 3.8.0 | `master` (gemergt #30, Release `v3.8.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
