@@ -134,7 +134,7 @@ public final class UpdaterModule {
         this.messages = messages;
         this.bedrockPlayers = bedrockPlayers;
         this.critical = critical;
-        this.output = new UpdateOutput(scheduler, messages, () -> this.stopped);
+        this.output = new UpdateOutput(scheduler, messages, () -> this.stopped, bedrockPlayers::isBedrock);
         Logger logger = plugin.getLogger();
         Path dataDirectory = plugin.getDataFolder().toPath();
         this.config = new UpdaterConfig(logger, dataDirectory);
@@ -190,7 +190,8 @@ public final class UpdaterModule {
                 targets,
                 this.config.getSettings(),
                 this.autoRestart,
-                this.critical);
+                this.critical,
+                this.bedrockPlayers::isBedrock);
     }
 
     /** The server software update: platform from the server API, own HTTP client and installer. */

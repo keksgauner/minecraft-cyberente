@@ -34,6 +34,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.logging.Logger;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class UpdateReportTest {
@@ -69,46 +70,103 @@ class UpdateReportTest {
         assertEquals("90 min", UpdateReport.intervalText(Duration.ofMinutes(90)));
     }
 
+    static final MessageLine.Joined PLAN =
+            UpdateReport.plan(List.of("Test"), true, EIGHT_HOURS, UpdateReport.autoRestart(AutoRestartSettings.OFF));
+
     @Test
-    void overviewWithAnUpdateShowsTheInstallHint() {
-        List<MessageLine> lines = UpdateReport.overview(
-                List.of(installable()),
-                List.of("Test"),
-                true,
-                EIGHT_HOURS,
-                List.of("test"),
-                UpdateReport.autoRestart(AutoRestartSettings.OFF));
+    void planNamesAutomaticTargetsScheduleAndRestart() {
         assertEquals(
                 List.of(
-                        "updater.header",
-                        "updater.row",
-                        "updater.auto",
-                        "updater.schedule.start-and-interval",
-                        "updater.auto-restart.off",
-                        "updater.footer"),
-                keys(lines));
-        assertEquals(MessageLine.of("updater.footer", "test"), lines.getLast());
+                        MessageLine.of("updater.auto", "Test"),
+                        MessageLine.of("updater.schedule.start-and-interval", "8 h"),
+                        MessageLine.of("updater.auto-restart.off")),
+                PLAN.lines());
+        assertEquals(
+                MessageLine.of("updater.auto", UpdateReport.NONE),
+                UpdateReport.plan(List.of(), false, Duration.ZERO, MessageLine.of("updater.auto-restart.off"))
+                        .lines()
+                        .getFirst());
     }
 
     @Test
-    void overviewWithoutUpdatesSaysSo() {
-        List<MessageLine> lines = UpdateReport.overview(
-                List.of(status(UpdateCandidates.NONE)),
-                List.of(),
-                false,
-                Duration.ZERO,
-                List.of(),
-                UpdateReport.autoRestart(AutoRestartSettings.OFF));
+    void statusWithUpdatesNamesOnlyThem() {
+        List<MessageLine> lines =
+                UpdateReport.status(List.of(status(UpdateCandidates.NONE), installable(), installable()), PLAN);
+        assertEquals(List.of("updater.status.header", "updater.status.row", "updater.status.row"), keys(lines));
+        MessageLine header = lines.getFirst();
+        assertEquals(2, header.values().get(0));
+        assertEquals(PLAN, header.values().get(1));
+        assertEquals(
+                new CommandLink("/cyberente update install all", "updater.link.install-all"),
+                header.values().get(2));
+        assertEquals(
+                new CommandLink("/cyberente update list 1", "updater.link.list"),
+                header.values().get(3));
+    }
+
+    @Test
+    void statusWithOnlyManualUpdatesOffersNoInstallAll() {
+        UpdateStatus major = status(new UpdateCandidates(null, strict("4.0.0"), strict("4.0.0")));
+        List<MessageLine> lines = UpdateReport.status(List.of(major), PLAN);
+        assertEquals(List.of("updater.status.header-by-hand", "updater.status.row"), keys(lines));
+    }
+
+    @Test
+    void statusWithoutUpdatesIsOneLineWithTheCount() {
+        List<MessageLine> lines =
+                UpdateReport.status(List.of(status(UpdateCandidates.NONE), status(UpdateCandidates.NONE)), PLAN);
+        assertEquals(List.of(MessageLine.of("updater.status.all-current", 2, PLAN, UpdateReport.listLink())), lines);
+    }
+
+    @Test
+    void listIsPagedWithLinksToTurn() {
+        List<UpdateStatus> statuses = IntStream.range(0, 10)
+                .mapToObj(index -> status(UpdateCandidates.NONE))
+                .toList();
+        assertEquals(1, UpdateReport.pages(0));
+        assertEquals(1, UpdateReport.pages(8));
+        assertEquals(2, UpdateReport.pages(9));
+
+        List<MessageLine> first = UpdateReport.page(statuses, 1, PLAN);
+        assertEquals(MessageLine.of("updater.list.header", 1, 2, PLAN), first.getFirst());
+        assertEquals(1 + UpdateReport.PAGE_SIZE + 1, first.size());
+        assertEquals(
+                MessageLine.of("updater.list.nav", "", 1, 2, CommandLink.list(2, "updater.link.next")),
+                first.getLast());
+
+        // beyond the last page: the last one
+        List<MessageLine> last = UpdateReport.page(statuses, 7, PLAN);
+        assertEquals(MessageLine.of("updater.list.header", 2, 2, PLAN), last.getFirst());
+        assertEquals(1 + 2 + 1, last.size());
+        assertEquals(
+                MessageLine.of("updater.list.nav", CommandLink.list(1, "updater.link.previous"), 2, 2, ""),
+                last.getLast());
+
+        // one page: no line to turn; nothing checked yet: a click on check
+        assertEquals(
+                List.of("updater.list.header", "updater.row.current"),
+                keys(UpdateReport.page(statuses.subList(0, 1), 1, PLAN)));
+        assertEquals(List.of(UpdateReport.notChecked()), UpdateReport.page(List.of(), 1, PLAN));
+    }
+
+    @Test
+    void automaticInstallationsAreOneLinePlusProblems() {
+        MessageLine done = MessageLine.of("updater.install.done-restart", "Geyser", "2.4.2");
+        MessageLine note = MessageLine.of("updater.install.renamed", "Geyser", "Geyser-2.4.2.jar");
+        MessageLine failed = MessageLine.of("updater.install.failed", "Plan", "6.0");
+        List<MessageLine> lines = UpdateReport.autoInstalled(List.of(
+                new UpdateReport.Installation("Geyser 2.4.2", List.of(done, note)),
+                new UpdateReport.Installation("Floodgate 2.2.4", List.of()),
+                new UpdateReport.Installation(null, List.of(failed))));
         assertEquals(
                 List.of(
-                        "updater.header",
-                        "updater.row.current",
-                        "updater.overview.all-current",
-                        "updater.auto",
-                        "updater.schedule.off",
-                        "updater.auto-restart.off"),
-                keys(lines));
-        assertEquals(MessageLine.of("updater.auto", UpdateReport.NONE), lines.get(3));
+                        MessageLine.of(
+                                "updater.auto.summary",
+                                "Geyser 2.4.2, Floodgate 2.2.4",
+                                new MessageLine.Joined(List.of(done, note))),
+                        failed),
+                lines);
+        assertTrue(UpdateReport.autoInstalled(List.of()).isEmpty());
     }
 
     @Test
@@ -141,7 +199,7 @@ class UpdateReportTest {
                 List.of(MessageLine.of("updater.install.missing-none", "Test")),
                 UpdateReport.notInstalled(none, false));
         // a missing plugin with source none counts as something to report
-        assertFalse(UpdateReport.available(List.of(byHand), List.of()).isEmpty());
+        assertFalse(UpdateReport.pending(List.of(byHand), PLAN).isEmpty());
     }
 
     @Test
@@ -161,15 +219,21 @@ class UpdateReportTest {
 
     @Test
     void noticesOnlyWhenThereIsSomethingToSay() {
-        assertTrue(UpdateReport.onJoin(List.of(status(UpdateCandidates.NONE)), List.of(), List.of())
+        assertTrue(UpdateReport.onJoin(List.of(status(UpdateCandidates.NONE)), List.of(), PLAN)
                 .isEmpty());
-        List<MessageLine> join = UpdateReport.onJoin(List.of(installable()), List.of("test"), List.of("Test"));
+        List<MessageLine> join = UpdateReport.onJoin(List.of(installable()), List.of("Test"), PLAN);
+        assertEquals(List.of("updater.status.header", "updater.status.row", "updater.restart-pending"), keys(join));
+        // after an automatic run: the restart notice only together with an installation
+        assertTrue(
+                UpdateReport.afterAutomaticRun(List.of(status(UpdateCandidates.NONE)), List.of(), List.of("Test"), PLAN)
+                        .isEmpty());
         assertEquals(
-                List.of("updater.notice-header", "updater.row", "updater.footer", "updater.restart-pending"),
-                keys(join));
-        assertFalse(UpdateReport.afterAutomaticRun(
-                        List.of(), List.of(MessageLine.of("updater.install.done")), List.of(), List.of())
-                .isEmpty());
+                List.of("updater.auto.summary", "updater.restart-pending"),
+                keys(UpdateReport.afterAutomaticRun(
+                        List.of(),
+                        List.of(new UpdateReport.Installation("Test 3.2.0", List.of())),
+                        List.of("Test"),
+                        PLAN)));
     }
 
     @Test

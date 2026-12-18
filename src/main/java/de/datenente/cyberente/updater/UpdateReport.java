@@ -26,14 +26,17 @@ package de.datenente.cyberente.updater;
 import de.datenente.cyberente.restart.AutoRestartSettings;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
- * What the updater tells players and the console: builds the message lines for the overview, the result of an
- * installation and the notices for OPs. Pure logic without server access; {@link UpdateOutput} sends the lines.
+ * What the updater tells players and the console: builds the message lines for the compact status, the full list,
+ * the result of an installation and the notices for OPs. Pure logic without server access; {@link UpdateOutput}
+ * sends the lines.
  *
- * <p>Every list starts with its header, so a reader always sees which part of the updater is talking.
+ * <p>The chat stays short: the status, the check and the notices only name the entries with something to do (one
+ * line each, with a click on {@code install}); everything else is one line or in a hover. The full list comes only
+ * on request ({@code /cyberente update list [page]}), in pages.
  */
 final class UpdateReport {
 
@@ -42,51 +45,77 @@ final class UpdateReport {
 
     static final long MINUTES_PER_HOUR = 60L;
 
+    /** Entries per page of {@code /cyberente update list}. */
+    static final int PAGE_SIZE = 8;
+
+    /**
+     * What one installation gave.
+     *
+     * @param installed name and version if it was installed (e.g. {@code Geyser 2.4.2}), else {@code null}
+     * @param lines what happened, with the notes of the target
+     */
+    record Installation(@Nullable String installed, List<MessageLine> lines) {
+
+        Installation {
+            lines = List.copyOf(lines);
+        }
+    }
+
     private UpdateReport() {}
 
-    // region /cyberente update check
+    // region Compact status
     /**
-     * The overview: one row per target (with extra lines such as the resource pack's SHA-1), then what is
-     * installed on its own and when the updater checks, and the install hint if something can be installed.
+     * {@code /cyberente update} and the answer to {@code check}: the entries with something to do (header and one
+     * line each) or one line "everything up to date" with the count; the plan is in the hover.
      *
-     * @param automatic the targets with {@code autoUpdate}, as {@link UpdateTarget#autoUpdateText()}
-     * @param installable the keys of the targets that {@code install} would update now
-     * @param autoRestart the line from {@link #autoRestart}
+     * @param plan the lines from {@link #plan}
      */
-    static List<MessageLine> overview(
-            List<UpdateStatus> statuses,
-            List<String> automatic,
-            boolean checkOnStart,
-            Duration checkInterval,
-            List<String> installable,
-            MessageLine autoRestart) {
-        List<MessageLine> lines = new ArrayList<>();
-        lines.add(MessageLine.of("updater.header"));
-        for (UpdateStatus status : statuses) {
-            lines.add(status.row());
-            lines.addAll(status.target().details(status.candidates()));
-        }
-        if (statuses.stream().noneMatch(UpdateStatus::isNotice)) {
-            lines.add(MessageLine.of("updater.overview.all-current"));
-        }
-        lines.add(MessageLine.of("updater.auto", automatic.isEmpty() ? NONE : String.join(", ", automatic)));
-        lines.add(schedule(checkOnStart, checkInterval));
-        lines.add(autoRestart);
-        if (!installable.isEmpty()) lines.add(installHint(installable));
-        return lines;
+    static List<MessageLine> status(List<UpdateStatus> statuses, MessageLine.Joined plan) {
+        List<MessageLine> pending = pending(statuses, plan);
+        if (!pending.isEmpty()) return pending;
+        return List.of(MessageLine.of("updater.status.all-current", statuses.size(), plan, listLink()));
     }
 
     /**
-     * After {@code check}: what was installed on its own ({@code autoUpdate}) and the restart notice; empty if
-     * nothing was installed.
+     * Header and one suggestion per entry with something to do ({@link UpdateStatus#isPending()}); empty if there is
+     * none. The header installs everything installable on click.
      */
-    static List<MessageLine> installedAfterCheck(List<MessageLine> installed, List<String> waitingForRestart) {
-        if (installed.isEmpty()) return List.of();
+    static List<MessageLine> pending(List<UpdateStatus> statuses, MessageLine.Joined plan) {
+        List<UpdateStatus> pending =
+                statuses.stream().filter(UpdateStatus::isPending).toList();
+        if (pending.isEmpty()) return List.of();
+        boolean installable = pending.stream().anyMatch(status -> status.state() == UpdateStatus.State.INSTALLABLE);
         List<MessageLine> lines = new ArrayList<>();
-        lines.add(MessageLine.of("updater.check.installed-header"));
-        lines.addAll(installed);
-        if (!waitingForRestart.isEmpty()) lines.add(restartNotice(waitingForRestart));
+        lines.add(
+                installable
+                        ? MessageLine.of(
+                                "updater.status.header", pending.size(), plan, CommandLink.installAll(), listLink())
+                        : MessageLine.of("updater.status.header-by-hand", pending.size(), plan, listLink()));
+        for (UpdateStatus status : pending) lines.add(status.suggestion());
         return lines;
+    }
+
+    /** No check since the start: one line with a click on {@code check}. */
+    static MessageLine notChecked() {
+        return MessageLine.of("updater.status.not-checked", CommandLink.check());
+    }
+
+    /**
+     * The hover with the plan: what is installed on its own, when the updater checks and whether it restarts.
+     *
+     * @param automatic the targets with {@code autoUpdate}, as {@link UpdateTarget#autoUpdateText()}
+     * @param autoRestart the line from {@link #autoRestart}
+     */
+    static MessageLine.Joined plan(
+            List<String> automatic, boolean checkOnStart, Duration checkInterval, MessageLine autoRestart) {
+        return MessageLine.Joined.of(
+                MessageLine.of("updater.auto", automatic.isEmpty() ? NONE : String.join(", ", automatic)),
+                schedule(checkOnStart, checkInterval),
+                autoRestart);
+    }
+
+    static CommandLink listLink() {
+        return CommandLink.list(1, "updater.link.list");
     }
 
     /** When the updater checks on its own. */
@@ -117,9 +146,41 @@ final class UpdateReport {
         return minutes % MINUTES_PER_HOUR == 0 ? minutes / MINUTES_PER_HOUR + " h" : minutes + " min";
     }
 
-    /** The clickable {@code /cyberente update install} with the targets that can be installed now. */
-    static MessageLine installHint(Collection<String> installable) {
-        return MessageLine.of("updater.footer", String.join(", ", installable));
+    // endregion
+
+    // region /cyberente update list
+    /** Number of pages for {@code count} entries, at least one. */
+    static int pages(int count) {
+        return Math.max(1, (count + PAGE_SIZE - 1) / PAGE_SIZE);
+    }
+
+    /**
+     * One page of the full list: header with the plan in the hover, one row per entry (with extra lines such as the
+     * resource pack's SHA-1) and, with more than one page, a line to turn the pages. A page beyond the last one shows
+     * the last one.
+     *
+     * @param page counted from 1
+     */
+    static List<MessageLine> page(List<UpdateStatus> statuses, int page, MessageLine.Joined plan) {
+        if (statuses.isEmpty()) return List.of(notChecked());
+        int pages = pages(statuses.size());
+        int shown = Math.clamp(page, 1, pages);
+        List<MessageLine> lines = new ArrayList<>();
+        lines.add(MessageLine.of("updater.list.header", shown, pages, plan));
+        int from = (shown - 1) * PAGE_SIZE;
+        for (UpdateStatus status : statuses.subList(from, Math.min(from + PAGE_SIZE, statuses.size()))) {
+            lines.add(status.row());
+            lines.addAll(status.target().details(status.candidates()));
+        }
+        if (pages > 1) {
+            lines.add(MessageLine.of(
+                    "updater.list.nav",
+                    shown > 1 ? CommandLink.list(shown - 1, "updater.link.previous") : "",
+                    shown,
+                    pages,
+                    shown < pages ? CommandLink.list(shown + 1, "updater.link.next") : ""));
+        }
+        return lines;
     }
     // endregion
 
@@ -171,43 +232,60 @@ final class UpdateReport {
     }
     // endregion
 
-    // region Notices for OPs
+    // region Automatic installations and notices for OPs
     /**
-     * After an automatic check: new versions (rows with a notice) and what was installed on its own; empty if
-     * there is nothing to report.
+     * What was installed on its own ({@code autoUpdate}): one line with all of them (details in the hover), then what
+     * went wrong, one block per target; empty if nothing was tried.
+     */
+    static List<MessageLine> autoInstalled(List<Installation> installations) {
+        List<String> names = new ArrayList<>();
+        List<MessageLine> details = new ArrayList<>();
+        List<MessageLine> problems = new ArrayList<>();
+        for (Installation installation : installations) {
+            String installed = installation.installed();
+            if (installed == null) {
+                problems.addAll(installation.lines());
+            } else {
+                names.add(installed);
+                details.addAll(installation.lines());
+            }
+        }
+        List<MessageLine> lines = new ArrayList<>();
+        if (!names.isEmpty()) {
+            lines.add(
+                    MessageLine.of("updater.auto.summary", String.join(", ", names), new MessageLine.Joined(details)));
+        }
+        lines.addAll(problems);
+        return lines;
+    }
+
+    /**
+     * After an automatic check: the entries with something to do among {@code statuses}, what was installed on its
+     * own and the restart notice; empty if there is nothing to report.
      */
     static List<MessageLine> afterAutomaticRun(
             List<UpdateStatus> statuses,
-            List<MessageLine> installed,
-            List<String> installable,
-            List<String> waitingForRestart) {
-        List<MessageLine> lines = new ArrayList<>(available(statuses, installable));
-        if (!installed.isEmpty()) {
-            lines.add(MessageLine.of("updater.auto.installed-header"));
-            lines.addAll(installed);
-            if (!waitingForRestart.isEmpty()) lines.add(restartNotice(waitingForRestart));
-        }
+            List<Installation> installations,
+            List<String> waitingForRestart,
+            MessageLine.Joined plan) {
+        List<MessageLine> lines = new ArrayList<>(pending(statuses, plan));
+        List<MessageLine> installed = autoInstalled(installations);
+        lines.addAll(installed);
+        if (!installed.isEmpty()) lines.addAll(restartNotices(waitingForRestart));
         return lines;
     }
 
-    /** On join: available updates and the restart notice; empty if there is nothing to report. */
+    /** On join: the entries with something to do and the restart notice; empty if there is nothing to report. */
     static List<MessageLine> onJoin(
-            List<UpdateStatus> statuses, List<String> installable, List<String> waitingForRestart) {
-        List<MessageLine> lines = new ArrayList<>(available(statuses, installable));
-        if (!waitingForRestart.isEmpty()) lines.add(restartNotice(waitingForRestart));
+            List<UpdateStatus> statuses, List<String> waitingForRestart, MessageLine.Joined plan) {
+        List<MessageLine> lines = new ArrayList<>(pending(statuses, plan));
+        lines.addAll(restartNotices(waitingForRestart));
         return lines;
     }
 
-    /** "Updates available" with one row per target that has a notice; empty if none has. */
-    static List<MessageLine> available(List<UpdateStatus> statuses, List<String> installable) {
-        List<MessageLine> rows =
-                statuses.stream().flatMap(status -> status.notice().stream()).toList();
-        if (rows.isEmpty()) return List.of();
-        List<MessageLine> lines = new ArrayList<>();
-        lines.add(MessageLine.of("updater.notice-header"));
-        lines.addAll(rows);
-        if (!installable.isEmpty()) lines.add(installHint(installable));
-        return lines;
+    /** The restart notice, if something waits for a restart. */
+    static List<MessageLine> restartNotices(List<String> waitingForRestart) {
+        return waitingForRestart.isEmpty() ? List.of() : List.of(restartNotice(waitingForRestart));
     }
 
     /** "Restart needed" with a click on {@code /cyberente restart}. */

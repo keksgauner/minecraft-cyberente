@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import org.jspecify.annotations.Nullable;
@@ -63,17 +64,32 @@ public final class ServerView {
     }
 
     // region Check
-    /** The answer to {@code /cyberente update server [check]}. */
+    /**
+     * The answer to {@code /cyberente update server [check]}: what runs and what is on offer; jar and channel are in
+     * the hover of the running line, the note "only by command" in the hover of the header (a missing jar stays a
+     * line of its own).
+     */
     public List<Component> check(ServerCheck check) {
         List<Component> lines = new ArrayList<>();
-        lines.add(this.messages.text("updater.server.header"));
-        lines.addAll(state(check.platform(), check.jar(), check.runningChannel(), check.channels(), false));
+        lines.add(this.messages
+                .text("updater.server.header")
+                .hoverEvent(HoverEvent.showText(this.messages.text("updater.server.footer"))));
+        ServerPlatform platform = check.platform();
+        Path jar = check.jar();
+        List<Component> details = new ArrayList<>();
+        if (jar != null) details.add(jarLine(jar));
+        details.add(channelLine(check.channels()));
+        lines.add(running(platform, check.runningChannel())
+                .hoverEvent(HoverEvent.showText(Component.join(JoinConfiguration.newlines(), details))));
+        if (jar == null) lines.add(this.messages.text("updater.server.jar-missing"));
         lines.addAll(offers(check));
-        lines.add(this.messages.text("updater.server.footer"));
         return lines;
     }
 
-    /** Running platform, jar and channel. */
+    /**
+     * For {@code info server}: running platform (jar in the hover; a missing jar as a line of its own) and the
+     * channel, clickable with the manage permission.
+     */
     List<Component> state(
             ServerPlatform platform,
             @Nullable Path jar,
@@ -81,28 +97,44 @@ public final class ServerView {
             Set<ServerChannel> channels,
             boolean channelClickable) {
         List<Component> lines = new ArrayList<>();
-        Object channel =
-                runningChannel == null ? this.messages.text("updater.server.channel-unknown") : runningChannel.key();
-        lines.add(this.messages.text(
-                "updater.server.running", platform.name(), platform.minecraftVersion(), platform.buildText(), channel));
-        lines.add(
-                jar == null
-                        ? this.messages.text("updater.server.jar-missing")
-                        : this.messages.text("updater.server.jar", jar.toString()));
-        List<String> experimental = channels.stream()
-                .filter(ServerChannel::experimental)
-                .sorted()
-                .map(ServerChannel::key)
-                .toList();
-        Component line = experimental.isEmpty()
-                ? this.messages.text("updater.server.channels-stable")
-                : this.messages.text("updater.server.channels", String.join(SEPARATOR, experimental));
+        Component running = running(platform, runningChannel);
+        if (jar == null) {
+            lines.add(running);
+            lines.add(this.messages.text("updater.server.jar-missing"));
+        } else {
+            lines.add(running.hoverEvent(HoverEvent.showText(jarLine(jar))));
+        }
+        Component line = channelLine(channels);
         if (channelClickable) {
             line = line.clickEvent(ClickEvent.suggestCommand(PRE_RELEASES))
                     .hoverEvent(HoverEvent.showText(this.messages.text("updater.info.hover-suggest", PRE_RELEASES)));
         }
         lines.add(line);
         return lines;
+    }
+
+    /** Platform, Minecraft version, build and its channel. */
+    Component running(ServerPlatform platform, @Nullable ServerChannel runningChannel) {
+        Object channel =
+                runningChannel == null ? this.messages.text("updater.server.channel-unknown") : runningChannel.key();
+        return this.messages.text(
+                "updater.server.running", platform.name(), platform.minecraftVersion(), platform.buildText(), channel);
+    }
+
+    Component jarLine(Path jar) {
+        return this.messages.text("updater.server.jar", jar.toString());
+    }
+
+    /** The channels the updater offers builds from ({@code server.preReleases}). */
+    Component channelLine(Set<ServerChannel> channels) {
+        List<String> experimental = channels.stream()
+                .filter(ServerChannel::experimental)
+                .sorted()
+                .map(ServerChannel::key)
+                .toList();
+        return experimental.isEmpty()
+                ? this.messages.text("updater.server.channels-stable")
+                : this.messages.text("updater.server.channels", String.join(SEPARATOR, experimental));
     }
 
     /** Patch of the running version and the newer versions, clickable. */

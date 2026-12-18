@@ -27,6 +27,11 @@ import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -34,7 +39,8 @@ import org.bukkit.entity.Player;
 /**
  * Sends the lines of {@link UpdateReport} to their receivers, on the right thread: a player through its own
  * scheduler ({@link TaskScheduler#runOn}), the console through the global one. Nothing is sent once the updater
- * has stopped. Only players with {@link Updater#PERMISSION} get notices.
+ * has stopped. Only players with {@link Updater#PERMISSION} get notices. A {@link CommandLink} is a clickable label
+ * for Java players and the readable command for Bedrock players (no clicks in their chat).
  */
 public final class UpdateOutput {
 
@@ -42,11 +48,15 @@ public final class UpdateOutput {
     final Messages messages;
     /** True once the updater has stopped (plugin disabled). */
     final BooleanSupplier stopped;
+    /** True for Bedrock players: they get commands as text instead of clickable labels. */
+    final Predicate<Player> bedrock;
 
-    public UpdateOutput(TaskScheduler scheduler, Messages messages, BooleanSupplier stopped) {
+    public UpdateOutput(
+            TaskScheduler scheduler, Messages messages, BooleanSupplier stopped, Predicate<Player> bedrock) {
         this.scheduler = scheduler;
         this.messages = messages;
         this.stopped = stopped;
+        this.bedrock = bedrock;
     }
 
     /** A single line right away, e.g. "checking …" before the async work starts. Main/region thread only. */
@@ -95,15 +105,40 @@ public final class UpdateOutput {
         send(player, lines);
     }
 
-    void send(CommandSender receiver, List<MessageLine> lines) {
-        for (MessageLine line : lines) receiver.sendMessage(this.messages.text(line.key(), values(line)));
+    /** Sends the lines at once; on the receiver's thread only (e.g. in a command). */
+    public void send(CommandSender receiver, List<MessageLine> lines) {
+        boolean commandsAsText = receiver instanceof Player player && this.bedrock.test(player);
+        for (MessageLine line : lines) receiver.sendMessage(component(line, commandsAsText));
     }
 
-    /** Values of a line; nested lines (e.g. the state in a row) become components. */
-    Object[] values(MessageLine line) {
-        return line.values().stream()
-                .map(value ->
-                        value instanceof MessageLine nested ? this.messages.text(nested.key(), values(nested)) : value)
+    Component component(MessageLine line, boolean commandsAsText) {
+        Object[] values = line.values().stream()
+                .map(value -> value(value, commandsAsText))
                 .toArray();
+        return this.messages.text(line.key(), values);
+    }
+
+    /** Nested lines (e.g. the state in a row) and commands become components, anything else stays text. */
+    Object value(Object value, boolean commandsAsText) {
+        return switch (value) {
+            case MessageLine nested -> component(nested, commandsAsText);
+            case MessageLine.Joined joined ->
+                Component.join(
+                        JoinConfiguration.newlines(),
+                        joined.lines().stream()
+                                .map(nested -> component(nested, commandsAsText))
+                                .toList());
+            case CommandLink link -> link(link, commandsAsText);
+            default -> value;
+        };
+    }
+
+    /** The clickable label (hover: the command) or, for Bedrock, the command as text. */
+    Component link(CommandLink link, boolean commandsAsText) {
+        if (commandsAsText) return this.messages.text("updater.link.command", link.command());
+        return this.messages
+                .text(link.labelKey())
+                .clickEvent(ClickEvent.runCommand(link.command()))
+                .hoverEvent(HoverEvent.showText(this.messages.text("updater.link.hover", link.command())));
     }
 }

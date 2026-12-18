@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.command.CommandSender;
@@ -56,8 +57,11 @@ import org.jspecify.annotations.Nullable;
  *   <li><b>Plugin start</b> ({@link #start()}): with {@code checkOnStart} a check, with {@code checkIntervalMinutes}
  *       above 0 a check every interval. After each automatic check the targets with
  *       {@link UpdateTarget#autoUpdate()} are installed and the console and OPs are told ({@link #runAutomatically}).
+ *   <li><b>{@code /cyberente update}</b> ({@link #status}): the entries with something to do from the last check,
+ *       or one line "everything up to date" (no new request).
  *   <li><b>{@code /cyberente update check}</b> ({@link #check}): checks now, installs the targets with
- *       {@link UpdateTarget#autoUpdate()} like an automatic check and answers with the overview.
+ *       {@link UpdateTarget#autoUpdate()} like an automatic check and answers like {@link #status}.
+ *   <li><b>{@code /cyberente update list [page]}</b> ({@link #list}): every entry of the last check, in pages.
  *   <li><b>{@code /cyberente update install <target|all>}</b> ({@link #install}): checks the chosen targets and
  *       installs their compatible updates.
  *   <li><b>Join of an OP</b> ({@link #notifyJoin}): available updates and the restart notice.
@@ -127,10 +131,11 @@ public final class Updater {
             List<UpdateTarget> targets,
             UpdaterSettings settings,
             AutoRestart autoRestart,
-            CriticalWork critical) {
+            CriticalWork critical,
+            Predicate<Player> bedrock) {
         this.logger = logger;
         this.scheduler = scheduler;
-        this.output = new UpdateOutput(scheduler, messages, () -> this.stopped);
+        this.output = new UpdateOutput(scheduler, messages, () -> this.stopped, bedrock);
         this.http = http;
         this.installer = installer;
         this.pendingRestart = pendingRestart;
@@ -259,9 +264,58 @@ public final class Updater {
 
     // region Commands
     /**
+     * {@code /cyberente update}: the entries with something to do from the last check (no new request), else one
+     * line; before the first check a click on {@code check}. With the restart notice. Sender's thread.
+     */
+    public void status(CommandSender sender) {
+        if (!this.enabled) {
+            this.output.now(sender, "updater.off");
+            return;
+        }
+        this.output.send(sender, statusLines());
+    }
+
+    List<MessageLine> statusLines() {
+        List<MessageLine> lines = new ArrayList<>();
+        List<UpdateStatus> current = currentStatuses();
+        if (this.targets.isEmpty()) {
+            lines.add(MessageLine.of("updater.status.no-targets"));
+        } else if (current.isEmpty()) {
+            lines.add(UpdateReport.notChecked());
+        } else {
+            lines.addAll(UpdateReport.status(current, plan()));
+        }
+        lines.addAll(UpdateReport.restartNotices(this.pendingRestart.names()));
+        return lines;
+    }
+
+    /** {@code /cyberente update list [page]}: every entry of the last check, one page (no new request). */
+    public void list(CommandSender sender, int page) {
+        if (!this.enabled) {
+            this.output.now(sender, "updater.off");
+            return;
+        }
+        // The resource pack reads files for its extra line: async
+        this.scheduler.runAsync(() -> this.output.reply(sender, UpdateReport.page(currentStatuses(), page, plan())));
+    }
+
+    /** The hover with the plan: what is installed on its own, when the updater checks, the automatic restart. */
+    MessageLine.Joined plan() {
+        List<String> automatic = this.targets.values().stream()
+                .filter(UpdateTarget::autoUpdate)
+                .map(UpdateTarget::autoUpdateText)
+                .toList();
+        return UpdateReport.plan(
+                automatic,
+                this.checkOnStart,
+                this.checkInterval,
+                UpdateReport.autoRestart(this.autoRestart.settings()));
+    }
+
+    /**
      * {@code /cyberente update check}: checks all targets now, then installs what has {@code autoUpdate} (like an
-     * automatic check, missing plugins with {@code installMissing} included) and answers with the overview and what
-     * was installed. Targets without {@code autoUpdate} are only reported.
+     * automatic check, missing plugins with {@code installMissing} included) and answers with the entries with
+     * something to do (or one line) and what was installed. Targets without {@code autoUpdate} are only reported.
      */
     public void check(CommandSender sender) {
         if (!this.enabled) {
@@ -275,21 +329,12 @@ public final class Updater {
     /** The work of {@link #check(CommandSender)}: check, automatic installations, restart request. Async only. */
     List<MessageLine> checkAndInstallAutomatically() {
         checkAll();
-        List<MessageLine> installed = installAutomatically();
+        List<UpdateReport.Installation> installed = installAutomatically();
         // Like after an automatic check: autoRestart, if switched on
         if (this.pendingRestart.isPending()) this.autoRestart.restartNeeded();
-        List<String> automatic = this.targets.values().stream()
-                .filter(UpdateTarget::autoUpdate)
-                .map(UpdateTarget::autoUpdateText)
-                .toList();
-        List<MessageLine> lines = new ArrayList<>(UpdateReport.overview(
-                currentStatuses(),
-                automatic,
-                this.checkOnStart,
-                this.checkInterval,
-                installable(),
-                UpdateReport.autoRestart(this.autoRestart.settings())));
-        lines.addAll(UpdateReport.installedAfterCheck(installed, this.pendingRestart.names()));
+        List<MessageLine> lines = new ArrayList<>(UpdateReport.status(currentStatuses(), plan()));
+        lines.addAll(UpdateReport.autoInstalled(installed));
+        lines.addAll(UpdateReport.restartNotices(this.pendingRestart.names()));
         return lines;
     }
 
@@ -333,7 +378,7 @@ public final class Updater {
     List<MessageLine> checkAndInstall(UpdateTarget target, boolean quiet) {
         UpdateStatus status = check(target);
         if (status.state() != UpdateStatus.State.INSTALLABLE) return UpdateReport.notInstalled(status, quiet);
-        return install(target, status, status.candidates().compatible(), false);
+        return install(target, status, status.candidates().compatible(), false).lines();
     }
     // endregion
 
@@ -347,26 +392,26 @@ public final class Updater {
         if (this.stopped) return;
         Map<String, String> before = availableVersions();
         checkAll();
-        List<MessageLine> installed = installAutomatically();
+        List<UpdateReport.Installation> installed = installAutomatically();
         List<UpdateStatus> results = startup ? currentStatuses() : changedSince(currentStatuses(), before);
         log(results);
         // Also asks again after a cancelled automatic restart
         if (this.pendingRestart.isPending()) this.autoRestart.restartNeeded();
         if (!this.notifyOps) return;
-        this.output.toOps(
-                UpdateReport.afterAutomaticRun(results, installed, installable(), this.pendingRestart.names()));
+        this.output.toOps(UpdateReport.afterAutomaticRun(results, installed, this.pendingRestart.names(), plan()));
     }
 
-    /** Installs the installable targets with {@code autoUpdate}; the lines of what happened. */
-    List<MessageLine> installAutomatically() {
-        List<MessageLine> lines = new ArrayList<>();
+    /** Installs the installable targets with {@code autoUpdate}; what happened, one per target. */
+    List<UpdateReport.Installation> installAutomatically() {
+        List<UpdateReport.Installation> lines = new ArrayList<>();
         synchronized (this.lock) {
             for (UpdateTarget target : this.targets.values()) {
                 if (this.stopped) return List.of();
                 UpdateStatus status = this.statuses.get(target.key());
                 boolean installable = status != null && status.state() == UpdateStatus.State.INSTALLABLE;
                 if (!installable || !target.autoUpdate()) continue;
-                lines.addAll(install(target, status, status.candidates().compatible(), true));
+                Candidate compatible = status.candidates().compatible();
+                if (compatible != null) lines.add(install(target, status, compatible, true));
             }
         }
         return lines;
@@ -386,7 +431,7 @@ public final class Updater {
     public void notifyJoin(Player player) {
         // notify false: everything only in the console
         if (this.stopped || !this.enabled || !this.notifyOps) return;
-        List<MessageLine> lines = UpdateReport.onJoin(currentStatuses(), installable(), this.pendingRestart.names());
+        List<MessageLine> lines = UpdateReport.onJoin(currentStatuses(), this.pendingRestart.names(), plan());
         this.output.toPlayerLater(player, lines, JOIN_NOTICE_DELAY_TICKS);
     }
     // endregion
@@ -432,9 +477,9 @@ public final class Updater {
     }
 
     /** Installs {@code candidate}; {@code automatic} installs only the parts {@code autoUpdate} covers. */
-    List<MessageLine> install(
+    UpdateReport.Installation install(
             UpdateTarget target, UpdateStatus status, @Nullable Candidate candidate, boolean automatic) {
-        if (candidate == null) return List.of();
+        if (candidate == null) return new UpdateReport.Installation(null, List.of());
         String name = target.name();
         String version = candidate.versionText();
         InstallOutcome outcome;
@@ -442,15 +487,18 @@ public final class Updater {
             outcome = automatic ? target.installAutomatically(candidate) : target.install(candidate);
         } catch (IOException | RuntimeException ex) {
             if (!this.stopped) this.logger.log(Level.WARNING, "Installing " + name + " " + version + " failed", ex);
-            return List.of(MessageLine.of("updater.install.failed", name, version));
+            return new UpdateReport.Installation(
+                    null, List.of(MessageLine.of("updater.install.failed", name, version)));
         }
         List<MessageLine> lines = new ArrayList<>();
+        String installed = null;
         switch (outcome.result()) {
             case INSTALLED, ALREADY_PRESENT -> {
                 this.logger.info(name + " " + version + " installed"
                         + (outcome.restartNeeded() ? ", active after the next restart" : ""));
                 this.statuses.put(target.key(), status.installed(version));
                 if (outcome.restartNeeded()) this.pendingRestart.add(name);
+                installed = name + " " + version;
                 lines.add(MessageLine.of(
                         outcome.restartNeeded() ? "updater.install.done-restart" : "updater.install.done",
                         name,
@@ -466,7 +514,7 @@ public final class Updater {
             }
         }
         lines.addAll(outcome.notes());
-        return lines;
+        return new UpdateReport.Installation(installed, lines);
     }
     // endregion
 
