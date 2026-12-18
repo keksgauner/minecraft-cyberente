@@ -184,8 +184,15 @@ class PluginConfigTest {
         assertEquals(2, classic.notes().size());
         assertEquals(5, config.getHorn(HornKind.MELODY).notes().size());
         JsonObject horns = written(folder).getAsJsonObject("vehicle").getAsJsonObject("horns");
-        assertTrue(horns.has("classic"));
-        assertTrue(horns.has("melody"));
+        for (HornKind kind : HornKind.values()) {
+            assertTrue(horns.has(kind.id()), kind.id());
+            assertFalse(config.getHorn(kind).notes().isEmpty(), kind.id());
+        }
+        // The siren alternates two tones and fits into the 5 seconds
+        HornTune siren = config.getHorn(HornKind.SIREN);
+        assertEquals(
+                2, siren.notes().stream().map(HornTune.Note::note).distinct().count());
+        assertTrue(siren.length() <= PluginConfig.MAX_HORN_TICKS);
     }
 
     @Test

@@ -41,7 +41,13 @@ Start gelesen, Änderungen brauchen einen Neustart.** Werte außerhalb ihres Ber
         "notes": [{ "note": 16, "ticks": 5 }, { "note": 16, "ticks": 5 }] },
       "melody": { "sound": "minecraft:block.note_block.pling", "volume": 1.5,
         "notes": [{ "note": 6, "ticks": 2 }, { "note": 6, "ticks": 2 }, { "note": 6, "ticks": 2 },
-                  { "note": 11, "ticks": 4 }, { "note": 15, "ticks": 6 }] }
+                  { "note": 11, "ticks": 4 }, { "note": 15, "ticks": 6 }] },
+      "siren": { "sound": "minecraft:block.note_block.bit", "volume": 2.5,
+        "notes": [{ "note": 15, "ticks": 2 }, { "note": 15, "ticks": 2 }, { "note": 20, "ticks": 2 }] },
+      "truck": { "sound": "minecraft:block.note_block.didgeridoo", "volume": 2.5,
+        "notes": [{ "note": 4, "ticks": 0 }, { "note": 8, "ticks": 10 }, { "note": 4, "ticks": 0 }, { "note": 8, "ticks": 10 }] },
+      "bell": { "sound": "minecraft:block.note_block.bell", "volume": 1.0,
+        "notes": [{ "note": 18, "ticks": 3 }, { "note": 18, "ticks": 6 }] }
     }
   },
   "homes": { "maxHomes": 3 },
@@ -72,7 +78,7 @@ Start gelesen, Änderungen brauchen einen Neustart.** Werte außerhalb ihres Ber
 | `vehicle.maxSpeedKmh` | `43.2` | 1–100 | Höchstgeschwindigkeit des Autos vorwärts an Land (km/h, 1 Block = 1 m) |
 | `vehicle.maxReverseSpeedKmh` | `10.8` | 1–100 | Höchstgeschwindigkeit rückwärts |
 | `vehicle.maxWaterSpeedKmh` | `5.76` | 1–100 | Höchstgeschwindigkeit im Wasser |
-| `vehicle.horns.classic`, `vehicle.horns.melody` | siehe oben | – | Die zwei Hupen (Leertaste im Auto, Auswahl mit `/vehicle horn`): `sound` = Sound-Name (z. B. `minecraft:block.note_block.bell`; Notenblock-Instrumente: harp, bass, bell, flute, chime, guitar, xylophone, iron_xylophone, cow_bell, didgeridoo, bit, banjo, pling), `volume` 0.1–4 (über 1 weiter hörbar), `notes` 1–32 Töne mit `note` 0–24 wie am Notenblock (12 = Grundton, 24 = eine Oktave höher) und `ticks` 0–20 bis zum nächsten Ton (20 = 1 s; 0 = gleichzeitig mit dem nächsten). Höchstens 5 s je Hupe, der Rest wird abgeschnitten. Während die Tonfolge läuft (und 5 Ticks danach) hupt die Leertaste nicht erneut. Ungültiger Sound oder keine Töne → Standard-Hupe (Warnung im Log) |
+| `vehicle.horns.classic`, `.melody`, `.siren`, `.truck`, `.bell` | siehe oben | – | Die fünf Hupen (Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel; das Beispiel oben kürzt das Martinshorn – Standard sind je 6 × Ton 15 und 6 × Ton 20 mit 2 Ticks, zweimal hintereinander; Leertaste im Auto, Auswahl mit `/vehicle horn`): `sound` = Sound-Name (z. B. `minecraft:block.note_block.bell`; Notenblock-Instrumente: harp, bass, bell, flute, chime, guitar, xylophone, iron_xylophone, cow_bell, didgeridoo, bit, banjo, pling), `volume` 0.1–4 (über 1 weiter hörbar), `notes` 1–32 Töne mit `note` 0–24 wie am Notenblock (12 = Grundton, 24 = eine Oktave höher) und `ticks` 0–20 bis zum nächsten Ton (20 = 1 s; 0 = gleichzeitig mit dem nächsten). Höchstens 5 s je Hupe, der Rest wird abgeschnitten. Während die Tonfolge läuft (und 5 Ticks danach) hupt die Leertaste nicht erneut. Ungültiger Sound oder keine Töne → Standard-Hupe (Warnung im Log) |
 | `homes.maxHomes` | `3` | 1–100 | Homes pro Spieler |
 | `afk.timeoutSeconds` | `300` | 30–86400 | Sekunden ohne Bewegung, bis ein Spieler AFK ist |
 | `chatImage.cooldownSeconds` | `30` | 0–3600 | Wartezeit zwischen zwei Bildern eines Spielers (`/ci`); `cyberente.chatimage.bypasscooldown` umgeht sie |

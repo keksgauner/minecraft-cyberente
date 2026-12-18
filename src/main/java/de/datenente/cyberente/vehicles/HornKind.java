@@ -29,12 +29,18 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/** The two horns of the car; the driver switches with {@code /vehicle horn}. */
+/** The horns of the car; the driver switches with {@code /vehicle horn}. */
 public enum HornKind {
     /** Two short tones (default). */
     CLASSIC("classic", "klassisch", "vehicle.horn.classic"),
     /** A short cheerful tune. */
-    MELODY("melody", "melodie", "vehicle.horn.melody");
+    MELODY("melody", "melodie", "vehicle.horn.melody"),
+    /** Two alternating tones like a German emergency vehicle (Martinshorn). */
+    SIREN("siren", "martinshorn", "vehicle.horn.siren"),
+    /** A long, deep air horn like a truck. */
+    TRUCK("truck", "lkw", "vehicle.horn.truck"),
+    /** A bicycle bell. */
+    BELL("bell", "klingel", "vehicle.horn.bell");
 
     /** Name in commands and in the player data. */
     final String id;
@@ -57,9 +63,10 @@ public enum HornKind {
         return this.messageKey;
     }
 
-    /** The other horn. */
+    /** The next horn, after the last one the first again. */
     public HornKind next() {
-        return this == CLASSIC ? MELODY : CLASSIC;
+        HornKind[] kinds = values();
+        return kinds[(ordinal() + 1) % kinds.length];
     }
 
     /** From an input or stored name (English or German, any case). */

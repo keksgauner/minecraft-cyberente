@@ -510,7 +510,11 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     verschwindet beim Aussteigen, die Wahl gilt so für jedes neue Auto und sofort für das, in dem er sitzt.
   - Ungültige Werte: Sound, der kein Schlüssel ist, oder keine Töne → Standard-Hupe; Zahlen werden begrenzt, Folgen
     über 5 s abgeschnitten (Warnung einmal im Log).
-- **Konsequenzen:** Neue Hupen nur per Konfiguration, keine Code-Änderung. Ein Sound-Name, den der Client nicht kennt,
+- **Nachtrag (3.8.x):** Drei weitere Arten – Martinshorn (`siren`, Ton 15/20 im Wechsel, als schnelle Wiederholungen
+  des `bit`-Sounds, weil Notenblock-Töne kurz sind), Lkw (`truck`, tiefer Didgeridoo-Doppelton) und Fahrradklingel
+  (`bell`). `/vehicle horn` ohne Art und der Menü-Knopf schalten der Reihe nach weiter.
+- **Konsequenzen:** Andere Tonfolgen nur per Konfiguration; eine neue Art braucht einen Eintrag in `HornKind`, ein Feld
+  in `PluginObject.Horns`, einen Fall in `PluginConfig.horn` und einen Text in `messages.json`. Ein Sound-Name, den der Client nicht kennt,
   bleibt stumm (der Server prüft nur die Form).
 - **Status:** akzeptiert
 

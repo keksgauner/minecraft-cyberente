@@ -43,6 +43,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /**
  * {@code plugins/CyberEnte/config.json}: limits, times and switches a server admin may change (ADR-035). Read on
@@ -183,9 +184,13 @@ public class PluginConfig extends JsonDocument<PluginObject> {
         if (config.getVehicle() == null) config.setVehicle(new PluginObject.Vehicle());
         PluginObject.Vehicle vehicle = config.getVehicle();
         if (vehicle.getHorns() == null) vehicle.setHorns(new PluginObject.Horns());
+        PluginObject.Horns horns = vehicle.getHorns();
         PluginObject.Horns defaultHorns = new PluginObject.Horns();
-        if (vehicle.getHorns().getClassic() == null) vehicle.getHorns().setClassic(defaultHorns.getClassic());
-        if (vehicle.getHorns().getMelody() == null) vehicle.getHorns().setMelody(defaultHorns.getMelody());
+        if (horns.getClassic() == null) horns.setClassic(defaultHorns.getClassic());
+        if (horns.getMelody() == null) horns.setMelody(defaultHorns.getMelody());
+        if (horns.getSiren() == null) horns.setSiren(defaultHorns.getSiren());
+        if (horns.getTruck() == null) horns.setTruck(defaultHorns.getTruck());
+        if (horns.getBell() == null) horns.setBell(defaultHorns.getBell());
         if (config.getHomes() == null) config.setHomes(new PluginObject.Homes());
         if (config.getAfk() == null) config.setAfk(new PluginObject.Afk());
         if (config.getChatImage() == null) config.setChatImage(new PluginObject.ChatImage());
@@ -287,10 +292,20 @@ public class PluginConfig extends JsonDocument<PluginObject> {
     public HornTune getHorn(HornKind kind) {
         PluginObject.Horns horns = this.getStorage().getVehicle().getHorns();
         PluginObject.Horns defaults = new PluginObject.Horns();
-        PluginObject.Horn fallback = kind == HornKind.CLASSIC ? defaults.getClassic() : defaults.getMelody();
-        PluginObject.Horn horn =
-                horns == null ? null : kind == HornKind.CLASSIC ? horns.getClassic() : horns.getMelody();
+        PluginObject.Horn fallback = horn(defaults, kind);
+        PluginObject.Horn horn = horns == null ? null : horn(horns, kind);
         return tune(horn == null ? fallback : horn, HORNS + kind.id(), fallback);
+    }
+
+    /** The entry of one kind in the {@code horns} section (may be null). */
+    static PluginObject.@Nullable Horn horn(PluginObject.Horns horns, HornKind kind) {
+        return switch (kind) {
+            case CLASSIC -> horns.getClassic();
+            case MELODY -> horns.getMelody();
+            case SIREN -> horns.getSiren();
+            case TRUCK -> horns.getTruck();
+            case BELL -> horns.getBell();
+        };
     }
 
     HornTune tune(PluginObject.Horn horn, String key, PluginObject.Horn fallback) {
