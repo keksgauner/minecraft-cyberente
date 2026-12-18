@@ -49,8 +49,10 @@ import org.bukkit.entity.Player;
  * {@code /cyberente update} (permission {@code cyberente.update}). The words after {@code update}:
  *
  * <ul>
- *   <li>none or {@code help}: every update subcommand the sender may use ({@link #showHelp})
- *   <li>{@code check}: check now, install what has {@code autoUpdate} and show the overview ({@link Updater#check})
+ *   <li>none: the entries with something to do from the last check, else one line ({@link Updater#status})
+ *   <li>{@code help}: every update subcommand the sender may use ({@link #showHelp})
+ *   <li>{@code check}: check now, install what has {@code autoUpdate} and show what is left ({@link Updater#check})
+ *   <li>{@code list [page]}: every entry of the last check, in pages ({@link Updater#list})
  *   <li>{@code info <entry>}: switches, source, versions of the last check and backups of one entry
  *       ({@link UpdaterModule#info}); the switches are clickable with the manage permission
  *   <li>{@code install <target>}: install the update of one target ({@link Updater#install})
@@ -86,6 +88,7 @@ final class UpdateSubcommand {
     static final String NAME = "update";
     static final String HELP = "help";
     static final String CHECK = "check";
+    static final String LIST = "list";
     static final String INSTALL = "install";
     static final String INFO = "info";
     static final String ENABLE = "enable";
@@ -101,6 +104,9 @@ final class UpdateSubcommand {
     static final String COUNTDOWN = "countdown";
     static final String ON = "on";
     static final String OFF = "off";
+
+    /** Highest page number the tab completion accepts for {@code list}; a page beyond the last shows the last. */
+    static final int MAX_PAGE = 100;
 
     /** {@code args[0]} is {@code update}; the words after it start here. */
     static final int FIRST_WORD = 1;
@@ -125,9 +131,14 @@ final class UpdateSubcommand {
             return;
         }
         List<String> words = List.of(args).subList(Math.min(FIRST_WORD, args.length), args.length);
-        String action = words.isEmpty() ? HELP : words.getFirst().toLowerCase(Locale.ROOT);
+        if (words.isEmpty()) {
+            this.updater.updater().status(sender);
+            return;
+        }
+        String action = words.getFirst().toLowerCase(Locale.ROOT);
         switch (action) {
             case HELP -> showHelp(sender, words.size() > 1);
+            case LIST -> list(sender, words);
             case CHECK -> {
                 if (words.size() == 1) {
                     this.updater.updater().check(sender);
@@ -155,6 +166,30 @@ final class UpdateSubcommand {
             case ENABLE, DISABLE, NOTIFY, AUTO_UPDATE, PRE_RELEASES, MAJOR_UPDATES, INSTALL_MISSING, AUTO_RESTART ->
                 manage(sender, action, words);
             default -> showUsage(sender);
+        }
+    }
+
+    /** {@code list [page]}; a page that is no number shows the help. */
+    void list(CommandSender sender, List<String> words) {
+        if (words.size() == 1) {
+            this.updater.updater().list(sender, 1);
+            return;
+        }
+        Optional<Integer> page = words.size() == 2 ? page(words.get(1)) : Optional.empty();
+        if (page.isEmpty()) {
+            showUsage(sender);
+            return;
+        }
+        this.updater.updater().list(sender, page.get());
+    }
+
+    /** A page number from 1; empty for anything else. */
+    static Optional<Integer> page(String word) {
+        try {
+            int page = Integer.parseInt(word);
+            return page >= 1 ? Optional.of(page) : Optional.empty();
+        } catch (NumberFormatException ex) {
+            return Optional.empty();
         }
     }
 
@@ -204,7 +239,7 @@ final class UpdateSubcommand {
     void showInfo(CommandSender sender, EntryInfo info) {
         boolean manage = sender.hasPermission(UpdaterModule.MANAGE_PERMISSION);
         if (sender instanceof Player player && this.bedrockPlayers.isBedrock(player)) {
-            List<Component> lines = this.infoView.lines(info, false);
+            List<Component> lines = this.infoView.lines(info, false, false);
             List<HelpMenu.CommandButton> buttons = manage
                     ? this.infoView.actions(info).stream()
                             .map(action -> new HelpMenu.CommandButton(action.label(), action.command()))
@@ -213,7 +248,7 @@ final class UpdateSubcommand {
             this.helpMenu.commandPage(player, lines.getFirst(), lines.subList(1, lines.size()), buttons);
             return;
         }
-        for (Component line : this.infoView.lines(info, manage)) sender.sendMessage(line);
+        for (Component line : this.infoView.lines(info, manage, true)) sender.sendMessage(line);
     }
 
     /** The switches; needs {@link UpdaterModule#MANAGE_PERMISSION}. */
@@ -322,7 +357,7 @@ final class UpdateSubcommand {
      */
     void showHelp(CommandSender sender, boolean wrong) {
         this.messages.send(sender, wrong ? "updater.help.wrong" : "updater.help.header");
-        this.messages.send(sender, "updater.help.command-lines");
+        this.messages.send(sender, "updater.help.commands");
         List<String> targets = this.updater.updater().targetKeys();
         if (targets.isEmpty()) {
             this.messages.send(sender, "updater.help.no-targets");
@@ -358,6 +393,7 @@ final class UpdateSubcommand {
         LiteralArgumentBuilder<CommandSourceStack> update = nodes.literal(NAME, Updater.PERMISSION);
         update.then(nodes.literal(HELP));
         update.then(nodes.literal(CHECK));
+        update.then(nodes.literal(LIST).then(nodes.integer("page", 1, MAX_PAGE)));
         update.then(nodes.choices(nodes.literal(INSTALL), choices(), null));
         update.then(nodes.choices(nodes.literal(INFO), infoChoices(), null));
         update.then(serverNode(nodes));

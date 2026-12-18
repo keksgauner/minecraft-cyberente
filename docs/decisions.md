@@ -327,7 +327,8 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     `cyberente.restart`), die Ziele bzw. den Hinweis, dass der Updater aus ist, und die Einträge. Geprüft wird
     nur noch mit `/cyberente update check`. Ein falscher Unterbefehl zeigt dieselbe Übersicht unter „So geht's:“.
     `/cyberente help` (Chat und Bedrock-Formular) listet `/cyberente update` und `/cyberente restart` als Befehle
-    (`CyberEnteCommand#SUBCOMMANDS`).
+    (`CyberEnteCommand#SUBCOMMANDS`). **Geändert durch ADR-038:** ohne Argument kommt der kurze Stand, die
+    Übersicht nur noch mit `help`.
   - **Texte mit neuen Schlüsseln:** `plugins/CyberEnte/messages.json` enthält auf dem Server alle Schlüssel und
     überschreibt die mitgelieferten Texte; ein geänderter Text käme dort nie an. Die geänderten Texte haben daher
     neue Schlüssel (`updater.help.*` statt `updater.usage`/`updater.manage.usage`, `updater.off` statt
@@ -511,4 +512,30 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     über 5 s abgeschnitten (Warnung einmal im Log).
 - **Konsequenzen:** Neue Hupen nur per Konfiguration, keine Code-Änderung. Ein Sound-Name, den der Client nicht kennt,
   bleibt stumm (der Server prüft nur die Form).
+- **Status:** akzeptiert
+
+## ADR-038: Kompakte Updater-Ausgabe im Chat
+
+- **Kontext:** Die Ausgaben des Updaters waren zu voll (User, 2026-12-16/18): `check` und die Hinweise zeigten jeden
+  Eintrag mit Quelle und Zustand und dazu Zeitplan, Neustart-Einstellung und Installations-Hinweis; nach automatischen
+  Installationen kam ein Block je Eintrag. Mit vielen Plugins in `updater.json` sprengt das den Chat.
+- **Entscheidung (User, 2026-12-18, freigegeben):**
+  - **`/cyberente update`** (ohne Argument, vorher die Befehlsübersicht) zeigt den Stand der letzten Prüfung: nur
+    Einträge mit etwas zu tun, je eine Zeile `• Name alt → neu [installieren]` (Klick führt `install <eintrag>` aus,
+    Hover: Quelle, Zustand, `info`-Befehl; nicht installierbar = „nur von Hand“), mit Kopfzeile (Anzahl,
+    **[alle installieren]**, **[Liste]**). Alles aktuell = eine Zeile mit der Anzahl, Zeitplan im Hover. Installierte
+    Einträge, die auf den Neustart warten, nennt nur der Neustart-Hinweis. Die Befehlsübersicht gibt es mit `help`
+    und bei falschen Unterbefehlen.
+  - **`check`**, **Join-Hinweis** und **Hinweis nach automatischer Prüfung** nutzen dieselben Zeilen. Automatische
+    Installationen ergeben eine Sammelzeile „automatisch installiert: A 1.2, B 3.4“ (Einzelheiten im Hover), Fehler
+    weiter je Eintrag.
+  - **`/cyberente update list [seite]`** zeigt die volle Liste (Zeilen wie vorher, mit SHA-1-Zeile des Packs), 8 je
+    Seite, mit Klick-Blättern.
+  - **Bedrock:** keine Klicks und kein Hover im Chat – `UpdateOutput` setzt für Bedrock-Spieler statt der Knöpfe den
+    Befehl als Text ein (`CommandLink`).
+  - `info <eintrag>` und `update server` nur offensichtlich gekürzt: Zeit der letzten Prüfung (Java-Chat), Server-Jar,
+    Kanal (bei `server check`) und der Hinweis „nur per Befehl“ in den Hover; Bedrock-Formular unverändert vollständig.
+    Keine Befehle umbenannt.
+- **Konsequenzen:** Wer `/cyberente update` für die Befehlsübersicht gewohnt war, braucht jetzt `help`. Spielertexte
+  nur Deutsch (`messages.json`), geänderte Texte unter neuen Schlüsseln.
 - **Status:** akzeptiert

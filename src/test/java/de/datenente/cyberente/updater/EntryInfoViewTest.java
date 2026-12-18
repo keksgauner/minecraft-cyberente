@@ -24,6 +24,7 @@
 package de.datenente.cyberente.updater;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,6 +36,7 @@ import java.util.Optional;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 
@@ -83,7 +85,8 @@ class EntryInfoViewTest {
     @Test
     void linesShowEverythingAndAreClickableOnlyWithManage() {
         EntryInfoView view = new EntryInfoView(Messages.bundled(Logger.getLogger("test")));
-        List<Component> clickable = view.lines(info(), true);
+        // Bedrock form (no hover): every line on its own
+        List<Component> clickable = view.lines(info(), true, false);
         String text = String.join(
                 "\n", clickable.stream().map(EntryInfoViewTest::plain).toList());
         assertTrue(text.contains("ViaVersion"), text);
@@ -105,11 +108,27 @@ class EntryInfoViewTest {
                 .orElseThrow();
         assertEquals(ClickEvent.Action.SUGGEST_COMMAND, preReleases.clickEvent().action());
         // without the manage permission: only text
-        assertTrue(view.lines(info(), false).stream().allMatch(line -> line.clickEvent() == null));
-        assertNull(view.lines(info(), false).get(5).clickEvent());
+        assertTrue(view.lines(info(), false, false).stream().allMatch(line -> line.clickEvent() == null));
+        assertNull(view.lines(info(), false, false).get(5).clickEvent());
         // Bedrock buttons: one per on/off switch with a command
         assertEquals(
                 List.of("cyberente update notify viaversion off", "cyberente update installmissing viaversion on"),
                 view.actions(info()).stream().map(EntryInfoView.Action::command).toList());
+    }
+
+    @Test
+    void inTheChatTheLastCheckIsInTheHoverOfTheVersions() {
+        EntryInfoView view = new EntryInfoView(Messages.bundled(Logger.getLogger("test")));
+        List<Component> chat = view.lines(info(), false, true);
+        assertEquals(view.lines(info(), false, false).size() - 1, chat.size());
+        String text =
+                String.join("\n", chat.stream().map(EntryInfoViewTest::plain).toList());
+        assertFalse(text.contains("noch keine"), text);
+        Component versions = chat.stream()
+                .filter(line -> plain(line).contains("5.2.0"))
+                .findFirst()
+                .orElseThrow();
+        HoverEvent<?> hover = versions.hoverEvent();
+        assertTrue(plain((Component) hover.value()).contains("noch keine"));
     }
 }

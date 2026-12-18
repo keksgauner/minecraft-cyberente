@@ -71,23 +71,30 @@ public final class EntryInfoView {
      * The lines of the info.
      *
      * @param clickable switches with click actions (Java chat and the manage permission)
+     * @param chat Java chat: the time of the last check is in the hover of the versions, not a line of its own
+     *     (a Bedrock form has no hover)
      */
-    public List<Component> lines(EntryInfo info, boolean clickable) {
+    public List<Component> lines(EntryInfo info, boolean clickable, boolean chat) {
         EntrySettings settings = info.settings();
         List<Component> lines = new ArrayList<>();
         lines.add(this.messages.text("updater.info.header", settings.name()));
         lines.add(this.messages.text(
                 "updater.info.source", settings.source(), settings.group().section()));
-        lines.add(this.messages.text(
+        Component versions = this.messages.text(
                 "updater.info.versions",
                 info.installed(),
                 info.available(),
-                this.messages.text(info.state().key(), info.state().values().toArray())));
+                this.messages.text(info.state().key(), info.state().values().toArray()));
         Instant lastCheck = info.lastCheck();
-        lines.add(
-                lastCheck == null
-                        ? this.messages.text("updater.info.never-checked")
-                        : this.messages.text("updater.info.last-check", TIME.format(lastCheck)));
+        Component checked = lastCheck == null
+                ? this.messages.text("updater.info.never-checked")
+                : this.messages.text("updater.info.last-check", TIME.format(lastCheck));
+        if (chat) {
+            lines.add(versions.hoverEvent(HoverEvent.showText(checked)));
+        } else {
+            lines.add(versions);
+            lines.add(checked);
+        }
         lines.add(this.messages.text(clickable ? "updater.info.switches-click" : "updater.info.switches"));
         for (EntrySettings.Switch entry : settings.switches()) lines.add(switchLine(settings, entry, clickable));
         lines.add(backups(info));

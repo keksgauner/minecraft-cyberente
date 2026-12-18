@@ -180,7 +180,8 @@ class UpdaterTest {
                 List.of(targets),
                 new UpdaterSettings(true, false, true, Duration.ZERO, Duration.ofDays(7)),
                 autoRestart,
-                critical);
+                critical,
+                player -> false);
     }
 
     @Test
@@ -283,17 +284,37 @@ class UpdaterTest {
         // autoUpdate: installed; without: only reported
         assertEquals(List.of("3.2.0"), automatic.installed);
         assertTrue(manual.installed.isEmpty());
+        // compact: the manual one as a suggestion, the automatic one in one line, then the restart notice
         List<String> keys = lines.stream().map(MessageLine::key).toList();
-        assertEquals("updater.header", keys.getFirst());
-        assertTrue(keys.contains("updater.footer"), keys.toString());
-        int header = keys.indexOf("updater.check.installed-header");
-        assertTrue(header > 0, keys.toString());
-        assertEquals("updater.install.done-restart", keys.get(header + 1));
-        assertEquals("updater.restart-pending", keys.getLast());
+        assertEquals(
+                List.of(
+                        "updater.status.header",
+                        "updater.status.row",
+                        "updater.auto.summary",
+                        "updater.restart-pending"),
+                keys);
+        assertEquals("Manual", lines.get(1).values().getFirst());
+        assertEquals("Auto 3.2.0", lines.get(2).values().getFirst());
         // the overview shows the installed target as ready
         assertEquals(UpdateStatus.State.READY, updater.statuses.get("auto").state());
         // and the auto restart is asked, like after a timer run
         verify(scheduler, times(1)).runGlobal(any());
+    }
+
+    @Test
+    void statusUsesTheLastCheckWithoutANewRequest(@TempDir Path folder) {
+        CriticalWork critical = new CriticalWork();
+        Recording manual = new Recording("Manual", false, critical);
+        Updater updater = updater(folder, mock(TaskScheduler.class), AutoRestartSettings.OFF, critical, manual);
+        // before the first check: one line with a click on check
+        assertEquals(List.of(UpdateReport.notChecked()), updater.statusLines());
+        updater.checkAll();
+        assertEquals(
+                List.of("updater.status.header", "updater.status.row"),
+                updater.statusLines().stream().map(MessageLine::key).toList());
+        // nothing to check at all
+        Updater empty = updater(folder, mock(TaskScheduler.class), AutoRestartSettings.OFF, critical);
+        assertEquals(List.of(MessageLine.of("updater.status.no-targets")), empty.statusLines());
     }
 
     @Test
@@ -305,7 +326,7 @@ class UpdaterTest {
         List<MessageLine> lines = updater.checkAndInstallAutomatically();
 
         assertTrue(manual.installed.isEmpty());
-        assertTrue(lines.stream().noneMatch(line -> line.key().equals("updater.check.installed-header")));
+        assertTrue(lines.stream().noneMatch(line -> line.key().equals("updater.auto.summary")));
         assertTrue(updater.pendingRestart.names().isEmpty());
     }
 

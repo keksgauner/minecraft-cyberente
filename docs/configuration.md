@@ -249,8 +249,8 @@ Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
 - `autoUpdate` (an jedem Eintrag, Standard `true`) – nach einer Prüfung (automatisch oder `/cyberente update check`) **ohne Install-Befehl** installieren;
   `false` = nur per `/cyberente update install`. Es gelten
   dieselben Regeln wie beim Befehl (Prüfsumme, gleiche Hauptversion). Plugins werden erst nach dem Neustart aktiv
-  (Neustart-Hinweis, mit `autoRestart` automatisch). Die Übersicht von `/cyberente update check` zeigt, was automatisch
-  installiert wird und ob automatisch neu gestartet wird.
+  (Neustart-Hinweis, mit `autoRestart` automatisch). Der Hover der Kopfzeile von `/cyberente update` (bzw. der Zeile
+  „alles aktuell“) zeigt, was automatisch installiert wird und ob automatisch neu gestartet wird.
 - `preReleases` (an jedem Eintrag, Standard `[]` = nur stabile Releases) – Liste der Vorabversions-Arten, die
   zusätzlich angeboten und installiert werden: `alpha`, `beta`, `rc`, `snapshot`, dazu `any` (jede Vorabversion).
   Bei `github` zählt das Suffix im Tag (`v3.3.0-alpha.1`, `-beta…`, `-rc…`, `-SNAPSHOT`, Groß-/Kleinschreibung
@@ -301,8 +301,8 @@ Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
     neueste angebotene Version (es gibt keine installierte Hauptversion, `majorUpdates` spielt daher keine Rolle).
     Dateiname: `fileName`, sonst der Name der Release-Datei. Liegt schon eine andere Jar mit diesem Plugin-Namen in
     `plugins/` (etwa eine, die nicht geladen wurde), wird nichts installiert (Hinweis bei der Installation). Mit
-    `source: none` ist nur ein Hinweis möglich („nicht installiert – bitte von Hand installieren“). In der Übersicht
-    steht ein fehlendes Plugin mit `-` und „nicht installiert – wird installiert“ (mit `autoUpdate`) bzw.
+    `source: none` ist nur ein Hinweis möglich („nicht installiert – bitte von Hand installieren“). In der Liste
+    (`/cyberente update list`) steht ein fehlendes Plugin mit `-` und „nicht installiert – wird installiert“ (mit `autoUpdate`) bzw.
     „nicht installiert – installierbar“. Standard: `true` nur am Kern der mitgelieferten Einträge (Geyser-Spigot,
     floodgate, ViaVersion, ViaBackwards), `false` an ViaRewind, InteractionVisualizer, NBTAPI, Plan, BlueMap und
     an eigenen Einträgen (fehlt der Schlüssel, gilt `false`). Beim Umstieg auf `configVersion` 8 bekommen Einträge
@@ -386,7 +386,7 @@ Ablauf Resource Pack (`/cyberente update install resourcepack`):
   Version in `updater-lock.json` und schickt das Pack ab dem nächsten Join (ohne Neustart). Passt sie
   nicht, bleibt das alte Pack aktiv. Durch die neue SHA-1 lädt der Client das Pack neu.
   Als **neu** gilt ein Release mit höherer Version **oder** mit gleicher Version und anderer SHA-1 für das
-  Java-Zip (Datei im Release neu hochgeladen). Die Übersicht zeigt aktive und veröffentlichte SHA-1.
+  Java-Zip (Datei im Release neu hochgeladen). Die Liste (`/cyberente update list`) zeigt aktive und veröffentlichte SHA-1.
 - **Bedrock:** `CyberEnte-ResourcePack-Bedrock.mcpack` kommt nach `<geyserFolder>/packs/`,
   `geyser_mappings.json` nach `<bedrock.geyserFolder>/custom_mappings/` (alte Dateien vorher nach `backup/`).
   Nur mit `SHA256SUMS.txt` im Release, sonst nur ein Hinweis. Geyser lädt sie nach dem Neustart; die

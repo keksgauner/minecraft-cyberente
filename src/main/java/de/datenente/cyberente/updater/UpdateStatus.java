@@ -162,8 +162,30 @@ public record UpdateStatus(
         return MessageLine.of("updater.row", name, this.installed.text(), available(), state, source);
     }
 
-    /** A notice for OPs (join, after the startup check), if there is something to do. */
-    public Optional<MessageLine> notice() {
-        return isNotice() ? Optional.of(row()) : Optional.empty();
+    /**
+     * True if the compact output shows it as a suggestion: something to install or to do by hand. Installed ones
+     * ({@link State#READY}) are left out, the restart notice names them.
+     */
+    boolean isPending() {
+        return isNotice() && state() != State.READY;
+    }
+
+    /**
+     * One line of the compact output: name, installed version, the version on offer and a click on
+     * {@code install} (or "by hand"); source, full state and the info command in the hover.
+     */
+    MessageLine suggestion() {
+        String key = this.target.key();
+        MessageLine details = MessageLine.of(
+                "updater.status.row-hover", this.target.source().describe(), MessageLine.of(stateKey()), key);
+        Object action =
+                state() == State.INSTALLABLE ? CommandLink.install(key) : MessageLine.of("updater.status.by-hand");
+        return MessageLine.of(
+                this.target.missing() ? "updater.status.row-missing" : "updater.status.row",
+                this.target.name(),
+                this.installed.text(),
+                available(),
+                action,
+                details);
     }
 }

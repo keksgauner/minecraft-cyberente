@@ -27,7 +27,8 @@ import java.util.List;
 
 /**
  * A message of the updater: key in messages.json and its values. A value that is itself a {@code MessageLine}
- * is rendered as a component (e.g. the state in a row of the overview).
+ * is rendered as a component (e.g. the state in a row of the overview), a {@link Joined} as lines below each other
+ * (hover texts) and a {@link CommandLink} as a clickable command ({@link UpdateOutput}).
  */
 public record MessageLine(String key, List<Object> values) {
 
@@ -37,5 +38,17 @@ public record MessageLine(String key, List<Object> values) {
 
     public static MessageLine of(String key, Object... values) {
         return new MessageLine(key, List.of(values));
+    }
+
+    /** Several lines as one value, one below the other (e.g. the details in a hover text). */
+    public record Joined(List<MessageLine> lines) {
+
+        public Joined {
+            lines = List.copyOf(lines);
+        }
+
+        public static Joined of(MessageLine... lines) {
+            return new Joined(List.of(lines));
+        }
     }
 }

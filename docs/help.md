@@ -102,11 +102,14 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
   `updater.json` gespeichert) oder `enabled` in `updater.json` auf `true` setzen und neu starten.
 - Beim Start und danach alle 8 Stunden (`checkOnStart` und `checkIntervalMinutes` in `updater.json`, 0 = nicht regelmäßig)
   prüft das Plugin, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen
-  beim Join einen Hinweis.
-- `/cyberente update` (oder `/cyberente update help`) listet alle Update-Befehle, die du benutzen darfst.
+  beim Join einen Hinweis – nur die Einträge mit Update, je eine Zeile.
+- `/cyberente update` zeigt nur die Einträge mit Update aus der letzten Prüfung, je eine Zeile mit **[installieren]**
+  zum Anklicken (Hover: Quelle und Zustand; Bedrock: der Befehl zum Abtippen). Ist alles aktuell, kommt nur eine Zeile
+  mit der Anzahl (Hover: wann geprüft wird). `/cyberente update list [seite]` zeigt alle Einträge mit Version, Quelle
+  und Zustand, seitenweise zum Blättern. `/cyberente update help` listet alle Update-Befehle, die du benutzen darfst.
 - `/cyberente update check` prüft jetzt, installiert danach wie die automatische Prüfung alles mit
-  `autoUpdate: true` und zeigt eine Übersicht: installiert, verfügbar, Quelle und ob es installierbar ist oder nur
-  ein Hinweis.
+  `autoUpdate: true` und zeigt wie `/cyberente update`, was noch offen ist; automatisch Installiertes steht in einer
+  Zeile (Details im Hover).
 - `/cyberente update info <eintrag>` zeigt für einen Eintrag alle Schalter, die Quelle, installierte und verfügbare
   Version der letzten Prüfung und die Backups. Mit Schalter-Recht schaltest du die Schalter per Klick um
   (Bedrock: Knöpfe im Formular).
@@ -121,7 +124,7 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
   das jüngste je Datei bleibt.
 - Fehlt ein Plugin mit `installMissing: true` (Standard bei Geyser, Floodgate, ViaVersion und ViaBackwards;
   `/cyberente update installmissing <plugin|all> on|off`), installiert der Updater es nach denselben Regeln direkt in
-  `plugins/`; die Übersicht zeigt es als „nicht installiert“.
+  `plugins/`; die Liste zeigt es als „nicht installiert“.
 - Resource Pack: Java-Spieler bekommen das neue Pack beim nächsten Join, die Bedrock-Dateien liegen bei
   Geyser und brauchen einen Neustart.
 - Server-Software (Paper/Folia, Recht `cyberente.update.server`), nur per Befehl: `/cyberente update server` zeigt den

@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -73,7 +74,7 @@ class UpdateSubcommandTest {
     }
 
     @Test
-    void withoutArgumentOrWithHelpTheSubcommandsAreListed() {
+    void withoutArgumentTheStatusAndWithHelpTheSubcommands() {
         UpdaterModule module = module();
         Messages messages = mock(Messages.class);
         UpdateSubcommand command = command(module, messages);
@@ -81,14 +82,16 @@ class UpdateSubcommandTest {
         when(admin.hasPermission(ServerRestart.PERMISSION)).thenReturn(true);
 
         command.execute(admin, new String[] {"update"});
+        verify(module.updater()).status(admin);
+        verify(messages, never()).send(admin, "updater.help.header");
         command.execute(admin, new String[] {"update", "Help"});
         verify(module.updater(), never()).check(any());
-        verify(messages, times(2)).send(admin, "updater.help.header");
-        verify(messages, times(2)).send(admin, "updater.help.command-lines");
+        verify(messages).send(admin, "updater.help.header");
+        verify(messages).send(admin, "updater.help.commands");
         // the updater is off (no targets): says so instead of an empty list
-        verify(messages, times(2)).send(admin, "updater.help.no-targets");
-        verify(messages, times(2)).send(admin, "updater.help.manage", "viaversion, resourcepack", "viaversion");
-        verify(messages, times(2)).send(admin, "updater.help.restart");
+        verify(messages).send(admin, "updater.help.no-targets");
+        verify(messages).send(admin, "updater.help.manage", "viaversion, resourcepack", "viaversion");
+        verify(messages).send(admin, "updater.help.restart");
 
         command.execute(admin, new String[] {"update", "check"});
         verify(module.updater()).check(admin);
@@ -96,6 +99,25 @@ class UpdateSubcommandTest {
         command.execute(admin, new String[] {"update", "check", "now"});
         verify(messages, times(2)).send(admin, "updater.help.wrong");
         verify(module.updater()).check(admin);
+    }
+
+    @Test
+    void listTakesAnOptionalPage() {
+        UpdaterModule module = module();
+        Messages messages = mock(Messages.class);
+        UpdateSubcommand command = command(module, messages);
+        CommandSender op = sender(false);
+
+        command.execute(op, new String[] {"update", "list"});
+        verify(module.updater()).list(op, 1);
+        command.execute(op, new String[] {"update", "List", "3"});
+        verify(module.updater()).list(op, 3);
+        // no number, zero or too many words: the help
+        command.execute(op, new String[] {"update", "list", "two"});
+        command.execute(op, new String[] {"update", "list", "0"});
+        command.execute(op, new String[] {"update", "list", "1", "2"});
+        verify(module.updater(), times(2)).list(any(), anyInt());
+        verify(messages, times(3)).send(op, "updater.help.wrong");
     }
 
     @Test
