@@ -597,7 +597,7 @@
   "vehicle.horn.truck": "Lkw",
   "vehicle.horn.usage": "<red>Benutze /vehicle horn [klassisch|melodie|martinshorn|lkw|klingel]</red> <gray>(ohne Art: nächste)</gray>",
   "vehicle.speedometer": "<gray>Gang</gray> <yellow>{0}</yellow> <dark_gray>|</dark_gray> <white>{1} km/h</white>",
-  "vehicle.usage": "<red>Benutze /vehicle [farbe]</red> <gray>(kurz: /av, /auto) Farben: {0}</gray>",
+  "vehicle.usage": "<red>Benutze /vehicle [farbe]</red> <gray>(kurz: /auto, /car, /a) Farben: {0}</gray>",
   "worlds.create-failed": "<red>Welt {0} konnte nicht erstellt werden.</red>",
   "worlds.created": "<green>Welt {0} wurde erstellt.</green>",
   "worlds.creating": "Welt {0} wird erstellt \u2026",

@@ -34,7 +34,7 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 
 ## 🚗 Auto fahren – `/cyberente help car` (oder `auto`)
 
-- `/vehicle [farbe]` (oder `/av`, `/auto`) setzt dich in ein Auto, 12 Farben zur Auswahl.
+- `/vehicle [farbe]` (oder `/av`, `/auto`, `/car`, `/a`) setzt dich in ein Auto, 12 Farben zur Auswahl.
 - **Vorwärts** (W) gibt Gas, **Rückwärts** (S) bremst bzw. fährt rückwärts.
 - Java: **A**/**D** lenken. Bedrock: Das Auto lenkt dorthin, wohin du schaust.
 - **Springen** hupt, **Schleichen** steigt aus – dann verschwindet das Auto.

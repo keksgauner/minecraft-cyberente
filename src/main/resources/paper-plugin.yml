@@ -41,7 +41,7 @@ permissions:
     description: Erlaubt /clearchat (/cc) - leert den Chat für alle Spieler.
     default: op
   cyberente.vehicle:
-    description: Erlaubt /vehicle (/av, /auto) - spawnt ein Auto.
+    description: Erlaubt /vehicle (/auto, /car, /a, /av) - spawnt ein Auto.
     default: true
   cyberente.chat.advanced:
     description: Voller MiniMessage-Tag-Satz im Chat (click, hover, insertion ...). Ohne Permission-Plugin = OPs.
