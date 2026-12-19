@@ -148,6 +148,13 @@ public final class Car implements Consumer<TaskHandle> {
     final boolean steerByView;
 
     TaskHandle task = TaskHandle.NONE;
+
+    /** The entity yaw of the displays (kept); they turn through their transformation, see {@link CarModel#turn}. */
+    final float spawnYaw;
+
+    /** The yaw the displays show right now. */
+    float shownYaw;
+
     double speed;
     float yaw;
     int ticks;
@@ -190,6 +197,8 @@ public final class Car implements Consumer<TaskHandle> {
         this.parts = parts;
         this.bedrockBody = bedrockBody;
         this.yaw = yaw;
+        this.spawnYaw = yaw;
+        this.shownYaw = yaw;
         this.onRemove = onRemove;
     }
 
@@ -420,8 +429,9 @@ public final class Car implements Consumer<TaskHandle> {
         this.seat.setVelocity(velocity);
         this.seat.setRotation(this.yaw, 0f);
         moveSeats(velocity);
-        for (BlockDisplay part : this.parts) {
-            part.setRotation(this.yaw, 0f);
+        if (this.yaw != this.shownYaw) {
+            this.shownYaw = this.yaw;
+            this.model.turn(this.parts, PASSENGER_HEIGHT, wrap(this.yaw - this.spawnYaw));
         }
         this.bedrockBody.setRotation(this.yaw, 0f);
     }

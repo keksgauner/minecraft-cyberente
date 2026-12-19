@@ -627,6 +627,9 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   Platz neben dem Fahrersitz geschoben wird (kein Teleport je Tick, Folia erlaubt nur async; weit weg → `teleportAsync`).
   Rechtsklick auf einen Sitz, den Fahrer oder einen Mitfahrer setzt den Klickenden auf den ersten freien Platz;
   Aussteigen eines Mitfahrers lässt das Auto stehen. Gedreht wird um den Fahrersitz.
+- **Nachtrag (3.9.6):** Beim Lenken flackerten die Block-Displays (neuer Entity-Yaw jeden Tick, Clients springen
+  hart). Die Displays behalten jetzt ihren Yaw vom Spawnen und drehen über ihre Transformation (`CarModel#turn`,
+  Drehung + gedrehte Verschiebung), die Clients über 2 Ticks interpolieren.
 - **Konsequenzen:** Neue Modelle brauchen ein Pack-Release (Bedrock); ohne passendes Pack sehen Bedrock-Spieler das
   neue Modell nicht. Ändert sich `car-models.json`, muss die Kopie im Pack nachgezogen und `generate:car` ausgeführt
   werden. Die Sitz-Physik (Schwein, Hitbox) ist für alle Modelle gleich.

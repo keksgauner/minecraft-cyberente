@@ -56,6 +56,12 @@ public record CarModel(String id, Vector2f driver, List<Vector2f> passengers, Li
     /** The model of the cars up to 3.9.3 and of players who never chose one. */
     public static final String DEFAULT_ID = "classic";
 
+    /**
+     * Ticks over which clients turn the displays to a new direction: a little longer than one update (every tick
+     * while steering), so late packets do not show as jerks.
+     */
+    static final int TURN_INTERPOLATION_TICKS = 2;
+
     /** Item model of the Bedrock stand-in: {@code cyberente:car_<color>} (classic) or {@code car_<model>_<color>}. */
     static final String ITEM_MODEL_PREFIX = "cyberente:car_";
 
@@ -144,7 +150,8 @@ public record CarModel(String id, Vector2f driver, List<Vector2f> passengers, Li
             Material material = part.role().material == null ? bodyMaterial : part.role().material;
             BlockDisplay spawned = world.spawn(location, BlockDisplay.class, display -> {
                 display.setBlock(material.createBlockData());
-                display.setTransformation(transformation(part, heightOffset, this.driver));
+                display.setTransformation(transformation(part, heightOffset, this.driver, 0f));
+                display.setInterpolationDuration(TURN_INTERPOLATION_TICKS);
                 display.setPersistent(false);
                 display.setRotation(location.getYaw(), 0f);
                 if (part.role().glowing) display.setBrightness(new Display.Brightness(15, 15));
@@ -158,11 +165,26 @@ public record CarModel(String id, Vector2f driver, List<Vector2f> passengers, Li
     /**
      * A block display spans (0,0,0)..(1,1,1): scale it to the part size and move its corner. The display rides the
      * driver's seat, so the corner is relative to the driver.
+     *
+     * @param turn degrees the car has turned since the display was spawned: the displays keep their entity yaw and
+     *     turn through the transformation, which clients interpolate smoothly (a new entity yaw every tick flickers)
      */
-    static Transformation transformation(Part part, double heightOffset, Vector2f driver) {
+    static Transformation transformation(Part part, double heightOffset, Vector2f driver, float turn) {
         Vector3f size = part.size();
         Vector3f corner = new Vector3f(part.center()).sub(size.x / 2f, size.y / 2f, size.z / 2f);
         corner.sub(driver.x, (float) heightOffset, driver.y);
-        return new Transformation(corner, new Quaternionf(), new Vector3f(size), new Quaternionf());
+        // Clients draw a display turned by -yaw around Y; a larger yaw is a turn by -turn
+        Quaternionf rotation = new Quaternionf().rotationY((float) Math.toRadians(-turn));
+        return new Transformation(rotation.transform(corner), rotation, new Vector3f(size), new Quaternionf());
+    }
+
+    /** Puts every display (in the order of {@link #parts}) at the given turn, interpolated by the clients. */
+    void turn(List<BlockDisplay> displays, double heightOffset, float turn) {
+        for (int index = 0; index < displays.size(); index++) {
+            BlockDisplay display = displays.get(index);
+            if (!display.isValid()) continue;
+            display.setInterpolationDelay(0);
+            display.setTransformation(transformation(this.parts.get(index), heightOffset, this.driver, turn));
+        }
     }
 }
