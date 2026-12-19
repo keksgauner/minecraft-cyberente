@@ -79,8 +79,8 @@ Punkte entfernen und den Stand anpassen.
 | Flagge auch weiter unten am Mast (jeder Mast-Block, nicht nur die Spitze), Version 3.9.1 | `master` (gemergt #38, Release `v3.9.1`) | Unit-Tests und CI grün, nicht live getestet |
 | Eigene Hupen-Sounds aus dem Resource Pack (`packSound`, ADR-040), Pack: `generate_sounds.py`, Version 3.9.1 | `master` (gemergt #39, Release `v3.9.1`), Pack-Release `v3.0.3` | Unit-Tests und CI grün, nicht live getestet |
 | Hupen-Sounds heißen `cyberente:vehicle/horn.<art>` (`vehicle.json` `configVersion` 2), Pack 3.0.4, Version 3.9.2 | `master` (Release `v3.9.2`), Pack-Release `v3.0.4` | Unit-Tests und CI grün, nicht live getestet |
-| `/vehicle`: alles englisch, nichts doppelt (`color <color>`, `horn <kind>`, Farben nur über `color`) | `master` (gemergt #42, noch kein Release) | Unit-Tests und CI grün, nicht live getestet |
-| Längere Melodie-Hupe (2,5 s, `configVersion` 3, Pack 3.0.5) | `feat/longer-melody` | Unit-Tests lokal grün, nicht live getestet |
+| `/vehicle`: alles englisch, nichts doppelt (`color <color>`, `horn <kind>`, Farben nur über `color`), Version 3.9.3 | `master` (gemergt #42, Release `v3.9.3`) | Unit-Tests und CI grün, nicht live getestet |
+| Längere Melodie-Hupe (2,5 s, `configVersion` 3, Pack 3.0.5), Version 3.9.3 | `master` (gemergt #43, Release `v3.9.3`), Pack-Release `v3.0.5` | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
