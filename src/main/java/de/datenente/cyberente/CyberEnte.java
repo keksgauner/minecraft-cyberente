@@ -372,7 +372,6 @@ public final class CyberEnte extends JavaPlugin {
                 this.pluginConfig.getChatImageCooldownSeconds(),
                 this.pluginConfig.getChatImageMaxWidth(),
                 this.pluginConfig.getChatImageMaxHeight()));
-        commands.add(new VehicleCommand(this.vehicleListener, this.messages));
         commands.add(new WorldsCommand(
                 getLogger(),
                 this.storageConfig,
@@ -418,9 +417,15 @@ public final class CyberEnte extends JavaPlugin {
                 new FlagItem.Limits(this.pluginConfig.getFlagMaxLength(), this.pluginConfig.getFlagMaxHeight())));
 
         this.quickMenu = new QuickMenu(
-                this.taskScheduler, this.messages, this.databases.getHomeDatabase(), this.flagDesigns, signCommand);
+                this.taskScheduler,
+                this.messages,
+                this.databases.getHomeDatabase(),
+                this.flagDesigns,
+                signCommand,
+                this.vehicleListener);
         MenuItem menuItem = new MenuItem(this, this.messages);
         commands.add(new MenuCommand(this.quickMenu, menuItem, this.messages));
+        commands.add(new VehicleCommand(this.vehicleListener, this.quickMenu, this.bedrockPlayers, this.messages));
         getServer()
                 .getPluginManager()
                 .registerEvents(new QuickMenuListener(this.taskScheduler, this.quickMenu, menuItem), this);

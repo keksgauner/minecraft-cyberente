@@ -61,14 +61,13 @@ public enum HornKind {
         return this.id;
     }
 
-    public String messageKey() {
-        return this.messageKey;
+    /** German name, used in clickable commands. */
+    public String german() {
+        return this.german;
     }
 
-    /** The next horn, after the last one the first again. */
-    public HornKind next() {
-        HornKind[] kinds = values();
-        return kinds[(ordinal() + 1) % kinds.length];
+    public String messageKey() {
+        return this.messageKey;
     }
 
     /** From an input or stored name (English or German, any case). */

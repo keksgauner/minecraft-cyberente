@@ -41,7 +41,9 @@ Punkte entfernen und den Stand anpassen.
    seit 3.8.1: `/spawn` mit Countdown, alter `/tpa`-Knopf nimmt eine ersetzte Anfrage nicht an, Trichter unter leiser Kiste;
    Testpunkte in [TODO.md](../TODO.md).
 10. **Hupe prüfen** (3.8.0/3.9.0, ADR-037): alle sechs Hupen (Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel,
-    Bootshupe) klingen im Auto für alle in der Nähe, Leertaste gedrückt halten spielt die Folge nicht doppelt, `/vehicle horn` und der Knopf im `/menu` wechseln sofort.
+    Bootshupe) klingen im Auto für alle in der Nähe, Leertaste gedrückt halten spielt die Folge nicht doppelt;
+    seit 3.10.0: `/car hupe` und `/car farbe` zeigen die Auswahl (Java Chat-Liste, Bedrock Formular), `/menu` → Auto
+    hat „Losfahren“, „Farbe wählen“, „Hupe wählen“, beim Wählen hört nur man selbst die Hupe.
 11. **Kompakte Updater-Ausgabe prüfen** (3.9.0, gemergt #34, ADR-038): `/cyberente update`
     nur Einträge mit Update (Klick installiert, Hover Details; Bedrock: Befehl als Text), alles aktuell = eine Zeile,
     `list [seite]` mit Blättern, Sammelzeile nach automatischen Installationen, Join-Hinweis; `info`/`server check`
