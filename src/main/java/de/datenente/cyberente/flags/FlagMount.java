@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
  * along the flag direction) and which block keeps the flag alive ({@link FlagMasts#isValid}).
  */
 public enum FlagMount {
-    /** Top of a thin mast (fence, wall, bars …): the cloth starts just next to the mast. */
+    /** A block of a thin mast (fence, wall, bars …), top or lower: the cloth starts just next to the mast. */
     POST(WaveAnimation.MAST_OFFSET),
     /** Top of a column of at least three full blocks: the cloth starts at the edge of the block. */
     PILLAR(0.52),

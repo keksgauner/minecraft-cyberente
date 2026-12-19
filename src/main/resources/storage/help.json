@@ -9,7 +9,7 @@
         "Flaggen-Item holen: <yellow>/flag item \\<design> [größe]</yellow>",
         "Alle Designs zeigt <yellow>/flag designs</yellow>.",
         "Bau einen Fahnenmast: oben ein Zaun, eine Mauer, ein Gitter, eine Kette, ein Endstab oder ein Blitzableiter. Säulen und Wände gehen auch (je mind. 3 Blöcke hoch).",
-        "Rechtsklick bzw. Benutzen mit dem Item auf die Spitze setzt die Flagge \u2013 am Mast und auf der Säule hängt sie rechts, beim <white>Schleichen</white> links.",
+        "Rechtsklick bzw. Benutzen mit dem Item setzt die Flagge \u2013 am Mast auch weiter unten statt an der Spitze; am Mast und auf der Säule hängt sie rechts, beim <white>Schleichen</white> links.",
         "Mit der Hand abschlagen oder <yellow>/flag remove</yellow> entfernt sie, das Item bekommst du zurück.",
         "Rechtsklick bzw. Benutzen auf die Flagge zeigt Infos.",
         "Größe: klein, mittel, gross, Länge in Blöcken (4) oder Länge \u00D7 Höhe (4x2)."

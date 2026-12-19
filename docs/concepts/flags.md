@@ -58,15 +58,17 @@ winkel_i = atan(d offset / dx)                  // Spalte dreht sich mit der Wel
 ### Mast und Ausrichtung
 
 - Der Spieler baut den Mast selbst. Drei Arten (`FlagMount`, `FlagMasts.mountFor`):
-  - **Mast** (`post`): oberster Block aus Zäunen, Mauern, Eisengittern, Ketten, Endstäben oder
-    Blitzableitern, beliebige Seite angeklickt. Das Tuch beginnt 0,15 Blöcke neben der Mastmitte.
+  - **Mast** (`post`): ein beliebiger Block aus Zäunen, Mauern, Eisengittern, Ketten, Endstäben oder
+    Blitzableitern, beliebige Seite angeklickt – die Spitze oder weiter unten (dann ragt der Mast über
+    die Flagge hinaus). Die Oberkante des Tuchs liegt an der Oberkante des angeklickten Blocks, das
+    Tuch beginnt 0,15 Blöcke neben der Mastmitte; Mast-Blöcke darunter stören nicht.
   - **Säule** (`pillar`): Oberseite des obersten von mindestens 3 übereinanderliegenden vollen
     Blöcken (fest und lichtundurchlässig: Stein, Bretter, Wolle …; kein Glas, keine Stufen,
     Treppen oder Laub). Das Tuch beginnt an der Blockkante.
   - **Wand** (`wall`): Seitenfläche eines vollen Blocks in einer mindestens 3 Blöcke hohen Wand
     (der angeklickte Block zählt mit). Die Flagge ragt senkrecht aus der angeklickten Fläche
     heraus, die Oberkante liegt bündig mit der Oberkante des Blocks.
-- Reihenfolge: Mast-Spitze vor Säule (nur Oberseite) vor Wand (nur Seitenflächen).
+- Reihenfolge: Mast-Block vor Säule (nur Oberseite) vor Wand (nur Seitenflächen).
 - Mast und Säule: Die Flagge hängt an der Oberkante und zeigt quer zur Blickrichtung des
   Spielers, damit er beim Setzen auf die Fläche schaut (Shift = andere Seite).
 - Pro Block eine Flagge, auch an Wänden (eine zweite Seite desselben Blocks ist belegt).
@@ -111,8 +113,8 @@ Flagge: Deutschland
 
 1. Item in der Hand hat `flag_design`? Sonst nichts tun.
 2. Event **immer abbrechen**, damit kein normales Banner gesetzt wird.
-3. Angeklickter Block ist ein gültiger Mast-Block und der oberste seiner Säule?
-   Sonst Hinweis „Nur an der Spitze eines Fahnenmasts“.
+3. Angeklickter Block ist ein Mast-Block (auch unterhalb der Spitze), eine Säulen-Oberseite oder eine
+   Wand-Seite? Sonst Hinweis „Hier kann keine Flagge hängen“.
 4. Entwurf noch vorhanden, Chunk-Limit frei, keine andere Flagge am Mast?
 5. Flagge anlegen (Ausrichtung nach Blickrichtung, siehe oben), im Survival ein Item
    aus dem Stapel verbrauchen.
@@ -154,7 +156,7 @@ Wie bei Sitz-Schweinen und Auto (ADR-013): **Displays sind nicht persistent**
 (`setPersistent(false)`), die Flaggen-Daten liegen in der Datenbank.
 
 - **Speicher:** Tabelle `flags` über ein neues `FlagDatabase` (async, `CompletableFuture`,
-  ADR-004) mit `SQLFlag`: `id`, `uuid`, `world`, `x`, `y`, `z` (Mast-Spitze), `yaw`,
+  ADR-004) mit `SQLFlag`: `id`, `uuid`, `world`, `x`, `y`, `z` (Mast-Block), `yaw`,
   `design`, `scale`, `createdBy`, `created`.
 - **Cache:** `FlagRegistry` lädt beim Start alle Flaggen in den Speicher
   (`ConcurrentHashMap<ChunkKey, List<FlagData>>`), so wie der Home-Namen-Cache.
@@ -166,8 +168,8 @@ Wie bei Sitz-Schweinen und Auto (ADR-013): **Displays sind nicht persistent**
   `runOnTimer(anchor, …, retired, 1, period)` – auf Folia im richtigen Region-Thread.
   `retired` feuert, wenn der Chunk entladen wird → Timer endet, Displays sind weg
   (nicht persistent), beim nächsten Laden wird neu gespawnt.
-- **Entfernen:** mit der Hand abschlagen (Linksklick), `/flag remove`, Abbau des obersten
-  Mast-Blocks (`BlockBreakEvent`, Explosionen) – jeweils mit Item-Drop – sowie
+- **Entfernen:** mit der Hand abschlagen (Linksklick), `/flag remove`, Abbau des Mast-Blocks,
+  an dem sie hängt (`BlockBreakEvent`, Explosionen) – jeweils mit Item-Drop – sowie
   `/worlds delete`/`forcedelete` (alle Flaggen der Welt löschen, ohne Drop).
 - **Shutdown:** Der Scheduler wird zuerst beendet (ADR-007); die Displays verschwinden
   von selbst, weil sie nicht persistent sind.
