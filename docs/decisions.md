@@ -513,7 +513,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Nachtrag (3.8.x):** Drei weitere Arten – Martinshorn (`siren`, Ton 15/20 im Wechsel, als schnelle Wiederholungen
   des `bit`-Sounds, weil Notenblock-Töne kurz sind), Lkw (`truck`, tiefer Didgeridoo-Doppelton) und Fahrradklingel
   (`bell`), danach die Bootshupe (`boat`, tiefster Ton mit Quinte, 2 s lang, Lautstärke 3).
-- **Nachtrag (3.10.0): Auswahl statt Weiterschalten.** `/vehicle hupe` und `/vehicle farbe` ohne Wert zeigen eine
+- **Nachtrag (3.9.1): Auswahl statt Weiterschalten.** `/vehicle hupe` und `/vehicle farbe` ohne Wert zeigen eine
   Auswahl: Java eine anklickbare Chat-Liste, Bedrock (Geyser) das Formular aus `QuickMenu`. Das Auto-Menü im `/menu`
   ist genauso aufgeteilt („Losfahren“, „Farbe wählen“, „Hupe wählen“). Beim Wählen spielt `VehicleListener#previewHorn`
   die Hupe nur dem Spieler vor (Noten per `runOnLater` am Spieler).
@@ -548,7 +548,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   nur Deutsch (`messages.json`), geänderte Texte unter neuen Schlüsseln.
 - **Status:** akzeptiert
 
-## ADR-039: Eigene Dateien `vehicle.json` und `worlds.json` (3.10.0)
+## ADR-039: Eigene Dateien `vehicle.json` und `worlds.json` (3.9.1)
 
 - **Kontext:** `storage.json` enthält seit 3.8.0 nur noch Welten und Welt-Gruppen, der Name sagt das nicht. Der Abschnitt
   `vehicle` (Geschwindigkeiten, sechs Hupen mit Tonfolgen) macht `config.json` lang und unübersichtlich.
@@ -560,11 +560,11 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     geladen, die den Abschnitt beim Speichern verliert.
   - Begrenzen und einmaliges Warnen teilen sich beide Konfigurationen über `BoundedConfig`.
   - Die Autofarben bleiben fest im Plugin: Sie müssen zu den Modellen im Resource Pack passen.
-- **Konsequenzen:** Beim ersten Start mit 3.10.0 je eine Meldung im Log. Ein Zurück auf 3.9.x findet `storage.json` und
+- **Konsequenzen:** Beim ersten Start mit 3.9.1 je eine Meldung im Log. Ein Zurück auf 3.9.0 findet `storage.json` und
   den Abschnitt `vehicle` nicht mehr (Welten müssten von Hand zurückbenannt werden).
 - **Status:** akzeptiert
 
-## ADR-040: Eigene Hupen-Sounds aus dem Resource Pack (3.10.0)
+## ADR-040: Eigene Hupen-Sounds aus dem Resource Pack (3.9.1)
 
 - **Kontext:** Notenblock-Tonfolgen klingen nur ungefähr nach Martinshorn, Schiffshorn oder Fahrradklingel. Wunsch
   (User, 2026-12-19): echte Sounddateien über das Resource Pack. Wer das Pack nicht hat, hört einen eigenen Sound gar

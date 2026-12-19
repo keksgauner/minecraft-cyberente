@@ -35,16 +35,16 @@ Punkte entfernen und den Stand anpassen.
    lokal geprüft (ohne Installation), Testpunkte in [TODO.md](../TODO.md).
 8. **`config.json` prüfen** (3.8.0, ADR-035): beim ersten Start übernimmt sie die Schalter, Flaggen-Grenzen und
    `restart.mode` aus `storage.json` (Log-Meldung, `storage.json` danach ohne diese Schlüssel); Werte wie
-   `flags.maxLength`, `homes.maxHomes`, `maxSpeedKmh` (seit 3.10.0 in `vehicle.json`) nach einem Neustart wirksam.
+   `flags.maxLength`, `homes.maxHomes`, `maxSpeedKmh` (seit 3.9.1 in `vehicle.json`) nach einem Neustart wirksam.
 9. **Spieler-Befehle prüfen** (3.8.0, ADR-036): `/spawn`, `/setspawn`, `/tp`, `/tpa`/`/tpahere`/`/tpaccept`/`/tpdeny`
    (Bedrock-Formular, Countdown, Abbruch beim Gehen), `/heal`, `/feed`, `/god`, `/vanish` (Leuchten, leise Kisten);
    seit 3.8.1: `/spawn` mit Countdown, alter `/tpa`-Knopf nimmt eine ersetzte Anfrage nicht an, Trichter unter leiser Kiste;
    Testpunkte in [TODO.md](../TODO.md).
 10. **Hupe prüfen** (3.8.0/3.9.0, ADR-037): alle sechs Hupen (Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel,
     Bootshupe) klingen im Auto für alle in der Nähe, Leertaste gedrückt halten spielt die Folge nicht doppelt;
-    seit 3.10.0: `/car hupe` und `/car farbe` zeigen die Auswahl (Java Chat-Liste, Bedrock Formular), `/menu` → Auto
+    seit 3.9.1: `/car hupe` und `/car farbe` zeigen die Auswahl (Java Chat-Liste, Bedrock Formular), `/menu` → Auto
     hat „Losfahren“, „Farbe wählen“, „Hupe wählen“, beim Wählen hört nur man selbst die Hupe.
-    Eigene Hupen-Sounds (ADR-040, braucht ein Pack-Release): Java mit geladenem Pack und Bedrock hören die Sounds aus
+    Eigene Hupen-Sounds (ADR-040, ab Pack 3.0.3): Java mit geladenem Pack und Bedrock hören die Sounds aus
     dem Pack (auch beim Wählen), Java ohne Pack weiter die Tonfolge; klingen die Sounds passend, kommen sie auf Bedrock
     über Geyser an?
 11. **Kompakte Updater-Ausgabe prüfen** (3.9.0, gemergt #34, ADR-038): `/cyberente update`
@@ -74,10 +74,10 @@ Punkte entfernen und den Stand anpassen.
 | Befunde der Codeprüfung 3.8.0: leise Kisten ohne Dupe/Verlust (Verrechnen bzw. Rückgängig am Spieler, keine Shulker in Shulker), `/tpa`-Knöpfe mit Anfrage-Nummer, AFK-Meldungen verraten Vanish nicht, `/spawn` mit Countdown (`teleport.spawnWarmupSeconds`, OPs sofort), Version 3.8.1 | `master` (gemergt #32, Release `v3.8.1`) | Unit-Tests und CI grün, nicht live getestet |
 | Kompakte Updater-Ausgabe: `/cyberente update` nur Einträge mit Update, `list [seite]`, Sammelzeile der automatischen Installationen, Bedrock-Befehle als Text (ADR-038) | `feat/updater-chat-compact` (kein PR) | Unit-Tests lokal grün, nicht live getestet |
 | Kompakte Updater-Ausgabe (ADR-038), drei Hupen Martinshorn/Lkw/Fahrradklingel + Bootshupe, `/vehicle horn` schaltet der Reihe nach, Aliase `/car` und `/a`, Version 3.9.0 | `master` (gemergt #34, #35, Release `v3.9.0`) | Unit-Tests und CI grün, nicht live getestet |
-| Hupe/Farbe auswählen (Chat-Liste, Bedrock-Formular), Auto-Menü aufgeteilt | `master` (gemergt #36) | Unit-Tests und CI grün, nicht live getestet |
-| `storage.json` → `worlds.json`, Auto-Einstellungen in `vehicle.json` (ADR-039) | `master` (gemergt #37) | Unit-Tests und CI grün, nicht live getestet |
-| Flagge auch weiter unten am Mast (jeder Mast-Block, nicht nur die Spitze) | `master` (gemergt #38) | Unit-Tests und CI grün, nicht live getestet |
-| Eigene Hupen-Sounds aus dem Resource Pack (`packSound`, ADR-040), Pack: `generate_sounds.py` | `feat/horn-pack-sounds`, Pack `master` (noch kein Pack-Release) | Unit-Tests lokal grün, nicht live getestet |
+| Hupe/Farbe auswählen (Chat-Liste, Bedrock-Formular), Auto-Menü aufgeteilt, Version 3.9.1 | `master` (gemergt #36, Release `v3.9.1`) | Unit-Tests und CI grün, nicht live getestet |
+| `storage.json` → `worlds.json`, Auto-Einstellungen in `vehicle.json` (ADR-039), Version 3.9.1 | `master` (gemergt #37, Release `v3.9.1`) | Unit-Tests und CI grün, nicht live getestet |
+| Flagge auch weiter unten am Mast (jeder Mast-Block, nicht nur die Spitze), Version 3.9.1 | `master` (gemergt #38, Release `v3.9.1`) | Unit-Tests und CI grün, nicht live getestet |
+| Eigene Hupen-Sounds aus dem Resource Pack (`packSound`, ADR-040), Pack: `generate_sounds.py`, Version 3.9.1 | `master` (gemergt #39, Release `v3.9.1`), Pack-Release `v3.0.3` | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt

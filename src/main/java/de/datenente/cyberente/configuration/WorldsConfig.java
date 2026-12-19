@@ -38,7 +38,7 @@ import lombok.Getter;
 import org.bukkit.World;
 
 /**
- * {@code plugins/CyberEnte/worlds.json}: the worlds created with {@code /worlds} and the world groups. Up to 3.9.x the
+ * {@code plugins/CyberEnte/worlds.json}: the worlds created with {@code /worlds} and the world groups. Up to 3.9.0 the
  * file was called {@code storage.json}; it is renamed once on start ({@link #renameOldFile}).
  */
 @Getter
@@ -46,7 +46,7 @@ public class WorldsConfig extends JsonDocument<WorldsObject> {
 
     public static final String FILE_NAME = "worlds.json";
 
-    /** Name of the file up to 3.9.x. */
+    /** Name of the file up to 3.9.0. */
     static final String OLD_FILE_NAME = "storage.json";
 
     /** World group whose worlds count as space worlds, besides moon and mars worlds. */

@@ -41,7 +41,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * {@code plugins/CyberEnte/vehicle.json}: top speeds and horns of the car. Read on start; values outside their range
- * are clamped (logged once), the file keeps what was written. Up to 3.9.x this was the {@code vehicle} section of
+ * are clamped (logged once), the file keeps what was written. Up to 3.9.0 this was the {@code vehicle} section of
  * {@code config.json}: a file without {@code configVersion} takes it from there once ({@link #migrateFromConfig}).
  * Must be created before {@link PluginConfig}, which drops the old section when it saves.
  */
@@ -49,10 +49,10 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
 
     public static final String FILE_NAME = "vehicle.json";
 
-    /** Layout of the file. 1: first version (3.10.0). */
+    /** Layout of the file. 1: first version (3.9.1). */
     public static final int CONFIG_VERSION = 1;
 
-    /** The section in {@link PluginConfig#FILE_NAME} up to 3.9.x. */
+    /** The section in {@link PluginConfig#FILE_NAME} up to 3.9.0. */
     static final String OLD_SECTION = "vehicle";
 
     // region Ranges
@@ -87,7 +87,7 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
     }
 
     // region Migration
-    /** Takes the {@code vehicle} section of {@code config.json} (3.8.0 to 3.9.x), if there is one. */
+    /** Takes the {@code vehicle} section of {@code config.json} (3.8.0 to 3.9.0), if there is one. */
     void migrateFromConfig() {
         Optional<JsonObject> config =
                 JsonFiles.file(this.getDataDirectory().resolve(PluginConfig.FILE_NAME), this.getPluginLogger());
