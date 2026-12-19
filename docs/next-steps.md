@@ -49,7 +49,8 @@ Punkte entfernen und den Stand anpassen.
     nicht mehr los, `/car` nimmt Modell, Farbe und Hupe; das Auto-Menü zeigt die aktuelle Wahl.
     Seit 3.9.5: Sportwagen spürbar schneller als Bus; Fahrer sitzt links; Rechtsklick auf das Auto setzt andere auf
     die freien Plätze, fahren die Mitfahrer ruckelfrei mit (auch in Kurven, an Stufen, Java und Bedrock), Shift steigt
-    aus ohne das Auto zu entfernen, „Das Auto ist voll“.
+    aus ohne das Auto zu entfernen, „Das Auto ist voll“. Seit 3.9.6: Lenken ohne Flackern (Java), Karosserie hängt
+    nicht sichtbar hinterher.
     Eigene Hupen-Sounds (ADR-040, ab Pack 3.0.4, Namen `cyberente:vehicle/horn.<art>`): Java mit geladenem Pack und Bedrock hören die Sounds aus
     dem Pack (auch beim Wählen), Java ohne Pack weiter die Tonfolge; klingen die Sounds passend, kommen sie auf Bedrock
     über Geyser an?
@@ -89,6 +90,7 @@ Punkte entfernen und den Stand anpassen.
 | Längere Melodie-Hupe (2,5 s, `configVersion` 3, Pack 3.0.5), Version 3.9.3 | `master` (gemergt #43, Release `v3.9.3`), Pack-Release `v3.0.5` | Unit-Tests und CI grün, nicht live getestet |
 | Automodelle (Sportwagen, Limousine, Kleinwagen, Bus; ADR-041), Modell/Farbe/Hupe gespeichert, `/car` fährt damit los, Auto-Menü mit Modellwahl, Pack 3.0.6, Version 3.9.4 | `master` (gemergt #45, Release `v3.9.4`), Pack-Release `v3.0.6` | Unit-Tests und CI grün, nicht live getestet |
 | Höchstgeschwindigkeit je Modell (`modelMaxSpeedKmh`, `configVersion` 4) und Mitfahrer per Rechtsklick (Fahrer links; 2/4/6 Plätze), Pack 3.0.7, Version 3.9.5 | `master` (gemergt #46, Release `v3.9.5`), Pack-Release `v3.0.7` | Unit-Tests und CI grün, nicht live getestet |
+| Auto lenkt ohne Flackern (Displays drehen über interpolierte Transformation), Version 3.9.6 | `master` (gemergt #48, Release `v3.9.6`) | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
