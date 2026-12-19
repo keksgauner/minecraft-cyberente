@@ -205,7 +205,7 @@ public final class QuickMenu {
         List<ActionButton> buttons = new ArrayList<>();
         for (String color : VehicleListener.COLOR_NAMES) {
             Component label = this.messages.text("menu.color." + color);
-            buttons.add(button(label, (clicker, view) -> run(clicker, "vehicle farbe " + color)));
+            buttons.add(button(label, (clicker, view) -> run(clicker, "vehicle color " + color)));
         }
         ActionButton back = button(this.messages.text("menu.back"), (clicker, view) -> carMenu(clicker));
         show(player, this.messages.text("menu.car.colors"), List.of(), List.of(), buttons, COLOR_COLUMNS, back);
@@ -227,7 +227,7 @@ public final class QuickMenu {
     }
 
     void chooseHorn(Player player, HornKind kind) {
-        run(player, "vehicle hupe " + kind.german());
+        run(player, "vehicle horn " + kind.id());
         hornMenu(player);
     }
 

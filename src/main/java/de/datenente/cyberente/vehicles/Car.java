@@ -148,7 +148,7 @@ public final class Car implements Consumer<TaskHandle> {
 
     /** Plays the horn: pack sound or note blocks, per listener. */
     final HornSpeaker hornSpeaker;
-    /** The driver's horn; switched with /vehicle hupe (on the driver's thread, the car's region). */
+    /** The driver's horn; switched with /vehicle horn (on the driver's thread, the car's region). */
     volatile HornKind hornKind;
 
     @Nullable Location lastLocation;

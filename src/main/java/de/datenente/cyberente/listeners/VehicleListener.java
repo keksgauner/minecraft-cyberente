@@ -61,22 +61,22 @@ import org.bukkit.plugin.Plugin;
  */
 public class VehicleListener implements Listener {
 
-    /** Body colors for {@code /vehicle [farbe]}, default {@link #DEFAULT_COLOR}. */
+    /** Body colors for {@code /vehicle color <color>} (English names, shown in German), default {@link #DEFAULT_COLOR}. */
     public static final Map<String, Material> COLORS = Map.ofEntries(
-            Map.entry("rot", Material.RED_CONCRETE),
-            Map.entry("blau", Material.BLUE_CONCRETE),
-            Map.entry("hellblau", Material.LIGHT_BLUE_CONCRETE),
-            Map.entry("gruen", Material.GREEN_CONCRETE),
-            Map.entry("gelb", Material.YELLOW_CONCRETE),
+            Map.entry("red", Material.RED_CONCRETE),
+            Map.entry("blue", Material.BLUE_CONCRETE),
+            Map.entry("light_blue", Material.LIGHT_BLUE_CONCRETE),
+            Map.entry("green", Material.GREEN_CONCRETE),
+            Map.entry("yellow", Material.YELLOW_CONCRETE),
             Map.entry("orange", Material.ORANGE_CONCRETE),
-            Map.entry("lila", Material.PURPLE_CONCRETE),
+            Map.entry("purple", Material.PURPLE_CONCRETE),
             Map.entry("pink", Material.PINK_CONCRETE),
-            Map.entry("schwarz", Material.BLACK_CONCRETE),
-            Map.entry("weiss", Material.WHITE_CONCRETE),
-            Map.entry("grau", Material.GRAY_CONCRETE),
-            Map.entry("tuerkis", Material.CYAN_CONCRETE));
+            Map.entry("black", Material.BLACK_CONCRETE),
+            Map.entry("white", Material.WHITE_CONCRETE),
+            Map.entry("gray", Material.GRAY_CONCRETE),
+            Map.entry("cyan", Material.CYAN_CONCRETE));
 
-    public static final String DEFAULT_COLOR = "rot";
+    public static final String DEFAULT_COLOR = "red";
     public static final List<String> COLOR_NAMES =
             COLORS.keySet().stream().sorted().toList();
 

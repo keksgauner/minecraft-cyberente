@@ -35,11 +35,11 @@
       "permission": "cyberente.vehicle",
       "title": "Auto fahren",
       "lines": [
-        "<yellow>/vehicle</yellow> (oder <yellow>/auto</yellow>, <yellow>/car</yellow>, <yellow>/a</yellow>) setzt dich in ein rotes Auto, <yellow>/car farbe [farbe]</yellow> in ein farbiges.",
+        "<yellow>/vehicle</yellow> (oder <yellow>/auto</yellow>, <yellow>/car</yellow>, <yellow>/a</yellow>) setzt dich in ein rotes Auto, <yellow>/car color [color]</yellow> in ein farbiges.",
         "<white>Vorwärts</white> gibt Gas, <white>Rückwärts</white> bremst bzw. fährt rückwärts.",
         "Java: <white>A</white> und <white>D</white> lenken. Bedrock: Das Auto lenkt dorthin, wohin du schaust.",
         "<white>Springen</white> hupt, <white>Schleichen</white> steigt aus \u2013 dann verschwindet das Auto.",
-        "<yellow>/car farbe</yellow> zeigt die Farben, <yellow>/car hupe</yellow> die Hupen (Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel, Bootshupe) zum Anklicken \u2013 auch im <yellow>/menu</yellow> unter Auto.",
+        "<yellow>/car color</yellow> zeigt die Farben, <yellow>/car horn</yellow> die Hupen (Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel, Bootshupe) zum Anklicken \u2013 auch im <yellow>/menu</yellow> unter Auto.",
         "Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar."
       ]
     },

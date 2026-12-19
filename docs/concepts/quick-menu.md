@@ -34,7 +34,7 @@ Jeder sieht nur Knöpfe für Befehle, die er benutzen darf (wie `/cyberente help
   das Plugin prüft die Permission beim Klick erneut. Der Callback führt den Befehl per
   `scheduler.runOn(player, () -> player.performCommand(befehl))` aus.
 - **Untermenüs** für Befehle mit Argumenten:
-  - **Auto:** Farbwahl (12 Knöpfe) → `/vehicle farbe <farbe>`
+  - **Auto:** Farbwahl (12 Knöpfe) → `/vehicle color <color>`
   - **Homes:** ein Knopf pro Home (teleportiert; Liste aus dem Cache, keine DB im Dialog-Aufbau),
     „Neues Home hier setzen“ und „Home löschen“. Setzen: Namensfeld mit einem einzigen Knopf
     (Dialog-Typ *notice*; Schließen ohne Namen = zurück, Name wird wie bei `/home set` geprüft).
