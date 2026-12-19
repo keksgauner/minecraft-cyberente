@@ -145,6 +145,9 @@ public final class Car implements Consumer<TaskHandle> {
     int ticks;
     /** The horn sequence; busy while it plays and a short gap after it. */
     final HornPlayer horn = new HornPlayer();
+
+    /** Plays the horn: pack sound or note blocks, per listener. */
+    final HornSpeaker hornSpeaker;
     /** The driver's horn; switched with /vehicle horn (on the driver's thread, the car's region). */
     volatile HornKind hornKind;
 
@@ -162,8 +165,10 @@ public final class Car implements Consumer<TaskHandle> {
             Messages messages,
             CarSettings settings,
             HornKind hornKind,
+            HornSpeaker hornSpeaker,
             Consumer<Car> onRemove) {
         this.seat = seat;
+        this.hornSpeaker = hornSpeaker;
         this.hornKind = hornKind;
         this.settings = settings;
         this.steerByView = steerByView;
@@ -190,6 +195,7 @@ public final class Car implements Consumer<TaskHandle> {
             Messages messages,
             CarSettings settings,
             HornKind hornKind,
+            HornSpeaker hornSpeaker,
             Consumer<Car> onRemove) {
         Location location = player.getLocation();
         float yaw = location.getYaw();
@@ -248,7 +254,8 @@ public final class Car implements Consumer<TaskHandle> {
         seat.addPassenger(player);
 
         boolean steerByView = bedrockPlayers.isBedrock(player);
-        Car car = new Car(seat, parts, bedrockBody, yaw, steerByView, messages, settings, hornKind, onRemove);
+        Car car = new Car(
+                seat, parts, bedrockBody, yaw, steerByView, messages, settings, hornKind, hornSpeaker, onRemove);
 
         TaskHandle task = scheduler.runOnTimer(seat, car, car::remove, 1L, 1L);
         if (task == null) {
@@ -401,12 +408,10 @@ public final class Car implements Consumer<TaskHandle> {
     /** Plays the notes of the current tick of the horn sequence; runs every tick of the car. */
     void playHorn() {
         HornTune tune = this.horn.playing;
+        boolean first = this.horn.tick == 0;
         List<HornTune.Note> notes = this.horn.next();
         if (tune == null || notes.isEmpty()) return;
-        Location location = this.seat.getLocation();
-        for (HornTune.Note note : notes) {
-            location.getWorld().playSound(location, tune.sound(), tune.volume(), note.pitch());
-        }
+        this.hornSpeaker.play(this.seat, tune, notes, first);
     }
 
     /** Switches the horn of this car (the next press of the space bar uses it). */
