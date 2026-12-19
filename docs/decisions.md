@@ -518,8 +518,8 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   ist genauso aufgeteilt („Losfahren“, „Farbe wählen“, „Hupe wählen“). Beim Wählen spielt `VehicleListener#previewHorn`
   die Hupe nur dem Spieler vor (Noten per `runOnLater` am Spieler).
 - **Konsequenzen:** Andere Tonfolgen nur per Konfiguration; eine neue Art braucht einen Eintrag in `HornKind`, ein Feld
-  in `PluginObject.Horns`, einen Fall in `PluginConfig.horn` und einen Text in `messages.json`. Ein Sound-Name, den der Client nicht kennt,
-  bleibt stumm (der Server prüft nur die Form).
+  in `VehicleObject.Horns`, einen Fall in `VehicleConfig.horn` und einen Text in `messages.json` (dazu einen Sound im
+  Resource Pack, ADR-040). Ein Sound-Name, den der Client nicht kennt, bleibt stumm (der Server prüft nur die Form).
 - **Status:** akzeptiert
 
 ## ADR-038: Kompakte Updater-Ausgabe im Chat
@@ -562,4 +562,25 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   - Die Autofarben bleiben fest im Plugin: Sie müssen zu den Modellen im Resource Pack passen.
 - **Konsequenzen:** Beim ersten Start mit 3.10.0 je eine Meldung im Log. Ein Zurück auf 3.9.x findet `storage.json` und
   den Abschnitt `vehicle` nicht mehr (Welten müssten von Hand zurückbenannt werden).
+- **Status:** akzeptiert
+
+## ADR-040: Eigene Hupen-Sounds aus dem Resource Pack (3.10.0)
+
+- **Kontext:** Notenblock-Tonfolgen klingen nur ungefähr nach Martinshorn, Schiffshorn oder Fahrradklingel. Wunsch
+  (User, 2026-12-19): echte Sounddateien über das Resource Pack. Wer das Pack nicht hat, hört einen eigenen Sound gar
+  nicht.
+- **Entscheidung (User, 2026-12-19, freigegeben):**
+  - Das Pack bringt sechs synthetisch erzeugte Sounds `cyberente:horn.<art>` mit (`scripts/generate_sounds.py`, Mono-Ogg,
+    Java `sounds.json`, Bedrock `sound_definitions.json` unter demselben Namen, den Geyser unverändert durchreicht).
+  - `vehicle.json` bekommt je Hupe `packSound` (Standard `cyberente:horn.<art>`, `""` = nur Tonfolge). Ältere Dateien
+    ohne den Schlüssel bekommen ihn beim Start ergänzt, ohne neue `configVersion`.
+  - `platform/ResourcePackPlayers` merkt sich, wer das Pack hat: Bedrock-Spieler immer, Java-Spieler nach
+    `PlayerResourcePackStatusEvent` `SUCCESSFULLY_LOADED` (Pack vom Updater oder aus `server.properties`). Von Hand
+    installierte Packs sieht der Server nicht – diese Spieler hören die Tonfolge.
+  - `vehicles/HornSpeaker` spielt je Zuhörer: mit Pack einmal den Pack-Sound im ersten Tick, sonst die Noten. Zuhörer
+    sind die Spieler, die den Sitz des Autos sehen (`getTrackedBy`), und seine Fahrgäste, begrenzt auf 16 Blöcke je
+    Lautstärke – keine Welt-Abfrage, damit Folia-sicher im Region-Thread des Autos.
+- **Konsequenzen:** Sperrzeit und Vorschau richten sich weiter nach der Tonfolge; die Sounddatei sollte etwa so lang
+  sein. Neue Pack-Sounds wirken erst mit einem Pack-Release. Fällt das Pack auf dem Client weg (`DISCARDED`, Fehler),
+  wird wieder die Tonfolge gespielt.
 - **Status:** akzeptiert

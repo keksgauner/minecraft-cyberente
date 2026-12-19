@@ -27,14 +27,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A horn as a sequence of notes (config.json {@code vehicle.horns}). Pure logic: which notes start at which tick of
+ * A horn as a sequence of notes ({@code vehicle.json horns}). Pure logic: which notes start at which tick of
  * the sequence, how long it is. The car plays it tick by tick on its own region thread.
  *
  * @param sound sound key, e.g. {@code minecraft:block.note_block.pling}
  * @param volume volume (1 = normal, more = heard farther)
  * @param notes the notes in order
+ * @param packSound sound key from the CyberEnte resource pack, played once instead of the notes to players who have
+ *     the pack; empty = always the notes
  */
-public record HornTune(String sound, float volume, List<Note> notes) {
+public record HornTune(String sound, float volume, List<Note> notes, String packSound) {
 
     /** Lowest and highest note: the 25 notes of a note block (F#3 to F#5). */
     public static final int MIN_NOTE = 0;
@@ -65,6 +67,16 @@ public record HornTune(String sound, float volume, List<Note> notes) {
 
     public HornTune {
         notes = List.copyOf(notes);
+    }
+
+    /** A horn without a resource pack sound. */
+    public HornTune(String sound, float volume, List<Note> notes) {
+        this(sound, volume, notes, "");
+    }
+
+    /** True if players with the resource pack hear {@link #packSound} instead of the notes. */
+    public boolean hasPackSound() {
+        return !this.packSound.isEmpty();
     }
 
     /** Length of the sequence in ticks. */

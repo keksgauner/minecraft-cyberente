@@ -54,19 +54,26 @@ public class VehicleObject {
     @Setter
     public static class Horns {
         // Two short tones (default horn)
-        Horn classic = new Horn("minecraft:block.note_block.didgeridoo", 1.5f, new int[][] {{16, 5}, {16, 5}});
+        Horn classic = new Horn(
+                "minecraft:block.note_block.didgeridoo", 1.5f, new int[][] {{16, 5}, {16, 5}}, pack("classic"));
         // A short cheerful tune (La Cucaracha)
         Horn melody = new Horn(
-                "minecraft:block.note_block.pling", 1.5f, new int[][] {{6, 2}, {6, 2}, {6, 2}, {11, 4}, {15, 6}});
+                "minecraft:block.note_block.pling",
+                1.5f,
+                new int[][] {{6, 2}, {6, 2}, {6, 2}, {11, 4}, {15, 6}},
+                pack("melody"));
         // German emergency siren (Martinshorn): A and D alternating twice, each tone as fast repeats
-        Horn siren = new Horn("minecraft:block.note_block.bit", 2.5f, siren());
+        Horn siren = new Horn("minecraft:block.note_block.bit", 2.5f, siren(), pack("siren"));
         // Long, deep truck air horn: two low tones together, held twice
-        Horn truck =
-                new Horn("minecraft:block.note_block.didgeridoo", 2.5f, new int[][] {{4, 0}, {8, 10}, {4, 0}, {8, 10}});
+        Horn truck = new Horn(
+                "minecraft:block.note_block.didgeridoo",
+                2.5f,
+                new int[][] {{4, 0}, {8, 10}, {4, 0}, {8, 10}},
+                pack("truck"));
         // Bicycle bell: two quick rings
-        Horn bell = new Horn("minecraft:block.note_block.bell", 1.0f, new int[][] {{18, 3}, {18, 6}});
+        Horn bell = new Horn("minecraft:block.note_block.bell", 1.0f, new int[][] {{18, 3}, {18, 6}}, pack("bell"));
         // Ship's horn: the lowest tone with its fifth, repeated so it sounds like one long blast
-        Horn boat = new Horn("minecraft:block.note_block.didgeridoo", 3.0f, boat());
+        Horn boat = new Horn("minecraft:block.note_block.didgeridoo", 3.0f, boat(), pack("boat"));
 
         /** Repeats of each siren tone (2 ticks each = 0.6 s per tone). */
         static final int SIREN_REPEATS = 6;
@@ -89,6 +96,13 @@ public class VehicleObject {
 
         static final int BOAT_REPEAT_TICKS = 8;
 
+        /** Sounds of the CyberEnte resource pack: {@code cyberente:horn.<name>}. */
+        static final String PACK_SOUND_PREFIX = "cyberente:horn.";
+
+        static String pack(String name) {
+            return PACK_SOUND_PREFIX + name;
+        }
+
         static int[][] boat() {
             List<int[]> notes = new ArrayList<>();
             for (int i = 0; i < BOAT_REPEATS; i++) {
@@ -108,7 +122,7 @@ public class VehicleObject {
         }
     }
 
-    /** One horn: a sound played as a sequence of notes. */
+    /** One horn: a sound played as a sequence of notes, or one sound from the resource pack. */
     @Getter
     @Setter
     public static class Horn {
@@ -119,12 +133,16 @@ public class VehicleObject {
         float volume;
         // note: 0-24 like a note block (12 = the sound's own pitch), ticks: time until the next note (20 = 1 s)
         List<Note> notes = new ArrayList<>();
+        // Own sound from the CyberEnte resource pack, played once instead of the notes to players who have the pack
+        // (Bedrock players always, Java players once the pack has loaded); "" = always the notes
+        String packSound;
 
         public Horn() {}
 
-        Horn(String sound, float volume, int[][] notes) {
+        Horn(String sound, float volume, int[][] notes, String packSound) {
             this.sound = sound;
             this.volume = volume;
+            this.packSound = packSound;
             for (int[] note : notes) this.notes.add(new Note(note[0], note[1]));
         }
     }

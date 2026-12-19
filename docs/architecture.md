@@ -73,7 +73,9 @@ PlayTime(Logger, TaskScheduler, Databases)       WorldLoader(Logger, ServerPlatf
 ChatListener(TaskScheduler)                      ChickenPlantListener(TaskScheduler, ChickenReward)
 DeathListener(Databases)                         DeathSkullListener(Plugin)
 JoinLeaveListener()                              PlayerSessionListener(Databases, AFKDetector, DayNight)
-StairSittingListener(Plugin, ServerPlatform)     VehicleListener(Plugin, ServerPlatform, TaskScheduler, BedrockPlayers)
+StairSittingListener(Plugin, ServerPlatform)     VehicleListener(Plugin, ServerPlatform, TaskScheduler, BedrockPlayers,
+                                                   ResourcePackPlayers)  → HornSpeaker (Pack-Sound oder Noten)
+ResourcePackPlayers(BedrockPlayers)              (Listener: wer das Resource Pack geladen hat)
 WorldChangeListener(Plugin, WorldsConfig)       MoveListener(AFKDetector)
 SignColorListener(Plugin, TaskScheduler)         FlagListener(FlagRegistry, FlagDesigns, FlagItem)
 HomeCommand(Databases, TaskScheduler)            ChatImageCommand(Logger, TaskScheduler)

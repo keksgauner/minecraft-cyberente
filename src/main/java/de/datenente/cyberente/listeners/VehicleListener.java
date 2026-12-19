@@ -25,11 +25,13 @@ package de.datenente.cyberente.listeners;
 
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
+import de.datenente.cyberente.platform.ResourcePackPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.vehicles.Car;
 import de.datenente.cyberente.vehicles.CarSettings;
 import de.datenente.cyberente.vehicles.HornKind;
+import de.datenente.cyberente.vehicles.HornSpeaker;
 import de.datenente.cyberente.vehicles.HornTune;
 import java.util.List;
 import java.util.Locale;
@@ -94,6 +96,9 @@ public class VehicleListener implements Listener {
     /** Top speeds and horns from config.json. */
     final CarSettings settings;
 
+    /** Plays horns as pack sound or note blocks, depending on the listener. */
+    final HornSpeaker hornSpeaker;
+
     /** The driver's horn ({@link HornKind#id}) in his PersistentDataContainer; applies to every car he spawns. */
     final NamespacedKey hornKey;
 
@@ -103,8 +108,10 @@ public class VehicleListener implements Listener {
             TaskScheduler scheduler,
             BedrockPlayers bedrockPlayers,
             Messages messages,
-            CarSettings settings) {
+            CarSettings settings,
+            ResourcePackPlayers resourcePackPlayers) {
         this.settings = settings;
+        this.hornSpeaker = new HornSpeaker(resourcePackPlayers::hasPack);
         this.hornKey = new NamespacedKey(plugin, "car_horn");
         this.plugin = plugin;
         this.platform = platform;
@@ -147,6 +154,7 @@ public class VehicleListener implements Listener {
                 this.messages,
                 this.settings,
                 hornOf(player),
+                this.hornSpeaker,
                 removed -> {
                     this.cars.remove(removed.getSeat().getUniqueId());
                     this.cars.remove(removed.getBedrockBody().getUniqueId());
@@ -177,14 +185,13 @@ public class VehicleListener implements Listener {
         for (int tick = 0; tick <= tune.length(); tick++) {
             List<HornTune.Note> notes = tune.notesAt(tick);
             if (notes.isEmpty()) continue;
+            boolean first = tick == 0;
             // Delays start at 1 tick (0 throws on Folia)
-            this.scheduler.runOnLater(player, () -> playTo(player, tune, notes), null, tick + 1L);
-        }
-    }
-
-    static void playTo(Player player, HornTune tune, List<HornTune.Note> notes) {
-        for (HornTune.Note note : notes) {
-            player.playSound(player.getLocation(), tune.sound(), tune.volume(), note.pitch());
+            this.scheduler.runOnLater(
+                    player,
+                    () -> this.hornSpeaker.playTo(player, player.getLocation(), tune, notes, first),
+                    null,
+                    tick + 1L);
         }
     }
 

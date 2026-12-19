@@ -123,4 +123,31 @@ class VehicleConfigTest {
                 List.of(new HornTune.Note(24, 20), new HornTune.Note(0, 20), new HornTune.Note(12, 20)),
                 melody.notes());
     }
+
+    @Test
+    void packSoundsAreFilledInAndCanBeSwitchedOff(@TempDir Path folder) throws IOException {
+        // A file from before the pack sounds (no packSound), one switched off, one broken
+        write(
+                folder,
+                VehicleConfig.FILE_NAME,
+                "{\"configVersion\": 1, \"horns\": {"
+                        + "\"classic\": {\"sound\": \"block.note_block.bell\", \"volume\": 1,"
+                        + " \"notes\": [{\"note\": 12, \"ticks\": 2}]},"
+                        + "\"melody\": {\"sound\": \"block.note_block.bell\", \"volume\": 1, \"packSound\": \"\","
+                        + " \"notes\": [{\"note\": 12, \"ticks\": 2}]},"
+                        + "\"siren\": {\"sound\": \"block.note_block.bell\", \"volume\": 1, \"packSound\": \"No Sound\","
+                        + " \"notes\": [{\"note\": 12, \"ticks\": 2}]}}}");
+
+        VehicleConfig config = new VehicleConfig(LOGGER, folder);
+
+        assertEquals("cyberente:horn.classic", config.getHorn(HornKind.CLASSIC).packSound());
+        assertFalse(config.getHorn(HornKind.MELODY).hasPackSound());
+        assertFalse(config.getHorn(HornKind.SIREN).hasPackSound());
+        assertEquals("cyberente:horn.boat", config.getHorn(HornKind.BOAT).packSound());
+        JsonObject horns = written(folder, VehicleConfig.FILE_NAME).getAsJsonObject("horns");
+        assertEquals(
+                "cyberente:horn.classic",
+                horns.getAsJsonObject("classic").get("packSound").getAsString());
+        assertEquals("", horns.getAsJsonObject("melody").get("packSound").getAsString());
+    }
 }

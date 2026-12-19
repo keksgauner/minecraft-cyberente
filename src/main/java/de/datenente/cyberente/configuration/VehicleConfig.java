@@ -118,6 +118,14 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
         if (horns.getTruck() == null) horns.setTruck(defaultHorns.getTruck());
         if (horns.getBell() == null) horns.setBell(defaultHorns.getBell());
         if (horns.getBoat() == null) horns.setBoat(defaultHorns.getBoat());
+        // Files from before the pack sounds: null = not written yet, "" = switched off on purpose
+        for (HornKind kind : HornKind.values()) {
+            VehicleObject.Horn horn = horn(horns, kind);
+            VehicleObject.Horn defaultHorn = horn(defaultHorns, kind);
+            if (horn != null && defaultHorn != null && horn.getPackSound() == null) {
+                horn.setPackSound(defaultHorn.getPackSound());
+            }
+        }
     }
     // endregion
 
@@ -160,6 +168,17 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
         };
     }
 
+    /** The resource pack sound of a horn, or "" (none, or not a sound key: logged once). */
+    String packSound(VehicleObject.Horn horn, String key) {
+        String packSound = horn.getPackSound();
+        if (packSound == null || packSound.isEmpty()) return "";
+        if (!SOUND_KEY.matcher(packSound).matches()) {
+            warnOnce(key + ".packSound", packSound, "is no sound key, playing the notes only");
+            return "";
+        }
+        return packSound;
+    }
+
     HornTune tune(VehicleObject.Horn horn, String key, VehicleObject.Horn fallback) {
         String sound = horn.getSound();
         if (sound == null || !SOUND_KEY.matcher(sound).matches()) {
@@ -186,7 +205,7 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
             length += ticks;
             tuned.add(new HornTune.Note(pitch, ticks));
         }
-        return new HornTune(sound, volume, tuned);
+        return new HornTune(sound, volume, tuned, packSound(horn, key));
     }
     // endregion
 }

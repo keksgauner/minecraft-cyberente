@@ -62,6 +62,7 @@ import de.datenente.cyberente.menu.QuickActionsDatapack;
 import de.datenente.cyberente.menu.QuickMenu;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
+import de.datenente.cyberente.platform.ResourcePackPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.recipes.BreadRecipe;
 import de.datenente.cyberente.recipes.PotionRecipe;
@@ -306,6 +307,8 @@ public final class CyberEnte extends JavaPlugin {
     void registerListeners() {
         PluginManager pluginManager = getServer().getPluginManager();
 
+        ResourcePackPlayers resourcePackPlayers = new ResourcePackPlayers(this.bedrockPlayers);
+        pluginManager.registerEvents(resourcePackPlayers, this);
         this.stairSittingListener = new StairSittingListener(this, this.platform, this.taskScheduler);
         this.vehicleListener = new VehicleListener(
                 this,
@@ -313,7 +316,8 @@ public final class CyberEnte extends JavaPlugin {
                 this.taskScheduler,
                 this.bedrockPlayers,
                 this.messages,
-                CarSettings.of(this.vehicleConfig));
+                CarSettings.of(this.vehicleConfig),
+                resourcePackPlayers);
         this.deathSkullListener = new DeathSkullListener(this, this.messages);
 
         pluginManager.registerEvents(new ChatListener(this.taskScheduler, this.messages), this);

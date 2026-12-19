@@ -44,6 +44,9 @@ Punkte entfernen und den Stand anpassen.
     Bootshupe) klingen im Auto für alle in der Nähe, Leertaste gedrückt halten spielt die Folge nicht doppelt;
     seit 3.10.0: `/car hupe` und `/car farbe` zeigen die Auswahl (Java Chat-Liste, Bedrock Formular), `/menu` → Auto
     hat „Losfahren“, „Farbe wählen“, „Hupe wählen“, beim Wählen hört nur man selbst die Hupe.
+    Eigene Hupen-Sounds (ADR-040, braucht ein Pack-Release): Java mit geladenem Pack und Bedrock hören die Sounds aus
+    dem Pack (auch beim Wählen), Java ohne Pack weiter die Tonfolge; klingen die Sounds passend, kommen sie auf Bedrock
+    über Geyser an?
 11. **Kompakte Updater-Ausgabe prüfen** (3.9.0, gemergt #34, ADR-038): `/cyberente update`
     nur Einträge mit Update (Klick installiert, Hover Details; Bedrock: Befehl als Text), alles aktuell = eine Zeile,
     `list [seite]` mit Blättern, Sammelzeile nach automatischen Installationen, Join-Hinweis; `info`/`server check`
@@ -74,6 +77,7 @@ Punkte entfernen und den Stand anpassen.
 | Hupe/Farbe auswählen (Chat-Liste, Bedrock-Formular), Auto-Menü aufgeteilt | `master` (gemergt #36) | Unit-Tests und CI grün, nicht live getestet |
 | `storage.json` → `worlds.json`, Auto-Einstellungen in `vehicle.json` (ADR-039) | `master` (gemergt #37) | Unit-Tests und CI grün, nicht live getestet |
 | Flagge auch weiter unten am Mast (jeder Mast-Block, nicht nur die Spitze) | `master` (gemergt #38) | Unit-Tests und CI grün, nicht live getestet |
+| Eigene Hupen-Sounds aus dem Resource Pack (`packSound`, ADR-040), Pack: `generate_sounds.py` | `feat/horn-pack-sounds`, Pack `master` (noch kein Pack-Release) | Unit-Tests lokal grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
