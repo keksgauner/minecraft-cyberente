@@ -63,7 +63,7 @@
       "title": "Huhn beschwören",
       "lines": [
         "Rechtsklick bzw. Benutzen mit rohem oder gebratenem Hähnchen auf Ackerboden beschwört ein Huhn.",
-        "Ein Küken steigt aus dem Boden und wird nach 10 Sekunden zum Huhn.",
+        "Ein Küken steigt aus dem Boden und wird nach 10 Sekunden zum Huhn \u2013 jedes Mal mit einem anderen Effekt (Magie, Feuer, Natur, Frost, Party oder Seelen).",
         "Je nach Server-Einstellung gibt es eine Überraschung dazu."
       ]
     },
