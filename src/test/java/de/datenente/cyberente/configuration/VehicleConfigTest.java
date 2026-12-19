@@ -86,7 +86,7 @@ class VehicleConfigTest {
         HornTune classic = config.getHorn(HornKind.CLASSIC);
         assertEquals("minecraft:block.note_block.didgeridoo", classic.sound());
         assertEquals(2, classic.notes().size());
-        assertEquals(5, config.getHorn(HornKind.MELODY).notes().size());
+        assertEquals(10, config.getHorn(HornKind.MELODY).notes().size());
         JsonObject horns = written(folder, VehicleConfig.FILE_NAME).getAsJsonObject("horns");
         for (HornKind kind : HornKind.values()) {
             assertTrue(horns.has(kind.id()), kind.id());
@@ -174,5 +174,32 @@ class VehicleConfigTest {
         assertEquals(
                 VehicleConfig.CONFIG_VERSION,
                 written(folder, VehicleConfig.FILE_NAME).get("configVersion").getAsInt());
+    }
+
+    @Test
+    void theOldDefaultMelodyGetsLongerAnOwnOneStays(@TempDir Path folder, @TempDir Path other) throws IOException {
+        String horn = "{\"configVersion\": 2, \"horns\": {\"melody\": {\"sound\": \"block.note_block.pling\","
+                + " \"volume\": 1.5, \"notes\": %s}}}";
+        write(
+                folder,
+                VehicleConfig.FILE_NAME,
+                horn.formatted("[{\"note\": 6, \"ticks\": 2}, {\"note\": 6, \"ticks\": 2},"
+                        + " {\"note\": 6, \"ticks\": 2}, {\"note\": 11, \"ticks\": 4}, {\"note\": 15, \"ticks\": 6}]"));
+        write(other, VehicleConfig.FILE_NAME, horn.formatted("[{\"note\": 1, \"ticks\": 2}]"));
+
+        assertEquals(
+                10,
+                new VehicleConfig(LOGGER, folder)
+                        .getHorn(HornKind.MELODY)
+                        .notes()
+                        .size());
+        assertEquals(
+                51, new VehicleConfig(LOGGER, folder).getHorn(HornKind.MELODY).length());
+        assertEquals(
+                1,
+                new VehicleConfig(LOGGER, other)
+                        .getHorn(HornKind.MELODY)
+                        .notes()
+                        .size());
     }
 }

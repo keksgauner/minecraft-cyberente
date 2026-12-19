@@ -56,11 +56,11 @@ public class VehicleObject {
         // Two short tones (default horn)
         Horn classic = new Horn(
                 "minecraft:block.note_block.didgeridoo", 1.5f, new int[][] {{16, 5}, {16, 5}}, pack("classic"));
-        // A short cheerful tune (La Cucaracha)
+        // A cheerful tune: La Cucaracha (C C C F A, twice, 2.5 s)
         Horn melody = new Horn(
                 "minecraft:block.note_block.pling",
                 1.5f,
-                new int[][] {{6, 2}, {6, 2}, {6, 2}, {11, 4}, {15, 6}},
+                new int[][] {{6, 3}, {6, 3}, {6, 3}, {11, 6}, {15, 9}, {6, 3}, {6, 3}, {6, 3}, {11, 6}, {15, 12}},
                 pack("melody"));
         // German emergency siren (Martinshorn): A and D alternating twice, each tone as fast repeats
         Horn siren = new Horn("minecraft:block.note_block.bit", 2.5f, siren(), pack("siren"));
@@ -95,6 +95,9 @@ public class VehicleObject {
         static final int BOAT_REPEATS = 5;
 
         static final int BOAT_REPEAT_TICKS = 8;
+
+        /** The melody up to 3.9.2 (C C C F A once, 0.8 s); replaced by the longer one on start (configVersion 3). */
+        public static final int[][] OLD_MELODY = {{6, 2}, {6, 2}, {6, 2}, {11, 4}, {15, 6}};
 
         /** Sounds of the CyberEnte resource pack: {@code cyberente:vehicle/horn.<name>}. */
         static final String PACK_SOUND_PREFIX = "cyberente:vehicle/horn.";

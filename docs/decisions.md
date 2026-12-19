@@ -588,6 +588,8 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   3.0.4, Wunsch des Users), damit weitere Fahrzeug-Sounds dazu passen. `vehicle.json` `configVersion` 2 benennt die
   Standardwerte aus 3.9.1 um, eigene Werte bleiben. Java und Bedrock brauchen weiter je eine Datei (`sounds.json`,
   `sound_definitions.json`); beide erzeugt `generate_sounds.py` aus derselben Liste.
+- **Nachtrag (3.9.3):** Die Melodie ist länger (La Cucaracha zweimal, 51 Ticks = 2,5 s), als Pack-Sound (Pack 3.0.5) und als
+  Tonfolge, damit die Sperrzeit zum Sound passt. `configVersion` 3 ersetzt nur die alte Standard-Melodie.
 - **Konsequenzen:** Sperrzeit und Vorschau richten sich weiter nach der Tonfolge; die Sounddatei sollte etwa so lang
   sein. Neue Pack-Sounds wirken erst mit einem Pack-Release. Fällt das Pack auf dem Client weg (`DISCARDED`, Fehler),
   wird wieder die Tonfolge gespielt.

@@ -49,8 +49,11 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
 
     public static final String FILE_NAME = "vehicle.json";
 
-    /** Layout of the file. 1: first version (3.9.1). 2: pack sounds named cyberente:vehicle/horn.* (3.9.2). */
-    public static final int CONFIG_VERSION = 2;
+    /**
+     * Layout of the file. 1: first version (3.9.1). 2: pack sounds named cyberente:vehicle/horn.* (3.9.2). 3: longer
+     * melody (3.9.3).
+     */
+    public static final int CONFIG_VERSION = 3;
 
     /** The section in {@link PluginConfig#FILE_NAME} up to 3.9.0. */
     static final String OLD_SECTION = "vehicle";
@@ -81,6 +84,7 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
         if (this.getStorage().getConfigVersion() < 1) migrateFromConfig();
         fillDefaults(this.getStorage());
         if (this.getStorage().getConfigVersion() < 2) renamePackSounds(this.getStorage());
+        if (this.getStorage().getConfigVersion() < 3) lengthenMelody(this.getStorage());
         this.getStorage()
                 .setConfigVersion(Math.max(CONFIG_VERSION, this.getStorage().getConfigVersion()));
         // Save once so keys added in newer versions show up in the file
@@ -116,6 +120,20 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
                 horn.setPackSound(VehicleObject.Horns.pack(kind.id()));
             }
         }
+    }
+
+    /** The old default melody gets the longer one (matches the pack sound); an own melody stays. */
+    static void lengthenMelody(VehicleObject config) {
+        VehicleObject.Horn melody = config.getHorns().getMelody();
+        if (melody == null || melody.getNotes() == null) return;
+        int[][] old = VehicleObject.Horns.OLD_MELODY;
+        List<VehicleObject.Note> notes = melody.getNotes();
+        if (notes.size() != old.length) return;
+        for (int i = 0; i < old.length; i++) {
+            VehicleObject.Note note = notes.get(i);
+            if (note == null || note.getNote() != old[i][0] || note.getTicks() != old[i][1]) return;
+        }
+        melody.setNotes(new VehicleObject.Horns().getMelody().getNotes());
     }
 
     /** Sections set to {@code null} in the file get their defaults. */

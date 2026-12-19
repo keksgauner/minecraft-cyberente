@@ -88,14 +88,14 @@ Pack passen).
 
 ```json
 {
-  "configVersion": 2,
+  "configVersion": 3,
   "maxSpeedKmh": 43.2, "maxReverseSpeedKmh": 10.8, "maxWaterSpeedKmh": 5.76,
   "horns": {
     "classic": { "sound": "minecraft:block.note_block.didgeridoo", "volume": 1.5,
       "notes": [{ "note": 16, "ticks": 5 }, { "note": 16, "ticks": 5 }], "packSound": "cyberente:vehicle/horn.classic" },
     "melody": { "sound": "minecraft:block.note_block.pling", "volume": 1.5,
-      "notes": [{ "note": 6, "ticks": 2 }, { "note": 6, "ticks": 2 }, { "note": 6, "ticks": 2 },
-                { "note": 11, "ticks": 4 }, { "note": 15, "ticks": 6 }] },
+      "notes": [{ "note": 6, "ticks": 3 }, { "note": 6, "ticks": 3 }, { "note": 6, "ticks": 3 },
+                { "note": 11, "ticks": 6 }, { "note": 15, "ticks": 9 }, …zweimal, der letzte Ton 12 Ticks] },
     "siren": { "sound": "minecraft:block.note_block.bit", "volume": 2.5,
       "notes": [{ "note": 15, "ticks": 2 }, { "note": 15, "ticks": 2 }, { "note": 20, "ticks": 2 }] },
     "truck": { "sound": "minecraft:block.note_block.didgeridoo", "volume": 2.5,
@@ -110,7 +110,7 @@ Pack passen).
 
 | Schlüssel | Standard | Bereich | Bedeutung |
 |---|---|---|---|
-| `configVersion` | `2` | – | Aufbau der Datei, nicht von Hand ändern (2 seit 3.9.2: die Standard-Sounds `cyberente:horn.<art>` aus 3.9.1 werden beim Start in `cyberente:vehicle/horn.<art>` umbenannt, eigene bleiben) |
+| `configVersion` | `3` | – | Aufbau der Datei, nicht von Hand ändern (2 seit 3.9.2: die Standard-Sounds `cyberente:horn.<art>` aus 3.9.1 werden beim Start in `cyberente:vehicle/horn.<art>` umbenannt; 3 seit 3.9.3: die alte kurze Standard-Melodie wird durch die längere ersetzt; eigene Werte bleiben jeweils) |
 | `maxSpeedKmh` | `43.2` | 1–100 | Höchstgeschwindigkeit des Autos vorwärts an Land (km/h, 1 Block = 1 m) |
 | `maxReverseSpeedKmh` | `10.8` | 1–100 | Höchstgeschwindigkeit rückwärts |
 | `maxWaterSpeedKmh` | `5.76` | 1–100 | Höchstgeschwindigkeit im Wasser |
