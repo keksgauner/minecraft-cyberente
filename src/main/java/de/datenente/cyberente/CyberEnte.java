@@ -44,7 +44,8 @@ import de.datenente.cyberente.commands.teleport.TpaService;
 import de.datenente.cyberente.commands.worlds.WorldsCommand;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.PluginConfig;
-import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.configuration.VehicleConfig;
+import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.deathmessages.DeathMessages;
 import de.datenente.cyberente.flags.BedrockFlagModel;
 import de.datenente.cyberente.flags.FlagDesigns;
@@ -111,7 +112,8 @@ public final class CyberEnte extends JavaPlugin {
 
     MySQLConfig mySQLConfig;
     PluginConfig pluginConfig;
-    StorageConfig storageConfig;
+    VehicleConfig vehicleConfig;
+    WorldsConfig worldsConfig;
     Databases databases;
 
     AFKDetector afkDetector;
@@ -159,9 +161,11 @@ public final class CyberEnte extends JavaPlugin {
 
         // Configuration
         this.mySQLConfig = new MySQLConfig(logger, dataDirectory);
-        // config.json before storage.json: it takes the settings that were in storage.json up to 3.7.0
+        // Order matters: vehicle.json takes the vehicle section of config.json (up to 3.9.x) before config.json drops
+        // it; config.json takes the settings of storage.json (up to 3.7.0) before that becomes worlds.json
+        this.vehicleConfig = new VehicleConfig(logger, dataDirectory);
         this.pluginConfig = new PluginConfig(logger, dataDirectory);
-        this.storageConfig = new StorageConfig(logger, dataDirectory);
+        this.worldsConfig = new WorldsConfig(logger, dataDirectory);
         // All texts players see (messages.json); needed by almost everything below
         this.messages = new Messages(logger, dataDirectory);
         this.messages.load();
@@ -176,7 +180,7 @@ public final class CyberEnte extends JavaPlugin {
                 this.taskScheduler, this.platform, this.messages, this.pluginConfig.getAfkTimeoutSeconds());
         this.dayNight = new DayNight(this.taskScheduler, this.messages);
         this.playTime = new PlayTime(logger, this.taskScheduler, this.databases);
-        this.worldLoader = new WorldLoader(logger, this.platform, this.storageConfig);
+        this.worldLoader = new WorldLoader(logger, this.platform, this.worldsConfig);
         this.bedrockPlayers = new BedrockPlayers(logger);
 
         // Flags
@@ -309,7 +313,7 @@ public final class CyberEnte extends JavaPlugin {
                 this.taskScheduler,
                 this.bedrockPlayers,
                 this.messages,
-                CarSettings.of(this.pluginConfig));
+                CarSettings.of(this.vehicleConfig));
         this.deathSkullListener = new DeathSkullListener(this, this.messages);
 
         pluginManager.registerEvents(new ChatListener(this.taskScheduler, this.messages), this);
@@ -321,7 +325,7 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(this.deathSkullListener, this);
         pluginManager.registerEvents(
                 new DeathMessageListener(
-                        this, this.deathMessages, this.storageConfig, this.pluginConfig.isDeathMessagesEnabled()),
+                        this, this.deathMessages, this.worldsConfig, this.pluginConfig.isDeathMessagesEnabled()),
                 this);
         pluginManager.registerEvents(new DropChestListener(this.pluginConfig.getDropChestRange()), this);
         // Off by default (config.json features.cheatBlock): it cancels every non-survival game mode
@@ -337,7 +341,7 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(new ReplantListener(), this);
         pluginManager.registerEvents(this.stairSittingListener, this);
         pluginManager.registerEvents(this.vehicleListener, this);
-        pluginManager.registerEvents(new WorldChangeListener(this, this.storageConfig, this.messages), this);
+        pluginManager.registerEvents(new WorldChangeListener(this, this.worldsConfig, this.messages), this);
         this.signColorListener = new SignColorListener(this, this.taskScheduler);
         pluginManager.registerEvents(this.signColorListener, this);
         pluginManager.registerEvents(
@@ -374,7 +378,7 @@ public final class CyberEnte extends JavaPlugin {
                 this.pluginConfig.getChatImageMaxHeight()));
         commands.add(new WorldsCommand(
                 getLogger(),
-                this.storageConfig,
+                this.worldsConfig,
                 this.platform,
                 this.taskScheduler,
                 this.flagRegistry,

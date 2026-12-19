@@ -35,7 +35,7 @@ import org.bukkit.World;
 
 @Getter
 @Setter
-public class StorageObject {
+public class WorldsObject {
     HashMap<String, Worlds> worlds = new HashMap<>(); // World Name
     HashMap<String, List<String>> worldGroups = new HashMap<>();
     // Settings (feature switches, flag limits, restart mode) are in config.json since 3.8.0 (PluginConfig); the old

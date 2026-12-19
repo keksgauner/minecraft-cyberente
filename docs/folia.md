@@ -34,7 +34,7 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 
 | API | Guard | Stelle | Verhalten auf Folia |
 |---|---|---|---|
-| `WorldCreator.createWorld` | `supportsWorldManagement()` | `special/WorldLoader.java:44` | Auf Folia: Welten aus `storage.json` werden nicht geladen (Warnung im Log). Auf Canvas: werden geladen. |
+| `WorldCreator.createWorld` | `supportsWorldManagement()` | `special/WorldLoader.java:44` | Auf Folia: Welten aus `worlds.json` werden nicht geladen (Warnung im Log). Auf Canvas: werden geladen. |
 | `createWorld` / `Bukkit.unloadWorld` / Löschen | `supportsWorldManagement()` | `commands/worlds/WorldManagement.java` (`denyWorldManagement`) | Auf Folia: `generate`, `remove`, `delete` melden „nicht verfügbar“; auf Canvas funktionieren sie (Unload via `unloadWorldAsync`); `tp` geht überall |
 | Scoreboard-Teams | `supportsScoreboards()` | `special/AFKDetector.java:72, 167, 218` | kein AFK-Prefix, AFK-Status/Broadcast funktioniert |
 | `world.getEntities()` + `remove()` beim Disable | `supportsWorldEntityIteration()` | `StairSittingListener#clean`, `VehicleListener#clean`, `FlagRegistry#despawnAll` | Cleanup übersprungen; Sitz-Schweine und Autos (Sitz-Schwein + Block-Displays) sind `setPersistent(false)` und verschwinden beim Chunk-Unload/Neustart von selbst |

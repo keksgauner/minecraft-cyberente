@@ -24,7 +24,7 @@
 package de.datenente.cyberente.listeners;
 
 import de.datenente.cyberente.configuration.FileConfig;
-import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.configuration.mappings.PlayerInventoryObject;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
@@ -47,13 +47,13 @@ import org.bukkit.potion.PotionEffectType;
 public class WorldChangeListener implements Listener {
 
     final Plugin plugin;
-    final StorageConfig storageConfig;
+    final WorldsConfig worldsConfig;
 
     final Messages messages;
 
-    public WorldChangeListener(Plugin plugin, StorageConfig storageConfig, Messages messages) {
+    public WorldChangeListener(Plugin plugin, WorldsConfig worldsConfig, Messages messages) {
         this.plugin = plugin;
-        this.storageConfig = storageConfig;
+        this.worldsConfig = worldsConfig;
         this.messages = messages;
     }
 
@@ -64,11 +64,11 @@ public class WorldChangeListener implements Listener {
         World fromWorld = changedWorldEvent.getFrom(); // To Save
         World world = player.getWorld(); // To Load
 
-        String saveKey = this.storageConfig.getWorldGroupKey(fromWorld.getName());
+        String saveKey = this.worldsConfig.getWorldGroupKey(fromWorld.getName());
         if (saveKey == null) {
             saveKey = "default";
         }
-        String loadKey = this.storageConfig.getWorldGroupKey(world.getName());
+        String loadKey = this.worldsConfig.getWorldGroupKey(world.getName());
         if (loadKey == null) {
             loadKey = "default";
         }

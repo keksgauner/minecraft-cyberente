@@ -23,11 +23,7 @@
  */
 package de.datenente.cyberente.configuration.mappings;
 
-import java.util.ArrayList;
-import java.util.List;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
@@ -47,8 +43,6 @@ public class PluginObject {
     Restart restart = new Restart();
     // Flags: limits per chunk and of the designs, wave animation, size of the flag items
     Flags flags = new Flags();
-    // Car (/vehicle)
-    Vehicle vehicle = new Vehicle();
     // /home
     Homes homes = new Homes();
     // AFK detection
@@ -106,110 +100,6 @@ public class PluginObject {
         double maxLength = 8.0;
         // Largest height of a stretched flag item in blocks (<length>x<height>)
         double maxHeight = 6.0;
-    }
-
-    /** {@code "vehicle"}. */
-    @Getter
-    @Setter
-    public static class Vehicle {
-        // Top speed forward on land
-        double maxSpeedKmh = 43.2;
-        // Top speed backward
-        double maxReverseSpeedKmh = 10.8;
-        // Top speed in water
-        double maxWaterSpeedKmh = 5.76;
-        // The horns (space bar); the driver switches with /vehicle horn
-        Horns horns = new Horns();
-    }
-
-    /** The {@code horns} object inside {@code vehicle}. */
-    @Getter
-    @Setter
-    public static class Horns {
-        // Two short tones (default horn)
-        Horn classic = new Horn("minecraft:block.note_block.didgeridoo", 1.5f, new int[][] {{16, 5}, {16, 5}});
-        // A short cheerful tune (La Cucaracha)
-        Horn melody = new Horn(
-                "minecraft:block.note_block.pling", 1.5f, new int[][] {{6, 2}, {6, 2}, {6, 2}, {11, 4}, {15, 6}});
-        // German emergency siren (Martinshorn): A and D alternating twice, each tone as fast repeats
-        Horn siren = new Horn("minecraft:block.note_block.bit", 2.5f, siren());
-        // Long, deep truck air horn: two low tones together, held twice
-        Horn truck =
-                new Horn("minecraft:block.note_block.didgeridoo", 2.5f, new int[][] {{4, 0}, {8, 10}, {4, 0}, {8, 10}});
-        // Bicycle bell: two quick rings
-        Horn bell = new Horn("minecraft:block.note_block.bell", 1.0f, new int[][] {{18, 3}, {18, 6}});
-        // Ship's horn: the lowest tone with its fifth, repeated so it sounds like one long blast
-        Horn boat = new Horn("minecraft:block.note_block.didgeridoo", 3.0f, boat());
-
-        /** Repeats of each siren tone (2 ticks each = 0.6 s per tone). */
-        static final int SIREN_REPEATS = 6;
-
-        /** Notes of the siren's low (A) and high (D) tone. */
-        static final int SIREN_LOW = 15;
-
-        static final int SIREN_HIGH = 20;
-
-        /** Low-high cycles of the siren. */
-        static final int SIREN_CYCLES = 2;
-
-        /** Notes of the ship's horn chord: the lowest note and its fifth. */
-        static final int BOAT_LOW = 0;
-
-        static final int BOAT_FIFTH = 7;
-
-        /** Repeats of the chord (8 ticks each = 2 s in all). */
-        static final int BOAT_REPEATS = 5;
-
-        static final int BOAT_REPEAT_TICKS = 8;
-
-        static int[][] boat() {
-            List<int[]> notes = new ArrayList<>();
-            for (int i = 0; i < BOAT_REPEATS; i++) {
-                notes.add(new int[] {BOAT_LOW, 0});
-                notes.add(new int[] {BOAT_FIFTH, BOAT_REPEAT_TICKS});
-            }
-            return notes.toArray(int[][]::new);
-        }
-
-        static int[][] siren() {
-            List<int[]> notes = new ArrayList<>();
-            for (int cycle = 0; cycle < SIREN_CYCLES; cycle++) {
-                for (int i = 0; i < SIREN_REPEATS; i++) notes.add(new int[] {SIREN_LOW, 2});
-                for (int i = 0; i < SIREN_REPEATS; i++) notes.add(new int[] {SIREN_HIGH, 2});
-            }
-            return notes.toArray(int[][]::new);
-        }
-    }
-
-    /** One horn: a sound played as a sequence of notes. */
-    @Getter
-    @Setter
-    public static class Horn {
-        // Sound key, e.g. minecraft:block.note_block.pling (note block instruments: harp, bass, bell, flute, chime,
-        // guitar, xylophone, iron_xylophone, cow_bell, didgeridoo, bit, banjo, pling, basedrum, snare, hat)
-        String sound;
-        // 1.0 = normal; more is heard farther
-        float volume;
-        // note: 0-24 like a note block (12 = the sound's own pitch), ticks: time until the next note (20 = 1 s)
-        List<Note> notes = new ArrayList<>();
-
-        public Horn() {}
-
-        Horn(String sound, float volume, int[][] notes) {
-            this.sound = sound;
-            this.volume = volume;
-            for (int[] note : notes) this.notes.add(new Note(note[0], note[1]));
-        }
-    }
-
-    /** One note of a horn. */
-    @Getter
-    @Setter
-    @AllArgsConstructor
-    @NoArgsConstructor
-    public static class Note {
-        int note;
-        int ticks;
     }
 
     /** {@code "homes"}. */

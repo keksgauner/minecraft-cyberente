@@ -547,3 +547,19 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Konsequenzen:** Wer `/cyberente update` für die Befehlsübersicht gewohnt war, braucht jetzt `help`. Spielertexte
   nur Deutsch (`messages.json`), geänderte Texte unter neuen Schlüsseln.
 - **Status:** akzeptiert
+
+## ADR-039: Eigene Dateien `vehicle.json` und `worlds.json` (3.10.0)
+
+- **Kontext:** `storage.json` enthält seit 3.8.0 nur noch Welten und Welt-Gruppen, der Name sagt das nicht. Der Abschnitt
+  `vehicle` (Geschwindigkeiten, sechs Hupen mit Tonfolgen) macht `config.json` lang und unübersichtlich.
+- **Entscheidung (Wunsch des Users):**
+  - `storage.json` heißt `worlds.json` (`WorldsConfig`, `WorldsObject`). Gibt es nur die alte Datei, benennt
+    `WorldsConfig` sie vor dem Lesen um.
+  - Das Auto bekommt `vehicle.json` (`VehicleConfig`, `VehicleObject`, eigene `configVersion`). Ohne `configVersion`
+    übernimmt `VehicleConfig` einmal den Abschnitt `vehicle` aus `config.json`; deshalb wird sie **vor** `PluginConfig`
+    geladen, die den Abschnitt beim Speichern verliert.
+  - Begrenzen und einmaliges Warnen teilen sich beide Konfigurationen über `BoundedConfig`.
+  - Die Autofarben bleiben fest im Plugin: Sie müssen zu den Modellen im Resource Pack passen.
+- **Konsequenzen:** Beim ersten Start mit 3.10.0 je eine Meldung im Log. Ein Zurück auf 3.9.x findet `storage.json` und
+  den Abschnitt `vehicle` nicht mehr (Welten müssten von Hand zurückbenannt werden).
+- **Status:** akzeptiert

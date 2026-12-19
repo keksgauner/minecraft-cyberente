@@ -23,14 +23,14 @@
  */
 package de.datenente.cyberente.vehicles;
 
-import de.datenente.cyberente.configuration.PluginConfig;
+import de.datenente.cyberente.configuration.VehicleConfig;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Settings of the cars from config.json ({@code vehicle}), as blocks per tick. Immutable, so the car tasks on
+ * Settings of the cars from vehicle.json, as blocks per tick. Immutable, so the car tasks on
  * different region threads (Folia) can share it.
  *
  * @param maxSpeed top speed forward on land
@@ -54,12 +54,12 @@ public record CarSettings(
         return tune == null ? new HornTune("", 0f, List.of()) : tune;
     }
 
-    /** From the km/h values in config.json. */
-    public static CarSettings of(PluginConfig config) {
+    /** From the km/h values in vehicle.json. */
+    public static CarSettings of(VehicleConfig config) {
         return new CarSettings(
-                toBlocksPerTick(config.getVehicleMaxSpeedKmh()),
-                toBlocksPerTick(config.getVehicleMaxReverseSpeedKmh()),
-                toBlocksPerTick(config.getVehicleMaxWaterSpeedKmh()),
+                toBlocksPerTick(config.getMaxSpeedKmh()),
+                toBlocksPerTick(config.getMaxReverseSpeedKmh()),
+                toBlocksPerTick(config.getMaxWaterSpeedKmh()),
                 Arrays.stream(HornKind.values()).collect(Collectors.toMap(kind -> kind, config::getHorn)));
     }
 

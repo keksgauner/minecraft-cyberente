@@ -9,7 +9,8 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  ├─ platform/ServerPlatform           Paper/Folia-Erkennung, Capability-Checks
  ├─ scheduler/TaskScheduler           Strategy-Interface für alle Tasks
  │    └─ PaperFoliaTaskScheduler      eine Implementierung für beide Plattformen
- ├─ MySQLConfig, PluginConfig, StorageConfig  JSON-Configs (mysql.json, config.json, storage.json)
+ ├─ MySQLConfig, PluginConfig, VehicleConfig, WorldsConfig  JSON-Configs (mysql.json, config.json, vehicle.json,
+ │                                            worlds.json; Grenzwerte über BoundedConfig)
  ├─ UpdaterConfig, UpdaterState      updater.json (Fremd-Plugins, Resource Pack), updater-lock.json (aktives Pack)
  ├─ SecretsConfig                   updater.secrets (Geheimnisse mit Schlüssel, nur wenn der Updater an ist)
  ├─ messages/Messages                 alle Spielertexte aus messages.json (Jar + Plugin-Ordner)
@@ -59,7 +60,7 @@ Erkennt Folia einmalig über `io.papermc.paper.threadedregions.RegionizedServer`
 
 ## Dependency Injection
 
-- `CyberEnte` ist die einzige Stelle, die Objekte erzeugt, und reicht sie per Konstruktor weiter. `CyberEnte.getInstance()` und die Lazy-Singletons (`Task`, `AFKDetector`, `DayNight`, `Databases`, `MySQLConfig`, `StorageConfig`) gibt es nicht mehr.
+- `CyberEnte` ist die einzige Stelle, die Objekte erzeugt, und reicht sie per Konstruktor weiter. `CyberEnte.getInstance()` und die Lazy-Singletons (`Task`, `AFKDetector`, `DayNight`, `Databases`, `MySQLConfig`, `WorldsConfig`) gibt es nicht mehr.
 - `Base64Inventory` ist entfernt; Inventare laufen über `utils/serialization/NbtInventory`.
 - Statische Helfer, die das Plugin brauchen, bekommen es als Parameter (`FileConfig.getDeathSkull(plugin, …)`, `BreadRecipe.register(plugin)` …). Sitz-Schweine und Autos werden über ihre UUID in einem `ConcurrentHashMap`-Set bzw. einer Map erkannt (keine `FixedMetadataValue`s mehr).
 
@@ -68,15 +69,15 @@ Wichtige Konstruktoren:
 ```
 Databases(Logger, MySQLConfig, TaskScheduler)
 AFKDetector(TaskScheduler, ServerPlatform)      DayNight(TaskScheduler)
-PlayTime(Logger, TaskScheduler, Databases)       WorldLoader(Logger, ServerPlatform, StorageConfig)
+PlayTime(Logger, TaskScheduler, Databases)       WorldLoader(Logger, ServerPlatform, WorldsConfig)
 ChatListener(TaskScheduler)                      ChickenPlantListener(TaskScheduler, ChickenReward)
 DeathListener(Databases)                         DeathSkullListener(Plugin)
 JoinLeaveListener()                              PlayerSessionListener(Databases, AFKDetector, DayNight)
 StairSittingListener(Plugin, ServerPlatform)     VehicleListener(Plugin, ServerPlatform, TaskScheduler, BedrockPlayers)
-WorldChangeListener(Plugin, StorageConfig)       MoveListener(AFKDetector)
+WorldChangeListener(Plugin, WorldsConfig)       MoveListener(AFKDetector)
 SignColorListener(Plugin, TaskScheduler)         FlagListener(FlagRegistry, FlagDesigns, FlagItem)
 HomeCommand(Databases, TaskScheduler)            ChatImageCommand(Logger, TaskScheduler)
-WorldsCommand(Logger, StorageConfig, ServerPlatform, TaskScheduler, FlagRegistry)
+WorldsCommand(Logger, WorldsConfig, ServerPlatform, TaskScheduler, FlagRegistry)
   → WorldManagement (tp, generate, remove, delete, forcedelete) + WorldGroups (list, groups, group)
 VehicleCommand(VehicleListener)                  AFKCommand(AFKDetector)
 SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagDesigns, FlagItem, TaskScheduler)
@@ -175,7 +176,7 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 
 **`onEnable`**
 1. `ServerPlatform`, `PaperFoliaTaskScheduler`
-2. `MySQLConfig`, `StorageConfig`, `Messages`
+2. `MySQLConfig`, `WorldsConfig`, `Messages`
 3. `Databases` → `openDatabaseConnection()` → `startDatabaseConnectTask()`
 4. `AFKDetector`, `DayNight`, `PlayTime`, `WorldLoader`, `BedrockPlayers` erzeugen
 5. Flaggen: `FlagDesigns.load()`, `FlagItem`, `FlagRegistry`; Todesnachrichten: `DeathMessages.load()`; `UpdaterModule` (`UpdaterConfig`, `UpdaterState`, `ResourcePackSender` mit Warnung bei `resource-pack` in `server.properties`, `Updater`), `ServerRestart`
