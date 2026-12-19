@@ -60,6 +60,7 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 | DB-Watchdog | `runAsyncTimer(10 s, 30 s)`, bricht sich nach `close()` selbst ab | `hibernate/Databases` |
 | DB-Arbeit (Join/Quit/Death/Home/PlayTime) | eigener DB-Executor (2 Threads) über `CompletableFuture`; Antwort per `runOn(player)` | `hibernate/Databases`, `commands/HomeCommand` |
 | Hupe vorspielen beim Wählen | je Notenstart `runOnLater(player, …, tick + 1)`, nur für den Spieler | `listeners/VehicleListener#previewHorn` |
+| Mitfahrer-Sitze des Autos | im Tick des Autos (`runOnTimer(seat)`): Velocity zum Platz neben dem Fahrersitz, kein Teleport je Tick (Folia nur async); weiter als 3 Blöcke weg → `teleportAsync` mit Fahrgast. Einsteigen im `PlayerInteractEntityEvent` (Thread des Klickenden = Region des Autos) | `vehicles/Car#moveSeats`, `listeners/VehicleListener#onSeatInteract` |
 | Hupe im Auto (Pack-Sound oder Noten je Zuhörer) | im Tick des Autos (`runOnTimer(seat)`); Zuhörer über `seat.getTrackedBy()` und Fahrgäste, keine Welt-Abfrage | `vehicles/HornSpeaker` |
 | Wer hat das Resource Pack | `PlayerResourcePackStatusEvent`/`PlayerQuitEvent` in ein `ConcurrentHashMap`-Set | `platform/ResourcePackPlayers` |
 | Chicken-Wachstum | `runOnTimer(chicken, …, 1, 20)`, 13 Schritte, danach `runOnLater(…, 2)` | `listeners/ChickenPlantListener` |

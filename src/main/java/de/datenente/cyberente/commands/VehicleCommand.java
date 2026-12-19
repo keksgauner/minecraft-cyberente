@@ -193,14 +193,16 @@ public class VehicleCommand extends Command implements TreeCommand {
         String current = this.vehicleListener.modelOf(player).id();
         this.messages.send(player, "vehicle.model.list.header");
         for (String id : this.vehicleListener.models().ids()) {
+            CarModel model = this.vehicleListener.models().orDefault(id);
             String name = this.messages.raw(MODEL_NAME_PREFIX + id);
+            long kmh = this.vehicleListener.maxSpeedKmh(model);
             if (id.equals(current)) {
-                this.messages.send(player, "vehicle.model.list.current", name);
+                this.messages.send(player, "vehicle.model.list.current", name, kmh, model.places());
                 continue;
             }
             // Model ids are fixed lower-case words (CarModels.ID_PATTERN), so they may go into the click argument
             String template = this.messages.raw("vehicle.model.list.entry").replace(MODEL_TOKEN, id);
-            player.sendMessage(Message.text(template, name));
+            player.sendMessage(Message.text(template, name, kmh, model.places()));
         }
     }
 

@@ -66,6 +66,35 @@ class VehicleConfigTest {
     }
 
     @Test
+    void everyModelHasItsOwnTopSpeedTheClassicCarKeepsTheOldOne(@TempDir Path folder) throws IOException {
+        write(folder, VehicleConfig.FILE_NAME, "{\"configVersion\": 3, \"maxSpeedKmh\": 50}");
+
+        VehicleConfig config = new VehicleConfig(LOGGER, folder);
+
+        assertEquals(50, config.getModelMaxSpeedsKmh().get("classic"));
+        assertEquals(72, config.getModelMaxSpeedsKmh().get("sports"));
+        assertEquals(32.4, config.getModelMaxSpeedsKmh().get("van"));
+        JsonObject speeds = written(folder, VehicleConfig.FILE_NAME).getAsJsonObject("modelMaxSpeedKmh");
+        assertEquals(5, speeds.size());
+        assertEquals(
+                4, written(folder, VehicleConfig.FILE_NAME).get("configVersion").getAsInt());
+    }
+
+    @Test
+    void ownModelSpeedsStayAndAreClamped(@TempDir Path folder) throws IOException {
+        write(
+                folder,
+                VehicleConfig.FILE_NAME,
+                "{\"configVersion\": 4, \"modelMaxSpeedKmh\": {\"sports\": 500, \"van\": 20}}");
+
+        VehicleConfig config = new VehicleConfig(LOGGER, folder);
+
+        assertEquals(VehicleConfig.MAX_SPEED_KMH, config.getModelMaxSpeedsKmh().get("sports"));
+        assertEquals(20, config.getModelMaxSpeedsKmh().get("van"));
+        assertEquals(43.2, config.getModelMaxSpeedsKmh().get("classic"));
+    }
+
+    @Test
     void speedsOutsideTheirRangeAreClamped(@TempDir Path folder) throws IOException {
         write(folder, VehicleConfig.FILE_NAME, "{\"configVersion\": 1, \"maxSpeedKmh\": 500}");
 

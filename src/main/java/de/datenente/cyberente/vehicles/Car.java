@@ -49,6 +49,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
+import org.joml.Vector2f;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -121,6 +122,9 @@ public final class Car implements Consumer<TaskHandle> {
 
     static final int SPEEDOMETER_INTERVAL_TICKS = 4;
 
+    /** A passenger seat further than this from its place is teleported there (blocks). */
+    static final double MAX_SEAT_GAP = 3.0;
+
     final Pig seat;
     final Messages messages;
     final List<BlockDisplay> parts;
@@ -129,6 +133,9 @@ public final class Car implements Consumer<TaskHandle> {
     final List<BlockDisplay> bodyParts;
 
     final CarModel model;
+
+    /** Seats for passengers (right click to get in), moved along with the car every tick. */
+    final List<Pig> passengerSeats;
 
     /** Stand-in body for Bedrock players (wears the car model), hidden from Java players. */
     final ArmorStand bedrockBody;
@@ -160,6 +167,7 @@ public final class Car implements Consumer<TaskHandle> {
     Car(
             Pig seat,
             CarModel model,
+            List<Pig> passengerSeats,
             List<BlockDisplay> parts,
             List<BlockDisplay> bodyParts,
             ArmorStand bedrockBody,
@@ -172,6 +180,7 @@ public final class Car implements Consumer<TaskHandle> {
             Consumer<Car> onRemove) {
         this.seat = seat;
         this.model = model;
+        this.passengerSeats = passengerSeats;
         this.bodyParts = bodyParts;
         this.hornSpeaker = hornSpeaker;
         this.hornKind = hornKind;
@@ -209,26 +218,15 @@ public final class Car implements Consumer<TaskHandle> {
         location.setPitch(0f);
         World world = location.getWorld();
 
-        Pig seat = world.spawn(location, Pig.class, pig -> {
-            pig.setBaby();
-            pig.setAgeLock(true);
-            // Not setAI(false): mobs without AI are not moved at all (no travel, velocity and gravity
-            // are ignored), the car would stand still. Unaware mobs keep their physics, they only
-            // run no goals of their own.
-            pig.setAware(false);
-            pig.setSilent(true);
-            pig.setInvulnerable(true);
-            pig.setInvisible(true);
-            pig.setCollidable(false);
-            pig.setPersistent(false);
-            AttributeInstance stepHeight = pig.getAttribute(Attribute.STEP_HEIGHT);
-            if (stepHeight != null) stepHeight.setBaseValue(STEP_HEIGHT);
-            AttributeInstance scale = pig.getAttribute(Attribute.SCALE);
-            if (scale != null) scale.setBaseValue(SEAT_SCALE);
-        });
+        Pig seat = spawnSeat(world, location);
 
         List<BlockDisplay> bodyParts = new ArrayList<>();
         List<BlockDisplay> parts = model.spawn(world, location, bodyMaterial, PASSENGER_HEIGHT, bodyParts);
+        List<Pig> passengerSeats = new ArrayList<>();
+        for (int index = 0; index < model.passengers().size(); index++) {
+            Vector2f offset = model.passengerOffset(index);
+            passengerSeats.add(spawnSeat(world, location.clone().add(offset(yaw, offset.x, offset.y))));
+        }
 
         ItemStack bedrockModel = bedrockModel(model, color);
         ArmorStand bedrockBody = world.spawn(location, ArmorStand.class, stand -> {
@@ -265,6 +263,7 @@ public final class Car implements Consumer<TaskHandle> {
         Car car = new Car(
                 seat,
                 model,
+                passengerSeats,
                 parts,
                 bodyParts,
                 bedrockBody,
@@ -286,6 +285,36 @@ public final class Car implements Consumer<TaskHandle> {
         world.playSound(location, Sound.BLOCK_IRON_DOOR_CLOSE, 1f, 1.2f);
         messages.send(player, "vehicle.controls");
         return car;
+    }
+
+    /**
+     * An invisible baby pig as seat: the driver's seat carries the car, the passenger seats follow it. Not
+     * setAI(false): mobs without AI are not moved at all (no travel, velocity and gravity are ignored), the car would
+     * stand still. Unaware mobs keep their physics, they only run no goals of their own.
+     */
+    static Pig spawnSeat(World world, Location location) {
+        return world.spawn(location, Pig.class, pig -> {
+            pig.setBaby();
+            pig.setAgeLock(true);
+            pig.setAware(false);
+            pig.setSilent(true);
+            pig.setInvulnerable(true);
+            pig.setInvisible(true);
+            pig.setCollidable(false);
+            pig.setPersistent(false);
+            AttributeInstance stepHeight = pig.getAttribute(Attribute.STEP_HEIGHT);
+            if (stepHeight != null) stepHeight.setBaseValue(STEP_HEIGHT);
+            AttributeInstance scale = pig.getAttribute(Attribute.SCALE);
+            if (scale != null) scale.setBaseValue(SEAT_SCALE);
+        });
+    }
+
+    /** A place relative to the car (x to the left, z to the front) as world offset at this yaw. */
+    static Vector offset(float yaw, float x, float z) {
+        double radians = Math.toRadians(yaw);
+        double cos = Math.cos(radians);
+        double sin = Math.sin(radians);
+        return new Vector(x * cos - z * sin, 0, x * sin + z * cos);
     }
 
     public Pig getSeat() {
@@ -345,10 +374,13 @@ public final class Car implements Consumer<TaskHandle> {
 
     void accelerate(boolean forward, boolean backward) {
         boolean onGround = this.seat.isOnGround();
+        double modelMax = this.settings.maxSpeed(this.model.id());
+        // Every model reaches its top speed in the same time: faster models pull away faster
+        double acceleration = ACCELERATION * modelMax / CarSettings.DEFAULT.maxSpeed();
 
         if (forward && !backward) {
             if (this.speed < 0) this.speed = Math.min(0, this.speed + BRAKE);
-            else if (onGround) this.speed += ACCELERATION;
+            else if (onGround) this.speed += acceleration;
         } else if (backward && !forward) {
             if (this.speed > 0) this.speed = Math.max(0, this.speed - BRAKE);
             else if (onGround) this.speed -= REVERSE_ACCELERATION;
@@ -358,7 +390,7 @@ public final class Car implements Consumer<TaskHandle> {
             this.speed = Math.min(0, this.speed + ROLL_FRICTION);
         }
 
-        double max = this.seat.isInWater() ? this.settings.maxWaterSpeed() : this.settings.maxSpeed();
+        double max = this.seat.isInWater() ? Math.min(this.settings.maxWaterSpeed(), modelMax) : modelMax;
         this.speed = Math.clamp(this.speed, -Math.min(max, this.settings.maxReverseSpeed()), max);
     }
 
@@ -383,14 +415,55 @@ public final class Car implements Consumer<TaskHandle> {
 
     void move() {
         double radians = Math.toRadians(this.yaw);
-        Vector velocity = this.seat.getVelocity();
-        this.seat.setVelocity(
-                new Vector(-Math.sin(radians) * this.speed, velocity.getY(), Math.cos(radians) * this.speed));
+        Vector velocity = new Vector(
+                -Math.sin(radians) * this.speed, this.seat.getVelocity().getY(), Math.cos(radians) * this.speed);
+        this.seat.setVelocity(velocity);
         this.seat.setRotation(this.yaw, 0f);
+        moveSeats(velocity);
         for (BlockDisplay part : this.parts) {
             part.setRotation(this.yaw, 0f);
         }
         this.bedrockBody.setRotation(this.yaw, 0f);
+    }
+
+    /**
+     * Moves every passenger seat to its place next to where the driver's seat will be after this tick: the velocity
+     * is the way there (the seat moves by it in its own tick, like the driver's seat). No teleport each tick: Folia
+     * allows only asynchronous ones. A seat stuck far away (wall, chunk edge) is teleported with its passenger.
+     */
+    void moveSeats(Vector velocity) {
+        Location base = this.seat.getLocation();
+        for (int index = 0; index < this.passengerSeats.size(); index++) {
+            Pig passengerSeat = this.passengerSeats.get(index);
+            if (!passengerSeat.isValid()) continue;
+            Vector2f offset = this.model.passengerOffset(index);
+            Location target = base.clone().add(offset(this.yaw, offset.x, offset.y));
+            target.setYaw(this.yaw);
+            Vector way = target.toVector().subtract(passengerSeat.getLocation().toVector());
+            if (way.lengthSquared() > MAX_SEAT_GAP * MAX_SEAT_GAP) {
+                // Teleports keep the passengers (Paper)
+                passengerSeat.teleportAsync(target);
+                continue;
+            }
+            passengerSeat.setVelocity(way.add(velocity));
+            passengerSeat.setRotation(this.yaw, 0f);
+        }
+    }
+
+    /** A free passenger seat, or null if the car is full (or has none). */
+    public @Nullable Pig freeSeat() {
+        for (Pig passengerSeat : this.passengerSeats) {
+            if (passengerSeat.isValid() && passengerSeat.getPassengers().isEmpty()) return passengerSeat;
+        }
+        return null;
+    }
+
+    public boolean isPassengerSeat(Entity entity) {
+        return this.passengerSeats.contains(entity);
+    }
+
+    public List<Pig> getPassengerSeats() {
+        return this.passengerSeats;
     }
 
     /** Compares the distance driven since the last tick with the speed: a wall stops the car. */
@@ -442,10 +515,11 @@ public final class Car implements Consumer<TaskHandle> {
     }
 
     void exhaust() {
-        double radians = Math.toRadians(this.yaw);
+        Vector2f exhaust = this.model.exhaust();
         Location rear = this.seat
                 .getLocation()
-                .add(Math.sin(radians) * this.model.rear(), EXHAUST_HEIGHT, -Math.cos(radians) * this.model.rear());
+                .add(offset(this.yaw, exhaust.x, exhaust.y))
+                .add(0, EXHAUST_HEIGHT, 0);
         rear.getWorld().spawnParticle(Particle.SMOKE, rear, 1, 0.05, 0.05, 0.05, 0.01);
     }
 
@@ -476,6 +550,11 @@ public final class Car implements Consumer<TaskHandle> {
             if (part.isValid()) part.remove();
         }
         if (this.bedrockBody.isValid()) this.bedrockBody.remove();
+        for (Pig passengerSeat : this.passengerSeats) {
+            if (!passengerSeat.isValid()) continue;
+            passengerSeat.eject();
+            passengerSeat.remove();
+        }
         if (this.seat.isValid()) {
             this.seat.eject();
             this.seat.remove();

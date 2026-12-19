@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 /**
@@ -44,7 +45,10 @@ import org.joml.Vector3f;
  * and generates the models from it.
  *
  * <pre>
- * "sports": { "parts": [ {"note": "Heckflügel", "role": "body", "center": [0, 1.05, -1.6], "size": [1.6, 0.06, 0.3]}, … ] }
+ * "sports": {
+ *   "driver": [0.35, -0.1], "passengers": [[-0.35, -0.1]],
+ *   "parts": [ {"note": "Heckflügel", "role": "body", "center": [0, 1.05, -1.6], "size": [1.6, 0.06, 0.3]}, … ]
+ * }
  * </pre>
  */
 public final class CarModels {
@@ -53,6 +57,9 @@ public final class CarModels {
 
     /** Model ids go into commands and item model names. */
     static final Pattern ID_PATTERN = Pattern.compile("[a-z]{1,32}");
+
+    /** Coordinates of a place in the car (x, z). */
+    static final int PLACE_AXES = 2;
 
     /** Coordinates per vector (x, y, z). */
     static final int AXES = 3;
@@ -78,16 +85,27 @@ public final class CarModels {
         for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
             String id = entry.getKey();
             if (!ID_PATTERN.matcher(id).matches()) throw new IllegalStateException("Bad car model id " + id);
+            JsonObject model = entry.getValue().getAsJsonObject();
+            List<Vector2f> passengers = new ArrayList<>();
+            for (JsonElement passenger : model.getAsJsonArray("passengers")) {
+                passengers.add(place(passenger.getAsJsonArray()));
+            }
             List<CarModel.Part> parts = new ArrayList<>();
-            for (JsonElement element : entry.getValue().getAsJsonObject().getAsJsonArray("parts")) {
+            for (JsonElement element : model.getAsJsonArray("parts")) {
                 JsonObject part = element.getAsJsonObject();
                 CarModel.Role role = CarModel.Role.parse(part.get("role").getAsString());
                 parts.add(new CarModel.Part(
                         role, vector(part.getAsJsonArray("center")), vector(part.getAsJsonArray("size"))));
             }
-            models.put(id, new CarModel(id, parts));
+            models.put(id, new CarModel(id, place(model.getAsJsonArray("driver")), passengers, parts));
         }
         return models;
+    }
+
+    /** A place in the car: x, z. */
+    static Vector2f place(JsonArray array) {
+        if (array.size() != PLACE_AXES) throw new IllegalStateException("Expected x, z: " + array);
+        return new Vector2f(array.get(0).getAsFloat(), array.get(1).getAsFloat());
     }
 
     static Vector3f vector(JsonArray array) {

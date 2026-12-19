@@ -618,6 +618,15 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     nächsten Auto (die Quader sind zu verschieden, um sie während der Fahrt zu tauschen).
   - Auto-Menü: oben die aktuelle Wahl, Knöpfe Losfahren, Modell wählen, Farbe wählen, Hupe wählen; nach Modell- oder
     Farbwahl zurück ins Auto-Menü.
+- **Nachtrag (3.9.5, Wunsch des Users):** Jedes Modell hat eine eigene Höchstgeschwindigkeit (`vehicle.json`
+  `modelMaxSpeedKmh`, Standard Sportwagen 72, Limousine 54, Klassisch 43,2, Kleinwagen 36, Bus 32,4 km/h; `configVersion` 4
+  übernimmt ein geändertes `maxSpeedKmh` für das klassische Auto); die Beschleunigung wächst mit, sodass jedes Modell
+  in etwa 2 s oben ist. Mitfahrer: `car-models.json` hat je Modell `driver` (Fahrer links) und `passengers` (Plätze
+  x, z). Der Fahrersitz trägt das Modell, die Quader sind um den Fahrerplatz verschoben (Bedrock-Geometrie ebenso,
+  Pack 3.0.7). Jeder Mitfahrer-Platz ist ein eigenes unsichtbares Baby-Schwein, das jeden Tick per Velocity an seinen
+  Platz neben dem Fahrersitz geschoben wird (kein Teleport je Tick, Folia erlaubt nur async; weit weg → `teleportAsync`).
+  Rechtsklick auf einen Sitz, den Fahrer oder einen Mitfahrer setzt den Klickenden auf den ersten freien Platz;
+  Aussteigen eines Mitfahrers lässt das Auto stehen. Gedreht wird um den Fahrersitz.
 - **Konsequenzen:** Neue Modelle brauchen ein Pack-Release (Bedrock); ohne passendes Pack sehen Bedrock-Spieler das
   neue Modell nicht. Ändert sich `car-models.json`, muss die Kopie im Pack nachgezogen und `generate:car` ausgeführt
   werden. Die Sitz-Physik (Schwein, Hitbox) ist für alle Modelle gleich.

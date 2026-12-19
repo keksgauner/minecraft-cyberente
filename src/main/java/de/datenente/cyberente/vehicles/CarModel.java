@@ -33,6 +33,7 @@ import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
@@ -41,13 +42,16 @@ import org.jspecify.annotations.Nullable;
  * {@code car-models.json} ({@link CarModels}); the resource pack has a copy of that file for the Bedrock models.
  *
  * <p>All coordinates are in blocks relative to the ground below the car's center: +Z is the front, +X the left side, Y
- * goes up. The driver sits at the center. Display entities rotate their model with their yaw, so the model turns with
- * the car when the car sets the yaw of every part.
+ * goes up. The driver sits on the left ({@link #driver}): the seat entity is there, so the boxes are moved by the
+ * driver's place. Display entities rotate their model with their yaw, so the model turns with the car when the car sets
+ * the yaw of every part.
  *
- * @param id the name in commands, messages ({@code vehicle.model.<id>}) and the resource pack
+ * @param id the name in commands, messages ({@code vehicle.model.name.<id>}) and the resource pack
+ * @param driver the driver's place (x, z)
+ * @param passengers the places of the passengers (x, z); others get in with a right click
  * @param parts the boxes of the model
  */
-public record CarModel(String id, List<Part> parts) {
+public record CarModel(String id, Vector2f driver, List<Vector2f> passengers, List<Part> parts) {
 
     /** The model of the cars up to 3.9.3 and of players who never chose one. */
     public static final String DEFAULT_ID = "classic";
@@ -56,7 +60,18 @@ public record CarModel(String id, List<Part> parts) {
     static final String ITEM_MODEL_PREFIX = "cyberente:car_";
 
     public CarModel {
+        passengers = List.copyOf(passengers);
         parts = List.copyOf(parts);
+    }
+
+    /** Number of places, the driver included. */
+    public int places() {
+        return 1 + this.passengers.size();
+    }
+
+    /** A passenger place relative to the driver (x, z), where its seat entity goes. */
+    public Vector2f passengerOffset(int index) {
+        return new Vector2f(this.passengers.get(index)).sub(this.driver);
     }
 
     /** What a box is made of: the body takes the chosen colour, the rest is fixed. */
@@ -100,13 +115,13 @@ public record CarModel(String id, List<Part> parts) {
         }
     }
 
-    /** Distance from the center to the rear end (exhaust pipe). */
-    public double rear() {
-        double rear = 0;
+    /** The exhaust pipe in the middle of the rear end, relative to the driver (x, z). */
+    public Vector2f exhaust() {
+        float rear = 0;
         for (Part part : this.parts) {
-            rear = Math.max(rear, -part.minZ());
+            rear = Math.min(rear, part.minZ());
         }
-        return rear;
+        return new Vector2f(-this.driver.x, rear - this.driver.y);
     }
 
     /** The Bedrock item model of this model in that colour. */
@@ -129,7 +144,7 @@ public record CarModel(String id, List<Part> parts) {
             Material material = part.role().material == null ? bodyMaterial : part.role().material;
             BlockDisplay spawned = world.spawn(location, BlockDisplay.class, display -> {
                 display.setBlock(material.createBlockData());
-                display.setTransformation(transformation(part, heightOffset));
+                display.setTransformation(transformation(part, heightOffset, this.driver));
                 display.setPersistent(false);
                 display.setRotation(location.getYaw(), 0f);
                 if (part.role().glowing) display.setBrightness(new Display.Brightness(15, 15));
@@ -140,11 +155,14 @@ public record CarModel(String id, List<Part> parts) {
         return displays;
     }
 
-    /** A block display spans (0,0,0)..(1,1,1): scale it to the part size and move its corner. */
-    static Transformation transformation(Part part, double heightOffset) {
+    /**
+     * A block display spans (0,0,0)..(1,1,1): scale it to the part size and move its corner. The display rides the
+     * driver's seat, so the corner is relative to the driver.
+     */
+    static Transformation transformation(Part part, double heightOffset, Vector2f driver) {
         Vector3f size = part.size();
         Vector3f corner = new Vector3f(part.center()).sub(size.x / 2f, size.y / 2f, size.z / 2f);
-        corner.y -= (float) heightOffset;
+        corner.sub(driver.x, (float) heightOffset, driver.y);
         return new Transformation(corner, new Quaternionf(), new Vector3f(size), new Quaternionf());
     }
 }

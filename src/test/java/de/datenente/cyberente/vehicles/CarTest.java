@@ -39,6 +39,16 @@ class CarTest {
     }
 
     @Test
+    void offsetTurnsWithTheCar() {
+        // Facing south (yaw 0): left is east (+X), front is south (+Z)
+        assertEquals(1, Car.offset(0f, 1f, 0f).getX(), DELTA);
+        assertEquals(1, Car.offset(0f, 0f, 1f).getZ(), DELTA);
+        // Facing west (yaw 90): front is -X, left is south (+Z)
+        assertEquals(-1, Car.offset(90f, 0f, 1f).getX(), DELTA);
+        assertEquals(1, Car.offset(90f, 1f, 0f).getZ(), DELTA);
+    }
+
+    @Test
     void steerTowardsTakesTheShortWayRound() {
         assertEquals(175f, Car.steerTowards(170f, -170f, CarSettings.DEFAULT.maxSpeed()), DELTA);
         assertEquals(-175f, Car.steerTowards(-170f, 170f, CarSettings.DEFAULT.maxSpeed()), DELTA);

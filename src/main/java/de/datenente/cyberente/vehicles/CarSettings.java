@@ -39,13 +39,28 @@ import java.util.stream.Collectors;
  * @param horns the horn sequences
  */
 public record CarSettings(
-        double maxSpeed, double maxReverseSpeed, double maxWaterSpeed, Map<HornKind, HornTune> horns) {
+        double maxSpeed,
+        double maxReverseSpeed,
+        double maxWaterSpeed,
+        Map<String, Double> modelMaxSpeeds,
+        Map<HornKind, HornTune> horns) {
 
     /** The speeds up to 3.7.0, still the defaults: 0.6 blocks per tick ≈ 43 km/h. No horns (tests). */
-    public static final CarSettings DEFAULT = new CarSettings(0.6, 0.15, 0.08, Map.of());
+    public static final CarSettings DEFAULT = new CarSettings(0.6, 0.15, 0.08, Map.of(), Map.of());
 
     public CarSettings {
+        modelMaxSpeeds = Map.copyOf(modelMaxSpeeds);
         horns = Map.copyOf(horns);
+    }
+
+    /** Top speed forward on land of a car model (blocks per tick); {@link #maxSpeed} if it has none. */
+    public double maxSpeed(String model) {
+        return this.modelMaxSpeeds.getOrDefault(model, this.maxSpeed);
+    }
+
+    /** Top speed of a car model in km/h (rounded), for the model list. */
+    public long maxSpeedKmh(String model) {
+        return Math.round(maxSpeed(model) * Car.BLOCKS_PER_TICK_TO_KMH);
     }
 
     /** The sequence of a horn; silent if it is missing. */
@@ -60,6 +75,8 @@ public record CarSettings(
                 toBlocksPerTick(config.getMaxSpeedKmh()),
                 toBlocksPerTick(config.getMaxReverseSpeedKmh()),
                 toBlocksPerTick(config.getMaxWaterSpeedKmh()),
+                config.getModelMaxSpeedsKmh().entrySet().stream()
+                        .collect(Collectors.toMap(Map.Entry::getKey, entry -> toBlocksPerTick(entry.getValue()))),
                 Arrays.stream(HornKind.values()).collect(Collectors.toMap(kind -> kind, config::getHorn)));
     }
 
