@@ -44,7 +44,7 @@ Punkte entfernen und den Stand anpassen.
     Bootshupe) klingen im Auto für alle in der Nähe, Leertaste gedrückt halten spielt die Folge nicht doppelt;
     seit 3.9.1: `/car hupe` und `/car farbe` zeigen die Auswahl (Java Chat-Liste, Bedrock Formular), `/menu` → Auto
     hat „Losfahren“, „Farbe wählen“, „Hupe wählen“, beim Wählen hört nur man selbst die Hupe.
-    Eigene Hupen-Sounds (ADR-040, ab Pack 3.0.3): Java mit geladenem Pack und Bedrock hören die Sounds aus
+    Eigene Hupen-Sounds (ADR-040, ab Pack 3.0.4, Namen `cyberente:vehicle/horn.<art>`): Java mit geladenem Pack und Bedrock hören die Sounds aus
     dem Pack (auch beim Wählen), Java ohne Pack weiter die Tonfolge; klingen die Sounds passend, kommen sie auf Bedrock
     über Geyser an?
 11. **Kompakte Updater-Ausgabe prüfen** (3.9.0, gemergt #34, ADR-038): `/cyberente update`
@@ -78,6 +78,7 @@ Punkte entfernen und den Stand anpassen.
 | `storage.json` → `worlds.json`, Auto-Einstellungen in `vehicle.json` (ADR-039), Version 3.9.1 | `master` (gemergt #37, Release `v3.9.1`) | Unit-Tests und CI grün, nicht live getestet |
 | Flagge auch weiter unten am Mast (jeder Mast-Block, nicht nur die Spitze), Version 3.9.1 | `master` (gemergt #38, Release `v3.9.1`) | Unit-Tests und CI grün, nicht live getestet |
 | Eigene Hupen-Sounds aus dem Resource Pack (`packSound`, ADR-040), Pack: `generate_sounds.py`, Version 3.9.1 | `master` (gemergt #39, Release `v3.9.1`), Pack-Release `v3.0.3` | Unit-Tests und CI grün, nicht live getestet |
+| Hupen-Sounds heißen `cyberente:vehicle/horn.<art>` (`vehicle.json` `configVersion` 2), Pack 3.0.4, Version 3.9.2 | `master` (Release `v3.9.2`), Pack-Release `v3.0.4` | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt

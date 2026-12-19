@@ -49,8 +49,8 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
 
     public static final String FILE_NAME = "vehicle.json";
 
-    /** Layout of the file. 1: first version (3.9.1). */
-    public static final int CONFIG_VERSION = 1;
+    /** Layout of the file. 1: first version (3.9.1). 2: pack sounds named cyberente:vehicle/horn.* (3.9.2). */
+    public static final int CONFIG_VERSION = 2;
 
     /** The section in {@link PluginConfig#FILE_NAME} up to 3.9.0. */
     static final String OLD_SECTION = "vehicle";
@@ -80,6 +80,7 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
         if (this.getStorage() == null) return;
         if (this.getStorage().getConfigVersion() < 1) migrateFromConfig();
         fillDefaults(this.getStorage());
+        if (this.getStorage().getConfigVersion() < 2) renamePackSounds(this.getStorage());
         this.getStorage()
                 .setConfigVersion(Math.max(CONFIG_VERSION, this.getStorage().getConfigVersion()));
         // Save once so keys added in newer versions show up in the file
@@ -104,6 +105,16 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
         } catch (JsonParseException ex) {
             this.getPluginLogger()
                     .warning("Ignoring the broken " + OLD_SECTION + " section in " + PluginConfig.FILE_NAME);
+        }
+    }
+
+    /** The default pack sounds of 3.9.1 ({@code cyberente:horn.*}) get the new names; own sounds stay. */
+    static void renamePackSounds(VehicleObject config) {
+        for (HornKind kind : HornKind.values()) {
+            VehicleObject.Horn horn = horn(config.getHorns(), kind);
+            if (horn != null && (VehicleObject.Horns.OLD_PACK_SOUND_PREFIX + kind.id()).equals(horn.getPackSound())) {
+                horn.setPackSound(VehicleObject.Horns.pack(kind.id()));
+            }
         }
     }
 

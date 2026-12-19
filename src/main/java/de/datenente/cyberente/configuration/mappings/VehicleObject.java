@@ -96,10 +96,13 @@ public class VehicleObject {
 
         static final int BOAT_REPEAT_TICKS = 8;
 
-        /** Sounds of the CyberEnte resource pack: {@code cyberente:horn.<name>}. */
-        static final String PACK_SOUND_PREFIX = "cyberente:horn.";
+        /** Sounds of the CyberEnte resource pack: {@code cyberente:vehicle/horn.<name>}. */
+        static final String PACK_SOUND_PREFIX = "cyberente:vehicle/horn.";
 
-        static String pack(String name) {
+        /** Prefix of the pack sounds in 3.9.1 (resource pack 3.0.3), replaced on start. */
+        public static final String OLD_PACK_SOUND_PREFIX = "cyberente:horn.";
+
+        public static String pack(String name) {
             return PACK_SOUND_PREFIX + name;
         }
 
