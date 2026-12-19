@@ -44,8 +44,8 @@ import org.jetbrains.annotations.NotNull;
 
 public class VehicleCommand extends Command implements TreeCommand {
 
-    /** {@code /vehicle horn} (German {@code hupe}). */
-    static final List<String> HORN_WORDS = List.of("horn", "hupe");
+    /** {@code /vehicle hupe}: only the German word, no English twin in the suggestions (User, 2026-12-19). */
+    static final List<String> HORN_WORDS = List.of("hupe");
 
     /** {@code /vehicle color} (German {@code farbe}). */
     static final List<String> COLOR_WORDS = List.of("color", "farbe");
@@ -102,10 +102,6 @@ public class VehicleCommand extends Command implements TreeCommand {
             color(player, args);
             return true;
         }
-        if (args.length == 1 && VehicleListener.COLORS.containsKey(first)) {
-            this.vehicleListener.spawnCar(player, first);
-            return true;
-        }
 
         this.messages.send(sender, "vehicle.usage", String.join(", ", VehicleListener.COLOR_NAMES));
         return true;
@@ -144,7 +140,7 @@ public class VehicleCommand extends Command implements TreeCommand {
     }
 
     /**
-     * {@code /vehicle horn [art]}: chooses the given horn and plays it once. Without a kind: Bedrock gets the form, Java
+     * {@code /vehicle hupe [art]}: chooses the given horn and plays it once. Without a kind: Bedrock gets the form, Java
      * a clickable list.
      */
     void horn(Player player, String[] args) {
@@ -190,7 +186,6 @@ public class VehicleCommand extends Command implements TreeCommand {
 
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
-        nodes.choices(root, VehicleListener.COLOR_NAMES, null);
         for (String word : HORN_WORDS) {
             root.then(nodes.choices(nodes.literal(word), HornKind.inputs(), null));
         }

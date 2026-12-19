@@ -517,6 +517,9 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   Auswahl: Java eine anklickbare Chat-Liste, Bedrock (Geyser) das Formular aus `QuickMenu`. Das Auto-Menü im `/menu`
   ist genauso aufgeteilt („Losfahren“, „Farbe wählen“, „Hupe wählen“). Beim Wählen spielt `VehicleListener#previewHorn`
   die Hupe nur dem Spieler vor (Noten per `runOnLater` am Spieler).
+- **Nachtrag (3.9.3):** Unterbefehl nur noch `hupe` mit den deutschen Namen (kein `horn`, keine englischen Arten mehr, doppelte Vorschläge verwirrten), Farben nur noch
+  über `/vehicle farbe <farbe>` (`color` bleibt) – direkt hinter `/vehicle` schlägt Brigadier nur noch `farbe`,
+  `color` und `hupe` vor (User, 2026-12-19).
 - **Konsequenzen:** Andere Tonfolgen nur per Konfiguration; eine neue Art braucht einen Eintrag in `HornKind`, ein Feld
   in `VehicleObject.Horns`, einen Fall in `VehicleConfig.horn` und einen Text in `messages.json` (dazu einen Sound im
   Resource Pack, ADR-040). Ein Sound-Name, den der Client nicht kennt, bleibt stumm (der Server prüft nur die Form).

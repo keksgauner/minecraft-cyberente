@@ -27,9 +27,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.stream.Stream;
 
-/** The horns of the car; the driver switches with {@code /vehicle horn}. */
+/** The horns of the car; the driver switches with {@code /vehicle hupe}. */
 public enum HornKind {
     /** Two short tones (default). */
     CLASSIC("classic", "klassisch", "vehicle.horn.classic"),
@@ -78,10 +77,8 @@ public enum HornKind {
                 .findFirst();
     }
 
-    /** Everything {@link #parse} understands, as choices for the command tree. */
+    /** The German names as choices for {@code /vehicle hupe} (no English twins in the suggestions). */
     public static List<String> inputs() {
-        return Arrays.stream(values())
-                .flatMap(kind -> Stream.of(kind.id, kind.german))
-                .toList();
+        return Arrays.stream(values()).map(HornKind::german).toList();
     }
 }

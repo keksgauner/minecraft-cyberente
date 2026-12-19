@@ -35,7 +35,7 @@
       "permission": "cyberente.vehicle",
       "title": "Auto fahren",
       "lines": [
-        "<yellow>/vehicle [farbe]</yellow> (oder <yellow>/auto</yellow>, <yellow>/car</yellow>, <yellow>/a</yellow>) setzt dich in ein Auto.",
+        "<yellow>/vehicle</yellow> (oder <yellow>/auto</yellow>, <yellow>/car</yellow>, <yellow>/a</yellow>) setzt dich in ein rotes Auto, <yellow>/car farbe [farbe]</yellow> in ein farbiges.",
         "<white>Vorwärts</white> gibt Gas, <white>Rückwärts</white> bremst bzw. fährt rückwärts.",
         "Java: <white>A</white> und <white>D</white> lenken. Bedrock: Das Auto lenkt dorthin, wohin du schaust.",
         "<white>Springen</white> hupt, <white>Schleichen</white> steigt aus \u2013 dann verschwindet das Auto.",

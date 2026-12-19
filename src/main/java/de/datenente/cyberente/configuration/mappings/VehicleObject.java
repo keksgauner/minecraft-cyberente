@@ -46,7 +46,7 @@ public class VehicleObject {
     double maxReverseSpeedKmh = 10.8;
     // Top speed in water
     double maxWaterSpeedKmh = 5.76;
-    // The horns (space bar); the driver chooses with /vehicle horn
+    // The horns (space bar); the driver chooses with /vehicle hupe
     Horns horns = new Horns();
 
     /** The {@code horns} object inside {@code vehicle}. */
