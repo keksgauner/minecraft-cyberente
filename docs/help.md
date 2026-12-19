@@ -34,11 +34,11 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 
 ## 🚗 Auto fahren – `/cyberente help car` (oder `auto`)
 
-- `/vehicle [farbe]` (oder `/av`, `/auto`) setzt dich in ein Auto, 12 Farben zur Auswahl.
+- `/vehicle [farbe]` (oder `/av`, `/auto`, `/car`, `/a`) setzt dich in ein Auto, 12 Farben zur Auswahl.
 - **Vorwärts** (W) gibt Gas, **Rückwärts** (S) bremst bzw. fährt rückwärts.
 - Java: **A**/**D** lenken. Bedrock: Das Auto lenkt dorthin, wohin du schaust.
 - **Springen** hupt, **Schleichen** steigt aus – dann verschwindet das Auto.
-- `/vehicle horn` wechselt zwischen der klassischen Hupe und der Melodie (auch im `/menu` unter Auto).
+- `/vehicle horn` schaltet zur nächsten Hupe (Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel, Bootshupe), `/vehicle horn <art>` wählt direkt eine (auch im `/menu` unter Auto).
 - Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar.
 
 ## 🪑 Auf Treppen sitzen – `/cyberente help sit` (oder `sitzen`)

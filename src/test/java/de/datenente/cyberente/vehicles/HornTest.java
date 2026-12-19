@@ -100,9 +100,15 @@ class HornTest {
     void hornKindsAreParsedInEnglishAndGermanAndSwitchToTheOther() {
         assertEquals(Optional.of(HornKind.CLASSIC), HornKind.parse("Klassisch"));
         assertEquals(Optional.of(HornKind.MELODY), HornKind.parse("melody"));
+        assertEquals(Optional.of(HornKind.SIREN), HornKind.parse("Martinshorn"));
+        assertEquals(Optional.of(HornKind.TRUCK), HornKind.parse("lkw"));
+        assertEquals(Optional.of(HornKind.BELL), HornKind.parse("klingel"));
         assertEquals(Optional.empty(), HornKind.parse("trompete"));
         assertEquals(HornKind.MELODY, HornKind.CLASSIC.next());
-        assertEquals(HornKind.CLASSIC, HornKind.MELODY.next());
+        assertEquals(HornKind.SIREN, HornKind.MELODY.next());
+        assertEquals(Optional.of(HornKind.BOAT), HornKind.parse("Boot"));
+        assertEquals(HornKind.BOAT, HornKind.BELL.next());
+        assertEquals(HornKind.CLASSIC, HornKind.BOAT.next());
     }
 
     @Test

@@ -118,7 +118,7 @@ public class PluginObject {
         double maxReverseSpeedKmh = 10.8;
         // Top speed in water
         double maxWaterSpeedKmh = 5.76;
-        // The two horns (space bar); the driver switches with /vehicle horn
+        // The horns (space bar); the driver switches with /vehicle horn
         Horns horns = new Horns();
     }
 
@@ -131,6 +131,54 @@ public class PluginObject {
         // A short cheerful tune (La Cucaracha)
         Horn melody = new Horn(
                 "minecraft:block.note_block.pling", 1.5f, new int[][] {{6, 2}, {6, 2}, {6, 2}, {11, 4}, {15, 6}});
+        // German emergency siren (Martinshorn): A and D alternating twice, each tone as fast repeats
+        Horn siren = new Horn("minecraft:block.note_block.bit", 2.5f, siren());
+        // Long, deep truck air horn: two low tones together, held twice
+        Horn truck =
+                new Horn("minecraft:block.note_block.didgeridoo", 2.5f, new int[][] {{4, 0}, {8, 10}, {4, 0}, {8, 10}});
+        // Bicycle bell: two quick rings
+        Horn bell = new Horn("minecraft:block.note_block.bell", 1.0f, new int[][] {{18, 3}, {18, 6}});
+        // Ship's horn: the lowest tone with its fifth, repeated so it sounds like one long blast
+        Horn boat = new Horn("minecraft:block.note_block.didgeridoo", 3.0f, boat());
+
+        /** Repeats of each siren tone (2 ticks each = 0.6 s per tone). */
+        static final int SIREN_REPEATS = 6;
+
+        /** Notes of the siren's low (A) and high (D) tone. */
+        static final int SIREN_LOW = 15;
+
+        static final int SIREN_HIGH = 20;
+
+        /** Low-high cycles of the siren. */
+        static final int SIREN_CYCLES = 2;
+
+        /** Notes of the ship's horn chord: the lowest note and its fifth. */
+        static final int BOAT_LOW = 0;
+
+        static final int BOAT_FIFTH = 7;
+
+        /** Repeats of the chord (8 ticks each = 2 s in all). */
+        static final int BOAT_REPEATS = 5;
+
+        static final int BOAT_REPEAT_TICKS = 8;
+
+        static int[][] boat() {
+            List<int[]> notes = new ArrayList<>();
+            for (int i = 0; i < BOAT_REPEATS; i++) {
+                notes.add(new int[] {BOAT_LOW, 0});
+                notes.add(new int[] {BOAT_FIFTH, BOAT_REPEAT_TICKS});
+            }
+            return notes.toArray(int[][]::new);
+        }
+
+        static int[][] siren() {
+            List<int[]> notes = new ArrayList<>();
+            for (int cycle = 0; cycle < SIREN_CYCLES; cycle++) {
+                for (int i = 0; i < SIREN_REPEATS; i++) notes.add(new int[] {SIREN_LOW, 2});
+                for (int i = 0; i < SIREN_REPEATS; i++) notes.add(new int[] {SIREN_HIGH, 2});
+            }
+            return notes.toArray(int[][]::new);
+        }
     }
 
     /** One horn: a sound played as a sequence of notes. */

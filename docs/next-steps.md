@@ -40,9 +40,9 @@ Punkte entfernen und den Stand anpassen.
    (Bedrock-Formular, Countdown, Abbruch beim Gehen), `/heal`, `/feed`, `/god`, `/vanish` (Leuchten, leise Kisten);
    seit 3.8.1: `/spawn` mit Countdown, alter `/tpa`-Knopf nimmt eine ersetzte Anfrage nicht an, Trichter unter leiser Kiste;
    Testpunkte in [TODO.md](../TODO.md).
-10. **Hupe prüfen** (3.8.0, ADR-037): Tüt-Tüt und Melodie klingen im Auto für alle in der Nähe, Leertaste gedrückt
-    halten spielt die Folge nicht doppelt, `/vehicle horn` und der Knopf im `/menu` wechseln sofort.
-11. **Kompakte Updater-Ausgabe prüfen** (Branch `feat/updater-chat-compact`, kein PR, ADR-038): `/cyberente update`
+10. **Hupe prüfen** (3.8.0/3.9.0, ADR-037): alle sechs Hupen (Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel,
+    Bootshupe) klingen im Auto für alle in der Nähe, Leertaste gedrückt halten spielt die Folge nicht doppelt, `/vehicle horn` und der Knopf im `/menu` wechseln sofort.
+11. **Kompakte Updater-Ausgabe prüfen** (3.9.0, gemergt #34, ADR-038): `/cyberente update`
     nur Einträge mit Update (Klick installiert, Hover Details; Bedrock: Befehl als Text), alles aktuell = eine Zeile,
     `list [seite]` mit Blättern, Sammelzeile nach automatischen Installationen, Join-Hinweis; `info`/`server check`
     mit Hover. Danach die übrigen langen Ausgaben (Hilfen) laut „Chat entlasten“ in [TODO.md](../TODO.md).
@@ -68,6 +68,7 @@ Punkte entfernen und den Stand anpassen.
 | Hupe als Tonfolge, zwei Arten (Klassisch/Melodie), `/vehicle horn` + Knopf im `/menu` (ADR-037), Version 3.8.0 | `master` (gemergt #30, Release `v3.8.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Befunde der Codeprüfung 3.8.0: leise Kisten ohne Dupe/Verlust (Verrechnen bzw. Rückgängig am Spieler, keine Shulker in Shulker), `/tpa`-Knöpfe mit Anfrage-Nummer, AFK-Meldungen verraten Vanish nicht, `/spawn` mit Countdown (`teleport.spawnWarmupSeconds`, OPs sofort), Version 3.8.1 | `master` (gemergt #32, Release `v3.8.1`) | Unit-Tests und CI grün, nicht live getestet |
 | Kompakte Updater-Ausgabe: `/cyberente update` nur Einträge mit Update, `list [seite]`, Sammelzeile der automatischen Installationen, Bedrock-Befehle als Text (ADR-038) | `feat/updater-chat-compact` (kein PR) | Unit-Tests lokal grün, nicht live getestet |
+| Kompakte Updater-Ausgabe (ADR-038), drei Hupen Martinshorn/Lkw/Fahrradklingel + Bootshupe, `/vehicle horn` schaltet der Reihe nach, Aliase `/car` und `/a`, Version 3.9.0 | `master` (gemergt #34, #35, Release `v3.9.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt

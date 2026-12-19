@@ -52,7 +52,7 @@ public class VehicleCommand extends Command implements TreeCommand {
                 "vehicle",
                 messages.raw("command.vehicle.description"),
                 messages.raw("command.vehicle.usage"),
-                List.of("av", "auto"));
+                List.of("auto", "car", "a", "av"));
         this.setPermission("cyberente.vehicle");
         this.vehicleListener = vehicleListener;
         this.messages = messages;
