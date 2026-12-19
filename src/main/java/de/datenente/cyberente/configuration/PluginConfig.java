@@ -191,6 +191,7 @@ public class PluginConfig extends JsonDocument<PluginObject> {
         if (horns.getSiren() == null) horns.setSiren(defaultHorns.getSiren());
         if (horns.getTruck() == null) horns.setTruck(defaultHorns.getTruck());
         if (horns.getBell() == null) horns.setBell(defaultHorns.getBell());
+        if (horns.getBoat() == null) horns.setBoat(defaultHorns.getBoat());
         if (config.getHomes() == null) config.setHomes(new PluginObject.Homes());
         if (config.getAfk() == null) config.setAfk(new PluginObject.Afk());
         if (config.getChatImage() == null) config.setChatImage(new PluginObject.ChatImage());
@@ -305,6 +306,7 @@ public class PluginConfig extends JsonDocument<PluginObject> {
             case SIREN -> horns.getSiren();
             case TRUCK -> horns.getTruck();
             case BELL -> horns.getBell();
+            case BOAT -> horns.getBoat();
         };
     }
 

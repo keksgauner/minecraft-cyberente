@@ -40,7 +40,9 @@ public enum HornKind {
     /** A long, deep air horn like a truck. */
     TRUCK("truck", "lkw", "vehicle.horn.truck"),
     /** A bicycle bell. */
-    BELL("bell", "klingel", "vehicle.horn.bell");
+    BELL("bell", "klingel", "vehicle.horn.bell"),
+    /** A very deep, long ship's horn. */
+    BOAT("boat", "boot", "vehicle.horn.boat");
 
     /** Name in commands and in the player data. */
     final String id;

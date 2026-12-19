@@ -106,7 +106,9 @@ class HornTest {
         assertEquals(Optional.empty(), HornKind.parse("trompete"));
         assertEquals(HornKind.MELODY, HornKind.CLASSIC.next());
         assertEquals(HornKind.SIREN, HornKind.MELODY.next());
-        assertEquals(HornKind.CLASSIC, HornKind.BELL.next());
+        assertEquals(Optional.of(HornKind.BOAT), HornKind.parse("Boot"));
+        assertEquals(HornKind.BOAT, HornKind.BELL.next());
+        assertEquals(HornKind.CLASSIC, HornKind.BOAT.next());
     }
 
     @Test

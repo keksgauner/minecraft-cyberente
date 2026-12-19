@@ -138,6 +138,8 @@ public class PluginObject {
                 new Horn("minecraft:block.note_block.didgeridoo", 2.5f, new int[][] {{4, 0}, {8, 10}, {4, 0}, {8, 10}});
         // Bicycle bell: two quick rings
         Horn bell = new Horn("minecraft:block.note_block.bell", 1.0f, new int[][] {{18, 3}, {18, 6}});
+        // Ship's horn: the lowest tone with its fifth, repeated so it sounds like one long blast
+        Horn boat = new Horn("minecraft:block.note_block.didgeridoo", 3.0f, boat());
 
         /** Repeats of each siren tone (2 ticks each = 0.6 s per tone). */
         static final int SIREN_REPEATS = 6;
@@ -149,6 +151,25 @@ public class PluginObject {
 
         /** Low-high cycles of the siren. */
         static final int SIREN_CYCLES = 2;
+
+        /** Notes of the ship's horn chord: the lowest note and its fifth. */
+        static final int BOAT_LOW = 0;
+
+        static final int BOAT_FIFTH = 7;
+
+        /** Repeats of the chord (8 ticks each = 2 s in all). */
+        static final int BOAT_REPEATS = 5;
+
+        static final int BOAT_REPEAT_TICKS = 8;
+
+        static int[][] boat() {
+            List<int[]> notes = new ArrayList<>();
+            for (int i = 0; i < BOAT_REPEATS; i++) {
+                notes.add(new int[] {BOAT_LOW, 0});
+                notes.add(new int[] {BOAT_FIFTH, BOAT_REPEAT_TICKS});
+            }
+            return notes.toArray(int[][]::new);
+        }
 
         static int[][] siren() {
             List<int[]> notes = new ArrayList<>();

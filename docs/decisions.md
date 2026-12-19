@@ -512,7 +512,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     über 5 s abgeschnitten (Warnung einmal im Log).
 - **Nachtrag (3.8.x):** Drei weitere Arten – Martinshorn (`siren`, Ton 15/20 im Wechsel, als schnelle Wiederholungen
   des `bit`-Sounds, weil Notenblock-Töne kurz sind), Lkw (`truck`, tiefer Didgeridoo-Doppelton) und Fahrradklingel
-  (`bell`). `/vehicle horn` ohne Art und der Menü-Knopf schalten der Reihe nach weiter.
+  (`bell`), danach die Bootshupe (`boat`, tiefster Ton mit Quinte, 2 s lang, Lautstärke 3). `/vehicle horn` ohne Art und der Menü-Knopf schalten der Reihe nach weiter.
 - **Konsequenzen:** Andere Tonfolgen nur per Konfiguration; eine neue Art braucht einen Eintrag in `HornKind`, ein Feld
   in `PluginObject.Horns`, einen Fall in `PluginConfig.horn` und einen Text in `messages.json`. Ein Sound-Name, den der Client nicht kennt,
   bleibt stumm (der Server prüft nur die Form).
