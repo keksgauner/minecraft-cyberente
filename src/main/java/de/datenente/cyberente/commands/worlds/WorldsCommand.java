@@ -26,7 +26,7 @@ package de.datenente.cyberente.commands.worlds;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
-import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
@@ -65,13 +65,13 @@ public class WorldsCommand extends Command implements TreeCommand {
 
     final WorldManagement management;
     final WorldGroups groups;
-    final StorageConfig storageConfig;
+    final WorldsConfig worldsConfig;
 
     final Messages messages;
 
     public WorldsCommand(
             Logger logger,
-            StorageConfig storageConfig,
+            WorldsConfig worldsConfig,
             ServerPlatform platform,
             TaskScheduler scheduler,
             FlagRegistry flagRegistry,
@@ -79,10 +79,10 @@ public class WorldsCommand extends Command implements TreeCommand {
             Messages messages) {
         super("worlds", messages.raw("command.worlds.description"), messages.raw("command.worlds.usage"), List.of("w"));
         this.setPermission("cyberente.worlds");
-        this.storageConfig = storageConfig;
+        this.worldsConfig = worldsConfig;
         this.management =
-                new WorldManagement(logger, storageConfig, platform, scheduler, flagRegistry, critical, messages);
-        this.groups = new WorldGroups(storageConfig, messages);
+                new WorldManagement(logger, worldsConfig, platform, scheduler, flagRegistry, critical, messages);
+        this.groups = new WorldGroups(worldsConfig, messages);
         this.messages = messages;
     }
 
@@ -180,12 +180,12 @@ public class WorldsCommand extends Command implements TreeCommand {
         String subcommand = args[0].toLowerCase(Locale.ROOT);
         List<String> worlds = Bukkit.getWorlds().stream().map(World::getName).toList();
         List<String> groups =
-                this.storageConfig.getWorldGroups().keySet().stream().toList();
+                this.worldsConfig.getWorldGroups().keySet().stream().toList();
         if (args.length == 2) {
             return switch (subcommand) {
                 case "delete" ->
                     Message.filter(
-                            this.storageConfig.getWorlds().keySet().stream().toList(), typed);
+                            this.worldsConfig.getWorlds().keySet().stream().toList(), typed);
                 case "tp", "generate", "remove", "forcedelete" -> Message.filter(worlds, typed);
                 case "groups" -> Message.filter(ACTIONS, typed);
                 case "group" -> Message.filter(groups, typed);

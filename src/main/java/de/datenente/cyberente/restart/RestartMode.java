@@ -33,7 +33,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code restart.mode} in storage.json: how {@code /cyberente restart} ends the server.
+ * {@code restart.mode} in config.json: how {@code /cyberente restart} ends the server.
  */
 public enum RestartMode {
     /** Restart script from {@code spigot.yml} if it is set and exists, otherwise stop. */

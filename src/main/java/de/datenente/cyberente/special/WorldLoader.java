@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.special;
 
-import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
 import java.util.logging.Logger;
@@ -32,12 +32,12 @@ public class WorldLoader {
 
     final Logger logger;
     final ServerPlatform platform;
-    final StorageConfig storageConfig;
+    final WorldsConfig worldsConfig;
 
-    public WorldLoader(Logger logger, ServerPlatform platform, StorageConfig storageConfig) {
+    public WorldLoader(Logger logger, ServerPlatform platform, WorldsConfig worldsConfig) {
         this.logger = logger;
         this.platform = platform;
-        this.storageConfig = storageConfig;
+        this.worldsConfig = worldsConfig;
     }
 
     public void load() {
@@ -46,7 +46,7 @@ public class WorldLoader {
                     + " does not support creating worlds at runtime.");
             return;
         }
-        this.storageConfig.getWorlds().forEach((worldName, worldData) -> {
+        this.worldsConfig.getWorlds().forEach((worldName, worldData) -> {
             this.logger.info("Loading world " + worldName + "!");
             CustomWorldCreator.createWorld(worldName, worldData.getEnvironment(), worldData.getGenerator());
         });

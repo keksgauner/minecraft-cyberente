@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.listeners;
 
-import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.deathmessages.DeathCategory;
 import de.datenente.cyberente.deathmessages.DeathMessages;
 import java.util.Optional;
@@ -55,16 +55,16 @@ import org.jspecify.annotations.Nullable;
 public class DeathMessageListener implements Listener {
 
     final DeathMessages messages;
-    final StorageConfig storageConfig;
+    final WorldsConfig worldsConfig;
     /** config.json features.deathMessages */
     final boolean enabled;
 
     final NamespacedKey optOutKey;
 
-    public DeathMessageListener(Plugin plugin, DeathMessages messages, StorageConfig storageConfig, boolean enabled) {
+    public DeathMessageListener(Plugin plugin, DeathMessages messages, WorldsConfig worldsConfig, boolean enabled) {
         this.enabled = enabled;
         this.messages = messages;
-        this.storageConfig = storageConfig;
+        this.worldsConfig = worldsConfig;
         this.optOutKey = optOutKey(plugin);
     }
 
@@ -102,7 +102,7 @@ public class DeathMessageListener implements Listener {
         String category = DeathCategory.of(
                 source.getDamageType().getKey().getKey(),
                 killer,
-                this.storageConfig.isSpaceWorld(player.getWorld().getName()));
+                this.worldsConfig.isSpaceWorld(player.getWorld().getName()));
         Optional<String> template = this.messages.pick(category, player.getUniqueId());
         if (template.isEmpty()) return;
 

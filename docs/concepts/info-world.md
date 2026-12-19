@@ -15,7 +15,7 @@ Gebaut wird die Welt von OPs selbst; das Plugin liefert Welt, Schutz, Tafeln und
 
 - Neuer Generator `VOID` in `CustomGenerator` (leere Welt mit einer Startplattform).
 - Paper/Canvas: `/worlds generate hub NORMAL VOID` – vorhandener Weg, Eintrag landet in
-  `storage.json`. Folia: Welt muss per `bukkit.yml` existieren (siehe `configuration.md`),
+  `worlds.json`. Folia: Welt muss per `bukkit.yml` existieren (siehe `configuration.md`),
   weil Folia Welten nicht zur Laufzeit erzeugen kann (ADR-002).
 - Eigene Welt-Gruppe `hub` in `worldGroups`, damit kein Inventar zwischen Hub und
   Survival wandert. Alternativ: Inventar im Hub leer und gesperrt (Vorschlag).
@@ -31,7 +31,7 @@ Gebaut wird die Welt von OPs selbst; das Plugin liefert Welt, Schutz, Tafeln und
 ### 3. `/hub`
 
 - Teleportiert zum Hub-Spawn (`teleportAsync`, nie `.get()`, Folia-Regel 4).
-- `/hub set` (OP) speichert den Spawn als `LocationObject` in `storage.json`
+- `/hub set` (OP) speichert den Spawn als `LocationObject` in `worlds.json`
   (`hubSpawn`).
 - Config `hubOnJoin`: `never` / `firstJoin` / `always`. Standard **`firstJoin`** (entschieden):
   Neue Spieler starten im Hub, danach dort, wo sie aufgehört haben.
@@ -60,7 +60,7 @@ Wichtige Orte (Basen, Farmen, Portale, Dörfer) zentral gesammelt:
 Schwebende Texte in der Hub-Welt, die sich selbst aktualisieren.
 
 - Java: `TextDisplay` mit MiniMessage-Inhalt, `billboard CENTER`, nicht persistent;
-  Definition in `storage.json` (`infoBoards`: Position + Vorlage).
+  Definition in `worlds.json` (`infoBoards`: Position + Vorlage).
 - Platzhalter in den Vorlagen: `{online}`, `{players_total}`, `{time_to_night}`,
   `{waypoints:<welt>}`, `{top_playtime}`, `{platform}`.
 - Aktualisierung alle 10 s per `runOnTimer(display, …)`, nur wenn

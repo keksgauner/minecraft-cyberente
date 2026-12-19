@@ -34,24 +34,6 @@ Start gelesen, Änderungen brauchen einen Neustart.** Werte außerhalb ihres Ber
     "maxPerChunk": 8, "maxDisplays": 128, "updatePeriod": 4,
     "maxDesignSize": 64, "maxLength": 8.0, "maxHeight": 6.0
   },
-  "vehicle": {
-    "maxSpeedKmh": 43.2, "maxReverseSpeedKmh": 10.8, "maxWaterSpeedKmh": 5.76,
-    "horns": {
-      "classic": { "sound": "minecraft:block.note_block.didgeridoo", "volume": 1.5,
-        "notes": [{ "note": 16, "ticks": 5 }, { "note": 16, "ticks": 5 }] },
-      "melody": { "sound": "minecraft:block.note_block.pling", "volume": 1.5,
-        "notes": [{ "note": 6, "ticks": 2 }, { "note": 6, "ticks": 2 }, { "note": 6, "ticks": 2 },
-                  { "note": 11, "ticks": 4 }, { "note": 15, "ticks": 6 }] },
-      "siren": { "sound": "minecraft:block.note_block.bit", "volume": 2.5,
-        "notes": [{ "note": 15, "ticks": 2 }, { "note": 15, "ticks": 2 }, { "note": 20, "ticks": 2 }] },
-      "truck": { "sound": "minecraft:block.note_block.didgeridoo", "volume": 2.5,
-        "notes": [{ "note": 4, "ticks": 0 }, { "note": 8, "ticks": 10 }, { "note": 4, "ticks": 0 }, { "note": 8, "ticks": 10 }] },
-      "bell": { "sound": "minecraft:block.note_block.bell", "volume": 1.0,
-        "notes": [{ "note": 18, "ticks": 3 }, { "note": 18, "ticks": 6 }] },
-      "boat": { "sound": "minecraft:block.note_block.didgeridoo", "volume": 3.0,
-        "notes": [{ "note": 0, "ticks": 0 }, { "note": 7, "ticks": 8 }, { "note": 0, "ticks": 0 }, { "note": 7, "ticks": 8 }] }
-    }
-  },
   "homes": { "maxHomes": 3 },
   "afk": { "timeoutSeconds": 300 },
   "chatImage": { "cooldownSeconds": 30, "maxWidth": 60, "maxHeight": 40 },
@@ -77,10 +59,6 @@ Start gelesen, Änderungen brauchen einen Neustart.** Werte außerhalb ihres Ber
 | `flags.maxDesignSize` | `64` | 8–256 | Größte Breite und Höhe eines Entwurfs in `flags.json` (Pixel) |
 | `flags.maxLength` | `8.0` | 1–32 | Größte Länge eines Flaggen-Items in Blöcken (`/flag item <design> <länge>` bzw. `<länge>x<höhe>`) |
 | `flags.maxHeight` | `6.0` | 0,5–32 | Größte Höhe einer gestreckten Flagge in Blöcken (`<länge>x<höhe>`) |
-| `vehicle.maxSpeedKmh` | `43.2` | 1–100 | Höchstgeschwindigkeit des Autos vorwärts an Land (km/h, 1 Block = 1 m) |
-| `vehicle.maxReverseSpeedKmh` | `10.8` | 1–100 | Höchstgeschwindigkeit rückwärts |
-| `vehicle.maxWaterSpeedKmh` | `5.76` | 1–100 | Höchstgeschwindigkeit im Wasser |
-| `vehicle.horns.classic`, `.melody`, `.siren`, `.truck`, `.bell`, `.boat` | siehe oben | – | Die sechs Hupen (Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel, Bootshupe; das Beispiel oben kürzt Martinshorn und Bootshupe – Standard sind beim Martinshorn je 6 × Ton 15 und 6 × Ton 20 mit 2 Ticks, zweimal hintereinander, bei der Bootshupe 5 × der Akkord 0 + 7 alle 8 Ticks (2 s); Leertaste im Auto, Auswahl mit `/vehicle horn`): `sound` = Sound-Name (z. B. `minecraft:block.note_block.bell`; Notenblock-Instrumente: harp, bass, bell, flute, chime, guitar, xylophone, iron_xylophone, cow_bell, didgeridoo, bit, banjo, pling), `volume` 0.1–4 (über 1 weiter hörbar), `notes` 1–32 Töne mit `note` 0–24 wie am Notenblock (12 = Grundton, 24 = eine Oktave höher) und `ticks` 0–20 bis zum nächsten Ton (20 = 1 s; 0 = gleichzeitig mit dem nächsten). Höchstens 5 s je Hupe, der Rest wird abgeschnitten. Während die Tonfolge läuft (und 5 Ticks danach) hupt die Leertaste nicht erneut. Ungültiger Sound oder keine Töne → Standard-Hupe (Warnung im Log) |
 | `homes.maxHomes` | `3` | 1–100 | Homes pro Spieler |
 | `afk.timeoutSeconds` | `300` | 30–86400 | Sekunden ohne Bewegung, bis ein Spieler AFK ist |
 | `chatImage.cooldownSeconds` | `30` | 0–3600 | Wartezeit zwischen zwei Bildern eines Spielers (`/ci`); `cyberente.chatimage.bypasscooldown` umgeht sie |
@@ -99,11 +77,52 @@ Start gelesen, Änderungen brauchen einen Neustart.** Werte außerhalb ihres Ber
 **Umzug aus `storage.json`:** Bis 3.7.0 standen die Schalter, die Flaggen-Grenzen und `restart.mode` in
 `storage.json` (`chickenRewardEnabled`, `cheatBlockEnabled`, `deathMessagesEnabled`, `flagMaxPerChunk`,
 `flagMaxDisplays`, `flagUpdatePeriod`, `restart.mode`). Fehlt in `config.json` die `configVersion` (neue Datei), übernimmt
-das Plugin diese Werte beim Start einmal (Meldung im Log); `storage.json` verliert die Schlüssel beim nächsten Speichern.
+das Plugin diese Werte beim Start einmal (Meldung im Log); `storage.json` verliert die Schlüssel beim nächsten Speichern (die Datei heißt seit 3.10.0 `worlds.json`).
 
-## `storage.json`
+## `vehicle.json`
 
-Welten und Welt-Gruppen (Daten, die das Plugin per Befehl selbst schreibt):
+Das Auto: Höchstgeschwindigkeiten und Hupen (seit 3.10.0, vorher Abschnitt `vehicle` in `config.json`). Wie bei
+`config.json` werden fehlende Schlüssel beim Start ergänzt, Werte außerhalb ihres Bereichs begrenzt (Warnung im Log),
+Änderungen brauchen einen Neustart. Die zwölf Autofarben sind fest im Plugin (sie müssen zu den Modellen im Resource
+Pack passen).
+
+```json
+{
+  "configVersion": 1,
+  "maxSpeedKmh": 43.2, "maxReverseSpeedKmh": 10.8, "maxWaterSpeedKmh": 5.76,
+  "horns": {
+    "classic": { "sound": "minecraft:block.note_block.didgeridoo", "volume": 1.5,
+      "notes": [{ "note": 16, "ticks": 5 }, { "note": 16, "ticks": 5 }] },
+    "melody": { "sound": "minecraft:block.note_block.pling", "volume": 1.5,
+      "notes": [{ "note": 6, "ticks": 2 }, { "note": 6, "ticks": 2 }, { "note": 6, "ticks": 2 },
+                { "note": 11, "ticks": 4 }, { "note": 15, "ticks": 6 }] },
+    "siren": { "sound": "minecraft:block.note_block.bit", "volume": 2.5,
+      "notes": [{ "note": 15, "ticks": 2 }, { "note": 15, "ticks": 2 }, { "note": 20, "ticks": 2 }] },
+    "truck": { "sound": "minecraft:block.note_block.didgeridoo", "volume": 2.5,
+      "notes": [{ "note": 4, "ticks": 0 }, { "note": 8, "ticks": 10 }, { "note": 4, "ticks": 0 }, { "note": 8, "ticks": 10 }] },
+    "bell": { "sound": "minecraft:block.note_block.bell", "volume": 1.0,
+      "notes": [{ "note": 18, "ticks": 3 }, { "note": 18, "ticks": 6 }] },
+    "boat": { "sound": "minecraft:block.note_block.didgeridoo", "volume": 3.0,
+      "notes": [{ "note": 0, "ticks": 0 }, { "note": 7, "ticks": 8 }, { "note": 0, "ticks": 0 }, { "note": 7, "ticks": 8 }] }
+  }
+}
+```
+
+| Schlüssel | Standard | Bereich | Bedeutung |
+|---|---|---|---|
+| `configVersion` | `1` | – | Aufbau der Datei, nicht von Hand ändern |
+| `maxSpeedKmh` | `43.2` | 1–100 | Höchstgeschwindigkeit des Autos vorwärts an Land (km/h, 1 Block = 1 m) |
+| `maxReverseSpeedKmh` | `10.8` | 1–100 | Höchstgeschwindigkeit rückwärts |
+| `maxWaterSpeedKmh` | `5.76` | 1–100 | Höchstgeschwindigkeit im Wasser |
+| `horns.classic`, `.melody`, `.siren`, `.truck`, `.bell`, `.boat` | siehe oben | – | Die sechs Hupen (Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel, Bootshupe; das Beispiel oben kürzt Martinshorn und Bootshupe – Standard sind beim Martinshorn je 6 × Ton 15 und 6 × Ton 20 mit 2 Ticks, zweimal hintereinander, bei der Bootshupe 5 × der Akkord 0 + 7 alle 8 Ticks (2 s); Leertaste im Auto, Auswahl mit `/car hupe`): `sound` = Sound-Name (z. B. `minecraft:block.note_block.bell`; Notenblock-Instrumente: harp, bass, bell, flute, chime, guitar, xylophone, iron_xylophone, cow_bell, didgeridoo, bit, banjo, pling), `volume` 0.1–4 (über 1 weiter hörbar), `notes` 1–32 Töne mit `note` 0–24 wie am Notenblock (12 = Grundton, 24 = eine Oktave höher) und `ticks` 0–20 bis zum nächsten Ton (20 = 1 s; 0 = gleichzeitig mit dem nächsten). Höchstens 5 s je Hupe, der Rest wird abgeschnitten. Während die Tonfolge läuft (und 5 Ticks danach) hupt die Leertaste nicht erneut. Ungültiger Sound oder keine Töne → Standard-Hupe (Warnung im Log) |
+
+**Umzug aus `config.json`:** Fehlt `vehicle.json` (bzw. dort die `configVersion`), übernimmt das Plugin beim Start
+einmal den Abschnitt `vehicle` aus `config.json` (Meldung im Log); `config.json` verliert ihn beim selben Start.
+
+## `worlds.json`
+
+Bis 3.9.x hieß die Datei `storage.json`; sie wird beim ersten Start mit 3.10.0 umbenannt (Meldung im Log). Welten und
+Welt-Gruppen (Daten, die das Plugin per Befehl selbst schreibt):
 
 ```json
 {
@@ -294,7 +313,7 @@ Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
     älteren Datei (bis `configVersion` 6) wird der alte Vorlagen-Wert `300` zu `180`, jeder andere Wert bleibt.
   - Nie während kritischer Vorgänge: Am Ende des Countdowns wartet der Neustart, solange eine Installation des
     Updaters oder eine Welt-Aktion (`/worlds generate`, `remove`, `delete`) läuft (Ansage „Der Neustart wartet …“).
-  - Wie der Server endet, bestimmt `restart.mode` in [`storage.json`](#storagejson) (wie bei `/cyberente restart`).
+  - Wie der Server endet, bestimmt `restart.mode` in [`config.json`](#configjson) (wie bei `/cyberente restart`).
   - `/cyberente restart cancel` bricht einen automatischen Countdown oder das Warten auf einen leeren Server ab;
     der nächste Versuch kommt nach der nächsten automatischen Prüfung.
 - `cyberente` – CyberEnte und CyberEnte-Extended, Felder wie bei `plugins` (Standard: GitHub-Releases). Versionen werden streng verglichen (SemVer). Ein gelöschter Eintrag oder `notify: false` wird nicht

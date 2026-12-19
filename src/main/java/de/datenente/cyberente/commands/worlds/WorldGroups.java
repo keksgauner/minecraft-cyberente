@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.commands.worlds;
 
-import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.messages.Messages;
 import java.util.List;
 import java.util.Map;
@@ -38,12 +38,12 @@ import org.bukkit.command.CommandSender;
  */
 final class WorldGroups {
 
-    final StorageConfig storageConfig;
+    final WorldsConfig worldsConfig;
 
     final Messages messages;
 
-    WorldGroups(StorageConfig storageConfig, Messages messages) {
-        this.storageConfig = storageConfig;
+    WorldGroups(WorldsConfig worldsConfig, Messages messages) {
+        this.worldsConfig = worldsConfig;
         this.messages = messages;
     }
 
@@ -53,7 +53,7 @@ final class WorldGroups {
     }
 
     void listGroups(CommandSender sender) {
-        Map<String, List<String>> groups = this.storageConfig.getWorldGroups();
+        Map<String, List<String>> groups = this.worldsConfig.getWorldGroups();
         if (groups.isEmpty()) {
             this.messages.send(sender, "worlds.groups-none");
             return;
@@ -67,38 +67,38 @@ final class WorldGroups {
 
     /** {@code /worlds groups add <gruppe>} */
     void addGroup(CommandSender sender, String group) {
-        if (this.storageConfig.hasWorldGroup(group)) {
+        if (this.worldsConfig.hasWorldGroup(group)) {
             this.messages.send(sender, "worlds.group-exists", group);
             return;
         }
-        this.storageConfig.addWorldGroup(group);
+        this.worldsConfig.addWorldGroup(group);
         this.messages.send(sender, "worlds.group-created", group);
     }
 
     /** {@code /worlds groups remove <gruppe>} */
     void removeGroup(CommandSender sender, String group) {
-        if (!this.storageConfig.hasWorldGroup(group)) {
+        if (!this.worldsConfig.hasWorldGroup(group)) {
             this.messages.send(sender, "worlds.group-missing", group);
             return;
         }
-        this.storageConfig.removeWorldGroup(group);
+        this.worldsConfig.removeWorldGroup(group);
         this.messages.send(sender, "worlds.group-deleted", group);
     }
 
     /** {@code /worlds group <gruppe> add <welt>}: creates the group if it does not exist yet. */
     void addWorld(CommandSender sender, String group, String world) {
-        String current = this.storageConfig.getWorldGroupKey(world);
+        String current = this.worldsConfig.getWorldGroupKey(world);
         if (current != null) {
             this.messages.send(sender, "worlds.group-already", world, current);
             return;
         }
-        this.storageConfig.addWorldGroup(group, world);
+        this.worldsConfig.addWorldGroup(group, world);
         this.messages.send(sender, "worlds.group-added", world, group);
     }
 
     /** {@code /worlds group <gruppe> remove <welt>} */
     void removeWorld(CommandSender sender, String group, String world) {
-        List<String> worlds = this.storageConfig.getWorldGroup(group);
+        List<String> worlds = this.worldsConfig.getWorldGroup(group);
         if (worlds == null) {
             this.messages.send(sender, "worlds.group-missing", group);
             return;
@@ -107,7 +107,7 @@ final class WorldGroups {
             this.messages.send(sender, "worlds.group-not-member", world, group);
             return;
         }
-        this.storageConfig.removeWorldGroup(group, world);
+        this.worldsConfig.removeWorldGroup(group, world);
         this.messages.send(sender, "worlds.group-removed", world, group);
     }
 }

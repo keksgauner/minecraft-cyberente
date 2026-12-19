@@ -34,17 +34,17 @@ import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class StorageConfigTest {
+class WorldsConfigTest {
 
-    static final Logger LOGGER = Logger.getLogger(StorageConfigTest.class.getName());
+    static final Logger LOGGER = Logger.getLogger(WorldsConfigTest.class.getName());
 
-    static StorageConfig config(Path folder, String json) throws IOException {
-        Files.writeString(folder.resolve("storage.json"), json, StandardCharsets.UTF_8);
-        return new StorageConfig(LOGGER, folder);
+    static WorldsConfig config(Path folder, String json) throws IOException {
+        Files.writeString(folder.resolve(WorldsConfig.FILE_NAME), json, StandardCharsets.UTF_8);
+        return new WorldsConfig(LOGGER, folder);
     }
 
     static String written(Path folder) throws IOException {
-        return Files.readString(folder.resolve("storage.json"), StandardCharsets.UTF_8);
+        return Files.readString(folder.resolve(WorldsConfig.FILE_NAME), StandardCharsets.UTF_8);
     }
 
     @Test
@@ -62,5 +62,19 @@ class StorageConfigTest {
         assertFalse(written(folder).contains("flagMaxPerChunk"), written(folder));
         assertFalse(written(folder).contains("restart"), written(folder));
         assertTrue(written(folder).contains("moon"), written(folder));
+    }
+
+    @Test
+    void oldStorageJsonIsRenamedToWorldsJson(@TempDir Path folder) throws IOException {
+        Files.writeString(
+                folder.resolve(WorldsConfig.OLD_FILE_NAME),
+                "{\"worldGroups\": {\"space\": [\"moon\"]}}",
+                StandardCharsets.UTF_8);
+
+        WorldsConfig config = new WorldsConfig(LOGGER, folder);
+
+        assertFalse(Files.exists(folder.resolve(WorldsConfig.OLD_FILE_NAME)));
+        assertTrue(written(folder).contains("moon"), written(folder));
+        assertTrue(config.isSpaceWorld("moon"));
     }
 }

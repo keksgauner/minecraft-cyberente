@@ -53,7 +53,7 @@ Lagerfeuer, Brauen, Amboss bleiben normal.
 
 ### Welt-Kennzeichnung
 
-`storage.json`, in der vorhandenen Welt-Definition:
+`worlds.json`, in der vorhandenen Welt-Definition:
 
 ```json
 "worlds": {

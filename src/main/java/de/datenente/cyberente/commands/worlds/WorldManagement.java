@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.commands.worlds;
 
-import de.datenente.cyberente.configuration.StorageConfig;
+import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
@@ -46,11 +46,11 @@ import org.bukkit.entity.Player;
  */
 final class WorldManagement {
 
-    /** Deleting worlds that are not registered in storage.json (imported, vanilla ...). */
+    /** Deleting worlds that are not registered in worlds.json (imported, vanilla ...). */
     static final String FORCE_DELETE_PERMISSION = "cyberente.worlds.forcedelete";
 
     final Logger logger;
-    final StorageConfig storageConfig;
+    final WorldsConfig worldsConfig;
     final ServerPlatform platform;
     final TaskScheduler scheduler;
     final FlagRegistry flagRegistry;
@@ -61,7 +61,7 @@ final class WorldManagement {
 
     WorldManagement(
             Logger logger,
-            StorageConfig storageConfig,
+            WorldsConfig worldsConfig,
             ServerPlatform platform,
             TaskScheduler scheduler,
             FlagRegistry flagRegistry,
@@ -69,7 +69,7 @@ final class WorldManagement {
             Messages messages) {
         this.critical = critical;
         this.logger = logger;
-        this.storageConfig = storageConfig;
+        this.worldsConfig = worldsConfig;
         this.platform = platform;
         this.scheduler = scheduler;
         this.flagRegistry = flagRegistry;
@@ -117,7 +117,7 @@ final class WorldManagement {
         this.scheduler.runGlobal(() -> {
             try (work) {
                 CustomWorldCreator.createWorld(world, environment, generator);
-                this.storageConfig.setWorld(world, environment, generator);
+                this.worldsConfig.setWorld(world, environment, generator);
                 this.reply(sender, () -> this.messages.send(sender, "worlds.created", world));
             } catch (RuntimeException ex) {
                 this.logger.log(Level.WARNING, "World " + world + " could not be generated", ex);
@@ -126,7 +126,7 @@ final class WorldManagement {
         });
     }
 
-    /** Unloads the world (saving it) and removes it from storage.json; the folder stays. */
+    /** Unloads the world (saving it) and removes it from worlds.json; the folder stays. */
     void remove(CommandSender sender, String world) {
         if (denyWorldManagement(sender)) return;
         this.messages.send(sender, "worlds.unloading", world);
@@ -140,14 +140,14 @@ final class WorldManagement {
                         this.reply(sender, () -> this.messages.send(sender, "worlds.unload-failed", world));
                         return;
                     }
-                    this.storageConfig.removeWorld(world);
+                    this.worldsConfig.removeWorld(world);
                     this.reply(sender, () -> this.messages.send(sender, "worlds.removed", world));
                 }));
     }
 
-    /** {@code /worlds delete}: only worlds registered via {@code /worlds generate} (storage.json). */
+    /** {@code /worlds delete}: only worlds registered via {@code /worlds generate} (worlds.json). */
     void delete(CommandSender sender, String world) {
-        if (this.storageConfig.getWorld(world) == null) {
+        if (this.worldsConfig.getWorld(world) == null) {
             this.messages.send(sender, "worlds.not-registered", world);
             return;
         }
@@ -176,7 +176,7 @@ final class WorldManagement {
                         this.reply(sender, () -> this.messages.send(sender, "worlds.delete-failed", world));
                         return;
                     }
-                    this.storageConfig.removeWorld(world);
+                    this.worldsConfig.removeWorld(world);
                     this.flagRegistry.removeWorld(world);
                     this.reply(sender, () -> this.messages.send(sender, "worlds.deleted", world));
                 }));

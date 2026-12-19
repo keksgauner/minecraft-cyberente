@@ -35,7 +35,7 @@ Punkte entfernen und den Stand anpassen.
    lokal geprüft (ohne Installation), Testpunkte in [TODO.md](../TODO.md).
 8. **`config.json` prüfen** (3.8.0, ADR-035): beim ersten Start übernimmt sie die Schalter, Flaggen-Grenzen und
    `restart.mode` aus `storage.json` (Log-Meldung, `storage.json` danach ohne diese Schlüssel); Werte wie
-   `flags.maxLength`, `homes.maxHomes`, `vehicle.maxSpeedKmh` nach einem Neustart wirksam.
+   `flags.maxLength`, `homes.maxHomes`, `maxSpeedKmh` (seit 3.10.0 in `vehicle.json`) nach einem Neustart wirksam.
 9. **Spieler-Befehle prüfen** (3.8.0, ADR-036): `/spawn`, `/setspawn`, `/tp`, `/tpa`/`/tpahere`/`/tpaccept`/`/tpdeny`
    (Bedrock-Formular, Countdown, Abbruch beim Gehen), `/heal`, `/feed`, `/god`, `/vanish` (Leuchten, leise Kisten);
    seit 3.8.1: `/spawn` mit Countdown, alter `/tpa`-Knopf nimmt eine ersetzte Anfrage nicht an, Trichter unter leiser Kiste;
@@ -71,6 +71,8 @@ Punkte entfernen und den Stand anpassen.
 | Befunde der Codeprüfung 3.8.0: leise Kisten ohne Dupe/Verlust (Verrechnen bzw. Rückgängig am Spieler, keine Shulker in Shulker), `/tpa`-Knöpfe mit Anfrage-Nummer, AFK-Meldungen verraten Vanish nicht, `/spawn` mit Countdown (`teleport.spawnWarmupSeconds`, OPs sofort), Version 3.8.1 | `master` (gemergt #32, Release `v3.8.1`) | Unit-Tests und CI grün, nicht live getestet |
 | Kompakte Updater-Ausgabe: `/cyberente update` nur Einträge mit Update, `list [seite]`, Sammelzeile der automatischen Installationen, Bedrock-Befehle als Text (ADR-038) | `feat/updater-chat-compact` (kein PR) | Unit-Tests lokal grün, nicht live getestet |
 | Kompakte Updater-Ausgabe (ADR-038), drei Hupen Martinshorn/Lkw/Fahrradklingel + Bootshupe, `/vehicle horn` schaltet der Reihe nach, Aliase `/car` und `/a`, Version 3.9.0 | `master` (gemergt #34, #35, Release `v3.9.0`) | Unit-Tests und CI grün, nicht live getestet |
+| Hupe/Farbe auswählen (Chat-Liste, Bedrock-Formular), Auto-Menü aufgeteilt | `master` (gemergt #36) | Unit-Tests und CI grün, nicht live getestet |
+| `storage.json` → `worlds.json`, Auto-Einstellungen in `vehicle.json` (ADR-039) | Branch `refactor/config-files` | Unit-Tests grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
@@ -87,14 +89,14 @@ nachbauen) bleibt offen.
    gleicher Seed = gleiche Zuordnung, Reihenfolge/Duplikate egal, Pools mit 0–2 Einträgen.
 3. **Config:** `StorageObject.Worlds` bekommt `boolean randomRecipes` und `Long recipeSeed`
    (`null` = Welt-Seed). `@AllArgsConstructor` durch einen expliziten Konstruktor
-   `(generator, environment)` ersetzen, sonst bricht `StorageConfig#setWorld`.
-   `StorageConfig#setRandomRecipes(world, enabled, seed)` → `false`, wenn die Welt nicht in
-   `storage.json` steht.
+   `(generator, environment)` ersetzen, sonst bricht `WorldsConfig#setWorld`.
+   `WorldsConfig#setRandomRecipes(world, enabled, seed)` → `false`, wenn die Welt nicht in
+   `worlds.json` steht.
 4. **`recipes/RandomRecipes`** (Service): Pool beim Start aus `Bukkit.recipeIterator()`
    (Ergebnis-`Material`, ohne Luft; eigene Items wie das halbe Brot zählen über ihr Material),
    Zuordnung pro Welt lazy berechnen und cachen, Cache bei `reshuffle` leeren. Beim Start und
    beim Einschalten warnen, wenn die Welt in keiner eigenen Welt-Gruppe ist
-   (`StorageConfig#getWorldGroupKey(world) == null`) – sonst lassen sich Items aus der
+   (`WorldsConfig#getWorldGroupKey(world) == null`) – sonst lassen sich Items aus der
    Zufallswelt mitnehmen.
 5. **`listeners/RandomRecipeListener`:**
    - `PrepareItemCraftEvent`: Welt des Spielers ist Zufallswelt und es gibt ein Ergebnis →
