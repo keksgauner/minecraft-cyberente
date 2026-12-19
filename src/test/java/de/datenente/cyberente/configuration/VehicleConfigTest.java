@@ -140,14 +140,39 @@ class VehicleConfigTest {
 
         VehicleConfig config = new VehicleConfig(LOGGER, folder);
 
-        assertEquals("cyberente:horn.classic", config.getHorn(HornKind.CLASSIC).packSound());
+        assertEquals(
+                "cyberente:vehicle/horn.classic",
+                config.getHorn(HornKind.CLASSIC).packSound());
         assertFalse(config.getHorn(HornKind.MELODY).hasPackSound());
         assertFalse(config.getHorn(HornKind.SIREN).hasPackSound());
-        assertEquals("cyberente:horn.boat", config.getHorn(HornKind.BOAT).packSound());
+        assertEquals(
+                "cyberente:vehicle/horn.boat", config.getHorn(HornKind.BOAT).packSound());
         JsonObject horns = written(folder, VehicleConfig.FILE_NAME).getAsJsonObject("horns");
         assertEquals(
-                "cyberente:horn.classic",
+                "cyberente:vehicle/horn.classic",
                 horns.getAsJsonObject("classic").get("packSound").getAsString());
         assertEquals("", horns.getAsJsonObject("melody").get("packSound").getAsString());
+    }
+
+    @Test
+    void packSoundsOf391GetTheNewNames(@TempDir Path folder) throws IOException {
+        write(
+                folder,
+                VehicleConfig.FILE_NAME,
+                "{\"configVersion\": 1, \"horns\": {"
+                        + "\"classic\": {\"sound\": \"block.note_block.bell\", \"volume\": 1,"
+                        + " \"packSound\": \"cyberente:horn.classic\", \"notes\": [{\"note\": 12, \"ticks\": 2}]},"
+                        + "\"melody\": {\"sound\": \"block.note_block.bell\", \"volume\": 1,"
+                        + " \"packSound\": \"cyberente:my.tune\", \"notes\": [{\"note\": 12, \"ticks\": 2}]}}}");
+
+        VehicleConfig config = new VehicleConfig(LOGGER, folder);
+
+        assertEquals(
+                "cyberente:vehicle/horn.classic",
+                config.getHorn(HornKind.CLASSIC).packSound());
+        assertEquals("cyberente:my.tune", config.getHorn(HornKind.MELODY).packSound());
+        assertEquals(
+                VehicleConfig.CONFIG_VERSION,
+                written(folder, VehicleConfig.FILE_NAME).get("configVersion").getAsInt());
     }
 }

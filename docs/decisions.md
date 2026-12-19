@@ -570,9 +570,9 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   (User, 2026-12-19): echte Sounddateien über das Resource Pack. Wer das Pack nicht hat, hört einen eigenen Sound gar
   nicht.
 - **Entscheidung (User, 2026-12-19, freigegeben):**
-  - Das Pack bringt sechs synthetisch erzeugte Sounds `cyberente:horn.<art>` mit (`scripts/generate_sounds.py`, Mono-Ogg,
+  - Das Pack bringt sechs synthetisch erzeugte Sounds `cyberente:vehicle/horn.<art>` mit (`scripts/generate_sounds.py`, Mono-Ogg,
     Java `sounds.json`, Bedrock `sound_definitions.json` unter demselben Namen, den Geyser unverändert durchreicht).
-  - `vehicle.json` bekommt je Hupe `packSound` (Standard `cyberente:horn.<art>`, `""` = nur Tonfolge). Ältere Dateien
+  - `vehicle.json` bekommt je Hupe `packSound` (Standard `cyberente:vehicle/horn.<art>`, `""` = nur Tonfolge). Ältere Dateien
     ohne den Schlüssel bekommen ihn beim Start ergänzt, ohne neue `configVersion`.
   - `platform/ResourcePackPlayers` merkt sich, wer das Pack hat: Bedrock-Spieler immer, Java-Spieler nach
     `PlayerResourcePackStatusEvent` `SUCCESSFULLY_LOADED` (Pack vom Updater oder aus `server.properties`). Von Hand
@@ -580,6 +580,10 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   - `vehicles/HornSpeaker` spielt je Zuhörer: mit Pack einmal den Pack-Sound im ersten Tick, sonst die Noten. Zuhörer
     sind die Spieler, die den Sitz des Autos sehen (`getTrackedBy`), und seine Fahrgäste, begrenzt auf 16 Blöcke je
     Lautstärke – keine Welt-Abfrage, damit Folia-sicher im Region-Thread des Autos.
+- **Nachtrag (3.9.2):** Die Sounds heißen nach dem Hauptbefehl `/vehicle` jetzt `cyberente:vehicle/horn.<art>` (Pack
+  3.0.4, Wunsch des Users), damit weitere Fahrzeug-Sounds dazu passen. `vehicle.json` `configVersion` 2 benennt die
+  Standardwerte aus 3.9.1 um, eigene Werte bleiben. Java und Bedrock brauchen weiter je eine Datei (`sounds.json`,
+  `sound_definitions.json`); beide erzeugt `generate_sounds.py` aus derselben Liste.
 - **Konsequenzen:** Sperrzeit und Vorschau richten sich weiter nach der Tonfolge; die Sounddatei sollte etwa so lang
   sein. Neue Pack-Sounds wirken erst mit einem Pack-Release. Fällt das Pack auf dem Client weg (`DISCARDED`, Fehler),
   wird wieder die Tonfolge gespielt.

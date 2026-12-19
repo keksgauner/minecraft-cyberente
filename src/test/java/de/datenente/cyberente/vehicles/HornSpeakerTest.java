@@ -36,7 +36,7 @@ class HornSpeakerTest {
 
     @Test
     void onlyPlayersWithThePackHearThePackSound() {
-        HornTune withPack = new HornTune("block.note_block.bit", 1f, NOTES, "cyberente:horn.siren");
+        HornTune withPack = new HornTune("block.note_block.bit", 1f, NOTES, "cyberente:vehicle/horn.siren");
         assertTrue(HornSpeaker.usesPackSound(withPack, true));
         assertFalse(HornSpeaker.usesPackSound(withPack, false));
     }
