@@ -54,7 +54,7 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 
 - Rechtsklick bzw. Benutzen mit rohem oder gebratenem Hähnchen auf Ackerboden beschwört ein Huhn.
 - Ein Küken steigt aus dem Boden, dreht sich in einer Partikel-Spirale und wird nach 10 Sekunden zum
-  Huhn.
+  Huhn – jedes Mal mit einem anderen Effekt (Magie, Feuer, Natur, Frost, Party oder Seelen).
 - Je nach Server-Einstellung gibt es eine Überraschung dazu.
 
 ## 📦 DropChest – `/cyberente help dropchest`
