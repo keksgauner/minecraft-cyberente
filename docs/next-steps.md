@@ -89,6 +89,7 @@ Punkte entfernen und den Stand anpassen.
 | `/vehicle`: alles englisch, nichts doppelt (`color <color>`, `horn <kind>`, Farben nur über `color`), Version 3.9.3 | `master` (gemergt #42, Release `v3.9.3`) | Unit-Tests und CI grün, nicht live getestet |
 | Längere Melodie-Hupe (2,5 s, `configVersion` 3, Pack 3.0.5), Version 3.9.3 | `master` (gemergt #43, Release `v3.9.3`), Pack-Release `v3.0.5` | Unit-Tests und CI grün, nicht live getestet |
 | Automodelle (Sportwagen, Limousine, Kleinwagen, Bus; ADR-041), Modell/Farbe/Hupe gespeichert, `/car` fährt damit los, Auto-Menü mit Modellwahl, Pack 3.0.6, Version 3.9.4 | `master` (gemergt #45, Release `v3.9.4`), Pack-Release `v3.0.6` | Unit-Tests und CI grün, nicht live getestet |
+| Huhn beschwören mit wechselnden Stilen (`listeners/chicken/SummonStyle`, `SummonMotion`) | `master` (gemergt #47) | Unit-Tests und CI grün, nicht live getestet |
 | Höchstgeschwindigkeit je Modell (`modelMaxSpeedKmh`, `configVersion` 4) und Mitfahrer per Rechtsklick (Fahrer links; 2/4/6 Plätze), Pack 3.0.7, Version 3.9.5 | `master` (gemergt #46, Release `v3.9.5`), Pack-Release `v3.0.7` | Unit-Tests und CI grün, nicht live getestet |
 | Auto lenkt ohne Flackern (Displays drehen über interpolierte Transformation), Version 3.9.6 | `master` (gemergt #48, Release `v3.9.6`) | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
