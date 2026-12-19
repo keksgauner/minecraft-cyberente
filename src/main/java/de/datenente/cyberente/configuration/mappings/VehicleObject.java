@@ -31,7 +31,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * {@code plugins/CyberEnte/vehicle.json}: the car (top speeds and horns). Up to 3.9.x this was the {@code vehicle}
+ * {@code plugins/CyberEnte/vehicle.json}: the car (top speeds and horns). Up to 3.9.0 this was the {@code vehicle}
  * section of {@code config.json}; {@code VehicleConfig} takes it from there once. Read on start, changes need a
  * restart. Limits are checked in {@code VehicleConfig}.
  */

@@ -162,7 +162,7 @@ public final class CyberEnte extends JavaPlugin {
 
         // Configuration
         this.mySQLConfig = new MySQLConfig(logger, dataDirectory);
-        // Order matters: vehicle.json takes the vehicle section of config.json (up to 3.9.x) before config.json drops
+        // Order matters: vehicle.json takes the vehicle section of config.json (up to 3.9.0) before config.json drops
         // it; config.json takes the settings of storage.json (up to 3.7.0) before that becomes worlds.json
         this.vehicleConfig = new VehicleConfig(logger, dataDirectory);
         this.pluginConfig = new PluginConfig(logger, dataDirectory);
