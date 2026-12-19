@@ -44,11 +44,11 @@ import org.jetbrains.annotations.NotNull;
 
 public class VehicleCommand extends Command implements TreeCommand {
 
-    /** {@code /vehicle horn} (German {@code hupe}). */
-    static final List<String> HORN_WORDS = List.of("horn", "hupe");
+    /** {@code /vehicle horn}: English only, no German twin in the suggestions (User, 2026-12-19). */
+    static final List<String> HORN_WORDS = List.of("horn");
 
-    /** {@code /vehicle color} (German {@code farbe}). */
-    static final List<String> COLOR_WORDS = List.of("color", "farbe");
+    /** {@code /vehicle color}: English only, like {@link #HORN_WORDS}. */
+    static final List<String> COLOR_WORDS = List.of("color");
 
     /** Token in messages.json for the colour inside the click argument. */
     static final String COLOR_TOKEN = "%color%";
@@ -102,16 +102,12 @@ public class VehicleCommand extends Command implements TreeCommand {
             color(player, args);
             return true;
         }
-        if (args.length == 1 && VehicleListener.COLORS.containsKey(first)) {
-            this.vehicleListener.spawnCar(player, first);
-            return true;
-        }
 
         this.messages.send(sender, "vehicle.usage", String.join(", ", VehicleListener.COLOR_NAMES));
         return true;
     }
 
-    /** {@code /vehicle color [farbe]}: spawns a car in that colour; without one shows the colours to choose from. */
+    /** {@code /vehicle color [color]}: spawns a car in that colour; without one shows the colours to choose from. */
     void color(Player player, String[] args) {
         if (args.length == 1) {
             if (this.bedrockPlayers.isBedrock(player)) {
@@ -144,7 +140,7 @@ public class VehicleCommand extends Command implements TreeCommand {
     }
 
     /**
-     * {@code /vehicle horn [art]}: chooses the given horn and plays it once. Without a kind: Bedrock gets the form, Java
+     * {@code /vehicle horn [kind]}: chooses the given horn and plays it once. Without a kind: Bedrock gets the form, Java
      * a clickable list.
      */
     void horn(Player player, String[] args) {
@@ -183,14 +179,13 @@ public class VehicleCommand extends Command implements TreeCommand {
                 continue;
             }
             // The German name is a fixed lower-case word, so it may go into the raw click argument
-            String template = this.messages.raw("vehicle.horn.list.entry").replace(HORN_TOKEN, kind.german());
+            String template = this.messages.raw("vehicle.horn.list.entry").replace(HORN_TOKEN, kind.id());
             player.sendMessage(Message.text(template, name));
         }
     }
 
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
-        nodes.choices(root, VehicleListener.COLOR_NAMES, null);
         for (String word : HORN_WORDS) {
             root.then(nodes.choices(nodes.literal(word), HornKind.inputs(), null));
         }
