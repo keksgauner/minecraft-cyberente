@@ -44,6 +44,9 @@ Punkte entfernen und den Stand anpassen.
     Bootshupe) klingen im Auto für alle in der Nähe, Leertaste gedrückt halten spielt die Folge nicht doppelt;
     seit 3.9.1: `/car horn` und `/car color` zeigen die Auswahl (Java Chat-Liste, Bedrock Formular), `/menu` → Auto
     hat „Losfahren“, „Farbe wählen“, „Hupe wählen“, beim Wählen hört nur man selbst die Hupe.
+    Seit 3.9.4 (ADR-041): `/car model` (fünf Modelle) – sitzt der Fahrer im Auto, Kopf nicht im Dach, Räder auf dem
+    Boden, Bedrock-Modell (Pack 3.0.6) passt zum Java-Modell; `/car color blue` lackiert das Auto sofort um und fährt
+    nicht mehr los, `/car` nimmt Modell, Farbe und Hupe; das Auto-Menü zeigt die aktuelle Wahl.
     Eigene Hupen-Sounds (ADR-040, ab Pack 3.0.4, Namen `cyberente:vehicle/horn.<art>`): Java mit geladenem Pack und Bedrock hören die Sounds aus
     dem Pack (auch beim Wählen), Java ohne Pack weiter die Tonfolge; klingen die Sounds passend, kommen sie auf Bedrock
     über Geyser an?
@@ -81,6 +84,7 @@ Punkte entfernen und den Stand anpassen.
 | Hupen-Sounds heißen `cyberente:vehicle/horn.<art>` (`vehicle.json` `configVersion` 2), Pack 3.0.4, Version 3.9.2 | `master` (Release `v3.9.2`), Pack-Release `v3.0.4` | Unit-Tests und CI grün, nicht live getestet |
 | `/vehicle`: alles englisch, nichts doppelt (`color <color>`, `horn <kind>`, Farben nur über `color`), Version 3.9.3 | `master` (gemergt #42, Release `v3.9.3`) | Unit-Tests und CI grün, nicht live getestet |
 | Längere Melodie-Hupe (2,5 s, `configVersion` 3, Pack 3.0.5), Version 3.9.3 | `master` (gemergt #43, Release `v3.9.3`), Pack-Release `v3.0.5` | Unit-Tests und CI grün, nicht live getestet |
+| Automodelle (Sportwagen, Limousine, Kleinwagen, Bus; ADR-041), Modell/Farbe/Hupe gespeichert, `/car` fährt damit los, Auto-Menü mit Modellwahl, Pack 3.0.6, Version 3.9.4 | `master` (gemergt #45, Release `v3.9.4`), Pack-Release `v3.0.6` | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt

@@ -31,6 +31,7 @@ import de.datenente.cyberente.menu.QuickMenu;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.utils.Message;
+import de.datenente.cyberente.vehicles.CarModel;
 import de.datenente.cyberente.vehicles.HornKind;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
@@ -49,6 +50,15 @@ public class VehicleCommand extends Command implements TreeCommand {
 
     /** {@code /vehicle color}: English only, like {@link #HORN_WORDS}. */
     static final List<String> COLOR_WORDS = List.of("color");
+
+    /** {@code /vehicle model}: English only, like {@link #HORN_WORDS}. */
+    static final List<String> MODEL_WORDS = List.of("model");
+
+    /** Messages key prefix of the model names: {@code vehicle.model.name.<id>}. */
+    public static final String MODEL_NAME_PREFIX = "vehicle.model.name.";
+
+    /** Token in messages.json for the model inside the click argument. */
+    static final String MODEL_TOKEN = "%model%";
 
     /** Token in messages.json for the colour inside the click argument. */
     static final String COLOR_TOKEN = "%color%";
@@ -89,7 +99,7 @@ public class VehicleCommand extends Command implements TreeCommand {
         }
 
         if (args.length == 0) {
-            this.vehicleListener.spawnCar(player, VehicleListener.DEFAULT_COLOR);
+            this.vehicleListener.spawnCar(player);
             return true;
         }
         String firstWord = args[0];
@@ -102,12 +112,19 @@ public class VehicleCommand extends Command implements TreeCommand {
             color(player, args);
             return true;
         }
+        if (MODEL_WORDS.contains(first)) {
+            model(player, args);
+            return true;
+        }
 
         this.messages.send(sender, "vehicle.usage", String.join(", ", VehicleListener.COLOR_NAMES));
         return true;
     }
 
-    /** {@code /vehicle color [color]}: spawns a car in that colour; without one shows the colours to choose from. */
+    /**
+     * {@code /vehicle color [color]}: chooses the colour of the player's cars (the car they drive is repainted at once);
+     * without one shows the colours to choose from.
+     */
     void color(Player player, String[] args) {
         if (args.length == 1) {
             if (this.bedrockPlayers.isBedrock(player)) {
@@ -123,20 +140,68 @@ public class VehicleCommand extends Command implements TreeCommand {
             this.messages.send(player, "vehicle.usage", String.join(", ", VehicleListener.COLOR_NAMES));
             return;
         }
-        this.vehicleListener.spawnCar(player, colorName);
+        this.vehicleListener.setColor(player, colorName);
+        this.messages.send(player, "vehicle.color.changed", this.messages.raw("menu.color." + colorName));
     }
 
-    /** The colours in one line; a click spawns a car in that colour. */
+    /** The colours in one line, the current one marked; a click chooses one. */
     void listColors(Player player) {
+        String current = this.vehicleListener.colorOf(player);
         Component line = this.messages.text("vehicle.color.list.header");
         String template = this.messages.raw("vehicle.color.list.entry");
         for (String color : VehicleListener.COLOR_NAMES) {
+            String name = this.messages.raw("menu.color." + color);
             // Colour names are fixed lower-case words, so they may go into the raw click argument
-            Component entry =
-                    Message.text(template.replace(COLOR_TOKEN, color), this.messages.raw("menu.color." + color));
+            Component entry = color.equals(current)
+                    ? this.messages.text("vehicle.color.list.current", name)
+                    : Message.text(template.replace(COLOR_TOKEN, color), name);
             line = line.append(Component.space()).append(entry);
         }
         player.sendMessage(line);
+    }
+
+    /**
+     * {@code /vehicle model [model]}: chooses the model of the player's next cars; without one shows the models to
+     * choose from (Bedrock: form).
+     */
+    void model(Player player, String[] args) {
+        if (args.length == 1) {
+            if (this.bedrockPlayers.isBedrock(player)) {
+                this.quickMenu.modelMenu(player);
+            } else {
+                listModels(player);
+            }
+            return;
+        }
+        String modelName = args[1];
+        Optional<CarModel> parsed = this.vehicleListener.models().get(modelName);
+        if (args.length > 2 || parsed.isEmpty()) {
+            this.messages.send(
+                    player,
+                    "vehicle.model.usage",
+                    String.join("|", this.vehicleListener.models().ids()));
+            return;
+        }
+        CarModel model = parsed.get();
+        boolean driving = this.vehicleListener.setModel(player, model);
+        this.messages.send(player, "vehicle.model.changed", this.messages.raw(MODEL_NAME_PREFIX + model.id()));
+        if (driving) this.messages.send(player, "vehicle.model.next-car");
+    }
+
+    /** All models, one line each; a click chooses one (the current one is marked). */
+    void listModels(Player player) {
+        String current = this.vehicleListener.modelOf(player).id();
+        this.messages.send(player, "vehicle.model.list.header");
+        for (String id : this.vehicleListener.models().ids()) {
+            String name = this.messages.raw(MODEL_NAME_PREFIX + id);
+            if (id.equals(current)) {
+                this.messages.send(player, "vehicle.model.list.current", name);
+                continue;
+            }
+            // Model ids are fixed lower-case words (CarModels.ID_PATTERN), so they may go into the click argument
+            String template = this.messages.raw("vehicle.model.list.entry").replace(MODEL_TOKEN, id);
+            player.sendMessage(Message.text(template, name));
+        }
     }
 
     /**
@@ -191,6 +256,10 @@ public class VehicleCommand extends Command implements TreeCommand {
         }
         for (String word : COLOR_WORDS) {
             root.then(nodes.choices(nodes.literal(word), VehicleListener.COLOR_NAMES, null));
+        }
+        for (String word : MODEL_WORDS) {
+            root.then(nodes.choices(
+                    nodes.literal(word), this.vehicleListener.models().ids(), null));
         }
     }
 }

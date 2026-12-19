@@ -594,3 +594,31 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   sein. Neue Pack-Sounds wirken erst mit einem Pack-Release. Fällt das Pack auf dem Client weg (`DISCARDED`, Fehler),
   wird wieder die Tonfolge gespielt.
 - **Status:** akzeptiert
+
+## ADR-041: Automodelle und gespeicherte Auto-Wahl (3.9.4)
+
+- **Kontext:** Wunsch (User, 2026-12-19): mehr Automodelle, angelehnt an bekannte Autos (Ferrari, BMW, VW). Modell,
+  Farbe und Hupe sollen per `/car` gewählt und gespeichert werden; `/car` allein fährt dann damit los. Das Menü soll
+  dazu passen.
+- **Entscheidung:**
+  - Fünf Modelle ohne Markennamen und Logos: `classic`, `sports` (offen, Heckflügel), `sedan` (lang, Zierleiste),
+    `compact` (kurz, rund, Kotflügel), `van` (Bus mit Fensterband). Deutsche Namen in `messages.json`
+    (`vehicle.model.name.<id>`).
+  - Die Maße stehen in `src/main/resources/storage/car-models.json` (feste Plugin-Daten, nur in der Jar, wie
+    `help.json`): Quader mit Rolle (`body` = gewählte Farbe, `glass`, `wheel`, `black`, `trim`, `headlight`,
+    `taillight`), Mitte und Größe. `vehicles/CarModels` lädt sie, `CarModel` baut daraus die Block-Displays. Das
+    Resource Pack hat eine Kopie (`scripts/car_models.json`) und erzeugt daraus die Bedrock-Modelle – Java und Bedrock
+    können nicht mehr auseinanderlaufen. `CarModelsTest` prüft u. a., dass kein fester Quader im Kopf des Fahrers liegt
+    und die Modelle in die Grenzen der Java-Item-Modelle passen.
+  - Bedrock-Item: `cyberente:car_<farbe>` für das klassische Auto (Namen wie bisher, ältere Packs gehen weiter),
+    `cyberente:car_<modell>_<farbe>` für die neuen (ab Pack 3.0.6).
+  - Modell und Farbe liegen wie die Hupe im PersistentDataContainer des Spielers (`cyberente:car_model`,
+    `cyberente:car_color`); unbekannte Werte fallen auf `classic` bzw. `red` zurück. `/vehicle color <color>` fährt
+    nicht mehr los, sondern speichert und lackiert ein Auto, in dem man sitzt, sofort um. Ein neues Modell gilt ab dem
+    nächsten Auto (die Quader sind zu verschieden, um sie während der Fahrt zu tauschen).
+  - Auto-Menü: oben die aktuelle Wahl, Knöpfe Losfahren, Modell wählen, Farbe wählen, Hupe wählen; nach Modell- oder
+    Farbwahl zurück ins Auto-Menü.
+- **Konsequenzen:** Neue Modelle brauchen ein Pack-Release (Bedrock); ohne passendes Pack sehen Bedrock-Spieler das
+  neue Modell nicht. Ändert sich `car-models.json`, muss die Kopie im Pack nachgezogen und `generate:car` ausgeführt
+  werden. Die Sitz-Physik (Schwein, Hitbox) ist für alle Modelle gleich.
+- **Status:** akzeptiert
