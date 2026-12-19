@@ -33,8 +33,9 @@ import org.bukkit.block.BlockFace;
  * Blocks a flag can hang on:
  *
  * <ul>
- *   <li>{@link FlagMount#POST}: the top of a thin mast (fences, walls, bars, chains, end rods,
- *       lightning rods),
+ *   <li>{@link FlagMount#POST}: any block of a thin mast (fences, walls, bars, chains, end rods,
+ *       lightning rods); the cloth hangs from the top of the clicked block, so it can sit lower than the
+ *       top of the mast,
  *   <li>{@link FlagMount#PILLAR}: the top face of a column of at least {@link #MIN_HEIGHT} full
  *       blocks,
  *   <li>{@link FlagMount#WALL}: a side face of a full block in a wall at least {@link #MIN_HEIGHT}
@@ -59,12 +60,6 @@ public final class FlagMasts {
                 || material == Material.END_ROD;
     }
 
-    /** A mast block with no further mast block on top of it. */
-    public static boolean isMastTop(Block block) {
-        return isMast(block.getType())
-                && !isMast(block.getRelative(BlockFace.UP).getType());
-    }
-
     /** A full block (not a thin mast). */
     public static boolean isFull(Material material) {
         return material.isSolid() && material.isOccluding() && !isMast(material);
@@ -85,11 +80,11 @@ public final class FlagMasts {
     }
 
     /**
-     * How a flag would hang when the given face of the block is clicked: a thin mast top (any face)
-     * wins, then a pillar top (top face), then a wall (side face).
+     * How a flag would hang when the given face of the block is clicked: a thin mast block (any face,
+     * also below the top) wins, then a pillar top (top face), then a wall (side face).
      */
     public static Optional<FlagMount> mountFor(Block block, BlockFace face) {
-        if (isMastTop(block)) return Optional.of(FlagMount.POST);
+        if (isMast(block.getType())) return Optional.of(FlagMount.POST);
         if (face == BlockFace.UP && isPillarTop(block)) return Optional.of(FlagMount.PILLAR);
         if (isHorizontal(face) && isWall(block)) return Optional.of(FlagMount.WALL);
         return Optional.empty();

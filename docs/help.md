@@ -16,7 +16,8 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 - Baue einen Fahnenmast: oben ein Zaun, eine Mauer, ein Eisengitter, eine Kette, ein Endstab oder ein
   Blitzableiter. Auch die Oberseite einer Säule aus vollen Blöcken oder die Seite einer Wand geht –
   jeweils mindestens 3 Blöcke hoch.
-- Rechtsklick bzw. Benutzen mit dem Item auf die Spitze setzt die Flagge. Am Mast und auf der Säule
+- Rechtsklick bzw. Benutzen mit dem Item setzt die Flagge – am Mast auch weiter unten statt an der Spitze
+  (die Flagge hängt ab der Oberkante des angeklickten Blocks). Am Mast und auf der Säule
   hängt sie rechts, beim **Schleichen** links; an der Wand ragt sie heraus.
 - Mit der Hand abschlagen oder `/flag remove` entfernt die Flagge, das Item bekommst du zurück.
   Rechtsklick bzw. Benutzen auf die Flagge zeigt Infos.

@@ -73,6 +73,7 @@ Punkte entfernen und den Stand anpassen.
 | Kompakte Updater-Ausgabe (ADR-038), drei Hupen Martinshorn/Lkw/Fahrradklingel + Bootshupe, `/vehicle horn` schaltet der Reihe nach, Aliase `/car` und `/a`, Version 3.9.0 | `master` (gemergt #34, #35, Release `v3.9.0`) | Unit-Tests und CI grün, nicht live getestet |
 | Hupe/Farbe auswählen (Chat-Liste, Bedrock-Formular), Auto-Menü aufgeteilt | `master` (gemergt #36) | Unit-Tests und CI grün, nicht live getestet |
 | `storage.json` → `worlds.json`, Auto-Einstellungen in `vehicle.json` (ADR-039) | `master` (gemergt #37) | Unit-Tests und CI grün, nicht live getestet |
+| Flagge auch weiter unten am Mast (jeder Mast-Block, nicht nur die Spitze) | `master` (gemergt #38) | Unit-Tests und CI grün, nicht live getestet |
 | Zufallsrezepte-Welt | – | nicht angefangen |
 
 ## Plan: Zufallsrezepte-Welt
