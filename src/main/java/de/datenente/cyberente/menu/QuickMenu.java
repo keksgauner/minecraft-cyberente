@@ -25,6 +25,7 @@ package de.datenente.cyberente.menu;
 
 import de.datenente.cyberente.commands.FlagCommand;
 import de.datenente.cyberente.commands.SignCommand;
+import de.datenente.cyberente.commands.VehicleCommand;
 import de.datenente.cyberente.flags.FlagDesign;
 import de.datenente.cyberente.flags.FlagDesigns;
 import de.datenente.cyberente.flags.FlagItem;
@@ -191,24 +192,60 @@ public final class QuickMenu {
         }
     }
 
-    /** Like the command: drive off ({@code /vehicle}), choose a colour, choose a horn. */
-    void carMenu(Player player) {
+    /**
+     * Like the command: drive off ({@code /vehicle}) with the chosen model, colour and horn (shown on top), or choose
+     * them. Call on the player's thread.
+     */
+    public void carMenu(Player player) {
+        String model = this.messages.raw(VehicleCommand.MODEL_NAME_PREFIX
+                + this.vehicleListener.modelOf(player).id());
+        String color = this.messages.raw("menu.color." + this.vehicleListener.colorOf(player));
+        String horn = this.messages.raw(this.vehicleListener.hornOf(player).messageKey());
+        List<DialogBody> body =
+                List.of(DialogBody.plainMessage(this.messages.text("menu.car.current", model, color, horn)));
         List<ActionButton> buttons = List.of(
                 button(this.messages.text("menu.car.drive"), (clicker, view) -> run(clicker, "vehicle")),
+                button(this.messages.text("menu.car.model"), (clicker, view) -> modelMenu(clicker)),
                 button(this.messages.text("menu.car.color"), (clicker, view) -> colorMenu(clicker)),
                 button(this.messages.text("menu.car.horn"), (clicker, view) -> hornMenu(clicker)));
-        showSubmenu(player, "menu.car.title", List.of(), List.of(), buttons, 1);
+        showSubmenu(player, "menu.car.title", body, List.of(), buttons, 1);
     }
 
-    /** The car colours; a click spawns a car in that colour. Call on the player's thread. */
+    /** The car models, the current one marked; a click chooses one and goes back to the car menu. */
+    public void modelMenu(Player player) {
+        String current = this.vehicleListener.modelOf(player).id();
+        List<ActionButton> buttons = new ArrayList<>();
+        for (String id : this.vehicleListener.models().ids()) {
+            Component label = selected(VehicleCommand.MODEL_NAME_PREFIX + id, id.equals(current));
+            buttons.add(button(label, (clicker, view) -> choose(clicker, "vehicle model " + id)));
+        }
+        ActionButton back = button(this.messages.text("menu.back"), (clicker, view) -> carMenu(clicker));
+        show(player, this.messages.text("menu.car.models"), List.of(), List.of(), buttons, COLUMNS, back);
+    }
+
+    /** The car colours, the current one marked; a click chooses one and goes back to the car menu. */
     public void colorMenu(Player player) {
+        String current = this.vehicleListener.colorOf(player);
         List<ActionButton> buttons = new ArrayList<>();
         for (String color : VehicleListener.COLOR_NAMES) {
-            Component label = this.messages.text("menu.color." + color);
-            buttons.add(button(label, (clicker, view) -> run(clicker, "vehicle color " + color)));
+            Component label = selected("menu.color." + color, color.equals(current));
+            buttons.add(button(label, (clicker, view) -> choose(clicker, "vehicle color " + color)));
         }
         ActionButton back = button(this.messages.text("menu.back"), (clicker, view) -> carMenu(clicker));
         show(player, this.messages.text("menu.car.colors"), List.of(), List.of(), buttons, COLOR_COLUMNS, back);
+    }
+
+    /** The name behind the key, with a tick if it is the player's current choice. */
+    Component selected(String nameKey, boolean current) {
+        return current
+                ? this.messages.text("menu.car.selected", this.messages.raw(nameKey))
+                : this.messages.text(nameKey);
+    }
+
+    /** Runs the choosing command (it answers in the chat) and shows the car menu with the new choice. */
+    void choose(Player player, String command) {
+        run(player, command);
+        carMenu(player);
     }
 
     /** One button per horn, the current one marked; a click chooses it, plays it and shows the menu again. */
@@ -216,9 +253,7 @@ public final class QuickMenu {
         HornKind current = this.vehicleListener.hornOf(player);
         List<ActionButton> buttons = new ArrayList<>();
         for (HornKind kind : HornKind.values()) {
-            Component label = kind == current
-                    ? this.messages.text("menu.horn.current", this.messages.raw(kind.messageKey()))
-                    : this.messages.text(kind.messageKey());
+            Component label = selected(kind.messageKey(), kind == current);
             buttons.add(button(label, (clicker, view) -> chooseHorn(clicker, kind)));
         }
         List<DialogBody> body = List.of(DialogBody.plainMessage(this.messages.text("menu.horn.hint")));

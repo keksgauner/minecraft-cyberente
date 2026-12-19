@@ -35,11 +35,12 @@
       "permission": "cyberente.vehicle",
       "title": "Auto fahren",
       "lines": [
-        "<yellow>/vehicle</yellow> (oder <yellow>/auto</yellow>, <yellow>/car</yellow>, <yellow>/a</yellow>) setzt dich in ein rotes Auto, <yellow>/car color [color]</yellow> in ein farbiges.",
+        "<yellow>/vehicle</yellow> (oder <yellow>/auto</yellow>, <yellow>/car</yellow>, <yellow>/a</yellow>) setzt dich in dein Auto \u2013 mit deinem Modell, deiner Farbe und deiner Hupe.",
+        "<yellow>/car model [model]</yellow> wählt das Modell (Klassisch, Sportwagen, Limousine, Kleinwagen, Bus), <yellow>/car color [color]</yellow> die Farbe, <yellow>/car horn [kind]</yellow> die Hupe \u2013 das bleibt gespeichert.",
         "<white>Vorwärts</white> gibt Gas, <white>Rückwärts</white> bremst bzw. fährt rückwärts.",
         "Java: <white>A</white> und <white>D</white> lenken. Bedrock: Das Auto lenkt dorthin, wohin du schaust.",
         "<white>Springen</white> hupt, <white>Schleichen</white> steigt aus \u2013 dann verschwindet das Auto.",
-        "<yellow>/car color</yellow> zeigt die Farben, <yellow>/car horn</yellow> die Hupen (Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel, Bootshupe) zum Anklicken \u2013 auch im <yellow>/menu</yellow> unter Auto.",
+        "Ohne Wert zeigen <yellow>/car model</yellow>, <yellow>/car color</yellow> und <yellow>/car horn</yellow> die Auswahl zum Anklicken (Hupen: Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel, Bootshupe) \u2013 auch im <yellow>/menu</yellow> unter Auto.",
         "Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar."
       ]
     },

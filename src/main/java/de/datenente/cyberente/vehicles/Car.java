@@ -28,8 +28,8 @@ import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.CustomItem;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.Input;
@@ -97,9 +97,7 @@ public final class Car implements Consumer<TaskHandle> {
     static final double CRASH_DISTANCE_RATIO = 0.25;
     /** Below this the car counts as standing (gear N). */
     static final double STANDSTILL_SPEED = 0.001;
-    /** Exhaust pipe behind and above the seat center. */
-    static final double EXHAUST_DISTANCE = 1.6;
-
+    /** Exhaust pipe at the rear of the model ({@link CarModel#rear()}), this high. */
     static final double EXHAUST_HEIGHT = 0.35;
     /** Blocks per tick → km/h: 20 ticks per second, 1 block = 1 m, 3.6 km/h per m/s. */
     static final double BLOCKS_PER_TICK_TO_KMH = 20 * 3.6;
@@ -126,8 +124,11 @@ public final class Car implements Consumer<TaskHandle> {
     final Pig seat;
     final Messages messages;
     final List<BlockDisplay> parts;
-    /** Item model namespace and prefix of the car items in the resource pack. */
-    static final String ITEM_MODEL_PREFIX = "cyberente:car_";
+
+    /** The displays of the body, repainted by {@link #setColor}. */
+    final List<BlockDisplay> bodyParts;
+
+    final CarModel model;
 
     /** Stand-in body for Bedrock players (wears the car model), hidden from Java players. */
     final ArmorStand bedrockBody;
@@ -158,7 +159,9 @@ public final class Car implements Consumer<TaskHandle> {
 
     Car(
             Pig seat,
+            CarModel model,
             List<BlockDisplay> parts,
+            List<BlockDisplay> bodyParts,
             ArmorStand bedrockBody,
             float yaw,
             boolean steerByView,
@@ -168,6 +171,8 @@ public final class Car implements Consumer<TaskHandle> {
             HornSpeaker hornSpeaker,
             Consumer<Car> onRemove) {
         this.seat = seat;
+        this.model = model;
+        this.bodyParts = bodyParts;
         this.hornSpeaker = hornSpeaker;
         this.hornKind = hornKind;
         this.settings = settings;
@@ -188,6 +193,8 @@ public final class Car implements Consumer<TaskHandle> {
      */
     public static @Nullable Car spawn(
             Player player,
+            CarModel model,
+            String color,
             Material bodyMaterial,
             Plugin plugin,
             TaskScheduler scheduler,
@@ -220,9 +227,10 @@ public final class Car implements Consumer<TaskHandle> {
             if (scale != null) scale.setBaseValue(SEAT_SCALE);
         });
 
-        List<BlockDisplay> parts = CarModel.spawn(world, location, bodyMaterial, PASSENGER_HEIGHT);
+        List<BlockDisplay> bodyParts = new ArrayList<>();
+        List<BlockDisplay> parts = model.spawn(world, location, bodyMaterial, PASSENGER_HEIGHT, bodyParts);
 
-        ItemStack bedrockModel = bedrockModel(bodyMaterial);
+        ItemStack bedrockModel = bedrockModel(model, color);
         ArmorStand bedrockBody = world.spawn(location, ArmorStand.class, stand -> {
             // Bedrock still draws the equipment of invisible armor stands
             stand.setInvisible(true);
@@ -255,7 +263,18 @@ public final class Car implements Consumer<TaskHandle> {
 
         boolean steerByView = bedrockPlayers.isBedrock(player);
         Car car = new Car(
-                seat, parts, bedrockBody, yaw, steerByView, messages, settings, hornKind, hornSpeaker, onRemove);
+                seat,
+                model,
+                parts,
+                bodyParts,
+                bedrockBody,
+                yaw,
+                steerByView,
+                messages,
+                settings,
+                hornKind,
+                hornSpeaker,
+                onRemove);
 
         TaskHandle task = scheduler.runOnTimer(seat, car, car::remove, 1L, 1L);
         if (task == null) {
@@ -273,14 +292,9 @@ public final class Car implements Consumer<TaskHandle> {
         return this.seat;
     }
 
-    /**
-     * The car item for the Bedrock model: {@code RED_CONCRETE} → item model {@code cyberente:car_red}.
-     */
-    static ItemStack bedrockModel(Material bodyMaterial) {
-        String color = bodyMaterial.name().toLowerCase(Locale.ROOT).replace("_concrete", "");
-        return CustomItem.of(Material.PAPER)
-                .itemModel(ITEM_MODEL_PREFIX + color)
-                .asItemStack();
+    /** The car item for the Bedrock model, see {@link CarModel#itemModel}. */
+    static ItemStack bedrockModel(CarModel model, String color) {
+        return CustomItem.of(Material.PAPER).itemModel(model.itemModel(color)).asItemStack();
     }
 
     public ArmorStand getBedrockBody() {
@@ -414,6 +428,14 @@ public final class Car implements Consumer<TaskHandle> {
         this.hornSpeaker.play(this.seat, tune, notes, first);
     }
 
+    /** Repaints the body (Java displays and the Bedrock item). On the car's region. */
+    public void setColor(String color, Material bodyMaterial) {
+        for (BlockDisplay part : this.bodyParts) {
+            if (part.isValid()) part.setBlock(bodyMaterial.createBlockData());
+        }
+        this.bedrockBody.getEquipment().setItem(EquipmentSlot.HEAD, bedrockModel(this.model, color));
+    }
+
     /** Switches the horn of this car (the next press of the space bar uses it). */
     public void setHorn(HornKind kind) {
         this.hornKind = kind;
@@ -423,7 +445,7 @@ public final class Car implements Consumer<TaskHandle> {
         double radians = Math.toRadians(this.yaw);
         Location rear = this.seat
                 .getLocation()
-                .add(Math.sin(radians) * EXHAUST_DISTANCE, EXHAUST_HEIGHT, -Math.cos(radians) * EXHAUST_DISTANCE);
+                .add(Math.sin(radians) * this.model.rear(), EXHAUST_HEIGHT, -Math.cos(radians) * this.model.rear());
         rear.getWorld().spawnParticle(Particle.SMOKE, rear, 1, 0.05, 0.05, 0.05, 0.01);
     }
 

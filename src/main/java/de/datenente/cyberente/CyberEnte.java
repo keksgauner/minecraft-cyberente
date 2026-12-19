@@ -79,6 +79,7 @@ import de.datenente.cyberente.staff.SilentContainers;
 import de.datenente.cyberente.staff.Vanish;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
+import de.datenente.cyberente.vehicles.CarModels;
 import de.datenente.cyberente.vehicles.CarSettings;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.nio.file.Path;
@@ -317,6 +318,7 @@ public final class CyberEnte extends JavaPlugin {
                 this.bedrockPlayers,
                 this.messages,
                 CarSettings.of(this.vehicleConfig),
+                CarModels.bundled(getLogger()),
                 resourcePackPlayers);
         this.deathSkullListener = new DeathSkullListener(this, this.messages);
 

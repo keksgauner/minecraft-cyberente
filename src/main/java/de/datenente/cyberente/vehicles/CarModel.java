@@ -25,6 +25,7 @@ package de.datenente.cyberente.vehicles;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -33,80 +34,108 @@ import org.bukkit.entity.Display;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /**
- * The look of the car, built from block displays (no resource pack needed).
+ * One car model (classic, sports car, …), built from block displays for Java players. The models come from the bundled
+ * {@code car-models.json} ({@link CarModels}); the resource pack has a copy of that file for the Bedrock models.
  *
- * <p>All coordinates are in blocks relative to the ground below the car's center: +Z is the
- * front, +X the left side, Y goes up. Display entities rotate their model with their yaw, so the
- * model turns with the car when the car sets the yaw of every part.
+ * <p>All coordinates are in blocks relative to the ground below the car's center: +Z is the front, +X the left side, Y
+ * goes up. The driver sits at the center. Display entities rotate their model with their yaw, so the model turns with
+ * the car when the car sets the yaw of every part.
+ *
+ * @param id the name in commands, messages ({@code vehicle.model.<id>}) and the resource pack
+ * @param parts the boxes of the model
  */
-public final class CarModel {
+public record CarModel(String id, List<Part> parts) {
+
+    /** The model of the cars up to 3.9.3 and of players who never chose one. */
+    public static final String DEFAULT_ID = "classic";
+
+    /** Item model of the Bedrock stand-in: {@code cyberente:car_<color>} (classic) or {@code car_<model>_<color>}. */
+    static final String ITEM_MODEL_PREFIX = "cyberente:car_";
+
+    public CarModel {
+        parts = List.copyOf(parts);
+    }
+
+    /** What a box is made of: the body takes the chosen colour, the rest is fixed. */
+    public enum Role {
+        BODY(null, false),
+        /** Seen from inside, the glass faces are culled: free view for the driver. */
+        GLASS(Material.GLASS, false),
+        WHEEL(Material.BLACK_CONCRETE, false),
+        BLACK(Material.BLACK_CONCRETE, false),
+        TRIM(Material.LIGHT_GRAY_CONCRETE, false),
+        HEADLIGHT(Material.SEA_LANTERN, true),
+        TAILLIGHT(Material.REDSTONE_BLOCK, true);
+
+        /** The block shown, null for the body (the car colour). */
+        final @Nullable Material material;
+
+        /** Rendered at full brightness (lights). */
+        final boolean glowing;
+
+        Role(@Nullable Material material, boolean glowing) {
+            this.material = material;
+            this.glowing = glowing;
+        }
+
+        /** The role of a {@code "role"} value in car-models.json, e.g. {@code "headlight"}. */
+        static Role parse(String name) {
+            return valueOf(name.toUpperCase(Locale.ROOT));
+        }
+    }
 
     /**
      * One box of the model.
      *
-     * @param material the block shown
      * @param center center of the box
      * @param size size of the box
-     * @param glowing rendered at full brightness (lights)
      */
-    record Part(Material material, Vector3f center, Vector3f size, boolean glowing) {}
+    public record Part(Role role, Vector3f center, Vector3f size) {
 
-    /** Material placeholder for the body: replaced by the chosen car color. */
-    static final Material BODY = Material.STRUCTURE_VOID;
-
-    static final List<Part> PARTS = List.of(
-            // Body
-            part(BODY, 0, 0.5f, 0, 1.5f, 0.6f, 3.0f), // lower body
-            part(BODY, 0, 0.85f, 0.95f, 1.5f, 0.1f, 1.1f), // hood
-            part(BODY, 0, 0.85f, -1.15f, 1.5f, 0.1f, 0.7f), // trunk
-            part(BODY, 0, 1.85f, -0.25f, 1.4f, 0.1f, 1.3f), // roof
-            // Cabin (seen from inside, the glass faces are culled: free view for the driver). High enough
-            // for the raised seat (Car.SEAT_RAISE): the driver's eyes are at about 1.65, the roof at 1.8
-            part(Material.GLASS, 0, 1.325f, -0.25f, 1.4f, 0.95f, 1.3f),
-            // Wheels
-            part(Material.BLACK_CONCRETE, 0.76f, 0.25f, 1.0f, 0.2f, 0.5f, 0.5f),
-            part(Material.BLACK_CONCRETE, -0.76f, 0.25f, 1.0f, 0.2f, 0.5f, 0.5f),
-            part(Material.BLACK_CONCRETE, 0.76f, 0.25f, -1.0f, 0.2f, 0.5f, 0.5f),
-            part(Material.BLACK_CONCRETE, -0.76f, 0.25f, -1.0f, 0.2f, 0.5f, 0.5f),
-            // Bumpers and grille
-            part(Material.LIGHT_GRAY_CONCRETE, 0, 0.3f, 1.55f, 1.55f, 0.12f, 0.1f),
-            part(Material.LIGHT_GRAY_CONCRETE, 0, 0.3f, -1.55f, 1.55f, 0.12f, 0.1f),
-            part(Material.BLACK_CONCRETE, 0, 0.55f, 1.52f, 0.6f, 0.2f, 0.04f),
-            // Head- and taillights
-            light(Material.SEA_LANTERN, 0.5f, 0.65f, 1.52f),
-            light(Material.SEA_LANTERN, -0.5f, 0.65f, 1.52f),
-            light(Material.REDSTONE_BLOCK, 0.5f, 0.65f, -1.52f),
-            light(Material.REDSTONE_BLOCK, -0.5f, 0.65f, -1.52f));
-
-    static Part part(Material material, float x, float y, float z, float sizeX, float sizeY, float sizeZ) {
-        return new Part(material, new Vector3f(x, y, z), new Vector3f(sizeX, sizeY, sizeZ), false);
+        float minZ() {
+            return this.center.z - this.size.z / 2f;
+        }
     }
 
-    static Part light(Material material, float x, float y, float z) {
-        return new Part(material, new Vector3f(x, y, z), new Vector3f(0.3f, 0.15f, 0.05f), true);
+    /** Distance from the center to the rear end (exhaust pipe). */
+    public double rear() {
+        double rear = 0;
+        for (Part part : this.parts) {
+            rear = Math.max(rear, -part.minZ());
+        }
+        return rear;
     }
 
-    private CarModel() {}
+    /** The Bedrock item model of this model in that colour. */
+    public String itemModel(String color) {
+        String model = DEFAULT_ID.equals(this.id) ? "" : this.id + "_";
+        return ITEM_MODEL_PREFIX + model + color;
+    }
 
     /**
      * Spawns the parts at the given location, not yet mounted.
      *
-     * @param bodyMaterial the color of the body
+     * @param bodyMaterial the colour of the body
      * @param heightOffset height of the display origin above the ground (where the parts ride)
+     * @param bodyParts gets the displays of the body (for repainting)
      */
-    static List<BlockDisplay> spawn(World world, Location location, Material bodyMaterial, double heightOffset) {
-        List<BlockDisplay> displays = new ArrayList<>(PARTS.size());
-        for (Part part : PARTS) {
-            Material material = part.material() == BODY ? bodyMaterial : part.material();
-            displays.add(world.spawn(location, BlockDisplay.class, display -> {
+    List<BlockDisplay> spawn(
+            World world, Location location, Material bodyMaterial, double heightOffset, List<BlockDisplay> bodyParts) {
+        List<BlockDisplay> displays = new ArrayList<>(this.parts.size());
+        for (Part part : this.parts) {
+            Material material = part.role().material == null ? bodyMaterial : part.role().material;
+            BlockDisplay spawned = world.spawn(location, BlockDisplay.class, display -> {
                 display.setBlock(material.createBlockData());
                 display.setTransformation(transformation(part, heightOffset));
                 display.setPersistent(false);
                 display.setRotation(location.getYaw(), 0f);
-                if (part.glowing()) display.setBrightness(new Display.Brightness(15, 15));
-            }));
+                if (part.role().glowing) display.setBrightness(new Display.Brightness(15, 15));
+            });
+            displays.add(spawned);
+            if (part.role() == Role.BODY) bodyParts.add(spawned);
         }
         return displays;
     }

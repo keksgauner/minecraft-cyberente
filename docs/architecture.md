@@ -74,7 +74,7 @@ ChatListener(TaskScheduler)                      ChickenPlantListener(TaskSchedu
 DeathListener(Databases)                         DeathSkullListener(Plugin)
 JoinLeaveListener()                              PlayerSessionListener(Databases, AFKDetector, DayNight)
 StairSittingListener(Plugin, ServerPlatform)     VehicleListener(Plugin, ServerPlatform, TaskScheduler, BedrockPlayers,
-                                                   ResourcePackPlayers)  → HornSpeaker (Pack-Sound oder Noten)
+                                                   CarModels, ResourcePackPlayers)  → HornSpeaker (Pack-Sound oder Noten)
 ResourcePackPlayers(BedrockPlayers)              (Listener: wer das Resource Pack geladen hat)
 WorldChangeListener(Plugin, WorldsConfig)       MoveListener(AFKDetector)
 SignColorListener(Plugin, TaskScheduler)         FlagListener(FlagRegistry, FlagDesigns, FlagItem)
