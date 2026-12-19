@@ -28,11 +28,14 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import de.datenente.cyberente.configuration.mappings.VehicleObject;
 import de.datenente.cyberente.utils.configuration.JsonFiles;
+import de.datenente.cyberente.vehicles.CarModel;
 import de.datenente.cyberente.vehicles.HornKind;
 import de.datenente.cyberente.vehicles.HornTune;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.logging.Logger;
@@ -51,9 +54,9 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
 
     /**
      * Layout of the file. 1: first version (3.9.1). 2: pack sounds named cyberente:vehicle/horn.* (3.9.2). 3: longer
-     * melody (3.9.3).
+     * melody (3.9.3). 4: top speed per car model, classic takes the old maxSpeedKmh (3.9.5).
      */
-    public static final int CONFIG_VERSION = 3;
+    public static final int CONFIG_VERSION = 4;
 
     /** The section in {@link PluginConfig#FILE_NAME} up to 3.9.0. */
     static final String OLD_SECTION = "vehicle";
@@ -74,6 +77,9 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
     /** Section prefix for log keys: a dotted lower-case literal would count as a message key (MessagesTest). */
     static final String HORNS = "horns.";
 
+    /** Section prefix for log keys of the model speeds, see {@link #HORNS}. */
+    static final String MODEL_SPEEDS = "modelMaxSpeedKmh.";
+
     public VehicleConfig(Logger pluginLogger, Path dataDirectory) {
         super(pluginLogger, dataDirectory, VehicleObject.class, FILE_NAME);
     }
@@ -85,6 +91,7 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
         fillDefaults(this.getStorage());
         if (this.getStorage().getConfigVersion() < 2) renamePackSounds(this.getStorage());
         if (this.getStorage().getConfigVersion() < 3) lengthenMelody(this.getStorage());
+        if (this.getStorage().getConfigVersion() < 4) keepClassicSpeed(this.getStorage());
         this.getStorage()
                 .setConfigVersion(Math.max(CONFIG_VERSION, this.getStorage().getConfigVersion()));
         // Save once so keys added in newer versions show up in the file
@@ -102,7 +109,8 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
         try {
             VehicleObject old = this.getGson().fromJson(section, VehicleObject.class);
             if (old == null) return;
-            old.setConfigVersion(CONFIG_VERSION);
+            // Layout of 3.9.1: the later migrations only touch untouched defaults, so they may run
+            old.setConfigVersion(1);
             this.storage = old;
             this.getPluginLogger()
                     .info("Moved the " + OLD_SECTION + " section from " + PluginConfig.FILE_NAME + " to " + FILE_NAME);
@@ -136,8 +144,20 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
         melody.setNotes(new VehicleObject.Horns().getMelody().getNotes());
     }
 
+    /** The classic car keeps the top speed of before (maxSpeedKmh, maybe changed by the admin). */
+    static void keepClassicSpeed(VehicleObject config) {
+        config.getModelMaxSpeedKmh().put(CarModel.DEFAULT_ID, config.getMaxSpeedKmh());
+    }
+
     /** Sections set to {@code null} in the file get their defaults. */
     static void fillDefaults(VehicleObject config) {
+        Map<String, Double> speeds = new LinkedHashMap<>(VehicleObject.defaultModelSpeeds());
+        if (config.getModelMaxSpeedKmh() != null) {
+            config.getModelMaxSpeedKmh().forEach((model, kmh) -> {
+                if (kmh != null) speeds.put(model, kmh);
+            });
+        }
+        config.setModelMaxSpeedKmh(speeds);
         if (config.getHorns() == null) config.setHorns(new VehicleObject.Horns());
         VehicleObject.Horns horns = config.getHorns();
         VehicleObject.Horns defaultHorns = new VehicleObject.Horns();
@@ -169,6 +189,15 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
 
     public double getMaxWaterSpeedKmh() {
         return speed("maxWaterSpeedKmh", this.getStorage().getMaxWaterSpeedKmh());
+    }
+
+    /** Top speed per car model (km/h, bounded like maxSpeedKmh). */
+    public Map<String, Double> getModelMaxSpeedsKmh() {
+        Map<String, Double> speeds = new LinkedHashMap<>();
+        this.getStorage()
+                .getModelMaxSpeedKmh()
+                .forEach((model, kmh) -> speeds.put(model, speed(MODEL_SPEEDS + model, kmh)));
+        return speeds;
     }
 
     double speed(String key, double kmh) {

@@ -24,7 +24,9 @@
 package de.datenente.cyberente.configuration.mappings;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -40,14 +42,27 @@ import lombok.Setter;
 public class VehicleObject {
     // Version of the file layout (VehicleConfig#CONFIG_VERSION). Not to be changed by hand
     int configVersion = 0;
-    // Top speed forward on land
+    // Top speed forward on land of models missing in modelMaxSpeedKmh
     double maxSpeedKmh = 43.2;
+    // Top speed forward on land per car model (car-models.json ids); the car reaches it in about 2 s
+    Map<String, Double> modelMaxSpeedKmh = defaultModelSpeeds();
     // Top speed backward
     double maxReverseSpeedKmh = 10.8;
     // Top speed in water
     double maxWaterSpeedKmh = 5.76;
     // The horns (space bar); the driver chooses with /vehicle horn
     Horns horns = new Horns();
+
+    /** The default top speeds per model (km/h): sports car fastest, bus slowest. */
+    public static Map<String, Double> defaultModelSpeeds() {
+        Map<String, Double> speeds = new LinkedHashMap<>();
+        speeds.put("classic", 43.2);
+        speeds.put("sports", 72.0);
+        speeds.put("sedan", 54.0);
+        speeds.put("compact", 36.0);
+        speeds.put("van", 32.4);
+        return speeds;
+    }
 
     /** The {@code horns} object inside {@code vehicle}. */
     @Getter

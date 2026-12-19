@@ -43,6 +43,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -100,6 +101,9 @@ public class VehicleListener implements Listener {
 
     /** Plays horns as pack sound or note blocks, depending on the listener. */
     final HornSpeaker hornSpeaker;
+
+    /** Players being put on a passenger seat right now (so {@link #onBodyEnter} lets them in). */
+    final Set<UUID> boarding = ConcurrentHashMap.newKeySet();
 
     /** The car models from car-models.json. */
     final CarModels models;
@@ -171,15 +175,22 @@ public class VehicleListener implements Listener {
                 removed -> {
                     this.cars.remove(removed.getSeat().getUniqueId());
                     this.cars.remove(removed.getBedrockBody().getUniqueId());
+                    removed.getPassengerSeats().forEach(seat -> this.cars.remove(seat.getUniqueId()));
                 });
         if (car != null) {
             this.cars.put(car.getSeat().getUniqueId(), car);
             this.cars.put(car.getBedrockBody().getUniqueId(), car);
+            car.getPassengerSeats().forEach(seat -> this.cars.put(seat.getUniqueId(), car));
         }
     }
 
     public CarModels models() {
         return this.models;
+    }
+
+    /** Top speed of a car model in km/h, for the model lists. */
+    public long maxSpeedKmh(CarModel model) {
+        return this.settings.maxSpeedKmh(model.id());
     }
 
     /** The player's car colour, default {@link #DEFAULT_COLOR}. On the player's thread. */
@@ -250,11 +261,11 @@ public class VehicleListener implements Listener {
         return this.cars.get(entity.getUniqueId());
     }
 
-    /** The driver got out (shift, teleport, death ...): the car disappears. */
+    /** The driver got out (shift, teleport, death ...): the car disappears. A passenger getting out changes nothing. */
     @EventHandler
     public void onEntityDismount(EntityDismountEvent dismountEvent) {
         Car car = carOf(dismountEvent.getDismounted());
-        if (car == null) return;
+        if (car == null || car.isPassengerSeat(dismountEvent.getDismounted())) return;
         // The driver, or the Bedrock model (else Bedrock players would see a car standing still)
         boolean driver = dismountEvent.getEntity() instanceof Player;
         if (!driver && dismountEvent.getEntity() != car.getBedrockBody()) return;
@@ -280,13 +291,37 @@ public class VehicleListener implements Listener {
         Entity vehicle = quitEvent.getPlayer().getVehicle();
         if (vehicle == null) return;
         Car car = carOf(vehicle);
-        if (car != null) car.remove();
+        // A passenger leaving the server is only ejected
+        if (car != null && !car.isPassengerSeat(vehicle)) car.remove();
     }
 
-    /** The invisible seat must not be hit, leashed or otherwise used. */
+    /**
+     * The invisible seats must not be leashed or otherwise used. A right click on a car (a seat, or the driver or a
+     * passenger in it) puts the player on a free passenger seat. On the clicker's thread; the car is next to them, so
+     * on Folia in the same region.
+     */
     @EventHandler(ignoreCancelled = true)
     public void onSeatInteract(PlayerInteractEntityEvent interactEvent) {
-        if (carOf(interactEvent.getRightClicked()) != null) interactEvent.setCancelled(true);
+        Entity clicked = interactEvent.getRightClicked();
+        Car car = carOf(clicked);
+        if (car == null && clicked instanceof Player rider && rider.getVehicle() != null) {
+            car = carOf(rider.getVehicle());
+        }
+        if (car == null) return;
+        interactEvent.setCancelled(true);
+        Player player = interactEvent.getPlayer();
+        if (player.isInsideVehicle()) return;
+        Pig seat = car.freeSeat();
+        if (seat == null) {
+            this.messages.send(player, car.getPassengerSeats().isEmpty() ? "vehicle.no-seats" : "vehicle.full");
+            return;
+        }
+        this.boarding.add(player.getUniqueId());
+        try {
+            if (seat.addPassenger(player)) this.messages.send(player, "vehicle.boarded");
+        } finally {
+            this.boarding.remove(player.getUniqueId());
+        }
     }
 
     /** Bedrock players see the armor stand with the car model: they must not take the model off. */
@@ -300,9 +335,11 @@ public class VehicleListener implements Listener {
         if (carOf(damageEvent.getEntity()) != null) damageEvent.setCancelled(true);
     }
 
-    /** Nobody else may get into the car (the seat pig is a vehicle). */
+    /** Nobody else may get into the car (the seats are vehicles), except passengers getting in by right click. */
     @EventHandler(ignoreCancelled = true)
     public void onBodyEnter(VehicleEnterEvent enterEvent) {
-        if (carOf(enterEvent.getVehicle()) != null) enterEvent.setCancelled(true);
+        if (carOf(enterEvent.getVehicle()) == null) return;
+        if (this.boarding.contains(enterEvent.getEntered().getUniqueId())) return;
+        enterEvent.setCancelled(true);
     }
 }

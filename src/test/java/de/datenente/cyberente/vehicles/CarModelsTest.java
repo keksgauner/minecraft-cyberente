@@ -33,7 +33,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.logging.Logger;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
@@ -54,9 +57,12 @@ class CarModelsTest {
 
     static final float MAX_HEIGHT = 4f;
 
+    /** Players are 0.6 blocks wide: places closer than this put two players into each other. */
+    static final float MIN_PLACE_DISTANCE = 0.6f;
+
     @Test
     void classicComesFirstAndAllModelsAreThere() {
-        assertEquals(java.util.List.of("classic", "sports", "sedan", "compact", "van"), MODELS.ids());
+        assertEquals(List.of("classic", "sports", "sedan", "compact", "van"), MODELS.ids());
         assertEquals("classic", MODELS.orDefault("gibtsnicht").id());
         assertEquals("sports", MODELS.get("SPORTS").orElseThrow().id());
     }
@@ -68,26 +74,50 @@ class CarModelsTest {
             assertEquals(4, count(model, CarModel.Role.WHEEL), id);
             assertEquals(2, count(model, CarModel.Role.HEADLIGHT), id);
             assertEquals(2, count(model, CarModel.Role.TAILLIGHT), id);
-            assertTrue(model.rear() > 1, id);
+            assertTrue(model.exhaust().y < -1, id);
         }
     }
 
     @Test
-    void noSolidBoxInTheDriversHeadAndModelsFitTheResourcePack() {
+    void noSolidBoxInAHeadAndModelsFitTheResourcePack() {
         for (String id : MODELS.ids()) {
-            for (CarModel.Part part : MODELS.get(id).orElseThrow().parts()) {
+            CarModel model = MODELS.get(id).orElseThrow();
+            List<Vector2f> places = new ArrayList<>(model.passengers());
+            places.add(model.driver());
+            for (CarModel.Part part : model.parts()) {
                 Vector3f min = new Vector3f(part.center()).sub(new Vector3f(part.size()).div(2));
                 Vector3f max = new Vector3f(part.center()).add(new Vector3f(part.size()).div(2));
-                boolean inHead = min.x < HEAD_MAX.x
-                        && max.x > HEAD_MIN.x
-                        && min.y < HEAD_MAX.y
-                        && max.y > HEAD_MIN.y
-                        && min.z < HEAD_MAX.z
-                        && max.z > HEAD_MIN.z;
-                if (part.role() != CarModel.Role.GLASS) assertFalse(inHead, id + " " + part);
+                for (Vector2f place : places) {
+                    boolean inHead = min.x < place.x + HEAD_MAX.x
+                            && max.x > place.x + HEAD_MIN.x
+                            && min.y < HEAD_MAX.y
+                            && max.y > HEAD_MIN.y
+                            && min.z < place.y + HEAD_MAX.z
+                            && max.z > place.y + HEAD_MIN.z;
+                    if (part.role() != CarModel.Role.GLASS) assertFalse(inHead, id + " " + place + " " + part);
+                }
                 float reach = Math.max(Math.max(-min.x, max.x), Math.max(-min.z, max.z));
                 assertTrue(reach <= MAX_REACH && min.y >= 0 && max.y <= MAX_HEIGHT, id + " " + part);
             }
+        }
+    }
+
+    @Test
+    void placesDoNotOverlapAndTheDriverSitsLeft() {
+        assertEquals(
+                List.of(4, 2, 4, 2, 6),
+                MODELS.ids().stream().map(id -> MODELS.orDefault(id).places()).toList());
+        for (String id : MODELS.ids()) {
+            CarModel model = MODELS.get(id).orElseThrow();
+            assertTrue(model.driver().x > 0, id);
+            List<Vector2f> places = new ArrayList<>(model.passengers());
+            places.add(model.driver());
+            for (int a = 0; a < places.size(); a++) {
+                for (int b = a + 1; b < places.size(); b++) {
+                    assertTrue(places.get(a).distance(places.get(b)) >= MIN_PLACE_DISTANCE, id + " " + a + " " + b);
+                }
+            }
+            assertEquals(model.passengers().get(0).x - model.driver().x, model.passengerOffset(0).x, 1e-6);
         }
     }
 

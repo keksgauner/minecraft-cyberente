@@ -40,6 +40,8 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 - **Vorwärts** (W) gibt Gas, **Rückwärts** (S) bremst bzw. fährt rückwärts.
 - Java: **A**/**D** lenken. Bedrock: Das Auto lenkt dorthin, wohin du schaust.
 - **Springen** hupt, **Schleichen** steigt aus – dann verschwindet das Auto.
+- Mitfahren: Rechtsklick bzw. Benutzen auf ein Auto setzt dich auf einen freien Platz (Sportwagen und Kleinwagen 2, Klassisch und Limousine 4, Bus 6 Plätze), **Schleichen** steigt aus.
+- Jedes Modell fährt anders schnell: Sportwagen am schnellsten, Bus am langsamsten.
 - Ohne Wert zeigen `/car model`, `/car color` und `/car horn` die Auswahl zum Anklicken (Hupen: Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel, Bootshupe) – auch im `/menu` unter Auto.
 - Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar.
 

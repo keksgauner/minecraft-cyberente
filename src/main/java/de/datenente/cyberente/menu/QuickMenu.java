@@ -33,6 +33,7 @@ import de.datenente.cyberente.hibernate.database.HomeDatabase;
 import de.datenente.cyberente.listeners.VehicleListener;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.vehicles.CarModel;
 import de.datenente.cyberente.vehicles.HornKind;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
@@ -216,7 +217,12 @@ public final class QuickMenu {
         String current = this.vehicleListener.modelOf(player).id();
         List<ActionButton> buttons = new ArrayList<>();
         for (String id : this.vehicleListener.models().ids()) {
-            Component label = selected(VehicleCommand.MODEL_NAME_PREFIX + id, id.equals(current));
+            CarModel model = this.vehicleListener.models().orDefault(id);
+            Component label = this.messages.text(
+                    id.equals(current) ? "menu.car.model-selected" : "menu.car.model-entry",
+                    this.messages.raw(VehicleCommand.MODEL_NAME_PREFIX + id),
+                    this.vehicleListener.maxSpeedKmh(model),
+                    model.places());
             buttons.add(button(label, (clicker, view) -> choose(clicker, "vehicle model " + id)));
         }
         ActionButton back = button(this.messages.text("menu.back"), (clicker, view) -> carMenu(clicker));
