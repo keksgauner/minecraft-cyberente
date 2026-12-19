@@ -32,6 +32,7 @@ import de.datenente.cyberente.hibernate.database.HomeDatabase;
 import de.datenente.cyberente.listeners.VehicleListener;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.vehicles.HornKind;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.registry.data.dialog.ActionButton;
@@ -139,17 +140,22 @@ public final class QuickMenu {
     final FlagDesigns flagDesigns;
     final SignCommand signCommand;
 
+    /** For the player's current horn in the horn menu. */
+    final VehicleListener vehicleListener;
+
     public QuickMenu(
             TaskScheduler scheduler,
             Messages messages,
             HomeDatabase homeDatabase,
             FlagDesigns flagDesigns,
-            SignCommand signCommand) {
+            SignCommand signCommand,
+            VehicleListener vehicleListener) {
         this.scheduler = scheduler;
         this.messages = messages;
         this.homeDatabase = homeDatabase;
         this.flagDesigns = flagDesigns;
         this.signCommand = signCommand;
+        this.vehicleListener = vehicleListener;
     }
 
     // region Menus
@@ -185,14 +191,44 @@ public final class QuickMenu {
         }
     }
 
+    /** Like the command: drive off ({@code /vehicle}), choose a colour, choose a horn. */
     void carMenu(Player player) {
+        List<ActionButton> buttons = List.of(
+                button(this.messages.text("menu.car.drive"), (clicker, view) -> run(clicker, "vehicle")),
+                button(this.messages.text("menu.car.color"), (clicker, view) -> colorMenu(clicker)),
+                button(this.messages.text("menu.car.horn"), (clicker, view) -> hornMenu(clicker)));
+        showSubmenu(player, "menu.car.title", List.of(), List.of(), buttons, 1);
+    }
+
+    /** The car colours; a click spawns a car in that colour. Call on the player's thread. */
+    public void colorMenu(Player player) {
         List<ActionButton> buttons = new ArrayList<>();
         for (String color : VehicleListener.COLOR_NAMES) {
             Component label = this.messages.text("menu.color." + color);
             buttons.add(button(label, (clicker, view) -> run(clicker, "vehicle " + color)));
         }
-        buttons.add(button(this.messages.text("menu.car.horn"), (clicker, view) -> run(clicker, "vehicle horn")));
-        showSubmenu(player, "menu.car.title", List.of(), List.of(), buttons, COLOR_COLUMNS);
+        ActionButton back = button(this.messages.text("menu.back"), (clicker, view) -> carMenu(clicker));
+        show(player, this.messages.text("menu.car.colors"), List.of(), List.of(), buttons, COLOR_COLUMNS, back);
+    }
+
+    /** One button per horn, the current one marked; a click chooses it, plays it and shows the menu again. */
+    public void hornMenu(Player player) {
+        HornKind current = this.vehicleListener.hornOf(player);
+        List<ActionButton> buttons = new ArrayList<>();
+        for (HornKind kind : HornKind.values()) {
+            Component label = kind == current
+                    ? this.messages.text("menu.horn.current", this.messages.raw(kind.messageKey()))
+                    : this.messages.text(kind.messageKey());
+            buttons.add(button(label, (clicker, view) -> chooseHorn(clicker, kind)));
+        }
+        List<DialogBody> body = List.of(DialogBody.plainMessage(this.messages.text("menu.horn.hint")));
+        ActionButton back = button(this.messages.text("menu.back"), (clicker, view) -> carMenu(clicker));
+        show(player, this.messages.text("menu.horn.title"), body, List.of(), buttons, COLUMNS, back);
+    }
+
+    void chooseHorn(Player player, HornKind kind) {
+        run(player, "vehicle horn " + kind.german());
+        hornMenu(player);
     }
 
     /**

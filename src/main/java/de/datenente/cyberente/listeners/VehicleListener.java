@@ -30,6 +30,7 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.vehicles.Car;
 import de.datenente.cyberente.vehicles.CarSettings;
 import de.datenente.cyberente.vehicles.HornKind;
+import de.datenente.cyberente.vehicles.HornTune;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -168,6 +169,23 @@ public class VehicleListener implements Listener {
         Entity vehicle = player.getVehicle();
         Car car = vehicle == null ? null : carOf(vehicle);
         if (car != null) car.setHorn(kind);
+    }
+
+    /** Plays the horn once to the player only (after choosing it). On the player's thread. */
+    public void previewHorn(Player player, HornKind kind) {
+        HornTune tune = this.settings.horn(kind);
+        for (int tick = 0; tick <= tune.length(); tick++) {
+            List<HornTune.Note> notes = tune.notesAt(tick);
+            if (notes.isEmpty()) continue;
+            // Delays start at 1 tick (0 throws on Folia)
+            this.scheduler.runOnLater(player, () -> playTo(player, tune, notes), null, tick + 1L);
+        }
+    }
+
+    static void playTo(Player player, HornTune tune, List<HornTune.Note> notes) {
+        for (HornTune.Note note : notes) {
+            player.playSound(player.getLocation(), tune.sound(), tune.volume(), note.pitch());
+        }
     }
 
     Car carOf(Entity entity) {
