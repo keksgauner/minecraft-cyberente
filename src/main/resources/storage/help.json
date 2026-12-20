@@ -52,7 +52,7 @@
       "permission": null,
       "title": "Auf Treppen sitzen",
       "lines": [
-        "Stell ein Schild direkt neben eine Treppe (an eine der vier Seiten).",
+        "Stell ein Schild direkt neben eine Treppe (an eine der vier Seiten). Umgedrehte Treppen gehen nicht.",
         "Rechtsklick bzw. Benutzen auf die Treppe setzt dich hin, mit <white>Schleichen</white> stehst du auf."
       ]
     },
