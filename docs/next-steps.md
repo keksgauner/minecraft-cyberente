@@ -9,9 +9,8 @@ Auf die Frage „Was sind die nächsten Punkte?“ gilt diese Liste, in dieser R
 Punkte entfernen und den Stand anpassen.
 
 1. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
-2. **Sitzen nur auf normalen Treppen** – siehe [TODO.md](../TODO.md).
-3. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-4. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
+2. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
+3. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
 
 ## Stand
 
