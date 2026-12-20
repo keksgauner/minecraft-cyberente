@@ -1,6 +1,6 @@
 # CyberEnte – Dokumentation
 
-> **Weitermachen:** [next-steps.md](next-steps.md) – die nächsten Punkte, Pläne dazu, Arbeitsweise und Stolperfallen.
+> **Weitermachen:** [next-steps.md](next-steps.md) – die nächsten Punkte, Pläne dazu und Stolperfallen.
 
 ## Für Server-Betreiber
 
@@ -15,7 +15,9 @@
 
 | Dokument | Inhalt |
 |---|---|
-| [next-steps.md](next-steps.md) | **Nächste Punkte**, Stand, Pläne, Arbeitsweise, Stolperfallen – Einstieg zum Weitermachen |
+| [next-steps.md](next-steps.md) | **Nächste Punkte**, Stand, Pläne, Stolperfallen – Einstieg zum Weitermachen |
+| [agents/rules.md](agents/rules.md) | Harte Regeln: Freigaben, Secrets, Git |
+| [agents/conventions.md](agents/conventions.md) | Patterns statt Anti-Patterns, Aufräumen, kleine Configs, Code, Build |
 | [architecture.md](architecture.md) | Architektur: Scheduler, Plattform-Erkennung, Dependency Injection, Datenbank, Lifecycle |
 | [folia.md](folia.md) | Regeln für Paper **und** Folia, Scheduler-Zuordnung aller Plugin-Tasks |
 | [findings.md](findings.md) | Bekannte Probleme und bewusst akzeptierte Risiken |

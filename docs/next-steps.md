@@ -63,50 +63,8 @@ Welt anlegen (Paper/Canvas): `/worlds generate chaos NORMAL NONE`, dann
 
 ## Arbeitsweise im Repo
 
-- **Fragen statt raten:** Unklares und eigene Annahmen vor der Umsetzung mit dem User klären, gesammelt fragen.
-- **Nichts Produktives ohne Freigabe:** keine Installation, kein Neustart, keine Änderung an Live-Configs,
-  Welten oder Datenbank. Die Version (`gradle.properties`, im Pack `package.json`) nur auf Wunsch anheben:
-  Ein Merge mit neuer Version erstellt automatisch Tag und Release.
-- **Ehrlich berichten:** sagen, was gebaut, getestet und nur im Quellcode geändert ist; Tests nie überspringen.
-- **Geheimnisse:** keine Zugangsdaten (`mysql.json`, Tokens), Spielerdaten oder DB-Dumps committen oder ausgeben.
-  Die Datenbank nur additiv erweitern.
-- **Sprache:** Antworten, Doku und Spielertexte Deutsch; Code, Kommentare und Logs Englisch.
-- **Pakete nach Fachbereich** (wie `vehicles/`, `flags/`, `menu/`): keine neuen Klassen in `commands/`,
-  `listeners/`, `utils/`; beim Anfassen umziehen, den Bestand nicht ungefragt umbauen.
-- **Branches:** Arbeit auf einem Feature-Branch, PR nach `master`; nie auf `master` pushen, nie selbst
-  mergen.
-- **Testserver:** `./gradlew runServer` (Paper) / `./gradlew runFolia` (Folia) mit Extended und NBTAPI, EULA automatisch akzeptiert (siehe README).
-- **Build:** `./gradlew build` führt `spotlessApply` und die JUnit-Tests aus. Reine Logik
-  (ohne Server) bekommt Tests unter `src/test/java`; `folia-api` ist im Test-Classpath.
-- **Commits:** semantisch `<type>(<scope>): <subject>` ohne `[AI]`-Kürzel, **ohne** GPG-Signatur
-  (`git commit --no-gpg-sign`, obwohl lokal `commit.gpgsign=true` gesetzt ist). Ein Thema pro Commit; jeden Commit bauen können (bei Bedarf in einem `git worktree` prüfen).
-- **PRs:** über die `gh`-CLI bzw. `gh api` anlegen und ändern; Tokens nie ausgeben.
-- **CI ist der Maßstab:** Läuft Gradle lokal nicht (z. B. ohne Netz), zeigt der CI-Lauf die
-  Spotless-Abweichungen als Diff im Log (`gh api …/actions/jobs/<id>/logs`).
-- **Hilfe:** neue Themen in `src/main/resources/storage/help.json` **und** `docs/help.md` (Test prüft beides),
-  Thema mit Permission, wenn es nur für manche gilt.
-- **Gliederung:** größere Klassen mit IntelliJ-Regionen (`// region Name` … `// endregion`), keine `// ----`-Trennkommentare.
-- **Befehle** werden über Paper-Brigadier registriert (ADR-021): neue Befehle in `registerCommands()` in die Liste, bei festen Werten `TreeCommand` implementieren (Bedrock zeigt Literale als Auswahl).
-- **Argumente benennen:** `args[x]` nie direkt verwenden, sondern zuerst einer benannten Variable zuweisen (`String targetName = args[1];`, beim Tab-Complete `String typed = args[args.length - 1];`).
-- **Befehlsnamen:** Hauptbefehle englisch, Kurzformen und Aliase dürfen deutsch sein (Wunsch des Users).
-- **Texte** für Spieler nie im Code: Schlüssel in `src/main/resources/storage/messages.json` (Deutsch,
-  MiniMessage), im Code `this.messages.send(spieler, "bereich.name", werte…)` (ADR-022).
-  Spieler-Eingaben und Namen nur als Platzhalter `{0}` (keine MiniMessage-Injection). Logs auf
-  Englisch und im Code. `MessagesTest` prüft fehlende und unbenutzte Schlüssel.
-- **JSON aus Jar/Plugin-Ordner** über `utils/configuration/JsonFiles`, keine eigenen Lader. Mitgelieferte
-  JSON-Dateien liegen in `src/main/resources/storage/`.
-- **Sonderzeichen** (Symbole wie `\u2588` für `/ci`, `\u00B7`, `\u2013`, Glyphen) in
-  String-/Char-Literalen und JSON-Ressourcen immer als Unicode-Escape schreiben, nie direkt –
-  so bleibt der Code sichtbar und geht beim Kopieren nicht verloren. Umlaute und Kommentare
-  dürfen bleiben. `SourceCharactersTest` prüft das.
-- **Folia:** Regeln in [folia.md](folia.md). Welt- und Entity-Zugriffe nur im Thread der
-  Region bzw. Entity (`runAt`, `runOn`), DB nur asynchron (ADR-004), Antwort an den Spieler per
-  `runOn(player)`.
-- **Aufräumen:** Nicht mehr Benötigtes (Code, Doku, Branches) entfernen. Die Doku beschreibt den
-  aktuellen Zustand, Geschichte steht in Git.
-- **Doku mitpflegen:** `commands.md`, `features.md`, `configuration.md`, Konzept-Status,
-  `TODO.md`, `findings.md` (nur Offenes), bei Architektur-Änderungen `architecture.md` und ein ADR
-  in `decisions.md`.
+Regeln und Konventionen stehen in [agents/rules.md](agents/rules.md) und
+[agents/conventions.md](agents/conventions.md).
 
 ## Gelernte Stolperfallen
 
