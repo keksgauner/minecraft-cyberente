@@ -1,6 +1,6 @@
 # Konzept: Farbige Schilder
 
-Status: **umgesetzt** (Beschriften mit Codes, `/sign` samt `copy`/`paste`). Erneutes Bearbeiten noch live zu testen.
+Status: **umgesetzt** (Beschriften mit Codes, `/sign` samt `copy`/`paste`).
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ziel

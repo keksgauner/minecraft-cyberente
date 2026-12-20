@@ -230,7 +230,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     markierte GitHub-Pre-Releases; `[]` = nur stabil (Standard). `updater/PreReleases` bestimmt die Art aus dem
     Tag-Suffix (`Release#isOffered`), bei Modrinth ergänzen `alpha`/`beta` die Versionstypen (`rc`/`snapshot` gibt
     es dort nicht). Altes `true` → `["alpha","beta","rc","snapshot"]`, `false` → `[]` (`PreReleasesAdapter` liest
-    beide Formen, `configVersion` 6). Befehl `prereleases <eintrag|all> <art,…|none>`. Vorbild: EnderNation-Updater.
+    beide Formen, `configVersion` 6). Befehl `prereleases <eintrag|all> <art,…|none>`.
   - **`requireChecksum: false` gilt für alle Quellen** (Nachtrag des Users, 2026-12-15; vorher nur `url`): ohne
     veröffentlichte Prüfsumme lädt `FileInstaller` die Datei, loggt ihren SHA-256 und installiert sie
     (`PluginTarget#verifiable`). Eine vorhandene Prüfsumme wird weiter geprüft. Standard bleibt `true`. Das
