@@ -141,6 +141,20 @@ class CarModelsTest {
     }
 
     @Test
+    void packModelSitsOnTheGroundBelowTheCarCenterAndTurnsAlong() {
+        // Driver 0.35 to the left, display origin 0.5 above the ground
+        Vector2f driver = new Vector2f(0.35f, 0.05f);
+        Vector3f straight = CarModel.packTransformation(0.5, driver, 0f).getTranslation();
+        assertEquals(-0.35f, straight.x, 1e-5);
+        assertEquals(CarModel.PACK_MODEL_LIFT - 0.5f, straight.y, 1e-5);
+        assertEquals(-0.05f, straight.z, 1e-5);
+        // Turned by 90 degrees (now driving towards -X): the center, right of and behind the driver, turns along
+        Vector3f turned = CarModel.packTransformation(0.5, driver, 90f).getTranslation();
+        assertEquals(0.05f, turned.x, 1e-5);
+        assertEquals(-0.35f, turned.z, 1e-5);
+    }
+
+    @Test
     void itemModelsKeepTheOldNamesForTheClassicCar() {
         assertEquals("cyberente:car_red", MODELS.orDefault("classic").itemModel("red"));
         assertEquals(

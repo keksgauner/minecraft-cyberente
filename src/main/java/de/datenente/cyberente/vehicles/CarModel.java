@@ -62,7 +62,13 @@ public record CarModel(String id, Vector2f driver, List<Vector2f> passengers, Li
      */
     static final int TURN_INTERPOLATION_TICKS = 2;
 
-    /** Item model of the Bedrock stand-in: {@code cyberente:car_<color>} (classic) or {@code car_<model>_<color>}. */
+    /**
+     * The item model of the resource pack is drawn one block lower than the ground below the car's center: its pixel
+     * 8 (the item's center) is at the display origin, and {@code display.fixed} scales it to full size.
+     */
+    static final float PACK_MODEL_LIFT = 1f;
+
+    /** Item model of the car in the resource pack: {@code cyberente:car_<color>} (classic) or {@code car_<model>_<color>}. */
     static final String ITEM_MODEL_PREFIX = "cyberente:car_";
 
     public CarModel {
@@ -130,7 +136,7 @@ public record CarModel(String id, Vector2f driver, List<Vector2f> passengers, Li
         return new Vector2f(-this.driver.x, rear - this.driver.y);
     }
 
-    /** The Bedrock item model of this model in that colour. */
+    /** The item model of this model in that colour (resource pack: Java item display and Bedrock stand-in). */
     public String itemModel(String color) {
         String model = DEFAULT_ID.equals(this.id) ? "" : this.id + "_";
         return ITEM_MODEL_PREFIX + model + color;
@@ -176,6 +182,19 @@ public record CarModel(String id, Vector2f driver, List<Vector2f> passengers, Li
         // Clients draw a display turned by -yaw around Y; a larger yaw is a turn by -turn
         Quaternionf rotation = new Quaternionf().rotationY((float) Math.toRadians(-turn));
         return new Transformation(rotation.transform(corner), rotation, new Vector3f(size), new Quaternionf());
+    }
+
+    /**
+     * The item display with the whole car from the resource pack (Java players with the pack). It rides the driver's
+     * seat like the block displays; the item display renderer turns the model by 180° around Y, which makes the
+     * pack's coordinates (x mirrored, z mirrored) match +X left and +Z front.
+     *
+     * @param turn see {@link #transformation(Part, double, Vector2f, float)}
+     */
+    static Transformation packTransformation(double heightOffset, Vector2f driver, float turn) {
+        Vector3f offset = new Vector3f(-driver.x, PACK_MODEL_LIFT - (float) heightOffset, -driver.y);
+        Quaternionf rotation = new Quaternionf().rotationY((float) Math.toRadians(-turn));
+        return new Transformation(rotation.transform(offset), rotation, new Vector3f(1f), new Quaternionf());
     }
 
     /** Puts every display (in the order of {@link #parts}) at the given turn, interpolated by the clients. */

@@ -46,6 +46,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
@@ -53,6 +54,7 @@ import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
@@ -99,6 +101,9 @@ public class VehicleListener implements Listener {
     /** Top speeds and horns from config.json. */
     final CarSettings settings;
 
+    /** Whether a player has loaded the resource pack: horn sounds and the car model come from it. */
+    final ResourcePackPlayers resourcePackPlayers;
+
     /** Plays horns as pack sound or note blocks, depending on the listener. */
     final HornSpeaker hornSpeaker;
 
@@ -130,6 +135,7 @@ public class VehicleListener implements Listener {
         this.models = models;
         this.colorKey = new NamespacedKey(plugin, "car_color");
         this.modelKey = new NamespacedKey(plugin, "car_model");
+        this.resourcePackPlayers = resourcePackPlayers;
         this.hornSpeaker = new HornSpeaker(resourcePackPlayers::hasPack);
         this.hornKey = new NamespacedKey(plugin, "car_horn");
         this.plugin = plugin;
@@ -168,6 +174,7 @@ public class VehicleListener implements Listener {
                 this.plugin,
                 this.scheduler,
                 this.bedrockPlayers,
+                this.resourcePackPlayers::hasPack,
                 this.messages,
                 this.settings,
                 hornOf(player),
@@ -283,6 +290,25 @@ public class VehicleListener implements Listener {
         for (Car car : Set.copyOf(this.cars.values())) {
             // On the car's region: hiding touches the tracker of the hidden entity
             this.scheduler.runOn(car.getSeat(), () -> player.hideEntity(this.plugin, car.getBedrockBody()), null);
+        }
+    }
+
+    /**
+     * Loaded the resource pack: the player sees the cars as one item model; declined or failed: as block displays
+     * again. Other states (accepted, downloaded) are still on the way.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onResourcePackStatus(PlayerResourcePackStatusEvent statusEvent) {
+        Player player = statusEvent.getPlayer();
+        if (this.bedrockPlayers.isBedrock(player)) return;
+        Boolean packModel = switch (statusEvent.getStatus()) {
+            case SUCCESSFULLY_LOADED -> true;
+            case DECLINED, FAILED_DOWNLOAD, FAILED_RELOAD, INVALID_URL, DISCARDED -> false;
+            default -> null;
+        };
+        if (packModel == null) return;
+        for (Car car : Set.copyOf(this.cars.values())) {
+            this.scheduler.runOn(car.getSeat(), () -> car.showTo(player, packModel, this.plugin), null);
         }
     }
 

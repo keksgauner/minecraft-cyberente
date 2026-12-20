@@ -10,7 +10,7 @@ Punkte entfernen und den Stand anpassen.
 
 1. **Zufallsrezepte-Welt** – [Plan](#plan-zufallsrezepte-welt).
 2. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-3. Zurückgestellt: Auto als Item-Model für Java, InfoWorld, New Dimensions.
+3. Zurückgestellt: InfoWorld, New Dimensions.
 
 ## Stand
 

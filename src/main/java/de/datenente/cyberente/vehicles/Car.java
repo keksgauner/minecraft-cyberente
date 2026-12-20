@@ -31,6 +31,7 @@ import de.datenente.cyberente.utils.CustomItem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import org.bukkit.Bukkit;
 import org.bukkit.Input;
 import org.bukkit.Location;
@@ -43,6 +44,7 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
@@ -67,6 +69,9 @@ import org.jspecify.annotations.Nullable;
  * <p>Bedrock drivers steer with their view instead of A/D: with touch or a controller, Geyser sets
  * left/right as soon as the stick is off center at all (no dead zone), the car would always turn.
  * The car turns towards the direction the driver looks, as fast as A/D would turn it.
+ *
+ * <p>Java players with the resource pack see one item display with the whole car ({@code cyberente:car_<color>})
+ * instead of the block displays: it is hidden by default, {@link #showTo} swaps the two for a player.
  *
  * <p>Bedrock players (Geyser) cannot see block displays. For them an invisible armor stand rides
  * along, wearing the item {@code cyberente:car_<color>} (base item paper) on its head. Geyser maps it
@@ -137,6 +142,9 @@ public final class Car implements Consumer<TaskHandle> {
     /** Seats for passengers (right click to get in), moved along with the car every tick. */
     final List<Pig> passengerSeats;
 
+    /** The whole car as one item model for Java players with the resource pack, hidden from everyone else. */
+    final ItemDisplay packBody;
+
     /** Stand-in body for Bedrock players (wears the car model), hidden from Java players. */
     final ArmorStand bedrockBody;
 
@@ -177,6 +185,7 @@ public final class Car implements Consumer<TaskHandle> {
             List<Pig> passengerSeats,
             List<BlockDisplay> parts,
             List<BlockDisplay> bodyParts,
+            ItemDisplay packBody,
             ArmorStand bedrockBody,
             float yaw,
             boolean steerByView,
@@ -195,6 +204,7 @@ public final class Car implements Consumer<TaskHandle> {
         this.steerByView = steerByView;
         this.messages = messages;
         this.parts = parts;
+        this.packBody = packBody;
         this.bedrockBody = bedrockBody;
         this.yaw = yaw;
         this.spawnYaw = yaw;
@@ -217,6 +227,7 @@ public final class Car implements Consumer<TaskHandle> {
             Plugin plugin,
             TaskScheduler scheduler,
             BedrockPlayers bedrockPlayers,
+            Predicate<Player> hasPack,
             Messages messages,
             CarSettings settings,
             HornKind hornKind,
@@ -237,7 +248,18 @@ public final class Car implements Consumer<TaskHandle> {
             passengerSeats.add(spawnSeat(world, location.clone().add(offset(yaw, offset.x, offset.y))));
         }
 
-        ItemStack bedrockModel = bedrockModel(model, color);
+        ItemDisplay packBody = world.spawn(location, ItemDisplay.class, display -> {
+            display.setItemStack(carItem(model, color));
+            display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+            display.setTransformation(CarModel.packTransformation(PASSENGER_HEIGHT, model.driver(), 0f));
+            display.setInterpolationDuration(CarModel.TURN_INTERPOLATION_TICKS);
+            display.setPersistent(false);
+            display.setRotation(yaw, 0f);
+            // Shown only to Java players with the resource pack (showTo)
+            display.setVisibleByDefault(false);
+        });
+
+        ItemStack bedrockModel = carItem(model, color);
         ArmorStand bedrockBody = world.spawn(location, ArmorStand.class, stand -> {
             // Bedrock still draws the equipment of invisible armor stands
             stand.setInvisible(true);
@@ -265,6 +287,7 @@ public final class Car implements Consumer<TaskHandle> {
 
         // Displays first: the first passenger is never a player, so the client never takes control
         parts.forEach(seat::addPassenger);
+        seat.addPassenger(packBody);
         seat.addPassenger(bedrockBody);
         seat.addPassenger(player);
 
@@ -275,6 +298,7 @@ public final class Car implements Consumer<TaskHandle> {
                 passengerSeats,
                 parts,
                 bodyParts,
+                packBody,
                 bedrockBody,
                 yaw,
                 steerByView,
@@ -290,6 +314,9 @@ public final class Car implements Consumer<TaskHandle> {
             return null;
         }
         car.task = task;
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (!bedrockPlayers.isBedrock(online) && hasPack.test(online)) car.showTo(online, true, plugin);
+        }
 
         world.playSound(location, Sound.BLOCK_IRON_DOOR_CLOSE, 1f, 1.2f);
         messages.send(player, "vehicle.controls");
@@ -330,13 +357,28 @@ public final class Car implements Consumer<TaskHandle> {
         return this.seat;
     }
 
-    /** The car item for the Bedrock model, see {@link CarModel#itemModel}. */
-    static ItemStack bedrockModel(CarModel model, String color) {
+    /** The car item of the resource pack (item display and Bedrock stand-in), see {@link CarModel#itemModel}. */
+    static ItemStack carItem(CarModel model, String color) {
         return CustomItem.of(Material.PAPER).itemModel(model.itemModel(color)).asItemStack();
     }
 
     public ArmorStand getBedrockBody() {
         return this.bedrockBody;
+    }
+
+    /**
+     * Shows a Java player the pack model (one item display) or the block displays. On the car's region: hiding
+     * touches the tracker of the hidden entity.
+     */
+    public void showTo(Player viewer, boolean packModel, Plugin plugin) {
+        if (this.removed) return;
+        if (packModel) {
+            viewer.showEntity(plugin, this.packBody);
+            this.parts.forEach(part -> viewer.hideEntity(plugin, part));
+        } else {
+            viewer.hideEntity(plugin, this.packBody);
+            this.parts.forEach(part -> viewer.showEntity(plugin, part));
+        }
     }
     // endregion
 
@@ -431,7 +473,13 @@ public final class Car implements Consumer<TaskHandle> {
         moveSeats(velocity);
         if (this.yaw != this.shownYaw) {
             this.shownYaw = this.yaw;
-            this.model.turn(this.parts, PASSENGER_HEIGHT, wrap(this.yaw - this.spawnYaw));
+            float turn = wrap(this.yaw - this.spawnYaw);
+            this.model.turn(this.parts, PASSENGER_HEIGHT, turn);
+            if (this.packBody.isValid()) {
+                this.packBody.setInterpolationDelay(0);
+                this.packBody.setTransformation(
+                        CarModel.packTransformation(PASSENGER_HEIGHT, this.model.driver(), turn));
+            }
         }
         this.bedrockBody.setRotation(this.yaw, 0f);
     }
@@ -511,12 +559,14 @@ public final class Car implements Consumer<TaskHandle> {
         this.hornSpeaker.play(this.seat, tune, notes, first);
     }
 
-    /** Repaints the body (Java displays and the Bedrock item). On the car's region. */
+    /** Repaints the body (block displays, pack model and the Bedrock item). On the car's region. */
     public void setColor(String color, Material bodyMaterial) {
         for (BlockDisplay part : this.bodyParts) {
             if (part.isValid()) part.setBlock(bodyMaterial.createBlockData());
         }
-        this.bedrockBody.getEquipment().setItem(EquipmentSlot.HEAD, bedrockModel(this.model, color));
+        ItemStack item = carItem(this.model, color);
+        if (this.packBody.isValid()) this.packBody.setItemStack(item);
+        this.bedrockBody.getEquipment().setItem(EquipmentSlot.HEAD, item);
     }
 
     /** Switches the horn of this car (the next press of the space bar uses it). */
@@ -559,6 +609,7 @@ public final class Car implements Consumer<TaskHandle> {
         for (BlockDisplay part : this.parts) {
             if (part.isValid()) part.remove();
         }
+        if (this.packBody.isValid()) this.packBody.remove();
         if (this.bedrockBody.isValid()) this.bedrockBody.remove();
         for (Pig passengerSeat : this.passengerSeats) {
             if (!passengerSeat.isValid()) continue;

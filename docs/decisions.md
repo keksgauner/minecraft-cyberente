@@ -644,3 +644,15 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   prüft beim Start, ob Extended mindestens `MINIMUM` (3.0.2) ist, und warnt sonst im Log.
 - **Konsequenzen:** Ein zu altes Extended schaltet das Plugin nicht ab: Der Updater kann das neue Extended dann
   noch installieren. Braucht das Plugin etwas Neues aus Extended, wird `MINIMUM` angehoben.
+
+## ADR-043: Auto auf Java als Item-Model aus dem Pack
+
+- **Kontext:** Das Auto bestand für Java-Spieler aus bis zu 20 Block-Displays. Das Pack hat das ganze Auto schon als
+  Item-Model (`cyberente:car_<modell>_<farbe>`), das Pack ist auf dem Server aber nicht Pflicht.
+- **Entscheidung (User, 2026-12-20):** Beides je nach Pack. Jedes Auto bekommt ein `ItemDisplay` mit dem Item-Model
+  (`FIXED`, `CarModel#packTransformation`), standardmäßig unsichtbar. Hat ein Java-Spieler das Pack geladen
+  (`PlayerResourcePackStatusEvent`, auch für Autos, die schon fahren), zeigt `Car#showTo` ihm das Item-Display und
+  blendet die Block-Displays aus; lehnt er ab oder scheitert das Laden, gilt wieder die Block-Ansicht.
+- **Konsequenzen:** Spieler ohne Pack sehen das Auto wie bisher. Mit Pack zeichnet der Client ein Modell statt vieler.
+  Die Lichter leuchten im Item-Model nicht extra. Der Renderer dreht Item-Displays um 180°; darauf beruht die Lage
+  des Modells.
