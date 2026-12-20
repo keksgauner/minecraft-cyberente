@@ -62,6 +62,7 @@ import de.datenente.cyberente.menu.QuickActionsDatapack;
 import de.datenente.cyberente.menu.QuickMenu;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
+import de.datenente.cyberente.platform.ExtendedVersion;
 import de.datenente.cyberente.platform.ResourcePackPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.recipes.BreadRecipe;
@@ -160,6 +161,7 @@ public final class CyberEnte extends JavaPlugin {
         // Platform & scheduling
         this.platform = new ServerPlatform(logger);
         logger.info("Server-Type: " + this.platform.getName());
+        ExtendedVersion.check(logger, getServer().getPluginManager());
         this.taskScheduler = new PaperFoliaTaskScheduler(this);
 
         // Configuration

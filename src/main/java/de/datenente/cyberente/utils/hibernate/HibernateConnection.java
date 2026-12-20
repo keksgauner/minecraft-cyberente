@@ -40,6 +40,7 @@ import org.hibernate.boot.registry.BootstrapServiceRegistry;
 import org.hibernate.boot.registry.BootstrapServiceRegistryBuilder;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
+import org.hibernate.cfg.HikariCPSettings;
 import org.hibernate.cfg.JdbcSettings;
 import org.hibernate.cfg.SchemaToolingSettings;
 import org.hibernate.exception.JDBCConnectionException;
@@ -57,8 +58,14 @@ import org.hibernate.exception.JDBCConnectionException;
  */
 public class HibernateConnection {
 
-    /** Built-in Hibernate pool: the DB executor has 2 threads, plus the watchdog and some headroom. */
+    /** Connections in the pool: the DB executor has 2 threads, plus the watchdog and some headroom. */
     static final int POOL_SIZE = 4;
+
+    /** Connections HikariCP keeps open while idle. */
+    static final int MIN_IDLE = 1;
+
+    /** HikariCP integration, shipped by CyberEnte-Extended since 3.0.2. */
+    static final String HIKARI_PROVIDER = "org.hibernate.hikaricp.internal.HikariCPConnectionProvider";
 
     @Getter
     final Logger logger;
@@ -95,12 +102,29 @@ public class HibernateConnection {
         this.connectionSettings.put(SchemaToolingSettings.JAKARTA_HBM2DDL_DATABASE_ACTION, "UPDATE");
         this.connectionSettings.put(JdbcSettings.ISOLATION, "READ_COMMITTED");
         // No AUTOCOMMIT: every unit of work runs in an explicit transaction (see fromTransaction).
-        // Connection pool: Hibernate's built-in pool is used on purpose. HikariCP/c3p0 would have to be
-        // shipped by the CyberEnte-Extended plugin (all deps are compileOnly), so it is not added here.
         this.connectionSettings.put(JdbcSettings.POOL_SIZE, POOL_SIZE);
+        // HikariCP comes with CyberEnte-Extended (all deps are compileOnly); an older Extended without it
+        // keeps Hibernate's built-in pool, so the updater can still bring the new Extended
+        if (hikariAvailable()) {
+            this.connectionSettings.put(JdbcSettings.CONNECTION_PROVIDER, HIKARI_PROVIDER);
+            this.connectionSettings.put(HikariCPSettings.HIKARI_MAX_SIZE, POOL_SIZE);
+            this.connectionSettings.put(HikariCPSettings.HIKARI_MIN_IDLE_SIZE, MIN_IDLE);
+        } else {
+            this.logger.warning("HikariCP not found (CyberEnte-Extended too old), using Hibernate's built-in pool.");
+        }
         this.connectionSettings.put(JdbcSettings.SHOW_SQL, debug);
         this.connectionSettings.put(JdbcSettings.FORMAT_SQL, debug);
         return this;
+    }
+
+    /** Whether CyberEnte-Extended ships the HikariCP integration next to Hibernate. */
+    static boolean hikariAvailable() {
+        try {
+            Class.forName(HIKARI_PROVIDER, false, SessionFactory.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError ex) {
+            return false;
+        }
     }
 
     /** Registers an entity. Must be called before the first connect; replayed on every reconnect. */

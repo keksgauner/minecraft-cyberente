@@ -634,3 +634,13 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   neue Modell nicht. Ändert sich `car-models.json`, muss die Kopie im Pack nachgezogen und `generate:car` ausgeführt
   werden. Die Sitz-Physik (Schwein, Hitbox) ist für alle Modelle gleich.
 - **Status:** akzeptiert
+
+## ADR-042: HikariCP-Pool und Mindest-Version von Extended
+
+- **Kontext:** Hibernate lief mit dem eingebauten Pool, der nicht für den Betrieb gedacht ist. Paper kennt keine
+  Mindest-Version für die Abhängigkeit CyberEnte-Extended.
+- **Entscheidung:** Extended 3.0.2 bringt `hibernate-hikaricp` mit. `HibernateConnection` nutzt HikariCP
+  (4 Verbindungen, 1 im Leerlauf), wenn die Klasse da ist, sonst den eingebauten Pool. `platform/ExtendedVersion`
+  prüft beim Start, ob Extended mindestens `MINIMUM` (3.0.2) ist, und warnt sonst im Log.
+- **Konsequenzen:** Ein zu altes Extended schaltet das Plugin nicht ab: Der Updater kann das neue Extended dann
+  noch installieren. Braucht das Plugin etwas Neues aus Extended, wird `MINIMUM` angehoben.
