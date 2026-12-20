@@ -21,7 +21,7 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package de.datenente.cyberente.listeners;
+package de.datenente.cyberente.sitting;
 
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -34,6 +34,7 @@ import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Pig;
@@ -47,7 +48,10 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
-/** Sitting on stairs that have a sign at one of their sides: an invisible pig is the seat. */
+/**
+ * Sitting on upright stairs that have a sign at one of their sides: an invisible pig is the seat.
+ * Upside-down stairs have no seat on top, so nobody sits on them.
+ */
 public class StairSittingListener implements Listener {
 
     /** Seat height relative to the stair block, so the player sits on the step. */
@@ -124,6 +128,7 @@ public class StairSittingListener implements Listener {
 
         Block clickedBlock = playerInteractEvent.getClickedBlock();
         if (clickedBlock == null || !(clickedBlock.getBlockData() instanceof Stairs stairs)) return;
+        if (!hasSeat(stairs.getHalf())) return;
         if (!hasSignAtSide(clickedBlock)) return;
 
         Player player = playerInteractEvent.getPlayer();
@@ -133,6 +138,11 @@ public class StairSittingListener implements Listener {
         Location sitLocation = clickedBlock.getLocation().add(0.5, SEAT_HEIGHT, 0.5);
         sitLocation.setYaw(yaw(stairs.getFacing()));
         setPlayerSitting(player, sitLocation);
+    }
+
+    /** Only an upright stair (bottom half) has a seat; an upside-down one (top half) does not. */
+    static boolean hasSeat(Bisected.Half half) {
+        return half == Bisected.Half.BOTTOM;
     }
 
     /** A sign (standing, wall or hanging) next to the stair, north/east/south/west. */

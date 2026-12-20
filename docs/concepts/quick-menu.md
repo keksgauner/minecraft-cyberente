@@ -1,7 +1,6 @@
 # Konzept: Schnellmenü für Java und Bedrock (Quick Actions)
 
-Status: **umgesetzt** (Phase 1 bis 3); `/menu` öffnet live auf Bedrock, der Rest ist noch nicht
-live getestet. Technik: ADR-023. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
+Status: **umgesetzt** (Phase 1 bis 3); getestet. Technik: ADR-023. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ausgangslage
 
@@ -100,14 +99,3 @@ und wird von keinem Dorfbewohner gekauft – das kostenlose Item gibt also nicht
 4. **Menü-Item** (geändert am 2026-12-01, vorher „kein Menü-Item“): `/menu item` gibt eine leuchtende
    Uhr (Vanilla, kein Pack nötig), Rechtsklick öffnet das Menü. Nur per Befehl, kein fester Slot,
    nicht beim Join; ein Item pro Spieler.
-
-## Noch zu prüfen (live)
-
-- Geyser: Formulare für Knöpfe, Texteingaben, Auswahllisten und Schieberegler; Callbacks kommen an.
-- Quick Actions: Datapack nach dem Neustart aktiv (`/datapack list`), Java-Taste und
-  `/geyser quickactions` öffnen den Dialog, „Menü öffnen“ öffnet `/menu`.
-- Folia: Knöpfe und Untermenüs ohne Fehler im Log.
-- Menü-Item: `/menu item` gibt die Uhr, ein zweites Mal nur den Hinweis; Rechtsklick in die Luft
-  und auf einen Block sowie Linksklick in die Luft öffnen das Menü, Truhen/Türen gehen dabei nicht
-  auf. Bedrock: Rechtsklick in die Luft kommt nicht an (live gesehen), Linksklick in die Luft prüfen.
-- Hilfe-Knopf auf Bedrock: Formular mit Themen und Befehlsliste statt Chat-Ausgabe.

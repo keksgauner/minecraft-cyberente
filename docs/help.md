@@ -47,7 +47,7 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 
 ## 🪑 Auf Treppen sitzen – `/cyberente help sit` (oder `sitzen`)
 
-- Stell ein Schild direkt neben eine Treppe (an eine der vier Seiten).
+- Stell ein Schild direkt neben eine Treppe (an eine der vier Seiten). Umgedrehte Treppen gehen nicht.
 - Rechtsklick bzw. Benutzen auf die Treppe setzt dich hin, mit **Schleichen** stehst du wieder auf.
 
 ## 🐔 Huhn beschwören – `/cyberente help chicken` (oder `huhn`)

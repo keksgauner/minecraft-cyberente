@@ -160,7 +160,7 @@ spotless {
     format "misc", {
         target fileTree(".") {
             include("**/*.md", "**/.gitignore", "LICENSE_HEADER", "**/*.yaml", "**/*.yml", "**/*.json")
-            exclude("**/build/**", "**/build-*/**", "**/*.gradle")
+            exclude("**/build/**", "**/build-*/**", "**/*.gradle", "archive/**")
         }
         trimTrailingWhitespace()
         leadingTabsToSpaces(2)
@@ -169,7 +169,7 @@ spotless {
     java {
         target fileTree(".") {
             include("**/*.java")
-            exclude("**/build/**", "**/build-*/**")
+            exclude("**/build/**", "**/build-*/**", "archive/**")
         }
         toggleOffOn()
         palantirJavaFormat()

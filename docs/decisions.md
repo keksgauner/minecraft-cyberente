@@ -230,7 +230,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     markierte GitHub-Pre-Releases; `[]` = nur stabil (Standard). `updater/PreReleases` bestimmt die Art aus dem
     Tag-Suffix (`Release#isOffered`), bei Modrinth ergänzen `alpha`/`beta` die Versionstypen (`rc`/`snapshot` gibt
     es dort nicht). Altes `true` → `["alpha","beta","rc","snapshot"]`, `false` → `[]` (`PreReleasesAdapter` liest
-    beide Formen, `configVersion` 6). Befehl `prereleases <eintrag|all> <art,…|none>`. Vorbild: EnderNation-Updater.
+    beide Formen, `configVersion` 6). Befehl `prereleases <eintrag|all> <art,…|none>`.
   - **`requireChecksum: false` gilt für alle Quellen** (Nachtrag des Users, 2026-12-15; vorher nur `url`): ohne
     veröffentlichte Prüfsumme lädt `FileInstaller` die Datei, loggt ihren SHA-256 und installiert sie
     (`PluginTarget#verifiable`). Eine vorhandene Prüfsumme wird weiter geprüft. Standard bleibt `true`. Das
@@ -634,3 +634,25 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   neue Modell nicht. Ändert sich `car-models.json`, muss die Kopie im Pack nachgezogen und `generate:car` ausgeführt
   werden. Die Sitz-Physik (Schwein, Hitbox) ist für alle Modelle gleich.
 - **Status:** akzeptiert
+
+## ADR-042: HikariCP-Pool und Mindest-Version von Extended
+
+- **Kontext:** Hibernate lief mit dem eingebauten Pool, der nicht für den Betrieb gedacht ist. Paper kennt keine
+  Mindest-Version für die Abhängigkeit CyberEnte-Extended.
+- **Entscheidung:** Extended 3.0.2 bringt `hibernate-hikaricp` mit. `HibernateConnection` nutzt HikariCP
+  (4 Verbindungen, 1 im Leerlauf), wenn die Klasse da ist, sonst den eingebauten Pool. `platform/ExtendedVersion`
+  prüft beim Start, ob Extended mindestens `MINIMUM` (3.0.2) ist, und warnt sonst im Log.
+- **Konsequenzen:** Ein zu altes Extended schaltet das Plugin nicht ab: Der Updater kann das neue Extended dann
+  noch installieren. Braucht das Plugin etwas Neues aus Extended, wird `MINIMUM` angehoben.
+
+## ADR-043: Auto auf Java als Item-Model aus dem Pack
+
+- **Kontext:** Das Auto bestand für Java-Spieler aus bis zu 20 Block-Displays. Das Pack hat das ganze Auto schon als
+  Item-Model (`cyberente:car_<modell>_<farbe>`), das Pack ist auf dem Server aber nicht Pflicht.
+- **Entscheidung (User, 2026-12-20):** Beides je nach Pack. Jedes Auto bekommt ein `ItemDisplay` mit dem Item-Model
+  (`FIXED`, `CarModel#packTransformation`), standardmäßig unsichtbar. Hat ein Java-Spieler das Pack geladen
+  (`PlayerResourcePackStatusEvent`, auch für Autos, die schon fahren), zeigt `Car#showTo` ihm das Item-Display und
+  blendet die Block-Displays aus; lehnt er ab oder scheitert das Laden, gilt wieder die Block-Ansicht.
+- **Konsequenzen:** Spieler ohne Pack sehen das Auto wie bisher. Mit Pack zeichnet der Client ein Modell statt vieler.
+  Die Lichter leuchten im Item-Model nicht extra. Der Renderer dreht Item-Displays um 180°; darauf beruht die Lage
+  des Modells.
