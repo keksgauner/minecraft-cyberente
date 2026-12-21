@@ -64,6 +64,9 @@ public class HibernateConnection {
     /** Connections HikariCP keeps open while idle. */
     static final int MIN_IDLE = 1;
 
+    /** The MariaDB JDBC driver, shipped by CyberEnte-Extended. */
+    static final String MARIADB_DRIVER = "org.mariadb.jdbc.Driver";
+
     /** HikariCP integration, shipped by CyberEnte-Extended since 3.0.2. */
     static final String HIKARI_PROVIDER = "org.hibernate.hikaricp.internal.HikariCPConnectionProvider";
 
@@ -95,6 +98,9 @@ public class HibernateConnection {
                 JdbcSettings.JAKARTA_JDBC_URL,
                 "jdbc:mariadb://" + host + ":" + port + "/" + database
                         + "?autoReconnect=true&connectTimeout=5000&socketTimeout=30000&tcpKeepAlive=true");
+        // Named explicitly: without it HikariCP asks DriverManager, which does not see the driver in the
+        // CyberEnte-Extended jar (own plugin classloader) and fails with "No suitable driver"
+        this.connectionSettings.put(JdbcSettings.JAKARTA_JDBC_DRIVER, MARIADB_DRIVER);
         this.connectionSettings.put(JdbcSettings.JAKARTA_JDBC_USER, username);
         this.connectionSettings.put(JdbcSettings.JAKARTA_JDBC_PASSWORD, password);
         // Intentional: schema "update" keeps the tables in sync with the entities. Good enough for this
