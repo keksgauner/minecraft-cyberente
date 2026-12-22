@@ -73,10 +73,13 @@ Im Spiel zeigt `/cyberente help` (kurz `/ce`) die Befehle und Anleitungen; diese
 **Schritte:**
 
 ```bash
-git clone https://github.com/keksgauner/minecraft-cyberente.git
+git clone --recurse-submodules https://github.com/keksgauner/minecraft-cyberente.git
 cd minecraft-cyberente
 ./gradlew build
 ```
+
+📦 Die Submodule `other/minecraft-cyberente-extended` und `other/minecraft-cyberente-resource-pack` werden mit
+`--recurse-submodules` geladen. Wurde ohne geklont oder ist ein Ordner leer: `git submodule update --init`.
 
 ⚠️ `./gradlew build` führt vorher `spotlessApply` aus und **formatiert die Quelldateien um** (Java, Gradle, Markdown, YAML, JSON).
 
