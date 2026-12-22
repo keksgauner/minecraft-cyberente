@@ -62,7 +62,7 @@ class CarModelsTest {
 
     @Test
     void classicComesFirstAndAllModelsAreThere() {
-        assertEquals(List.of("classic", "sports", "sedan", "compact", "van"), MODELS.ids());
+        assertEquals(List.of("classic", "sports", "sedan", "compact", "van", "rover"), MODELS.ids());
         assertEquals("classic", MODELS.orDefault("gibtsnicht").id());
         assertEquals("sports", MODELS.get("SPORTS").orElseThrow().id());
     }
@@ -105,7 +105,7 @@ class CarModelsTest {
     @Test
     void placesDoNotOverlapAndTheDriverSitsLeft() {
         assertEquals(
-                List.of(4, 2, 4, 2, 6),
+                List.of(4, 2, 4, 2, 6, 2),
                 MODELS.ids().stream().map(id -> MODELS.orDefault(id).places()).toList());
         for (String id : MODELS.ids()) {
             CarModel model = MODELS.get(id).orElseThrow();

@@ -23,11 +23,14 @@
  */
 package de.datenente.cyberente.listeners;
 
+import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ResourcePackPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.utils.worlds.generators.MarsGenerator;
+import de.datenente.cyberente.utils.worlds.generators.MoonGenerator;
 import de.datenente.cyberente.vehicles.Car;
 import de.datenente.cyberente.vehicles.CarModel;
 import de.datenente.cyberente.vehicles.CarModels;
@@ -42,6 +45,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
@@ -110,6 +114,9 @@ public class VehicleListener implements Listener {
     /** Players being put on a passenger seat right now (so {@link #onBodyEnter} lets them in). */
     final Set<UUID> boarding = ConcurrentHashMap.newKeySet();
 
+    /** Knows the space worlds, where some models are faster. */
+    final WorldsConfig worldsConfig;
+
     /** The car models from car-models.json. */
     final CarModels models;
 
@@ -130,9 +137,11 @@ public class VehicleListener implements Listener {
             Messages messages,
             CarSettings settings,
             CarModels models,
+            WorldsConfig worldsConfig,
             ResourcePackPlayers resourcePackPlayers) {
         this.settings = settings;
         this.models = models;
+        this.worldsConfig = worldsConfig;
         this.colorKey = new NamespacedKey(plugin, "car_color");
         this.modelKey = new NamespacedKey(plugin, "car_model");
         this.resourcePackPlayers = resourcePackPlayers;
@@ -177,6 +186,7 @@ public class VehicleListener implements Listener {
                 this.resourcePackPlayers::hasPack,
                 this.messages,
                 this.settings,
+                isSpaceWorld(player.getWorld()),
                 hornOf(player),
                 this.hornSpeaker,
                 removed -> {
@@ -195,9 +205,16 @@ public class VehicleListener implements Listener {
         return this.models;
     }
 
-    /** Top speed of a car model in km/h, for the model lists. */
-    public long maxSpeedKmh(CarModel model) {
-        return this.settings.maxSpeedKmh(model.id());
+    /** Top speed of a car model in km/h in the player's world, for the model lists. On the player's thread. */
+    public long maxSpeedKmh(Player player, CarModel model) {
+        return this.settings.maxSpeedKmh(model.id(), isSpaceWorld(player.getWorld()));
+    }
+
+    /** Space worlds of worlds.json, and moon and mars worlds from the bukkit.yml. */
+    boolean isSpaceWorld(World world) {
+        return world.getGenerator() instanceof MoonGenerator
+                || world.getGenerator() instanceof MarsGenerator
+                || this.worldsConfig.isSpaceWorld(world.getName());
     }
 
     /** The player's car colour, default {@link #DEFAULT_COLOR}. On the player's thread. */

@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import de.datenente.cyberente.vehicles.CarSettings;
 import de.datenente.cyberente.vehicles.HornKind;
 import de.datenente.cyberente.vehicles.HornTune;
 import java.io.IOException;
@@ -36,6 +37,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -75,7 +77,7 @@ class VehicleConfigTest {
         assertEquals(72, config.getModelMaxSpeedsKmh().get("sports"));
         assertEquals(32.4, config.getModelMaxSpeedsKmh().get("van"));
         JsonObject speeds = written(folder, VehicleConfig.FILE_NAME).getAsJsonObject("modelMaxSpeedKmh");
-        assertEquals(5, speeds.size());
+        assertEquals(6, speeds.size());
         assertEquals(
                 4, written(folder, VehicleConfig.FILE_NAME).get("configVersion").getAsInt());
     }
@@ -92,6 +94,35 @@ class VehicleConfigTest {
         assertEquals(VehicleConfig.MAX_SPEED_KMH, config.getModelMaxSpeedsKmh().get("sports"));
         assertEquals(20, config.getModelMaxSpeedsKmh().get("van"));
         assertEquals(43.2, config.getModelMaxSpeedsKmh().get("classic"));
+    }
+
+    @Test
+    void theRoverIsFasterInSpaceWorldsOthersAreNot(@TempDir Path folder) throws IOException {
+        // A file from before the rover
+        write(folder, VehicleConfig.FILE_NAME, "{\"configVersion\": 4, \"modelMaxSpeedKmh\": {\"sports\": 60}}");
+
+        VehicleConfig config = new VehicleConfig(LOGGER, folder);
+        CarSettings settings = CarSettings.of(config);
+
+        assertEquals(Map.of("rover", 100.0), config.getModelSpaceSpeedsKmh());
+        assertEquals(43, settings.maxSpeedKmh("rover", false));
+        assertEquals(100, settings.maxSpeedKmh("rover", true));
+        assertEquals(60, settings.maxSpeedKmh("sports", true));
+        assertTrue(written(folder, VehicleConfig.FILE_NAME).has("modelSpaceSpeedKmh"));
+    }
+
+    @Test
+    void ownSpaceSpeedsStayAndAreClamped(@TempDir Path folder) throws IOException {
+        write(
+                folder,
+                VehicleConfig.FILE_NAME,
+                "{\"configVersion\": 4, \"modelSpaceSpeedKmh\": {\"rover\": 80, \"van\": 500}}");
+
+        VehicleConfig config = new VehicleConfig(LOGGER, folder);
+
+        assertEquals(80, config.getModelSpaceSpeedsKmh().get("rover"));
+        assertEquals(
+                VehicleConfig.MAX_SPEED_KMH, config.getModelSpaceSpeedsKmh().get("van"));
     }
 
     @Test

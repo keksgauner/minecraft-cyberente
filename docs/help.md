@@ -40,9 +40,10 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 - **Vorwärts** (W) gibt Gas, **Rückwärts** (S) bremst bzw. fährt rückwärts.
 - Java: **A**/**D** lenken. Bedrock: Das Auto lenkt dorthin, wohin du schaust.
 - **Springen** hupt, **Schleichen** steigt aus – dann verschwindet das Auto.
-- Mitfahren: Rechtsklick bzw. Benutzen auf ein Auto setzt dich auf einen freien Platz (Sportwagen und Kleinwagen 2, Klassisch und Limousine 4, Bus 6 Plätze), **Schleichen** steigt aus.
+- Mitfahren: Rechtsklick bzw. Benutzen auf ein Auto setzt dich auf einen freien Platz (Sportwagen, Kleinwagen und Raumauto 2, Klassisch und Limousine 4, Bus 6 Plätze), **Schleichen** steigt aus.
 - Jedes Modell fährt anders schnell: Sportwagen am schnellsten, Bus am langsamsten.
 - Ohne Wert zeigen `/car model`, `/car color` und `/car horn` die Auswahl zum Anklicken (Hupen: Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel, Bootshupe) – auch im `/menu` unter Auto.
+- Das Raumauto (`/car model rover`) ist auf Mond und Mars am schnellsten.
 - Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar.
 
 ## 🪑 Auf Treppen sitzen – `/cyberente help sit` (oder `sitzen`)
@@ -66,7 +67,8 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 
 - Welten können eine Gruppe mit eigenem Inventar bilden. Wechselst du in eine andere Gruppe,
   bekommst du das Inventar dieser Gruppe.
-- Auf Mond und Mars gilt eine eigene Schwerkraft, dort bist du im Kreativmodus.
+- Auf Mond und Mars gilt eine eigene Schwerkraft. Der Mond ist eine Survival-Welt mit Erzen, Höhlen, einer Raumstation
+  und Mondkühen mit Helm; auf dem Mars bist du im Kreativmodus.
 - OPs verwalten Welten mit `/worlds`.
 
 ## 💀 Tod – `/cyberente help death` (oder `tod`)

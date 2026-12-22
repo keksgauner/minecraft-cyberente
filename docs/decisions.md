@@ -656,3 +656,22 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Konsequenzen:** Spieler ohne Pack sehen das Auto wie bisher. Mit Pack zeichnet der Client ein Modell statt vieler.
   Die Lichter leuchten im Item-Model nicht extra. Der Renderer dreht Item-Displays um 180°; darauf beruht die Lage
   des Modells.
+
+## ADR-044: Mond als Survival-Welt mit Raumstation, Raumauto und Mondkühen
+
+- **Kontext (User, 2026-12-22):** Der Mond soll Survival sein, mit Erzen, einer großen Raumstation, einem kleinen
+  schnellen Raumauto und Kühen mit Helm. Die bestehende Mondwelt bleibt.
+- **Entscheidung:**
+  - Der Mond setzt Survival, der Mars bleibt Creative. Wer sich im Creative auf dem Mond ausgeloggt hat, wird beim
+    nächsten Join einmal umgestellt (`moon/MoonRules`).
+  - Die Oberflächenhöhe des `MoonGenerator` bleibt unverändert, damit an alten Chunks keine Kanten entstehen. Neue
+    Chunks bekommen Tiefenschiefer mit Erzen und Tunnel. Kein Sauerstoffsystem.
+  - Raumstation (`moon/station`): einmal pro Mondwelt, auch in bestehenden. Steht am Spawn schon etwas, das nicht
+    natürlich ist, wird ein freier Platz in der Nähe gesucht; es wird nie etwas überbaut. Merker im PDC der Welt.
+  - Mondkühe (`moon/MoonCows`) erscheinen in der Nähe von Spielern statt beim Generieren, sonst gäbe es in alten Chunks
+    keine. Clients zeichnen auf Kühen keine Ausrüstung: Der Helm ist ein mitreitendes Glas-Display (`CowHelmet`), für
+    Bedrock ein Rüstungsständer mit `cyberente:cow_helmet` aus dem Pack (ab 3.0.8).
+  - Das Raumauto (`rover`) fährt überall, in Weltraumwelten mit `modelSpaceSpeedKmh` (Standard 100 km/h).
+- **Konsequenzen:** Mond und Mars gehören in getrennte Welt-Gruppen. Die Station ist nicht geschützt. Tiefe Schichten
+  alter Chunks bleiben reiner Endstein ohne Erze.
+- **Status:** akzeptiert

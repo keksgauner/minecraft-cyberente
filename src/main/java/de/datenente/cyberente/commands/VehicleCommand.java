@@ -195,7 +195,7 @@ public class VehicleCommand extends Command implements TreeCommand {
         for (String id : this.vehicleListener.models().ids()) {
             CarModel model = this.vehicleListener.models().orDefault(id);
             String name = this.messages.raw(MODEL_NAME_PREFIX + id);
-            long kmh = this.vehicleListener.maxSpeedKmh(model);
+            long kmh = this.vehicleListener.maxSpeedKmh(player, model);
             if (id.equals(current)) {
                 this.messages.send(player, "vehicle.model.list.current", name, kmh, model.places());
                 continue;
