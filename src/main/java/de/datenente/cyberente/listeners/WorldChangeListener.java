@@ -27,6 +27,7 @@ import de.datenente.cyberente.configuration.FileConfig;
 import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.configuration.mappings.PlayerInventoryObject;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.moon.MoonRules;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import de.datenente.cyberente.utils.worlds.generators.MarsGenerator;
 import de.datenente.cyberente.utils.worlds.generators.MoonGenerator;
@@ -49,11 +50,13 @@ public class WorldChangeListener implements Listener {
     final Plugin plugin;
     final WorldsConfig worldsConfig;
 
+    final MoonRules moonRules;
     final Messages messages;
 
-    public WorldChangeListener(Plugin plugin, WorldsConfig worldsConfig, Messages messages) {
+    public WorldChangeListener(Plugin plugin, WorldsConfig worldsConfig, MoonRules moonRules, Messages messages) {
         this.plugin = plugin;
         this.worldsConfig = worldsConfig;
+        this.moonRules = moonRules;
         this.messages = messages;
     }
 
@@ -127,10 +130,7 @@ public class WorldChangeListener implements Listener {
         }
 
         if (world.getGenerator() instanceof MoonGenerator) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, PotionEffect.INFINITE_DURATION, 2));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, PotionEffect.INFINITE_DURATION, 2));
-            player.setGameMode(GameMode.CREATIVE);
-
+            this.moonRules.enter(player);
             this.messages.send(player, "worlds.welcome-moon");
             return;
         }

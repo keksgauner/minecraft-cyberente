@@ -1,6 +1,6 @@
 # Weitermachen – Stand und nächste Schritte
 
-Stand: 2026-12-20. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
+Stand: 2026-12-22. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
 fortgesetzt werden. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Nächste Punkte
@@ -17,6 +17,11 @@ Punkte entfernen und den Stand anpassen.
 Plugin **3.9.6** und Resource Pack **3.0.7** sind auf `master` veröffentlicht und getestet. Was das Plugin
 kann, steht in [features.md](features.md), die Entscheidungen in [decisions.md](decisions.md). Die
 Zufallsrezepte-Welt ist noch nicht angefangen.
+
+## Zu prüfen: Mond (3.9.8)
+
+Im Spiel noch nicht getestet: Aussehen und Zugänge der Raumstation, Sitz des Kuhhelms (Java und Bedrock, Bedrock-Höhe im
+Pack in `scripts/generate_cow_helmet.py`), Raumauto bei 100 km/h auf unebenem Gelände.
 
 ## Plan: Zufallsrezepte-Welt
 

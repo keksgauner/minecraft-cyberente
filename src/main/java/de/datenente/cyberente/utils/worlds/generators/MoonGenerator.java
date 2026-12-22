@@ -24,6 +24,7 @@
 package de.datenente.cyberente.utils.worlds.generators;
 
 import de.datenente.cyberente.utils.worlds.populator.CraterPopulator;
+import de.datenente.cyberente.utils.worlds.populator.MoonOrePopulator;
 import java.util.List;
 import java.util.Random;
 import org.bukkit.Material;
@@ -35,35 +36,34 @@ import org.bukkit.util.noise.SimplexOctaveGenerator;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * A custom chunk generator for a moon-like world.
- * <p>
- * This generator creates a surface using Simplex noise and populates it with end stone.
- * It also generates bedrock at the bottom of the world.
+ * The moon: hills of end stone above deepslate with ores ({@link MoonOrePopulator}), tunnels and craters.
+ *
+ * <p>The surface height must stay as it is: existing moon worlds keep their explored chunks, another height would leave
+ * cliffs at the border to new ones.
  */
 public class MoonGenerator extends ChunkGenerator {
 
-    // END_STONE -> DEEP_SLATE_STONE
+    // region Surface (do not change, see the class comment)
+    static final int SURFACE_OCTAVES = 6;
+    static final double SURFACE_SCALE = 0.008;
+    static final double SURFACE_FREQUENCY = 1;
+    static final double SURFACE_AMPLITUDE = 1;
+    static final double HEIGHT_DIFFERENCE = 40;
+    static final int BASE_HEIGHT = 84;
+    // endregion
 
-    // The octaves parameter sets the number of functions used.
-    // More octaves result in a more detailed surface.
-    int octaves = 6;
-    // The scale parameter determines at what distance to view the surface.
-    // Zoom out/zoom in.
-    double scale = 0.008;
-    // The frequency parameter sets how much detail each octave adds to the surface.
-    // A frequency of 1 results in each octave having the same impact on the resulting surface.
-    // A frequency of smaller than 1 results in later octaves generating a smoother surface
-    double frequency = 1;
-    // The amplitude parameter sets how much each octave contributes to the overall surface.
-    // An amplitude of 1 results in each octave having the same impact on the resulting surface.
-    // An amplitude of smaller than 1 results in later octaves adding smaller changes to the surface.
-    // Also known as Persistence
-    double amplitude = 1;
-    // The height parameter sets the height difference.
-    // With 15 you get a difference 15 and -15.
-    double heightDifference = 40;
-    // The height parameter sets the height of the surface.
-    int height = 84;
+    /** End stone above the deepslate, in blocks. */
+    static final int CRUST_DEPTH = 12;
+
+    // region Tunnels: where two noises are both close to zero
+    static final int TUNNEL_OCTAVES = 2;
+    static final double TUNNEL_SCALE = 0.02;
+    static final double TUNNEL_WIDTH = 0.07;
+    /** The second noise uses another seed, otherwise both would be the same. */
+    static final long TUNNEL_SEED_OFFSET = 7919;
+    /** Solid blocks kept above the bottom of the world. */
+    static final int TUNNEL_FLOOR = 8;
+    // endregion
 
     @Override
     public void generateSurface(
@@ -72,32 +72,30 @@ public class MoonGenerator extends ChunkGenerator {
             int chunkX,
             int chunkZ,
             @NotNull ChunkData chunkData) {
-
-        int maxHeight = chunkData.getMaxHeight();
         int minHeight = chunkData.getMinHeight();
-        int worldX = chunkX * 16;
-        int worldZ = chunkZ * 16;
-
-        SimplexOctaveGenerator noiseGenerator = new SimplexOctaveGenerator(worldInfo.getSeed(), this.octaves);
-        noiseGenerator.setScale(this.scale);
+        SimplexOctaveGenerator noise = surfaceNoise(worldInfo.getSeed());
 
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                int realX = worldX + x;
-                int realZ = worldZ + z;
-
-                double terrainNoise = noiseGenerator.noise(realX, realZ, frequency, amplitude, true);
-                int blockHeight = (int) Math.round(terrainNoise * heightDifference);
-                blockHeight += this.height;
-
-                if (blockHeight > maxHeight) {
-                    blockHeight = maxHeight;
-                }
-                for (int y = minHeight; y < blockHeight; y++) {
-                    chunkData.setBlock(x, y, z, Material.END_STONE);
-                }
+                int surface =
+                        Math.min(surfaceHeight(noise, chunkX * 16 + x, chunkZ * 16 + z), chunkData.getMaxHeight());
+                int crust = Math.max(minHeight, surface - CRUST_DEPTH);
+                chunkData.setRegion(x, minHeight, z, x + 1, crust, z + 1, Material.DEEPSLATE);
+                chunkData.setRegion(x, crust, z, x + 1, surface, z + 1, Material.END_STONE);
             }
         }
+    }
+
+    static SimplexOctaveGenerator surfaceNoise(long seed) {
+        SimplexOctaveGenerator noise = new SimplexOctaveGenerator(seed, SURFACE_OCTAVES);
+        noise.setScale(SURFACE_SCALE);
+        return noise;
+    }
+
+    /** The first air block above the ground (without craters and tunnels). */
+    static int surfaceHeight(SimplexOctaveGenerator noise, int x, int z) {
+        double terrain = noise.noise(x, z, SURFACE_FREQUENCY, SURFACE_AMPLITUDE, true);
+        return (int) Math.round(terrain * HEIGHT_DIFFERENCE) + BASE_HEIGHT;
     }
 
     @Override
@@ -121,8 +119,45 @@ public class MoonGenerator extends ChunkGenerator {
         }
     }
 
+    /** Long tunnels; some reach the surface, these are the ways in. */
+    @Override
+    public void generateCaves(
+            @NotNull WorldInfo worldInfo,
+            @NotNull Random random,
+            int chunkX,
+            int chunkZ,
+            @NotNull ChunkData chunkData) {
+        SimplexOctaveGenerator surface = surfaceNoise(worldInfo.getSeed());
+        SimplexOctaveGenerator first = tunnelNoise(worldInfo.getSeed() + TUNNEL_SEED_OFFSET);
+        SimplexOctaveGenerator second = tunnelNoise(worldInfo.getSeed() - TUNNEL_SEED_OFFSET);
+
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int worldX = chunkX * 16 + x;
+                int worldZ = chunkZ * 16 + z;
+                int top = Math.min(surfaceHeight(surface, worldX, worldZ), chunkData.getMaxHeight());
+                for (int y = chunkData.getMinHeight() + TUNNEL_FLOOR; y < top; y++) {
+                    // The second noise is only needed in the few places where the first one fits
+                    if (isTunnel(first, worldX, y, worldZ) && isTunnel(second, worldX, y, worldZ)) {
+                        chunkData.setBlock(x, y, z, Material.CAVE_AIR);
+                    }
+                }
+            }
+        }
+    }
+
+    static SimplexOctaveGenerator tunnelNoise(long seed) {
+        SimplexOctaveGenerator noise = new SimplexOctaveGenerator(seed, TUNNEL_OCTAVES);
+        noise.setScale(TUNNEL_SCALE);
+        return noise;
+    }
+
+    static boolean isTunnel(SimplexOctaveGenerator noise, int x, int y, int z) {
+        return Math.abs(noise.noise(x, y, z, 2, 0.5, true)) < TUNNEL_WIDTH;
+    }
+
     @Override
     public @NotNull List<BlockPopulator> getDefaultPopulators(@NotNull World world) {
-        return List.of(new CraterPopulator());
+        return List.of(new CraterPopulator(), new MoonOrePopulator());
     }
 }

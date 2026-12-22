@@ -40,9 +40,10 @@
         "<white>Vorwärts</white> gibt Gas, <white>Rückwärts</white> bremst bzw. fährt rückwärts.",
         "Java: <white>A</white> und <white>D</white> lenken. Bedrock: Das Auto lenkt dorthin, wohin du schaust.",
         "<white>Springen</white> hupt, <white>Schleichen</white> steigt aus \u2013 dann verschwindet das Auto.",
-        "Mitfahren: Rechtsklick bzw. Benutzen auf ein Auto setzt dich auf einen freien Platz (Sportwagen und Kleinwagen 2, Klassisch und Limousine 4, Bus 6 Plätze), <white>Schleichen</white> steigt aus.",
+        "Mitfahren: Rechtsklick bzw. Benutzen auf ein Auto setzt dich auf einen freien Platz (Sportwagen, Kleinwagen und Raumauto 2, Klassisch und Limousine 4, Bus 6 Plätze), <white>Schleichen</white> steigt aus.",
         "Jedes Modell fährt anders schnell: Sportwagen am schnellsten, Bus am langsamsten.",
         "Ohne Wert zeigen <yellow>/car model</yellow>, <yellow>/car color</yellow> und <yellow>/car horn</yellow> die Auswahl zum Anklicken (Hupen: Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel, Bootshupe) \u2013 auch im <yellow>/menu</yellow> unter Auto.",
+        "Das Raumauto (<yellow>/car model rover</yellow>) ist auf Mond und Mars am schnellsten.",
         "Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar."
       ]
     },
@@ -84,7 +85,7 @@
       "title": "Welten",
       "lines": [
         "Welten können eine Gruppe mit eigenem Inventar bilden. Wechselst du die Gruppe, bekommst du das Inventar der neuen Gruppe.",
-        "Auf Mond und Mars gilt eigene Schwerkraft, dort bist du im Kreativmodus."
+        "Auf Mond und Mars gilt eigene Schwerkraft. Der Mond ist eine Survival-Welt mit Erzen, Höhlen, einer Raumstation und Mondkühen mit Helm; auf dem Mars bist du im Kreativmodus."
       ]
     },
     {

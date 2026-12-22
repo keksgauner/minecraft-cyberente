@@ -61,6 +61,9 @@ import de.datenente.cyberente.menu.MenuItem;
 import de.datenente.cyberente.menu.QuickActionsDatapack;
 import de.datenente.cyberente.menu.QuickMenu;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.moon.MoonCows;
+import de.datenente.cyberente.moon.MoonRules;
+import de.datenente.cyberente.moon.station.MoonStation;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ExtendedVersion;
 import de.datenente.cyberente.platform.ResourcePackPlayers;
@@ -322,6 +325,7 @@ public final class CyberEnte extends JavaPlugin {
                 this.messages,
                 CarSettings.of(this.vehicleConfig),
                 CarModels.bundled(getLogger()),
+                this.worldsConfig,
                 resourcePackPlayers);
         this.deathSkullListener = new DeathSkullListener(this, this.messages);
 
@@ -338,7 +342,7 @@ public final class CyberEnte extends JavaPlugin {
                 this);
         pluginManager.registerEvents(new DropChestListener(this.pluginConfig.getDropChestRange()), this);
         // Off by default (config.json features.cheatBlock): it cancels every non-survival game mode
-        // change, which breaks the creative mode in moon/mars worlds and /gm, and blocks all game rules.
+        // change, which breaks the creative mode in mars worlds and /gm, and blocks all game rules.
         if (this.pluginConfig.isCheatBlockEnabled()) {
             pluginManager.registerEvents(new CheatBlockListener(this.messages), this);
         }
@@ -350,7 +354,14 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(new ReplantListener(), this);
         pluginManager.registerEvents(this.stairSittingListener, this);
         pluginManager.registerEvents(this.vehicleListener, this);
-        pluginManager.registerEvents(new WorldChangeListener(this, this.worldsConfig, this.messages), this);
+        // The moon: survival with low gravity, cows with helmets, the space station
+        MoonRules moonRules = new MoonRules(this);
+        pluginManager.registerEvents(moonRules, this);
+        pluginManager.registerEvents(new WorldChangeListener(this, this.worldsConfig, moonRules, this.messages), this);
+        MoonCows moonCows = new MoonCows(this, this.taskScheduler, this.bedrockPlayers);
+        pluginManager.registerEvents(moonCows, this);
+        moonCows.start();
+        pluginManager.registerEvents(new MoonStation(this, getLogger(), this.taskScheduler), this);
         this.signColorListener = new SignColorListener(this, this.taskScheduler);
         pluginManager.registerEvents(this.signColorListener, this);
         pluginManager.registerEvents(
