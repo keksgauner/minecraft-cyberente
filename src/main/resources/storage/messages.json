@@ -623,6 +623,7 @@
   "vehicle.model.list.header": "<gold>Automodelle</gold> <gray>(anklicken: wählen)</gray>",
   "vehicle.model.name.classic": "Klassisch",
   "vehicle.model.name.compact": "Kleinwagen",
+  "vehicle.model.name.rover": "Raumauto",
   "vehicle.model.name.sedan": "Limousine",
   "vehicle.model.name.sports": "Sportwagen",
   "vehicle.model.name.van": "Bus",

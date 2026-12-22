@@ -80,6 +80,9 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
     /** Section prefix for log keys of the model speeds, see {@link #HORNS}. */
     static final String MODEL_SPEEDS = "modelMaxSpeedKmh.";
 
+    /** Section prefix for log keys of the speeds in space worlds, see {@link #HORNS}. */
+    static final String SPACE_SPEEDS = "modelSpaceSpeedKmh.";
+
     public VehicleConfig(Logger pluginLogger, Path dataDirectory) {
         super(pluginLogger, dataDirectory, VehicleObject.class, FILE_NAME);
     }
@@ -151,13 +154,8 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
 
     /** Sections set to {@code null} in the file get their defaults. */
     static void fillDefaults(VehicleObject config) {
-        Map<String, Double> speeds = new LinkedHashMap<>(VehicleObject.defaultModelSpeeds());
-        if (config.getModelMaxSpeedKmh() != null) {
-            config.getModelMaxSpeedKmh().forEach((model, kmh) -> {
-                if (kmh != null) speeds.put(model, kmh);
-            });
-        }
-        config.setModelMaxSpeedKmh(speeds);
+        config.setModelMaxSpeedKmh(withDefaults(config.getModelMaxSpeedKmh(), VehicleObject.defaultModelSpeeds()));
+        config.setModelSpaceSpeedKmh(withDefaults(config.getModelSpaceSpeedKmh(), VehicleObject.defaultSpaceSpeeds()));
         if (config.getHorns() == null) config.setHorns(new VehicleObject.Horns());
         VehicleObject.Horns horns = config.getHorns();
         VehicleObject.Horns defaultHorns = new VehicleObject.Horns();
@@ -176,6 +174,16 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
             }
         }
     }
+
+    /** The speeds of the file (may be null), missing models taken from the defaults. */
+    static Map<String, Double> withDefaults(@Nullable Map<String, Double> written, Map<String, Double> defaults) {
+        Map<String, Double> speeds = new LinkedHashMap<>(defaults);
+        if (written == null) return speeds;
+        written.forEach((model, kmh) -> {
+            if (kmh != null) speeds.put(model, kmh);
+        });
+        return speeds;
+    }
     // endregion
 
     // region Speeds
@@ -193,10 +201,17 @@ public class VehicleConfig extends BoundedConfig<VehicleObject> {
 
     /** Top speed per car model (km/h, bounded like maxSpeedKmh). */
     public Map<String, Double> getModelMaxSpeedsKmh() {
+        return speeds(MODEL_SPEEDS, this.getStorage().getModelMaxSpeedKmh());
+    }
+
+    /** Top speed per car model in space worlds (km/h, same bounds); only models that differ there. */
+    public Map<String, Double> getModelSpaceSpeedsKmh() {
+        return speeds(SPACE_SPEEDS, this.getStorage().getModelSpaceSpeedKmh());
+    }
+
+    Map<String, Double> speeds(String keyPrefix, Map<String, Double> written) {
         Map<String, Double> speeds = new LinkedHashMap<>();
-        this.getStorage()
-                .getModelMaxSpeedKmh()
-                .forEach((model, kmh) -> speeds.put(model, speed(MODEL_SPEEDS + model, kmh)));
+        written.forEach((model, kmh) -> speeds.put(model, speed(keyPrefix + model, kmh)));
         return speeds;
     }
 

@@ -46,6 +46,8 @@ public class VehicleObject {
     double maxSpeedKmh = 43.2;
     // Top speed forward on land per car model (car-models.json ids); the car reaches it in about 2 s
     Map<String, Double> modelMaxSpeedKmh = defaultModelSpeeds();
+    // Top speed forward on land in space worlds (moon, mars) per car model; others drive as fast as elsewhere
+    Map<String, Double> modelSpaceSpeedKmh = defaultSpaceSpeeds();
     // Top speed backward
     double maxReverseSpeedKmh = 10.8;
     // Top speed in water
@@ -61,6 +63,14 @@ public class VehicleObject {
         speeds.put("sedan", 54.0);
         speeds.put("compact", 36.0);
         speeds.put("van", 32.4);
+        speeds.put("rover", 43.2);
+        return speeds;
+    }
+
+    /** The default top speeds in space worlds (km/h): only the rover is faster there. */
+    public static Map<String, Double> defaultSpaceSpeeds() {
+        Map<String, Double> speeds = new LinkedHashMap<>();
+        speeds.put("rover", 100.0);
         return speeds;
     }
 

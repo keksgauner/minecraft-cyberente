@@ -221,7 +221,7 @@ public final class QuickMenu {
             Component label = this.messages.text(
                     id.equals(current) ? "menu.car.model-selected" : "menu.car.model-entry",
                     this.messages.raw(VehicleCommand.MODEL_NAME_PREFIX + id),
-                    this.vehicleListener.maxSpeedKmh(model),
+                    this.vehicleListener.maxSpeedKmh(player, model),
                     model.places());
             buttons.add(button(label, (clicker, view) -> choose(clicker, "vehicle model " + id)));
         }

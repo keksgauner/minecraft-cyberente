@@ -152,6 +152,9 @@ public final class Car implements Consumer<TaskHandle> {
 
     final CarSettings settings;
 
+    /** Top speed forward on land in blocks per tick: of the model, in the world the car was spawned in. */
+    final double topSpeed;
+
     /** The driver plays Bedrock and steers with the view, see the class comment. */
     final boolean steerByView;
 
@@ -191,6 +194,7 @@ public final class Car implements Consumer<TaskHandle> {
             boolean steerByView,
             Messages messages,
             CarSettings settings,
+            boolean spaceWorld,
             HornKind hornKind,
             HornSpeaker hornSpeaker,
             Consumer<Car> onRemove) {
@@ -201,6 +205,7 @@ public final class Car implements Consumer<TaskHandle> {
         this.hornSpeaker = hornSpeaker;
         this.hornKind = hornKind;
         this.settings = settings;
+        this.topSpeed = settings.maxSpeed(model.id(), spaceWorld);
         this.steerByView = steerByView;
         this.messages = messages;
         this.parts = parts;
@@ -216,6 +221,7 @@ public final class Car implements Consumer<TaskHandle> {
     /**
      * Spawns a car at the player's position, facing the player's direction, and seats the player.
      *
+     * @param spaceWorld the player is in a space world (moon, mars): some models are faster there
      * @param onRemove called once when the car is removed (for the registry)
      * @return the car, or null if it could not be started (the entities are removed again)
      */
@@ -230,6 +236,7 @@ public final class Car implements Consumer<TaskHandle> {
             Predicate<Player> hasPack,
             Messages messages,
             CarSettings settings,
+            boolean spaceWorld,
             HornKind hornKind,
             HornSpeaker hornSpeaker,
             Consumer<Car> onRemove) {
@@ -304,6 +311,7 @@ public final class Car implements Consumer<TaskHandle> {
                 steerByView,
                 messages,
                 settings,
+                spaceWorld,
                 hornKind,
                 hornSpeaker,
                 onRemove);
@@ -425,9 +433,8 @@ public final class Car implements Consumer<TaskHandle> {
 
     void accelerate(boolean forward, boolean backward) {
         boolean onGround = this.seat.isOnGround();
-        double modelMax = this.settings.maxSpeed(this.model.id());
         // Every model reaches its top speed in the same time: faster models pull away faster
-        double acceleration = ACCELERATION * modelMax / CarSettings.DEFAULT.maxSpeed();
+        double acceleration = ACCELERATION * this.topSpeed / CarSettings.DEFAULT.maxSpeed();
 
         if (forward && !backward) {
             if (this.speed < 0) this.speed = Math.min(0, this.speed + BRAKE);
@@ -441,7 +448,7 @@ public final class Car implements Consumer<TaskHandle> {
             this.speed = Math.min(0, this.speed + ROLL_FRICTION);
         }
 
-        double max = this.seat.isInWater() ? Math.min(this.settings.maxWaterSpeed(), modelMax) : modelMax;
+        double max = this.seat.isInWater() ? Math.min(this.settings.maxWaterSpeed(), this.topSpeed) : this.topSpeed;
         this.speed = Math.clamp(this.speed, -Math.min(max, this.settings.maxReverseSpeed()), max);
     }
 
