@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.configuration;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.logging.Logger;
+import org.bukkit.World;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -76,5 +78,25 @@ class WorldsConfigTest {
         assertFalse(Files.exists(folder.resolve(WorldsConfig.OLD_FILE_NAME)));
         assertTrue(written(folder).contains("moon"), written(folder));
         assertTrue(config.isSpaceWorld("moon"));
+    }
+
+    @Test
+    void randomRecipesAreSavedAndSurviveRegisteringAgain(@TempDir Path folder) throws IOException {
+        WorldsConfig config = config(folder, "{\"worlds\": {\"chaos\": {\"environment\": \"NORMAL\"}}}");
+        assertFalse(config.hasRandomRecipes("chaos"));
+
+        assertTrue(config.setRandomRecipes("chaos", true, 1234L));
+        config.setWorld("chaos", World.Environment.NORMAL, null);
+
+        WorldsConfig reloaded = new WorldsConfig(LOGGER, folder);
+        assertTrue(reloaded.hasRandomRecipes("chaos"));
+        assertEquals(1234L, reloaded.getWorld("chaos").getRecipeSeed());
+    }
+
+    @Test
+    void randomRecipesNeedARegisteredWorld(@TempDir Path folder) throws IOException {
+        WorldsConfig config = config(folder, "{}");
+        assertFalse(config.setRandomRecipes("world", true, null));
+        assertFalse(config.hasRandomRecipes("world"));
     }
 }
