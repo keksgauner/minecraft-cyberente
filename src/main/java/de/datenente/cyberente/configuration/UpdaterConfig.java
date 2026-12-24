@@ -25,15 +25,12 @@ package de.datenente.cyberente.configuration;
 
 import de.datenente.cyberente.configuration.mappings.UpdaterObject;
 import de.datenente.cyberente.restart.AutoRestartSettings;
-import de.datenente.cyberente.restart.Countdown;
 import de.datenente.cyberente.updater.EntrySettings;
-import de.datenente.cyberente.updater.GitHubSource;
 import de.datenente.cyberente.updater.PluginEntry;
 import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.UpdaterSettings;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -42,7 +39,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
-import org.jspecify.annotations.Nullable;
 
 /**
  * {@code plugins/CyberEnte/updater.json}: other plugins and the resource pack for the updater (ADR-026). Read on
@@ -61,20 +57,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * list of kinds ({@code true} = alpha, beta, rc, snapshot; {@code false} = none; read by
      * {@code PreReleasesAdapter}). 7: {@code autoRestart.emptyDelaySeconds}, countdown 180 s instead of 300 s. 8:
      * {@code installMissing} at the entries of {@code plugins}. 9: {@code installMissing} only at the core of the
-     * default list ({@link #OPTIONAL_DEFAULT_PLUGINS} set to false). 10: {@code backupRetentionDays} (a missing key
+     * default list ({@link UpdaterMigration#OPTIONAL_DEFAULT_PLUGINS} set to false). 10: {@code backupRetentionDays} (a missing key
      * gets its default 7). 11: {@code server} with {@code preReleases} for the server software (ADR-034).
      */
     public static final int CONFIG_VERSION = 11;
-
-    /**
-     * Default entries that had {@code installMissing: true} in version 8 (3.4.0) and default to false since 9 (User,
-     * 2026-12-16).
-     */
-    static final List<String> OPTIONAL_DEFAULT_PLUGINS =
-            List.of("viarewind", "interactionvisualizer", "nbtapi", "plan", "bluemap");
-
-    /** {@code countdownSeconds} of the template up to version 6. */
-    static final int OLD_DEFAULT_COUNTDOWN_SECONDS = 300;
 
     /** Key of the resource pack in commands. */
     public static final String RESOURCE_PACK_KEY = "resourcepack";
@@ -110,8 +96,11 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         UNKNOWN_ENTRY
     }
 
+    private final UpdaterReader reader;
+
     public UpdaterConfig(Logger pluginLogger, Path dataDirectory) {
         super(pluginLogger, dataDirectory, UpdaterObject.class, FILE_NAME);
+        this.reader = new UpdaterReader(pluginLogger);
     }
 
     @Override
@@ -119,7 +108,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         // Default values are set in UpdaterObject. Save once so keys added in newer versions show up.
         if (this.getStorage() == null) return;
         migrate();
-        fillDefaults(this.getStorage());
+        UpdaterMigration.fillDefaults(this.getStorage());
         this.save();
     }
 
@@ -136,13 +125,13 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         this.reload();
         if (this.getStorage() == null) this.storage = this.newStorage();
         migrate();
-        fillDefaults(this.getStorage());
+        UpdaterMigration.fillDefaults(this.getStorage());
     }
 
     // region Migration
     /**
      * Brings an older file to {@link #CONFIG_VERSION}. Only renamed keys are converted and missing keys added
-     * ({@link #fillDefaults}); values that are set stay as they are (User, 2026-12-15).
+     * ({@link UpdaterMigration#fillDefaults}); values that are set stay as they are (User, 2026-12-15).
      */
     void migrate() {
         UpdaterObject storage = this.getStorage();
@@ -151,109 +140,8 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         this.getPluginLogger()
                 .info("Migrating " + FILE_NAME + " from version " + Math.max(from, 1) + " to " + CONFIG_VERSION
                         + " (missing keys get their default)");
-        if (from < 3) migrateToVersionThree(storage);
-        if (from < 4) migrateToVersionFour(storage);
-        if (from < 7) migrateToVersionSeven(storage);
-        if (from < 8) migrateToVersionEight(storage);
-        if (from < 9) migrateToVersionNine(storage);
+        UpdaterMigration.migrate(storage, from);
         storage.setConfigVersion(CONFIG_VERSION);
-    }
-
-    /**
-     * To 9: the optional plugins of the default list ({@link #OPTIONAL_DEFAULT_PLUGINS}, same plugin name in any case)
-     * get {@code installMissing: false}; 3.4.0 set them to true without anyone choosing it (User, 2026-12-16). Other
-     * entries stay as they are.
-     */
-    static void migrateToVersionNine(UpdaterObject storage) {
-        if (storage.getPlugins() == null) return;
-        for (UpdaterObject.PluginOptions options : storage.getPlugins()) {
-            if (options == null || options.getPlugin() == null) continue;
-            if (OPTIONAL_DEFAULT_PLUGINS.contains(options.getPlugin().toLowerCase(Locale.ROOT))) {
-                options.setInstallMissing(false);
-            }
-        }
-    }
-
-    /**
-     * To 8: the entries of {@code plugins} that have {@code installMissing: true} in the default list
-     * ({@link UpdaterObject.PluginOptions#defaults}, same plugin name) get {@code true}, every other entry
-     * {@code false} (User, 2026-12-16). A value that is already set stays.
-     */
-    static void migrateToVersionEight(UpdaterObject storage) {
-        if (storage.getPlugins() == null) return;
-        List<String> defaults = UpdaterObject.PluginOptions.defaults().stream()
-                .filter(options -> Boolean.TRUE.equals(options.getInstallMissing()))
-                .map(options -> options.getPlugin().toLowerCase(Locale.ROOT))
-                .toList();
-        for (UpdaterObject.PluginOptions options : storage.getPlugins()) {
-            if (options == null || options.getInstallMissing() != null) continue;
-            String plugin = options.getPlugin();
-            options.setInstallMissing(plugin != null && defaults.contains(plugin.toLowerCase(Locale.ROOT)));
-        }
-    }
-
-    /**
-     * To 7: the countdown of the old template (300 s) becomes the new default 180 s (User, 2026-12-15); any other
-     * value stays. {@code emptyDelaySeconds} comes as a missing key with its default.
-     */
-    static void migrateToVersionSeven(UpdaterObject storage) {
-        UpdaterObject.AutoRestartOptions options = storage.getAutoRestart();
-        if (options != null && options.getCountdownSeconds() == OLD_DEFAULT_COUNTDOWN_SECONDS) {
-            options.setCountdownSeconds(AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS);
-        }
-    }
-
-    /**
-     * From 2 to 3: {@code autoRestart.enabled} + {@code when} become two switches. {@code when: empty} = only
-     * {@code emptyServer}, {@code when: countdown} = {@code emptyServer} and {@code countdown}; off stays off.
-     */
-    static void migrateToVersionThree(UpdaterObject storage) {
-        UpdaterObject.AutoRestartOptions options = storage.getAutoRestart();
-        if (options == null) return;
-        if (Boolean.TRUE.equals(options.getEnabled())) {
-            boolean countdown = "countdown"
-                    .equalsIgnoreCase(String.valueOf(options.getWhen()).trim());
-            options.setEmptyServer(true);
-            options.setCountdown(countdown);
-        }
-        options.setEnabled(null);
-        options.setWhen(null);
-    }
-
-    /** From 3 to 4: {@code enabled} of the entries and of the resource pack becomes {@code notify}. */
-    static void migrateToVersionFour(UpdaterObject storage) {
-        for (UpdaterObject.PluginOptions options : allEntries(storage)) {
-            if (options.getEnabled() != null) {
-                if (options.getNotify() == null) options.setNotify(options.getEnabled());
-                options.setEnabled(null);
-            }
-        }
-        UpdaterObject.ResourcePackOptions pack = storage.getResourcePack();
-        if (pack != null && pack.getEnabled() != null) {
-            pack.setNotify(pack.getEnabled());
-            pack.setEnabled(null);
-        }
-    }
-
-    /**
-     * Writes every missing switch with its default, so the file shows all of them at every entry; set values stay.
-     * Sections missing as a whole are added with their defaults.
-     */
-    static void fillDefaults(UpdaterObject storage) {
-        for (UpdaterObject.PluginOptions options : allEntries(storage)) options.fillDefaults();
-        if (storage.getPlugins() != null) {
-            for (UpdaterObject.PluginOptions options : storage.getPlugins()) {
-                if (options != null) options.fillInstallMissing();
-            }
-        }
-        if (storage.getResourcePack() == null) storage.setResourcePack(new UpdaterObject.ResourcePackOptions());
-        UpdaterObject.ResourcePackOptions pack = storage.getResourcePack();
-        if (pack.getJava() == null) pack.setJava(new UpdaterObject.JavaOptions());
-        if (pack.getBedrock() == null) pack.setBedrock(new UpdaterObject.BedrockOptions());
-        if (pack.getPreReleases() == null) pack.setPreReleases(new ArrayList<>());
-        if (storage.getServer() == null) storage.setServer(new UpdaterObject.ServerOptions());
-        if (storage.getServer().getPreReleases() == null) storage.getServer().setPreReleases(new ArrayList<>());
-        if (storage.getAutoRestart() == null) storage.setAutoRestart(new UpdaterObject.AutoRestartOptions());
     }
     // endregion
 
@@ -282,7 +170,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * ({@link #ALL}). Save with {@link #save()}.
      */
     public Change change(String key, Setting setting, boolean on) {
-        return change(key, options -> set(options, setting, on), pack -> set(pack, setting, on));
+        return change(
+                key,
+                options -> UpdaterSwitches.set(options, setting, on),
+                pack -> UpdaterSwitches.set(pack, setting, on));
     }
 
     /** Sets {@code preReleases} of one entry or of every entry ({@link #ALL}). Save with {@link #save()}. */
@@ -377,53 +268,6 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return changed ? Change.CHANGED : Change.UNCHANGED;
     }
 
-    static boolean set(UpdaterObject.PluginOptions options, Setting setting, boolean on) {
-        // Missing values: true (fillDefaults writes them on start)
-        return switch (setting) {
-            case NOTIFY -> {
-                boolean before = !Boolean.FALSE.equals(options.getNotify());
-                options.setNotify(on);
-                yield before != on;
-            }
-            case MAJOR_UPDATES -> {
-                boolean before = !Boolean.FALSE.equals(options.getMajorUpdates());
-                options.setMajorUpdates(on);
-                yield before != on;
-            }
-            case AUTO_UPDATE -> {
-                boolean before = !Boolean.FALSE.equals(options.getAutoUpdate());
-                options.setAutoUpdate(on);
-                yield before != on;
-            }
-        };
-    }
-
-    static boolean set(UpdaterObject.ResourcePackOptions pack, Setting setting, boolean on) {
-        return switch (setting) {
-            case NOTIFY -> {
-                boolean before = pack.isNotify();
-                pack.setNotify(on);
-                yield before != on;
-            }
-            case MAJOR_UPDATES -> {
-                boolean before = pack.isMajorUpdates();
-                pack.setMajorUpdates(on);
-                yield before != on;
-            }
-            case AUTO_UPDATE -> {
-                if (pack.getJava() == null) pack.setJava(new UpdaterObject.JavaOptions());
-                if (pack.getBedrock() == null) pack.setBedrock(new UpdaterObject.BedrockOptions());
-                boolean before =
-                        pack.getJava().isAutoUpdate() && pack.getBedrock().isAutoUpdate();
-                boolean beforeAny =
-                        pack.getJava().isAutoUpdate() || pack.getBedrock().isAutoUpdate();
-                pack.getJava().setAutoUpdate(on);
-                pack.getBedrock().setAutoUpdate(on);
-                yield on ? !before : beforeAny;
-            }
-        };
-    }
-
     /** The keys of every entry for commands: plugin names in lower case and {@link #RESOURCE_PACK_KEY}. */
     public List<String> entryKeys() {
         List<String> keys = new ArrayList<>();
@@ -487,30 +331,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         }
         return Optional.empty();
     }
-
     // endregion
-
-    /** {@code autoRestart}; an unusable countdown length or empty delay falls back to the default (logged). */
-    public AutoRestartSettings getAutoRestartSettings() {
-        UpdaterObject.AutoRestartOptions options = this.getStorage().getAutoRestart();
-        if (options == null) return AutoRestartSettings.OFF;
-        int seconds = options.getCountdownSeconds();
-        if (seconds < Countdown.MIN_SECONDS || seconds > Countdown.MAX_SECONDS) {
-            this.getPluginLogger()
-                    .warning("autoRestart.countdownSeconds in " + FILE_NAME + " is out of range ("
-                            + Countdown.MIN_SECONDS + "-" + Countdown.MAX_SECONDS + "), using "
-                            + AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS);
-            seconds = AutoRestartSettings.DEFAULT_COUNTDOWN_SECONDS;
-        }
-        int emptyDelay = options.getEmptyDelaySeconds();
-        if (emptyDelay < 0 || emptyDelay > Countdown.MAX_SECONDS) {
-            this.getPluginLogger()
-                    .warning("autoRestart.emptyDelaySeconds in " + FILE_NAME + " is out of range (0-"
-                            + Countdown.MAX_SECONDS + "), using " + AutoRestartSettings.DEFAULT_EMPTY_DELAY_SECONDS);
-            emptyDelay = AutoRestartSettings.DEFAULT_EMPTY_DELAY_SECONDS;
-        }
-        return new AutoRestartSettings(options.isEmptyServer(), options.isCountdown(), seconds, emptyDelay);
-    }
 
     /** OPs get update notices on join. */
     public boolean isNotify() {
@@ -527,141 +348,43 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return new UpdaterSettings(isEnabled(), isNotify(), isCheckOnStart(), getCheckInterval(), getBackupRetention());
     }
 
-    /** {@code backupRetentionDays}; zero = never delete, negative values fall back to the default (logged). */
-    public Duration getBackupRetention() {
-        int days = this.getStorage().getBackupRetentionDays();
-        if (days < 0) {
-            this.getPluginLogger()
-                    .warning("backupRetentionDays " + days + " in " + FILE_NAME + " is negative, using "
-                            + UpdaterObject.DEFAULT_BACKUP_RETENTION_DAYS);
-            days = UpdaterObject.DEFAULT_BACKUP_RETENTION_DAYS;
-        }
-        return Duration.ofDays(days);
-    }
-
     /** {@code checkOnStart}: check on the plugin start. */
     public boolean isCheckOnStart() {
         return this.getStorage().isCheckOnStart();
     }
 
-    /** {@code checkIntervalMinutes}; zero (and, logged, negative values) = no periodic check. */
+    /** {@code autoRestart}; unusable values fall back to the default (logged). */
+    public AutoRestartSettings getAutoRestartSettings() {
+        return this.reader.autoRestart(this.getStorage());
+    }
+
+    /** {@code backupRetentionDays}; zero = never delete. */
+    public Duration getBackupRetention() {
+        return this.reader.backupRetention(this.getStorage());
+    }
+
+    /** {@code checkIntervalMinutes}; zero = no periodic check. */
     public Duration getCheckInterval() {
-        int minutes = this.getStorage().getCheckIntervalMinutes();
-        if (minutes < 0) {
-            this.getPluginLogger()
-                    .warning(
-                            "checkIntervalMinutes " + minutes + " in " + FILE_NAME + " is negative, no periodic check");
-            return Duration.ZERO;
-        }
-        return Duration.ofMinutes(minutes);
-    }
-
-    /** The usable entries of {@code cyberente} (CyberEnte, CyberEnte-Extended). */
-    public List<PluginEntry> getOwnEntries() {
-        return entries(this.getStorage().getCyberente(), "cyberente");
-    }
-
-    /** The usable entries of {@code plugins}; broken ones are logged and skipped. */
-    public List<PluginEntry> getPluginEntries() {
-        return entries(this.getStorage().getPlugins(), "plugins");
-    }
-
-    List<PluginEntry> entries(@Nullable List<UpdaterObject.PluginOptions> group, String groupName) {
-        List<PluginEntry> entries = new ArrayList<>();
-        if (group == null) return entries;
-        for (UpdaterObject.PluginOptions options : group) {
-            // "notify": false = ignored
-            if (options == null || Boolean.FALSE.equals(options.getNotify())) continue;
-            try {
-                PluginEntry entry = PluginEntry.of(
-                        options.getPlugin(),
-                        options.getSource(),
-                        options.getProject(),
-                        options.getRepo(),
-                        options.getAsset(),
-                        options.getLoaders(),
-                        options.getVersionTypes(),
-                        options.getAutoUpdate(),
-                        options.getPreReleases(),
-                        options.getMajorUpdates(),
-                        options.getPage(),
-                        options.getFileName(),
-                        new PluginEntry.Access(
-                                options.getUseSecret(),
-                                options.getSecretKey(),
-                                options.getUrl(),
-                                options.getChecksumUrl(),
-                                options.getChecksum(),
-                                options.getRequireChecksum()));
-                // missing = false (User, 2026-12-16)
-                entries.add(entry.withInstallMissing(Boolean.TRUE.equals(options.getInstallMissing())));
-            } catch (IllegalArgumentException ex) {
-                this.getPluginLogger()
-                        .warning("Skipping entry '" + options.getPlugin() + "' of " + groupName + " in " + FILE_NAME
-                                + ": " + ex.getMessage());
-            }
-        }
-        return entries;
+        return this.reader.checkInterval(this.getStorage());
     }
 
     /** {@code resourcePack}; unusable values fall back to the defaults (logged). */
     public ResourcePackSettings getResourcePackSettings() {
-        UpdaterObject.ResourcePackOptions defaults = new UpdaterObject.ResourcePackOptions();
-        UpdaterObject.ResourcePackOptions options = this.getStorage().getResourcePack();
-        // "resourcePack": null in the file -> defaults
-        if (options == null) options = defaults;
-        String repository = options.getRepo();
-        if (repository == null || !GitHubSource.REPOSITORY.matcher(repository).matches()) {
-            this.getPluginLogger().warning("resourcePack.repo in " + FILE_NAME + " is invalid, using the default");
-            repository = defaults.getRepo();
-        }
-        UpdaterObject.JavaOptions java = options.getJava() == null ? defaults.getJava() : options.getJava();
-        UpdaterObject.BedrockOptions bedrock =
-                options.getBedrock() == null ? defaults.getBedrock() : options.getBedrock();
-        return new ResourcePackSettings(
-                options.isNotify(),
-                repository,
-                packPreReleases(options.getPreReleases()),
-                options.isMajorUpdates(),
-                new ResourcePackSettings.Java(
-                        java.isEnabled(),
-                        java.isAutoUpdate(),
-                        java.isRequired(),
-                        java.getPrompt() == null ? List.of() : java.getPrompt()),
-                new ResourcePackSettings.Bedrock(
-                        bedrock.isEnabled(),
-                        bedrock.isAutoUpdate(),
-                        geyserFolder(bedrock.getGeyserFolder(), defaults.getBedrock())));
+        return this.reader.resourcePack(this.getStorage());
     }
 
     /** {@code server.preReleases}; unknown kinds are logged and only stable builds are offered. */
     public PreReleases getServerPreReleases() {
-        UpdaterObject.ServerOptions server = this.getStorage().getServer();
-        try {
-            return PreReleases.of(server == null ? null : server.getPreReleases());
-        } catch (IllegalArgumentException ex) {
-            this.getPluginLogger().warning("server.preReleases in " + FILE_NAME + ": " + ex.getMessage());
-            return PreReleases.NONE;
-        }
+        return this.reader.serverPreReleases(this.getStorage());
     }
 
-    /** {@code resourcePack.preReleases}; unknown kinds are logged and the pack gets stable releases only. */
-    PreReleases packPreReleases(@Nullable List<String> names) {
-        try {
-            return PreReleases.of(names);
-        } catch (IllegalArgumentException ex) {
-            this.getPluginLogger().warning("resourcePack.preReleases in " + FILE_NAME + ": " + ex.getMessage());
-            return PreReleases.NONE;
-        }
+    /** The usable entries of {@code cyberente} (CyberEnte, CyberEnte-Extended). */
+    public List<PluginEntry> getOwnEntries() {
+        return this.reader.entries(this.getStorage().getCyberente(), "cyberente");
     }
 
-    Path geyserFolder(@Nullable String folder, UpdaterObject.BedrockOptions defaults) {
-        try {
-            if (folder != null && !folder.isBlank()) return Path.of(folder);
-        } catch (InvalidPathException ex) {
-            this.getPluginLogger()
-                    .warning("resourcePack.bedrock.geyserFolder in " + FILE_NAME + " is invalid, using the default");
-        }
-        return Path.of(defaults.getGeyserFolder());
+    /** The usable entries of {@code plugins}; broken ones are logged and skipped. */
+    public List<PluginEntry> getPluginEntries() {
+        return this.reader.entries(this.getStorage().getPlugins(), "plugins");
     }
 }
