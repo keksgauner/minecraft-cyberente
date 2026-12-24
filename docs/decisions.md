@@ -223,7 +223,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     damit am Hauptschalter: Wer den Updater einschaltet, bekommt automatische Updates stabiler Releases inklusive
     neuer Hauptversionen und schaltet einzeln ab; Vorabversionen nur nach Wahl der Arten.
   - **Alle Schalter stehen ausdrücklich an jedem Eintrag** (`UpdaterObject.PluginOptions#fillDefaults`, beim Start
-    und vor jeder Befehls-Änderung über `UpdaterConfig#fillDefaults`): fehlende Schlüssel werden mit dem Standard in
+    und vor jeder Befehls-Änderung über `UpdaterMigration#fillDefaults`): fehlende Schlüssel werden mit dem Standard in
     die Datei geschrieben, die Vorlage enthält sie schon.
   - **`preReleases` ist eine Liste der erlaubten Arten** (Nachtrag des Users, 2026-12-15, statt eines Schalters)
     je Eintrag und am Resource Pack: `alpha`, `beta`, `rc`, `snapshot`, dazu `any` für unbekannte Suffixe und nur
@@ -346,7 +346,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Entscheidung (User, 2026-12-16):**
   - **`backupRetentionDays`** in `updater.json` (Standard 7, `0` = nie löschen, negativ = Standard mit Warnung;
     `configVersion` 10, die Migration ergänzt nur den fehlenden Schlüssel). Beim Plugin-Start (auch mit
-    ausgeschaltetem Updater) und nach jeder Prüfung (`Updater#checkAll`) löscht `updater/Backups` asynchron
+    ausgeschaltetem Updater) und nach jeder Prüfung (`UpdateRuns#checkAll`) löscht `updater/Backups` asynchron
     Kopien, die älter sind (Zeit der letzten Änderung der Datei), unter der Sperre des Updaters, also nie während
     einer Installation. **Die jüngste Kopie jeder Datei bleibt immer** (Weg zurück). „Datei“ = Name bis zur
     Version (bis zum ersten `-` mit folgender Ziffer bzw. `-not-loaded`/`-unknown`) plus Endung; eine Version, die

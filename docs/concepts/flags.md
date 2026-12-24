@@ -158,7 +158,7 @@ Wie bei Sitz-Schweinen und Auto (ADR-013): **Displays sind nicht persistent**
 - **Speicher:** Tabelle `flags` über ein neues `FlagDatabase` (async, `CompletableFuture`,
   ADR-004) mit `SQLFlag`: `id`, `uuid`, `world`, `x`, `y`, `z` (Mast-Block), `yaw`,
   `design`, `scale`, `createdBy`, `created`.
-- **Cache:** `FlagRegistry` lädt beim Start alle Flaggen in den Speicher
+- **Cache:** `FlagRegistry` (mit `FlagIndex`) lädt beim Start alle Flaggen in den Speicher
   (`ConcurrentHashMap<ChunkKey, List<FlagData>>`), so wie der Home-Namen-Cache.
 - **Spawnen:** `ChunkLoadEvent` → Flaggen dieses Chunks per `runAt(location, …)` spawnen.
   Beim Plugin-Start für jede gespeicherte Flagge `runAt(location, …)` und dort prüfen, ob
@@ -283,7 +283,9 @@ flags/
  ├─ FlagModel             Raster → Spalten-Runs → BlockDisplays (wie vehicles/CarModel)
  ├─ WaveAnimation         berechnet Transformationen pro Tick, Wetter-Parameter
  ├─ FlagItem              Item bauen/lesen, PDC-Schlüssel (einzige Stelle)
- ├─ FlagRegistry          Cache + Spawn/Despawn, hält Anker und Interaction-Entities
+ ├─ FlagRegistry          Laden, Platzieren, Entfernen
+ ├─ FlagIndex             Cache nach ID, Mast und Chunk
+ ├─ FlagSpawner           Spawn/Despawn, hält Anker und Interaction-Entities
  └─ BedrockFlagModel      Rüstungsständer mit Pack-Modell für Geyser-Spieler
 hibernate/mappings/SQLFlag, hibernate/database/FlagDatabase
 listeners/FlagListener    Platzieren (Interact), Klick auf Interaction, ChunkLoad,
