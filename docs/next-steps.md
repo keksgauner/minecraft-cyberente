@@ -13,8 +13,8 @@ Punkte entfernen und den Stand anpassen.
 
 ## Stand
 
-Plugin **3.9.8** und Resource Pack **3.0.8** sind auf `master` veröffentlicht, der Mond ist im Spiel noch nicht
-getestet (siehe unten). Was das Plugin kann, steht in [features.md](features.md), die Entscheidungen in
+Plugin **3.9.9** und Resource Pack **3.0.8** sind auf `master` veröffentlicht, Mond und
+Zufallsrezepte-Welt sind im Spiel noch nicht getestet (siehe unten). Was das Plugin kann, steht in [features.md](features.md), die Entscheidungen in
 [decisions.md](decisions.md).
 
 ## Zu prüfen: Mond (3.9.8)
@@ -22,7 +22,7 @@ getestet (siehe unten). Was das Plugin kann, steht in [features.md](features.md)
 Im Spiel noch nicht getestet: Aussehen und Zugänge der Raumstation, Sitz des Kuhhelms (Java und Bedrock, Bedrock-Höhe im
 Pack in `scripts/generate_cow_helmet.py`), Raumauto bei 100 km/h auf unebenem Gelände.
 
-## Zu prüfen: Zufallsrezepte-Welt
+## Zu prüfen: Zufallsrezepte-Welt (3.9.9)
 
 Im Spiel noch nicht getestet: Werkbank, 2×2-Feld und Crafter, Shift-Klick und Strg+Q (abgelehnt), Endertruhe und Portale
 gesperrt (Spieler, Items, Mobs), Shulkerkiste färben und Werkzeug reparieren normal, `/recipes`, Bedrock. Welt anlegen
