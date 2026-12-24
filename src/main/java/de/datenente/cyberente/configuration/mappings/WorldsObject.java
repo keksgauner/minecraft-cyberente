@@ -32,6 +32,7 @@ import lombok.Setter;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.jspecify.annotations.Nullable;
 
 @Getter
 @Setter
@@ -69,9 +70,19 @@ public class WorldsObject {
 
     @Getter
     @Setter
-    @AllArgsConstructor
     public static class Worlds {
         CustomGenerator generator;
         World.Environment environment;
+
+        /** Crafting gives other items in this world ({@code /recipes}). */
+        boolean randomRecipes;
+
+        /** Seed of the swapped recipes; null = the seed of the world. */
+        @Nullable Long recipeSeed;
+
+        public Worlds(CustomGenerator generator, World.Environment environment) {
+            this.generator = generator;
+            this.environment = environment;
+        }
     }
 }

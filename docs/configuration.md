@@ -141,6 +141,9 @@ Welt-Gruppen (Daten, die das Plugin per Befehl selbst schreibt):
 ```
 
 - `worlds` – per `/worlds generate` angelegte Welten, werden beim Start geladen (nicht auf Folia).
+  - `randomRecipes` (Standard `false`) – Zufallsrezepte in dieser Welt, geschaltet mit `/recipes reshuffle` bzw.
+    `disable`. Die Welt braucht eine eigene Gruppe in `worldGroups`, sonst lassen sich Items mitnehmen (Warnung im Log).
+  - `recipeSeed` – Seed der Vertauschung; fehlt er, gilt der Seed der Welt.
 - `worldGroups` – Welten einer Gruppe teilen sich ein Inventar; Welten ohne Gruppe gehören zu `default`.
   Mond (Survival) und Mars (Creative) gehören in **getrennte** Gruppen, sonst lassen sich Creative-Items auf den Mond
   mitnehmen.

@@ -1,6 +1,6 @@
 # Konzept: Zufallsrezepte-Welt
 
-Status: **geplant** – Umsetzungsplan in [next-steps.md](../next-steps.md#plan-zufallsrezepte-welt).
+Status: **umgesetzt** (Phase 1 + 3, ADR-045), Shift-Klick (Phase 2) offen. Im Spiel noch nicht getestet.
 Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Ziel
@@ -25,18 +25,20 @@ vielleicht eine Angel, die Angel einen Kuchen. Spieler müssen herausfinden, was
 
 ### Zuordnung
 
-`recipes/RandomRecipeMapping`: `Map<Material, Material>` (bzw. für eigene Items ein
-Schlüssel über `CustomItem`/Model-Data). Wird beim Start pro Zufallswelt berechnet –
+`recipes/RandomRecipeMapping`: `Map<Material, Material>`; eigene Items wie das halbe Brot zählen über ihr
+Material. Wird pro Zufallswelt beim ersten Craften berechnet –
 reine Logik, gut per Unit-Test prüfbar (Bijektion, deterministisch bei gleichem Seed).
 
 ### Werkbank und Crafter
 
 - `PrepareItemCraftEvent`: Ist die Welt eine Zufallswelt und gibt es ein Ergebnis, wird
   `inventory.setResult(mapped)` gesetzt → der Spieler sieht das neue Ergebnis.
-- `CraftItemEvent`: Ergebnis erneut setzen (Absicherung). **Shift-Klick** (Massen-Craften)
+- `CraftItemEvent`: Entdeckung merken. **Shift-Klick** (Massen-Craften)
   berechnet Vanilla das Rezept neu und würde das Original liefern → in Zufallswelten
   Shift-Klick abbrechen und mit Hinweis ablehnen (Phase 1); später selbst nachbauen.
 - `CrafterCraftEvent` (Crafter-Block): Ergebnis ebenso ersetzen.
+- **Sonderrezepte** (`ComplexRecipe`) bleiben normal: Ihr Ergebnis übernimmt Daten der Zutaten (Shulkerkiste mit
+  Inhalt färben, Werkzeug reparieren, Karten kopieren, Feuerwerk, Trankpfeile), die sonst verloren gingen.
 - Folia: Inventar-Events kommen im Thread des Spielers bzw. der Region des Blocks –
   kein Scheduler nötig.
 
@@ -69,7 +71,10 @@ Lagerfeuer, Brauen, Amboss bleiben normal.
 Die Zufallswelt **muss eine eigene Welt-Gruppe** haben (`worldGroups`), sonst kann man
 billige Items in wertvolle verwandeln und mitnehmen. `WorldChangeListener` trennt die
 Inventare bereits pro Gruppe. Beim Laden prüfen und warnen, wenn eine Zufallswelt in der
-Gruppe `default` liegt.
+Gruppe `default` liegt oder die Gruppe mit einer normalen Welt teilt.
+
+Endertruhe und Portale umgehen die Trennung und sind in Zufallswelten gesperrt: Die Endertruhe ist überall dieselbe,
+Portale führen in den normalen Nether bzw. ins End (auch für Items, Loren und Mobs).
 
 ### Rezeptbuch
 
@@ -85,7 +90,8 @@ Das Rezeptbuch des Clients zeigt die Original-Ergebnisse – das lässt sich pro
 | Befehl | Wirkung | Permission |
 |---|---|---|
 | `/recipes` | eigene Entdeckungen in der Zufallswelt | `cyberente.recipes` (`true`) |
-| `/recipes reshuffle <welt> [seed]` | neue Zuordnung | `cyberente.recipes.admin` (`op`) |
+| `/recipes reshuffle <welt> [seed]` | einschalten, neue Zuordnung | `cyberente.recipes.admin` (`op`) |
+| `/recipes disable <welt>` | normale Rezepte | `cyberente.recipes.admin` (`op`) |
 
 ## Phasen
 

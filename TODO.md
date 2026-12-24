@@ -5,7 +5,7 @@
 
 ## 🐣 Features
 
-- [ ] **Zufallsrezepte-Welt** – Plan in [next-steps.md](docs/next-steps.md#plan-zufallsrezepte-welt), Konzept: [random-recipes.md](docs/concepts/random-recipes.md)
+- [ ] **Zufallsrezepte-Welt, Phase 2** – Shift-Klick nachbauen, Konzept: [random-recipes.md](docs/concepts/random-recipes.md)
 - [ ] **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item
 - [ ] **New Dimensions** – weitere Planeten-Welten wie Mond und Mars
 - [ ] **InfoWorld** – Hub-Welt mit Infos, zurückgestellt – Konzept: [info-world.md](docs/concepts/info-world.md)

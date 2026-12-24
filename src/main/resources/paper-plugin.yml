@@ -52,6 +52,12 @@ permissions:
   cyberente.worlds.forcedelete:
     description: Erlaubt /worlds forcedelete - auch nicht registrierte Welten löschen (nicht die Hauptwelt samt Nether/End).
     default: op
+  cyberente.recipes:
+    description: Erlaubt /recipes (/rezepte) - eigene Entdeckungen in einer Zufallsrezepte-Welt.
+    default: true
+  cyberente.recipes.admin:
+    description: Erlaubt /recipes reshuffle und /recipes disable - Zufallsrezepte einer Welt mischen oder abschalten.
+    default: op
   cyberente.ping:
     description: Erlaubt /ping.
     default: true

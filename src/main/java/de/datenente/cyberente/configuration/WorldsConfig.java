@@ -36,6 +36,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
 import org.bukkit.World;
+import org.jspecify.annotations.Nullable;
 
 /**
  * {@code plugins/CyberEnte/worlds.json}: the worlds created with {@code /worlds} and the world groups. Up to 3.9.0 the
@@ -89,13 +90,35 @@ public class WorldsConfig extends JsonDocument<WorldsObject> {
     }
 
     /**
-     * Worlds
+     * Worlds. Registering a known world again keeps its other settings.
      */
     public void setWorld(String world, World.Environment environment, CustomGenerator generator) {
-        HashMap<String, WorldsObject.Worlds> worldsMap = this.getStorage().getWorlds();
-
-        worldsMap.put(world, new WorldsObject.Worlds(generator, environment));
+        WorldsObject.Worlds definition = this.getStorage()
+                .getWorlds()
+                .computeIfAbsent(world, name -> new WorldsObject.Worlds(generator, environment));
+        definition.setGenerator(generator);
+        definition.setEnvironment(environment);
         this.save();
+    }
+
+    /** Whether crafting gives other items in this world. */
+    public boolean hasRandomRecipes(String world) {
+        WorldsObject.Worlds definition = this.getWorld(world);
+        return definition != null && definition.isRandomRecipes();
+    }
+
+    /**
+     * Switches random recipes on or off; false if the world is not registered.
+     *
+     * @param seed seed of the swapped recipes, null = the seed of the world
+     */
+    public boolean setRandomRecipes(String world, boolean enabled, @Nullable Long seed) {
+        WorldsObject.Worlds definition = this.getWorld(world);
+        if (definition == null) return false;
+        definition.setRandomRecipes(enabled);
+        definition.setRecipeSeed(seed);
+        this.save();
+        return true;
     }
 
     public void removeWorld(String world) {

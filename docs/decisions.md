@@ -675,3 +675,19 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Konsequenzen:** Mond und Mars gehören in getrennte Welt-Gruppen. Die Station ist nicht geschützt. Tiefe Schichten
   alter Chunks bleiben reiner Endstein ohne Erze.
 - **Status:** akzeptiert
+
+## ADR-045: Zufallsrezepte-Welt mit fester Vertauschung
+
+- **Kontext:** In einer eigenen Welt soll jedes Rezept etwas anderes ergeben ([Konzept](concepts/random-recipes.md)).
+- **Entscheidung:**
+  - Die Ergebnisse aller Rezepte werden mit einem Seed gemischt und reihum abgebildet. So entsteht nichts, was vorher
+    nicht herstellbar war, und die Zuordnung bleibt bis zum nächsten `/recipes reshuffle` gleich.
+  - Getauscht werden Werkbank, 2×2-Feld und Crafter. Shift-Klick wird abgelehnt, der Server würde sonst das normale
+    Ergebnis ausgeben.
+  - Sonderrezepte (`ComplexRecipe`) bleiben normal, damit Inhalt und Daten der Zutaten nicht verloren gehen (User,
+    2026-12-24: Färben und Reparieren normal lassen).
+  - Endertruhen und Portale sind in Zufallswelten gesperrt (User, 2026-12-24), sonst ließen sich Items trotz eigener
+    Welt-Gruppe mitnehmen.
+- **Konsequenzen:** Neue Rezepte (Minecraft-Update, andere Plugins, Datapacks) ändern den Pool und damit die Zuordnung;
+  Entdeckungen, die nicht mehr passen, werden nicht mehr angezeigt. Das Rezeptbuch zeigt weiter die normalen Ergebnisse.
+- **Status:** akzeptiert

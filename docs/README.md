@@ -32,7 +32,7 @@
 | [concepts/player-commands.md](concepts/player-commands.md) | `/seen`, `/playtime`, `/death`, `/info`, `/invsee` | umgesetzt |
 | [concepts/death-messages.md](concepts/death-messages.md) | Zufällige Todesnachrichten | umgesetzt |
 | [concepts/quick-menu.md](concepts/quick-menu.md) | Schnellmenü `/menu` (Dialog) für Java und Bedrock, Quick Actions | umgesetzt |
-| [concepts/random-recipes.md](concepts/random-recipes.md) | Welt mit vertauschten Rezepten | geplant (Plan in next-steps.md) |
+| [concepts/random-recipes.md](concepts/random-recipes.md) | Welt mit vertauschten Rezepten | umgesetzt (Phase 1 + 3) |
 | [concepts/info-world.md](concepts/info-world.md) | Hub-Welt mit Wegpunkten und Infotafeln | zurückgestellt |
 
 Pfadangaben sind, wenn nicht anders angegeben, relativ zu

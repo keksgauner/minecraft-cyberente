@@ -69,6 +69,8 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
   bekommst du das Inventar dieser Gruppe.
 - Auf Mond und Mars gilt eine eigene Schwerkraft. Der Mond ist eine Survival-Welt mit Erzen, Höhlen, einer Raumstation
   und Mondkühen mit Helm; auf dem Mars bist du im Kreativmodus.
+- In einer Zufallsrezepte-Welt ergibt jedes Rezept etwas anderes (nur Werkbank und Crafter, einzeln craften). `/recipes`
+  zeigt, was du dort schon entdeckt hast. Endertruhen und Portale sind dort gesperrt.
 - OPs verwalten Welten mit `/worlds`.
 
 ## 💀 Tod – `/cyberente help death` (oder `tod`)
