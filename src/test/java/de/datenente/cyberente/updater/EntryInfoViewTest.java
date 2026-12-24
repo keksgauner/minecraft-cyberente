@@ -85,15 +85,13 @@ class EntryInfoViewTest {
     @Test
     void linesShowEverythingAndAreClickableOnlyWithManage() {
         EntryInfoView view = new EntryInfoView(Messages.bundled(Logger.getLogger("test")));
-        // Bedrock form (no hover): every line on its own
-        List<Component> clickable = view.lines(info(), true, false);
+        List<Component> clickable = view.lines(info(), EntryInfoView.Style.CHAT_MANAGE);
         String text = String.join(
                 "\n", clickable.stream().map(EntryInfoViewTest::plain).toList());
         assertTrue(text.contains("ViaVersion"), text);
         assertTrue(text.contains("modrinth viaversion"), text);
         assertTrue(text.contains("5.1.0") && text.contains("5.2.0"), text);
         assertTrue(text.contains("installierbar"), text);
-        assertTrue(text.contains("noch keine"), text);
         assertTrue(text.contains("ViaVersion-5.0.0.jar"), text);
         assertTrue(text.contains("7 Tage"), text);
         Component notify = clickable.stream()
@@ -108,8 +106,8 @@ class EntryInfoViewTest {
                 .orElseThrow();
         assertEquals(ClickEvent.Action.SUGGEST_COMMAND, preReleases.clickEvent().action());
         // without the manage permission: only text
-        assertTrue(view.lines(info(), false, false).stream().allMatch(line -> line.clickEvent() == null));
-        assertNull(view.lines(info(), false, false).get(5).clickEvent());
+        assertTrue(view.lines(info(), EntryInfoView.Style.FORM).stream().allMatch(line -> line.clickEvent() == null));
+        assertNull(view.lines(info(), EntryInfoView.Style.FORM).get(5).clickEvent());
         // Bedrock buttons: one per on/off switch with a command
         assertEquals(
                 List.of("cyberente update notify viaversion off", "cyberente update installmissing viaversion on"),
@@ -119,8 +117,11 @@ class EntryInfoViewTest {
     @Test
     void inTheChatTheLastCheckIsInTheHoverOfTheVersions() {
         EntryInfoView view = new EntryInfoView(Messages.bundled(Logger.getLogger("test")));
-        List<Component> chat = view.lines(info(), false, true);
-        assertEquals(view.lines(info(), false, false).size() - 1, chat.size());
+        List<Component> chat = view.lines(info(), EntryInfoView.Style.CHAT);
+        List<Component> form = view.lines(info(), EntryInfoView.Style.FORM);
+        assertEquals(form.size() - 1, chat.size());
+        // Bedrock form (no hover): every line on its own
+        assertTrue(form.stream().anyMatch(line -> plain(line).contains("noch keine")));
         String text =
                 String.join("\n", chat.stream().map(EntryInfoViewTest::plain).toList());
         assertFalse(text.contains("noch keine"), text);

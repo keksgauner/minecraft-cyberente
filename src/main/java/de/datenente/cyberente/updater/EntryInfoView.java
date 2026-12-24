@@ -61,20 +61,32 @@ public final class EntryInfoView {
      */
     public record Action(Component label, String command) {}
 
+    /** Where and for whom the lines are shown. */
+    public enum Style {
+        /** Java chat: the time of the last check is in the hover of the versions, not a line of its own. */
+        CHAT(true, false),
+        /** Java chat with the manage permission: the switches have click actions. */
+        CHAT_MANAGE(true, true),
+        /** Bedrock form: no hover, no clicks. */
+        FORM(false, false);
+
+        private final boolean hover;
+        private final boolean clickable;
+
+        Style(boolean hover, boolean clickable) {
+            this.hover = hover;
+            this.clickable = clickable;
+        }
+    }
+
     final Messages messages;
 
     public EntryInfoView(Messages messages) {
         this.messages = messages;
     }
 
-    /**
-     * The lines of the info.
-     *
-     * @param clickable switches with click actions (Java chat and the manage permission)
-     * @param chat Java chat: the time of the last check is in the hover of the versions, not a line of its own
-     *     (a Bedrock form has no hover)
-     */
-    public List<Component> lines(EntryInfo info, boolean clickable, boolean chat) {
+    /** The lines of the info. */
+    public List<Component> lines(EntryInfo info, Style style) {
         EntrySettings settings = info.settings();
         List<Component> lines = new ArrayList<>();
         lines.add(this.messages.text("updater.info.header", settings.name()));
@@ -89,14 +101,14 @@ public final class EntryInfoView {
         Component checked = lastCheck == null
                 ? this.messages.text("updater.info.never-checked")
                 : this.messages.text("updater.info.last-check", TIME.format(lastCheck));
-        if (chat) {
+        if (style.hover) {
             lines.add(versions.hoverEvent(HoverEvent.showText(checked)));
         } else {
             lines.add(versions);
             lines.add(checked);
         }
-        lines.add(this.messages.text(clickable ? "updater.info.switches-click" : "updater.info.switches"));
-        for (EntrySettings.Switch entry : settings.switches()) lines.add(switchLine(settings, entry, clickable));
+        lines.add(this.messages.text(style.clickable ? "updater.info.switches-click" : "updater.info.switches"));
+        for (EntrySettings.Switch entry : settings.switches()) lines.add(switchLine(settings, entry, style.clickable));
         lines.add(backups(info));
         return lines;
     }

@@ -239,7 +239,7 @@ final class UpdateSubcommand {
     void showInfo(CommandSender sender, EntryInfo info) {
         boolean manage = sender.hasPermission(UpdaterModule.MANAGE_PERMISSION);
         if (sender instanceof Player player && this.bedrockPlayers.isBedrock(player)) {
-            List<Component> lines = this.infoView.lines(info, false, false);
+            List<Component> lines = this.infoView.lines(info, EntryInfoView.Style.FORM);
             List<HelpMenu.CommandButton> buttons = manage
                     ? this.infoView.actions(info).stream()
                             .map(action -> new HelpMenu.CommandButton(action.label(), action.command()))
@@ -248,7 +248,8 @@ final class UpdateSubcommand {
             this.helpMenu.commandPage(player, lines.getFirst(), lines.subList(1, lines.size()), buttons);
             return;
         }
-        for (Component line : this.infoView.lines(info, manage, true)) sender.sendMessage(line);
+        EntryInfoView.Style style = manage ? EntryInfoView.Style.CHAT_MANAGE : EntryInfoView.Style.CHAT;
+        for (Component line : this.infoView.lines(info, style)) sender.sendMessage(line);
     }
 
     /** The switches; needs {@link UpdaterModule#MANAGE_PERMISSION}. */

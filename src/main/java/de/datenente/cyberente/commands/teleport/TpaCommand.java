@@ -43,14 +43,20 @@ public class TpaCommand extends Command implements TreeCommand {
 
     final TpaService service;
     final Messages messages;
-    final boolean here;
+    final TpaBook.Direction direction;
 
-    TpaCommand(String name, String description, String usage, boolean here, TpaService service, Messages messages) {
+    TpaCommand(
+            String name,
+            String description,
+            String usage,
+            TpaBook.Direction direction,
+            TpaService service,
+            Messages messages) {
         super(name, description, usage, List.of());
         this.setPermission(TpaService.PERMISSION);
         this.service = service;
         this.messages = messages;
-        this.here = here;
+        this.direction = direction;
     }
 
     public static TpaCommand tpa(TpaService service, Messages messages) {
@@ -58,7 +64,7 @@ public class TpaCommand extends Command implements TreeCommand {
                 "tpa",
                 messages.raw("command.tpa.description"),
                 messages.raw("command.tpa.usage"),
-                false,
+                TpaBook.Direction.TO_TARGET,
                 service,
                 messages);
     }
@@ -68,7 +74,7 @@ public class TpaCommand extends Command implements TreeCommand {
                 "tpahere",
                 messages.raw("command.tpahere.description"),
                 messages.raw("command.tpahere.usage"),
-                true,
+                TpaBook.Direction.HERE,
                 service,
                 messages);
     }
@@ -82,7 +88,7 @@ public class TpaCommand extends Command implements TreeCommand {
             return true;
         }
         if (args.length == 0) {
-            this.service.pick(player, this.here);
+            this.service.pick(player, this.direction);
             return true;
         }
         if (args.length > 1) {
@@ -96,7 +102,7 @@ public class TpaCommand extends Command implements TreeCommand {
             this.messages.send(sender, "common.player-offline", targetName);
             return true;
         }
-        this.service.request(player, target, this.here);
+        this.service.request(player, target, this.direction);
         return true;
     }
 
