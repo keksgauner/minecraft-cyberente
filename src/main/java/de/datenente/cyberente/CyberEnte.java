@@ -70,6 +70,10 @@ import de.datenente.cyberente.platform.ResourcePackPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.recipes.BreadRecipe;
 import de.datenente.cyberente.recipes.PotionRecipe;
+import de.datenente.cyberente.recipes.RandomRecipeListener;
+import de.datenente.cyberente.recipes.RandomRecipes;
+import de.datenente.cyberente.recipes.RecipeDiscoveries;
+import de.datenente.cyberente.recipes.RecipesCommand;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
@@ -135,6 +139,8 @@ public final class CyberEnte extends JavaPlugin {
     DeathMessages deathMessages;
     Messages messages;
     QuickMenu quickMenu;
+    RandomRecipes randomRecipes;
+    RecipeDiscoveries recipeDiscoveries;
     UpdaterModule updaterModule;
     ServerRestart serverRestart;
     final CriticalWork criticalWork = new CriticalWork();
@@ -213,6 +219,9 @@ public final class CyberEnte extends JavaPlugin {
         this.deathMessages = new DeathMessages(logger, dataDirectory);
         this.deathMessages.load();
 
+        this.randomRecipes = new RandomRecipes(logger, this.worldsConfig);
+        this.recipeDiscoveries = new RecipeDiscoveries(this);
+
         // Restart (ADR-026): never during critical work (installations, world management)
         this.serverRestart = new ServerRestart(
                 logger,
@@ -245,6 +254,9 @@ public final class CyberEnte extends JavaPlugin {
 
         this.taskScheduler.runGlobalLater(this.worldLoader::load, WORLD_LOAD_DELAY_TICKS);
         this.taskScheduler.runGlobalLater(this::installQuickActions, WORLD_LOAD_DELAY_TICKS);
+        // After the start, so the recipes of all plugins count
+        this.taskScheduler.runGlobalLater(
+                () -> this.randomRecipes.load(getServer().recipeIterator()), WORLD_LOAD_DELAY_TICKS);
         this.flagRegistry.load();
     }
 
@@ -366,6 +378,8 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(this.signColorListener, this);
         pluginManager.registerEvents(
                 new FlagListener(this.flagRegistry, this.flagDesigns, this.flagItem, this.messages), this);
+        pluginManager.registerEvents(
+                new RandomRecipeListener(this.randomRecipes, this.recipeDiscoveries, this.messages), this);
 
         // Staff tools (/god, /vanish)
         this.godMode = new GodMode(this);
@@ -404,6 +418,7 @@ public final class CyberEnte extends JavaPlugin {
                 this.flagRegistry,
                 this.criticalWork,
                 this.messages));
+        commands.add(new RecipesCommand(this.randomRecipes, this.recipeDiscoveries, this.messages));
         commands.add(new TrashCommand(this.messages));
         commands.add(new GameModeCommand(this.taskScheduler, this.messages));
         commands.add(new AFKCommand(this.afkDetector, this.messages));
