@@ -266,52 +266,59 @@ final class UpdateSubcommand {
                     showUsage(sender);
                 }
             }
-            case AUTO_RESTART -> {
-                Optional<UpdaterConfig.RestartSwitch> which =
-                        words.size() == 3 ? restartSwitch(words.get(1)) : Optional.empty();
-                Optional<Boolean> on = words.size() == 3 ? onOff(words.get(2)) : Optional.empty();
-                if (which.isPresent() && on.isPresent()) {
-                    this.updater.setAutoRestart(sender, which.get(), on.get());
-                } else {
-                    showUsage(sender);
-                }
-            }
-            case PRE_RELEASES -> {
-                if (words.size() < 3) {
-                    showUsage(sender);
-                    return;
-                }
-                String kinds = String.join(",", words.subList(2, words.size()));
-                String entry = words.get(1);
-                try {
-                    if (SERVER.equalsIgnoreCase(entry)) {
-                        this.updater.setServerPreReleases(sender, preReleases(kinds));
-                        return;
-                    }
-                    this.updater.setPreReleases(sender, entry, preReleases(kinds));
-                } catch (IllegalArgumentException ex) {
-                    this.messages.send(sender, "updater.manage.pre-releases-unknown", kinds);
-                }
-            }
-            default -> {
-                Optional<Boolean> on = words.size() == 3 ? onOff(words.get(2)) : Optional.empty();
-                if (on.isEmpty()) {
-                    showUsage(sender);
-                    return;
-                }
-                String entry = words.get(1);
-                if (INSTALL_MISSING.equals(action)) {
-                    this.updater.setInstallMissing(sender, entry, on.get());
-                    return;
-                }
-                UpdaterConfig.Setting setting = switch (action) {
-                    case NOTIFY -> UpdaterConfig.Setting.NOTIFY;
-                    case AUTO_UPDATE -> UpdaterConfig.Setting.AUTO_UPDATE;
-                    default -> UpdaterConfig.Setting.MAJOR_UPDATES;
-                };
-                this.updater.setEntry(sender, entry, setting, on.get());
-            }
+            case AUTO_RESTART -> setAutoRestart(sender, words);
+            case PRE_RELEASES -> setPreReleases(sender, words);
+            default -> setEntry(sender, action, words);
         }
+    }
+
+    void setAutoRestart(CommandSender sender, List<String> words) {
+        Optional<UpdaterConfig.RestartSwitch> which =
+                words.size() == 3 ? restartSwitch(words.get(1)) : Optional.empty();
+        Optional<Boolean> on = words.size() == 3 ? onOff(words.get(2)) : Optional.empty();
+        if (which.isPresent() && on.isPresent()) {
+            this.updater.setAutoRestart(sender, which.get(), on.get());
+        } else {
+            showUsage(sender);
+        }
+    }
+
+    void setPreReleases(CommandSender sender, List<String> words) {
+        if (words.size() < 3) {
+            showUsage(sender);
+            return;
+        }
+        String entry = words.get(1);
+        String kinds = String.join(",", words.subList(2, words.size()));
+        try {
+            if (SERVER.equalsIgnoreCase(entry)) {
+                this.updater.setServerPreReleases(sender, preReleases(kinds));
+                return;
+            }
+            this.updater.setPreReleases(sender, entry, preReleases(kinds));
+        } catch (IllegalArgumentException ex) {
+            this.messages.send(sender, "updater.manage.pre-releases-unknown", kinds);
+        }
+    }
+
+    /** The on/off switches of one entry. */
+    void setEntry(CommandSender sender, String action, List<String> words) {
+        Optional<Boolean> on = words.size() == 3 ? onOff(words.get(2)) : Optional.empty();
+        if (on.isEmpty()) {
+            showUsage(sender);
+            return;
+        }
+        String entry = words.get(1);
+        if (INSTALL_MISSING.equals(action)) {
+            this.updater.setInstallMissing(sender, entry, on.get());
+            return;
+        }
+        UpdaterConfig.Setting setting = switch (action) {
+            case NOTIFY -> UpdaterConfig.Setting.NOTIFY;
+            case AUTO_UPDATE -> UpdaterConfig.Setting.AUTO_UPDATE;
+            default -> UpdaterConfig.Setting.MAJOR_UPDATES;
+        };
+        this.updater.setEntry(sender, entry, setting, on.get());
     }
 
     /** {@code empty}/{@code countdown}; empty for anything else. */

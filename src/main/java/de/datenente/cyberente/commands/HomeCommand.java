@@ -36,7 +36,8 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
+import java.util.concurrent.CompletionStage;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -80,148 +81,123 @@ public class HomeCommand extends Command implements TreeCommand {
             return true;
         }
 
-        HomeDatabase homeDatabase = this.databases.getHomeDatabase();
-        UUID uuid = player.getUniqueId();
-
-        if (args.length == 1) {
-            String type = args[0].toLowerCase();
-
-            if (type.equals("list")) {
-                homeDatabase
-                        .getHomes(uuid)
-                        .whenComplete((homes, error) -> this.onPlayerThread(player, () -> {
-                            if (error != null) {
-                                this.messages.send(player, "common.database-unavailable");
-                                return;
-                            }
-                            if (homes.isEmpty()) {
-                                this.messages.send(player, "home.none");
-                                return;
-                            }
-
-                            this.messages.send(
-                                    player,
-                                    "home.list",
-                                    homes.size(),
-                                    this.maxHomes,
-                                    String.join(
-                                            ", ",
-                                            homes.stream()
-                                                    .map(SQLHome::getHomeName)
-                                                    .toList()));
-                        }));
-                return true;
-            }
-
-            // "/home set" or "/home delete" without a name: show the usage, not "home not found"
-            if (RESERVED_NAMES.contains(type)) {
-                sendUsage(player);
-                return true;
-            }
-
-            if (!isValidHomeName(type)) {
-                this.messages.send(player, "home.invalid-name");
-                return true;
-            }
-
-            homeDatabase
-                    .getHome(uuid, type)
-                    .whenComplete((optionalHome, error) -> this.onPlayerThread(player, () -> {
-                        if (error != null) {
-                            this.messages.send(player, "common.database-unavailable");
-                            return;
-                        }
-                        if (optionalHome.isEmpty()) {
-                            this.messages.send(player, "home.not-found", type);
-                            return;
-                        }
-                        SQLHome sqlHome = optionalHome.get();
-
-                        World world = Bukkit.getWorld(sqlHome.getWorldName());
-                        if (world == null) {
-                            this.messages.send(player, "home.world-not-loaded", type);
-                            return;
-                        }
-
-                        Location location = new Location(
-                                world,
-                                sqlHome.getX(),
-                                sqlHome.getY(),
-                                sqlHome.getZ(),
-                                sqlHome.getYaw(),
-                                sqlHome.getPitch());
-                        player.teleportAsync(location);
-                        this.messages.send(player, "home.teleport", sqlHome.getHomeName());
-                    }));
-            return true;
+        switch (args.length) {
+            case 1 -> listOrTeleport(player, args[0].toLowerCase());
+            case 2 -> setOrDelete(player, args[0].toLowerCase(), args[1]);
+            default -> sendUsage(player);
         }
-
-        if (args.length == 2) {
-            String type = args[0].toLowerCase();
-            String rawHomeName = args[1];
-            String homeName = HomeDatabase.normalizeHomeName(rawHomeName);
-
-            if (homeName.isEmpty()) {
-                this.messages.send(player, "home.missing-name");
-                return true;
-            }
-            if (!isValidHomeName(homeName)) {
-                this.messages.send(player, "home.invalid-name");
-                return true;
-            }
-
-            if (type.equals("set")) {
-                if (RESERVED_NAMES.contains(homeName)) {
-                    this.messages.send(player, "home.reserved", homeName);
-                    return true;
-                }
-                // Read the location here, on the player's thread
-                Location location = player.getLocation();
-                homeDatabase
-                        .createOrUpdate(
-                                uuid,
-                                homeName,
-                                location.getWorld().getName(),
-                                location.getX(),
-                                location.getY(),
-                                location.getZ(),
-                                location.getYaw(),
-                                location.getPitch(),
-                                this.maxHomes)
-                        .whenComplete((result, error) -> this.onPlayerThread(player, () -> {
-                            if (error != null) {
-                                this.messages.send(player, "common.database-unavailable");
-                                return;
-                            }
-                            if (result == HomeDatabase.SetHomeResult.LIMIT_REACHED) {
-                                this.messages.send(player, "home.limit", this.maxHomes);
-                                return;
-                            }
-                            this.messages.send(player, "home.saved", homeName);
-                        }));
-                return true;
-            }
-
-            if (type.equals("delete")) {
-                homeDatabase
-                        .deleteHome(uuid, homeName)
-                        .whenComplete((deleted, error) -> this.onPlayerThread(player, () -> {
-                            if (error != null) {
-                                this.messages.send(player, "common.database-unavailable");
-                                return;
-                            }
-                            if (!deleted) {
-                                this.messages.send(player, "home.not-found", homeName);
-                                return;
-                            }
-                            this.messages.send(player, "home.deleted", homeName);
-                        }));
-                return true;
-            }
-        }
-
-        sendUsage(player);
         return true;
+    }
+
+    /** {@code /home list} or {@code /home <name>}. */
+    void listOrTeleport(Player player, String type) {
+        if (type.equals("list")) {
+            list(player);
+            return;
+        }
+        // "/home set" or "/home delete" without a name: show the usage, not "home not found"
+        if (RESERVED_NAMES.contains(type)) {
+            sendUsage(player);
+            return;
+        }
+        if (!isValidHomeName(type)) {
+            this.messages.send(player, "home.invalid-name");
+            return;
+        }
+        onResult(player, this.databases.getHomeDatabase().getHome(player.getUniqueId(), type), home -> {
+            if (home.isEmpty()) {
+                this.messages.send(player, "home.not-found", type);
+                return;
+            }
+            teleport(player, type, home.get());
+        });
+    }
+
+    /** {@code /home set <name>} or {@code /home delete <name>}. */
+    void setOrDelete(Player player, String type, String rawHomeName) {
+        String homeName = HomeDatabase.normalizeHomeName(rawHomeName);
+        if (homeName.isEmpty()) {
+            this.messages.send(player, "home.missing-name");
+            return;
+        }
+        if (!isValidHomeName(homeName)) {
+            this.messages.send(player, "home.invalid-name");
+            return;
+        }
+        switch (type) {
+            case "set" -> set(player, homeName);
+            case "delete" -> delete(player, homeName);
+            default -> sendUsage(player);
+        }
+    }
+
+    void list(Player player) {
+        onResult(player, this.databases.getHomeDatabase().getHomes(player.getUniqueId()), homes -> {
+            if (homes.isEmpty()) {
+                this.messages.send(player, "home.none");
+                return;
+            }
+            String names =
+                    String.join(", ", homes.stream().map(SQLHome::getHomeName).toList());
+            this.messages.send(player, "home.list", homes.size(), this.maxHomes, names);
+        });
+    }
+
+    void teleport(Player player, String typedName, SQLHome home) {
+        World world = Bukkit.getWorld(home.getWorldName());
+        if (world == null) {
+            this.messages.send(player, "home.world-not-loaded", typedName);
+            return;
+        }
+        player.teleportAsync(
+                new Location(world, home.getX(), home.getY(), home.getZ(), home.getYaw(), home.getPitch()));
+        this.messages.send(player, "home.teleport", home.getHomeName());
+    }
+
+    void set(Player player, String homeName) {
+        if (RESERVED_NAMES.contains(homeName)) {
+            this.messages.send(player, "home.reserved", homeName);
+            return;
+        }
+        // Read the location here, on the player's thread
+        Location location = player.getLocation();
+        CompletionStage<HomeDatabase.SetHomeResult> saved = this.databases
+                .getHomeDatabase()
+                .createOrUpdate(
+                        player.getUniqueId(),
+                        homeName,
+                        location.getWorld().getName(),
+                        location.getX(),
+                        location.getY(),
+                        location.getZ(),
+                        location.getYaw(),
+                        location.getPitch(),
+                        this.maxHomes);
+        onResult(player, saved, result -> {
+            if (result == HomeDatabase.SetHomeResult.LIMIT_REACHED) {
+                this.messages.send(player, "home.limit", this.maxHomes);
+                return;
+            }
+            this.messages.send(player, "home.saved", homeName);
+        });
+    }
+
+    void delete(Player player, String homeName) {
+        onResult(
+                player,
+                this.databases.getHomeDatabase().deleteHome(player.getUniqueId(), homeName),
+                deleted -> this.messages.send(player, deleted ? "home.deleted" : "home.not-found", homeName));
+    }
+
+    /** Hands the database result to {@code next} on the player's thread, or tells the player that it failed. */
+    <T> void onResult(Player player, CompletionStage<T> query, Consumer<T> next) {
+        query.whenComplete((result, error) -> this.onPlayerThread(player, () -> {
+            if (error != null) {
+                this.messages.send(player, "common.database-unavailable");
+                return;
+            }
+            next.accept(result);
+        }));
     }
 
     void sendUsage(Player player) {

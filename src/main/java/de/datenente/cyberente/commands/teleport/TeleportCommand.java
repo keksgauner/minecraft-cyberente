@@ -38,6 +38,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * {@code /tp} for OPs, across worlds and Folia regions ({@code teleportAsync}), see {@link TeleportArguments}. Replaces
@@ -73,46 +74,52 @@ public class TeleportCommand extends Command {
         }
         TeleportArguments arguments = parsed.get();
 
-        Player mover;
-        String moverName = arguments.player();
-        if (moverName != null) {
-            mover = Bukkit.getPlayerExact(moverName);
-            if (mover == null) {
-                this.messages.send(sender, "common.player-offline", moverName);
-                return true;
-            }
-        } else if (sender instanceof Player player) {
-            mover = player;
+        Optional<Player> mover = mover(sender, arguments.player());
+        if (mover.isEmpty()) return true;
+        if (arguments.target() != null) {
+            toPlayer(sender, mover.get(), arguments.target());
         } else {
-            this.messages.send(sender, "tp.usage", this.getUsage());
-            return true;
+            toPosition(sender, mover.get(), arguments);
         }
+        return true;
+    }
 
-        String targetName = arguments.target();
-        if (targetName != null) {
-            Player target = Bukkit.getPlayerExact(targetName);
-            if (target == null) {
-                this.messages.send(sender, "common.player-offline", targetName);
-                return true;
-            }
-            if (target.equals(mover)) {
-                this.messages.send(sender, "tp.same-player");
-                return true;
-            }
-            // Folia: the target's position belongs to its region
-            this.scheduler.runOn(
-                    target,
-                    () -> teleport(sender, mover, target.getLocation(), target.getName()),
-                    () -> Replies.send(this.scheduler, this.messages, sender, "common.player-left", targetName));
-            return true;
+    /** The named player, or the sender without a name; empty (with a message) if there is none. */
+    Optional<Player> mover(CommandSender sender, @Nullable String name) {
+        if (name != null) {
+            Player named = Bukkit.getPlayerExact(name);
+            if (named == null) this.messages.send(sender, "common.player-offline", name);
+            return Optional.ofNullable(named);
         }
+        if (sender instanceof Player player) return Optional.of(player);
+        this.messages.send(sender, "tp.usage", this.getUsage());
+        return Optional.empty();
+    }
 
+    void toPlayer(CommandSender sender, Player mover, String targetName) {
+        Player target = Bukkit.getPlayerExact(targetName);
+        if (target == null) {
+            this.messages.send(sender, "common.player-offline", targetName);
+            return;
+        }
+        if (target.equals(mover)) {
+            this.messages.send(sender, "tp.same-player");
+            return;
+        }
+        // Folia: the target's position belongs to its region
+        this.scheduler.runOn(
+                target,
+                () -> teleport(sender, mover, target.getLocation(), target.getName()),
+                () -> Replies.send(this.scheduler, this.messages, sender, "common.player-left", targetName));
+    }
+
+    void toPosition(CommandSender sender, Player mover, TeleportArguments arguments) {
         double[] xyz = arguments.coordinates();
         String worldName = arguments.world();
         World named = worldName == null ? null : Bukkit.getWorld(worldName);
         if (worldName != null && named == null) {
             this.messages.send(sender, "tp.unknown-world", worldName);
-            return true;
+            return;
         }
         this.scheduler.runOn(
                 mover,
@@ -120,16 +127,18 @@ public class TeleportCommand extends Command {
                     Location here = mover.getLocation();
                     World world = named == null ? here.getWorld() : named;
                     Location destination = new Location(world, xyz[0], xyz[1], xyz[2], here.getYaw(), here.getPitch());
-                    String description = this.messages
-                            .raw("tp.position")
-                            .replace("{0}", world.getName())
-                            .replace("{1}", format(xyz[0]))
-                            .replace("{2}", format(xyz[1]))
-                            .replace("{3}", format(xyz[2]));
-                    teleport(sender, mover, destination, description);
+                    teleport(sender, mover, destination, describe(world, xyz));
                 },
                 () -> Replies.send(this.scheduler, this.messages, sender, "common.player-left", mover.getName()));
-        return true;
+    }
+
+    String describe(World world, double[] xyz) {
+        return this.messages
+                .raw("tp.position")
+                .replace("{0}", world.getName())
+                .replace("{1}", format(xyz[0]))
+                .replace("{2}", format(xyz[1]))
+                .replace("{3}", format(xyz[2]));
     }
 
     /** Teleports {@code mover} on its own thread; {@code destination} is a copy, safe to hand over. */
