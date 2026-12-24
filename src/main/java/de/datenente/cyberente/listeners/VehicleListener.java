@@ -34,6 +34,8 @@ import de.datenente.cyberente.utils.worlds.generators.MoonGenerator;
 import de.datenente.cyberente.vehicles.Car;
 import de.datenente.cyberente.vehicles.CarModel;
 import de.datenente.cyberente.vehicles.CarModels;
+import de.datenente.cyberente.vehicles.CarOptions;
+import de.datenente.cyberente.vehicles.CarServices;
 import de.datenente.cyberente.vehicles.CarSettings;
 import de.datenente.cyberente.vehicles.HornKind;
 import de.datenente.cyberente.vehicles.HornSpeaker;
@@ -111,6 +113,8 @@ public class VehicleListener implements Listener {
     /** Plays horns as pack sound or note blocks, depending on the listener. */
     final HornSpeaker hornSpeaker;
 
+    final CarServices carServices;
+
     /** Players being put on a passenger seat right now (so {@link #onBodyEnter} lets them in). */
     final Set<UUID> boarding = ConcurrentHashMap.newKeySet();
 
@@ -152,6 +156,8 @@ public class VehicleListener implements Listener {
         this.scheduler = scheduler;
         this.bedrockPlayers = bedrockPlayers;
         this.messages = messages;
+        this.carServices = new CarServices(
+                plugin, scheduler, bedrockPlayers, resourcePackPlayers::hasPack, messages, settings, this.hornSpeaker);
     }
 
     /** Removes all cars (plugin disable). */
@@ -177,18 +183,9 @@ public class VehicleListener implements Listener {
         String color = colorOf(player);
         Car car = Car.spawn(
                 player,
-                modelOf(player),
-                color,
-                COLORS.get(color),
-                this.plugin,
-                this.scheduler,
-                this.bedrockPlayers,
-                this.resourcePackPlayers::hasPack,
-                this.messages,
-                this.settings,
-                isSpaceWorld(player.getWorld()),
-                hornOf(player),
-                this.hornSpeaker,
+                new CarOptions(
+                        modelOf(player), color, COLORS.get(color), hornOf(player), isSpaceWorld(player.getWorld())),
+                this.carServices,
                 removed -> {
                     this.cars.remove(removed.getSeat().getUniqueId());
                     this.cars.remove(removed.getBedrockBody().getUniqueId());

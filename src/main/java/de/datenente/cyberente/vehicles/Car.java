@@ -26,12 +26,8 @@ package de.datenente.cyberente.vehicles;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskHandle;
-import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.CustomItem;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 import org.bukkit.Bukkit;
 import org.bukkit.Input;
 import org.bukkit.Location;
@@ -39,16 +35,10 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.ArmorStand;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 import org.joml.Vector2f;
@@ -95,8 +85,6 @@ public final class Car implements Consumer<TaskHandle> {
     static final double FULL_STEERING_SPEED = 0.15;
     /** Bedrock drivers: the car keeps its course while the view is less than this many degrees off. */
     static final float VIEW_DEAD_ZONE = 3f;
-    /** Drives up single blocks without jumping, like a horse. */
-    static final double STEP_HEIGHT = 1.0;
     /** Faster than this and (almost) stopped by a wall: crash. */
     static final double CRASH_SPEED = 0.3;
     /** Moved less than this part of the expected distance in one tick: hit a wall. */
@@ -108,48 +96,11 @@ public final class Car implements Consumer<TaskHandle> {
     /** Blocks per tick → km/h: 20 ticks per second, 1 block = 1 m, 3.6 km/h per m/s. */
     static final double BLOCKS_PER_TICK_TO_KMH = 20 * 3.6;
 
-    /** Height of the passenger seat of a baby pig: vanilla pig 0.86875 × baby scale 0.5. */
-    static final double BABY_PIG_PASSENGER_HEIGHT = 0.86875 * 0.5;
-    /**
-     * The driver sits this much higher than on a plain baby pig. Done by scaling the seat pig, the
-     * passenger seat grows with it; the model is moved down by the same amount.
-     */
-    static final double SEAT_RAISE = 0.2;
-
-    static final double SEAT_SCALE = 1.0 + SEAT_RAISE / BABY_PIG_PASSENGER_HEIGHT;
-    /**
-     * Passenger height of the scaled seat: the displays ride there, the model is moved down by it
-     * so its wheels touch the ground. Computed, not measured: right after mounting, the server
-     * still reports the spawn position of the displays, a measurement gave 0 and lifted the
-     * model by the whole seat height (the car floated, the driver sat too low in it).
-     */
-    static final double PASSENGER_HEIGHT = BABY_PIG_PASSENGER_HEIGHT * SEAT_SCALE;
-
     static final int SPEEDOMETER_INTERVAL_TICKS = 4;
 
-    /** A passenger seat further than this from its place is teleported there (blocks). */
-    static final double MAX_SEAT_GAP = 3.0;
-
-    final Pig seat;
+    final CarBody body;
     final Messages messages;
-    final List<BlockDisplay> parts;
-
-    /** The displays of the body, repainted by {@link #setColor}. */
-    final List<BlockDisplay> bodyParts;
-
-    final CarModel model;
-
-    /** Seats for passengers (right click to get in), moved along with the car every tick. */
-    final List<Pig> passengerSeats;
-
-    /** The whole car as one item model for Java players with the resource pack, hidden from everyone else. */
-    final ItemDisplay packBody;
-
-    /** Stand-in body for Bedrock players (wears the car model), hidden from Java players. */
-    final ArmorStand bedrockBody;
-
     final Consumer<Car> onRemove;
-
     final CarSettings settings;
 
     /** Top speed forward on land in blocks per tick: of the model, in the world the car was spawned in. */
@@ -159,12 +110,6 @@ public final class Car implements Consumer<TaskHandle> {
     final boolean steerByView;
 
     TaskHandle task = TaskHandle.NONE;
-
-    /** The entity yaw of the displays (kept); they turn through their transformation, see {@link CarModel#turn}. */
-    final float spawnYaw;
-
-    /** The yaw the displays show right now. */
-    float shownYaw;
 
     double speed;
     float yaw;
@@ -183,37 +128,20 @@ public final class Car implements Consumer<TaskHandle> {
     volatile boolean removed;
 
     Car(
-            Pig seat,
-            CarModel model,
-            List<Pig> passengerSeats,
-            List<BlockDisplay> parts,
-            List<BlockDisplay> bodyParts,
-            ItemDisplay packBody,
-            ArmorStand bedrockBody,
+            CarBody body,
+            CarOptions options,
+            CarServices services,
             float yaw,
             boolean steerByView,
-            Messages messages,
-            CarSettings settings,
-            boolean spaceWorld,
-            HornKind hornKind,
-            HornSpeaker hornSpeaker,
             Consumer<Car> onRemove) {
-        this.seat = seat;
-        this.model = model;
-        this.passengerSeats = passengerSeats;
-        this.bodyParts = bodyParts;
-        this.hornSpeaker = hornSpeaker;
-        this.hornKind = hornKind;
-        this.settings = settings;
-        this.topSpeed = settings.maxSpeed(model.id(), spaceWorld);
+        this.body = body;
+        this.messages = services.messages();
+        this.settings = services.settings();
+        this.hornSpeaker = services.hornSpeaker();
+        this.hornKind = options.horn();
+        this.topSpeed = this.settings.maxSpeed(options.model().id(), options.spaceWorld());
         this.steerByView = steerByView;
-        this.messages = messages;
-        this.parts = parts;
-        this.packBody = packBody;
-        this.bedrockBody = bedrockBody;
         this.yaw = yaw;
-        this.spawnYaw = yaw;
-        this.shownYaw = yaw;
         this.onRemove = onRemove;
     }
 
@@ -221,168 +149,43 @@ public final class Car implements Consumer<TaskHandle> {
     /**
      * Spawns a car at the player's position, facing the player's direction, and seats the player.
      *
-     * @param spaceWorld the player is in a space world (moon, mars): some models are faster there
      * @param onRemove called once when the car is removed (for the registry)
      * @return the car, or null if it could not be started (the entities are removed again)
      */
-    public static @Nullable Car spawn(
-            Player player,
-            CarModel model,
-            String color,
-            Material bodyMaterial,
-            Plugin plugin,
-            TaskScheduler scheduler,
-            BedrockPlayers bedrockPlayers,
-            Predicate<Player> hasPack,
-            Messages messages,
-            CarSettings settings,
-            boolean spaceWorld,
-            HornKind hornKind,
-            HornSpeaker hornSpeaker,
-            Consumer<Car> onRemove) {
+    public static @Nullable Car spawn(Player player, CarOptions options, CarServices services, Consumer<Car> onRemove) {
+        BedrockPlayers bedrockPlayers = services.bedrockPlayers();
         Location location = player.getLocation();
-        float yaw = location.getYaw();
         location.setPitch(0f);
-        World world = location.getWorld();
-
-        Pig seat = spawnSeat(world, location);
-
-        List<BlockDisplay> bodyParts = new ArrayList<>();
-        List<BlockDisplay> parts = model.spawn(world, location, bodyMaterial, PASSENGER_HEIGHT, bodyParts);
-        List<Pig> passengerSeats = spawnPassengerSeats(world, location, model);
-        ItemDisplay packBody = spawnPackBody(world, location, model, color);
-        ArmorStand bedrockBody = spawnBedrockBody(world, location, carItem(model, color));
+        CarBody body = CarBody.spawn(location, options);
         for (Player online : Bukkit.getOnlinePlayers()) {
-            if (!bedrockPlayers.isBedrock(online)) online.hideEntity(plugin, bedrockBody);
+            if (!bedrockPlayers.isBedrock(online)) online.hideEntity(services.plugin(), body.bedrockBody);
         }
+        body.mount(player);
 
-        // Displays first: the first passenger is never a player, so the client never takes control
-        parts.forEach(seat::addPassenger);
-        seat.addPassenger(packBody);
-        seat.addPassenger(bedrockBody);
-        seat.addPassenger(player);
-
-        boolean steerByView = bedrockPlayers.isBedrock(player);
-        Car car = new Car(
-                seat,
-                model,
-                passengerSeats,
-                parts,
-                bodyParts,
-                packBody,
-                bedrockBody,
-                yaw,
-                steerByView,
-                messages,
-                settings,
-                spaceWorld,
-                hornKind,
-                hornSpeaker,
-                onRemove);
-
-        TaskHandle task = scheduler.runOnTimer(seat, car, car::remove, 1L, 1L);
+        Car car = new Car(body, options, services, location.getYaw(), bedrockPlayers.isBedrock(player), onRemove);
+        TaskHandle task = services.scheduler().runOnTimer(body.seat, car, car::remove, 1L, 1L);
         if (task == null) {
             car.remove();
             return null;
         }
         car.task = task;
         for (Player online : Bukkit.getOnlinePlayers()) {
-            if (!bedrockPlayers.isBedrock(online) && hasPack.test(online)) car.showTo(online, true, plugin);
+            if (!bedrockPlayers.isBedrock(online) && services.hasPack().test(online)) {
+                car.showTo(online, true, services.plugin());
+            }
         }
 
-        world.playSound(location, Sound.BLOCK_IRON_DOOR_CLOSE, 1f, 1.2f);
-        messages.send(player, "vehicle.controls");
+        location.getWorld().playSound(location, Sound.BLOCK_IRON_DOOR_CLOSE, 1f, 1.2f);
+        services.messages().send(player, "vehicle.controls");
         return car;
     }
 
-    static List<Pig> spawnPassengerSeats(World world, Location location, CarModel model) {
-        List<Pig> seats = new ArrayList<>();
-        for (int index = 0; index < model.passengers().size(); index++) {
-            Vector2f offset = model.passengerOffset(index);
-            seats.add(spawnSeat(world, location.clone().add(offset(location.getYaw(), offset.x, offset.y))));
-        }
-        return seats;
-    }
-
-    /** The model of the resource pack; shown only to Java players who have the pack ({@link #showTo}). */
-    static ItemDisplay spawnPackBody(World world, Location location, CarModel model, String color) {
-        return world.spawn(location, ItemDisplay.class, display -> {
-            display.setItemStack(carItem(model, color));
-            display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-            display.setTransformation(CarModel.packTransformation(PASSENGER_HEIGHT, model.driver(), 0f));
-            display.setInterpolationDuration(CarModel.TURN_INTERPOLATION_TICKS);
-            display.setPersistent(false);
-            display.setRotation(location.getYaw(), 0f);
-            display.setVisibleByDefault(false);
-        });
-    }
-
-    /** The body for Bedrock players: an invisible armor stand that wears the car model. */
-    static ArmorStand spawnBedrockBody(World world, Location location, ItemStack bedrockModel) {
-        return world.spawn(location, ArmorStand.class, stand -> {
-            // Bedrock still draws the equipment of invisible armor stands
-            stand.setInvisible(true);
-            stand.setInvulnerable(true);
-            stand.setSilent(true);
-            stand.setGravity(false);
-            stand.setPersistent(false);
-            stand.setBasePlate(false);
-            // No hitbox: Bedrock players (driver included) would otherwise click the stand instead of
-            // the blocks in front of the car. Geyser seats a marker 0.3375 blocks above the ground,
-            // the resource pack moves the model down by that much (BEDROCK_Y_OFFSET)
-            stand.setMarker(true);
-            stand.setRotation(location.getYaw(), 0f);
-            stand.getEquipment().setItem(EquipmentSlot.HEAD, bedrockModel);
-            for (EquipmentSlot slot : EquipmentSlot.values()) {
-                if (stand.canUseEquipmentSlot(slot)) {
-                    stand.addEquipmentLock(slot, ArmorStand.LockType.ADDING_OR_CHANGING);
-                    stand.addEquipmentLock(slot, ArmorStand.LockType.REMOVING_OR_CHANGING);
-                }
-            }
-        });
-    }
-
-    /**
-     * An invisible baby pig as seat: the driver's seat carries the car, the passenger seats follow it. Not
-     * setAI(false): mobs without AI are not moved at all (no travel, velocity and gravity are ignored), the car would
-     * stand still. Unaware mobs keep their physics, they only run no goals of their own.
-     */
-    static Pig spawnSeat(World world, Location location) {
-        return world.spawn(location, Pig.class, pig -> {
-            pig.setBaby();
-            pig.setAgeLock(true);
-            pig.setAware(false);
-            pig.setSilent(true);
-            pig.setInvulnerable(true);
-            pig.setInvisible(true);
-            pig.setCollidable(false);
-            pig.setPersistent(false);
-            AttributeInstance stepHeight = pig.getAttribute(Attribute.STEP_HEIGHT);
-            if (stepHeight != null) stepHeight.setBaseValue(STEP_HEIGHT);
-            AttributeInstance scale = pig.getAttribute(Attribute.SCALE);
-            if (scale != null) scale.setBaseValue(SEAT_SCALE);
-        });
-    }
-
-    /** A place relative to the car (x to the left, z to the front) as world offset at this yaw. */
-    static Vector offset(float yaw, float x, float z) {
-        double radians = Math.toRadians(yaw);
-        double cos = Math.cos(radians);
-        double sin = Math.sin(radians);
-        return new Vector(x * cos - z * sin, 0, x * sin + z * cos);
-    }
-
     public Pig getSeat() {
-        return this.seat;
-    }
-
-    /** The car item of the resource pack (item display and Bedrock stand-in), see {@link CarModel#itemModel}. */
-    static ItemStack carItem(CarModel model, String color) {
-        return CustomItem.of(Material.PAPER).itemModel(model.itemModel(color)).asItemStack();
+        return this.body.seat;
     }
 
     public ArmorStand getBedrockBody() {
-        return this.bedrockBody;
+        return this.body.bedrockBody;
     }
 
     /**
@@ -391,20 +194,14 @@ public final class Car implements Consumer<TaskHandle> {
      */
     public void showTo(Player viewer, boolean packModel, Plugin plugin) {
         if (this.removed) return;
-        if (packModel) {
-            viewer.showEntity(plugin, this.packBody);
-            this.parts.forEach(part -> viewer.hideEntity(plugin, part));
-        } else {
-            viewer.hideEntity(plugin, this.packBody);
-            this.parts.forEach(part -> viewer.showEntity(plugin, part));
-        }
+        this.body.showTo(viewer, packModel, plugin);
     }
     // endregion
 
     // region Driving
     @Override
     public void accept(TaskHandle handle) {
-        if (this.removed || !this.seat.isValid()) {
+        if (this.removed || !this.body.seat.isValid()) {
             handle.cancel();
             this.remove();
             return;
@@ -430,20 +227,29 @@ public final class Car implements Consumer<TaskHandle> {
 
         if (honking) honk();
         playHorn();
-        if (forward && this.seat.isOnGround() && this.ticks % 2 == 0) exhaust();
+        if (forward && this.body.seat.isOnGround() && this.ticks % 2 == 0) exhaust();
         if (driver != null && this.ticks % SPEEDOMETER_INTERVAL_TICKS == 0) speedometer(driver);
+    }
+
+    /** A free passenger seat, or null if the car is full (or has none). */
+    public @Nullable Pig freeSeat() {
+        return this.body.freeSeat();
+    }
+
+    public boolean isPassengerSeat(Entity entity) {
+        return this.body.passengerSeats.contains(entity);
     }
 
     /** The first player riding the seat. */
     @Nullable Player driver() {
-        for (Entity passenger : this.seat.getPassengers()) {
+        for (Entity passenger : this.body.seat.getPassengers()) {
             if (passenger instanceof Player player) return player;
         }
         return null;
     }
 
     void accelerate(boolean forward, boolean backward) {
-        boolean onGround = this.seat.isOnGround();
+        boolean onGround = this.body.seat.isOnGround();
         // Every model reaches its top speed in the same time: faster models pull away faster
         double acceleration = ACCELERATION * this.topSpeed / CarSettings.DEFAULT.maxSpeed();
 
@@ -459,7 +265,8 @@ public final class Car implements Consumer<TaskHandle> {
             this.speed = Math.min(0, this.speed + ROLL_FRICTION);
         }
 
-        double max = this.seat.isInWater() ? Math.min(this.settings.maxWaterSpeed(), this.topSpeed) : this.topSpeed;
+        double max =
+                this.body.seat.isInWater() ? Math.min(this.settings.maxWaterSpeed(), this.topSpeed) : this.topSpeed;
         this.speed = Math.clamp(this.speed, -Math.min(max, this.settings.maxReverseSpeed()), max);
     }
 
@@ -485,66 +292,20 @@ public final class Car implements Consumer<TaskHandle> {
     void move() {
         double radians = Math.toRadians(this.yaw);
         Vector velocity = new Vector(
-                -Math.sin(radians) * this.speed, this.seat.getVelocity().getY(), Math.cos(radians) * this.speed);
-        this.seat.setVelocity(velocity);
-        this.seat.setRotation(this.yaw, 0f);
-        moveSeats(velocity);
-        if (this.yaw != this.shownYaw) {
-            this.shownYaw = this.yaw;
-            float turn = wrap(this.yaw - this.spawnYaw);
-            this.model.turn(this.parts, PASSENGER_HEIGHT, turn);
-            if (this.packBody.isValid()) {
-                this.packBody.setInterpolationDelay(0);
-                this.packBody.setTransformation(
-                        CarModel.packTransformation(PASSENGER_HEIGHT, this.model.driver(), turn));
-            }
-        }
-        this.bedrockBody.setRotation(this.yaw, 0f);
-    }
-
-    /**
-     * Moves every passenger seat to its place next to where the driver's seat will be after this tick: the velocity
-     * is the way there (the seat moves by it in its own tick, like the driver's seat). No teleport each tick: Folia
-     * allows only asynchronous ones. A seat stuck far away (wall, chunk edge) is teleported with its passenger.
-     */
-    void moveSeats(Vector velocity) {
-        Location base = this.seat.getLocation();
-        for (int index = 0; index < this.passengerSeats.size(); index++) {
-            Pig passengerSeat = this.passengerSeats.get(index);
-            if (!passengerSeat.isValid()) continue;
-            Vector2f offset = this.model.passengerOffset(index);
-            Location target = base.clone().add(offset(this.yaw, offset.x, offset.y));
-            target.setYaw(this.yaw);
-            Vector way = target.toVector().subtract(passengerSeat.getLocation().toVector());
-            if (way.lengthSquared() > MAX_SEAT_GAP * MAX_SEAT_GAP) {
-                // Teleports keep the passengers (Paper)
-                passengerSeat.teleportAsync(target);
-                continue;
-            }
-            passengerSeat.setVelocity(way.add(velocity));
-            passengerSeat.setRotation(this.yaw, 0f);
-        }
-    }
-
-    /** A free passenger seat, or null if the car is full (or has none). */
-    public @Nullable Pig freeSeat() {
-        for (Pig passengerSeat : this.passengerSeats) {
-            if (passengerSeat.isValid() && passengerSeat.getPassengers().isEmpty()) return passengerSeat;
-        }
-        return null;
-    }
-
-    public boolean isPassengerSeat(Entity entity) {
-        return this.passengerSeats.contains(entity);
+                -Math.sin(radians) * this.speed, this.body.seat.getVelocity().getY(), Math.cos(radians) * this.speed);
+        this.body.seat.setVelocity(velocity);
+        this.body.seat.setRotation(this.yaw, 0f);
+        this.body.moveSeats(velocity, this.yaw);
+        this.body.turn(this.yaw);
     }
 
     public List<Pig> getPassengerSeats() {
-        return this.passengerSeats;
+        return this.body.passengerSeats;
     }
 
     /** Compares the distance driven since the last tick with the speed: a wall stops the car. */
     void detectCrash() {
-        Location now = this.seat.getLocation();
+        Location now = this.body.seat.getLocation();
         Location last = this.lastLocation;
         if (last != null && Math.abs(this.lastSpeed) > CRASH_SPEED) {
             double dx = now.getX() - last.getX();
@@ -574,17 +335,12 @@ public final class Car implements Consumer<TaskHandle> {
         boolean first = this.horn.tick == 0;
         List<HornTune.Note> notes = this.horn.next();
         if (tune == null || notes.isEmpty()) return;
-        this.hornSpeaker.play(this.seat, tune, notes, first);
+        this.hornSpeaker.play(this.body.seat, tune, notes, first);
     }
 
     /** Repaints the body (block displays, pack model and the Bedrock item). On the car's region. */
     public void setColor(String color, Material bodyMaterial) {
-        for (BlockDisplay part : this.bodyParts) {
-            if (part.isValid()) part.setBlock(bodyMaterial.createBlockData());
-        }
-        ItemStack item = carItem(this.model, color);
-        if (this.packBody.isValid()) this.packBody.setItemStack(item);
-        this.bedrockBody.getEquipment().setItem(EquipmentSlot.HEAD, item);
+        this.body.setColor(color, bodyMaterial);
     }
 
     /** Switches the horn of this car (the next press of the space bar uses it). */
@@ -593,10 +349,11 @@ public final class Car implements Consumer<TaskHandle> {
     }
 
     void exhaust() {
-        Vector2f exhaust = this.model.exhaust();
-        Location rear = this.seat
+        Vector2f exhaust = this.body.model.exhaust();
+        Location rear = this.body
+                .seat
                 .getLocation()
-                .add(offset(this.yaw, exhaust.x, exhaust.y))
+                .add(CarBody.offset(this.yaw, exhaust.x, exhaust.y))
                 .add(0, EXHAUST_HEIGHT, 0);
         rear.getWorld().spawnParticle(Particle.SMOKE, rear, 1, 0.05, 0.05, 0.05, 0.01);
     }
@@ -624,20 +381,7 @@ public final class Car implements Consumer<TaskHandle> {
         if (this.removed) return;
         this.removed = true;
         this.task.cancel();
-        for (BlockDisplay part : this.parts) {
-            if (part.isValid()) part.remove();
-        }
-        if (this.packBody.isValid()) this.packBody.remove();
-        if (this.bedrockBody.isValid()) this.bedrockBody.remove();
-        for (Pig passengerSeat : this.passengerSeats) {
-            if (!passengerSeat.isValid()) continue;
-            passengerSeat.eject();
-            passengerSeat.remove();
-        }
-        if (this.seat.isValid()) {
-            this.seat.eject();
-            this.seat.remove();
-        }
+        this.body.remove();
         this.onRemove.accept(this);
     }
     // endregion
