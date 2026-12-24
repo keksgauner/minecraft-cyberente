@@ -32,29 +32,17 @@ import de.datenente.cyberente.restart.AutoRestart;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.updater.pack.ActivePack;
 import de.datenente.cyberente.updater.pack.ResourcePackSender;
-import de.datenente.cyberente.updater.pack.ResourcePackSettings;
-import de.datenente.cyberente.updater.pack.ResourcePackTarget;
-import de.datenente.cyberente.updater.server.FillApi;
-import de.datenente.cyberente.updater.server.RunningJar;
 import de.datenente.cyberente.updater.server.ServerCommands;
-import de.datenente.cyberente.updater.server.ServerInstaller;
-import de.datenente.cyberente.updater.server.ServerPlatform;
-import de.datenente.cyberente.updater.server.ServerUpdates;
-import de.datenente.cyberente.updater.server.ServerView;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 import lombok.Getter;
 import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
@@ -79,28 +67,23 @@ import org.jspecify.annotations.Nullable;
  */
 public final class UpdaterModule {
 
-    /** Copies of replaced jars, inside the plugin folder. */
-    static final String BACKUP_FOLDER = "backup";
-
     /** Permission for changing the updater's switches by command. */
     public static final String MANAGE_PERMISSION = "cyberente.update.manage";
 
     final Plugin plugin;
-    final Path selfJar;
     final TaskScheduler scheduler;
-    final Messages messages;
-    final BedrockPlayers bedrockPlayers;
-    final CriticalWork critical;
     final UpdateOutput output;
 
     @Getter
     final UpdaterConfig config;
 
-    final UpdaterState state;
     final PendingRestart pendingRestart = new PendingRestart();
 
     @Getter
     final AutoRestart autoRestart;
+
+    final UpdaterFactory factory;
+    final EntryInfoReader entryInfos;
 
     /** {@code /cyberente update server} (ADR-034); not rebuilt by changes, it reads the file at every run. */
     final ServerCommands server;
@@ -129,18 +112,14 @@ public final class UpdaterModule {
             ServerRestart restart,
             CriticalWork critical) {
         this.plugin = plugin;
-        this.selfJar = selfJar;
         this.scheduler = scheduler;
-        this.messages = messages;
-        this.bedrockPlayers = bedrockPlayers;
-        this.critical = critical;
         this.output = new UpdateOutput(scheduler, messages, () -> this.stopped, bedrockPlayers::isBedrock);
         Logger logger = plugin.getLogger();
         Path dataDirectory = plugin.getDataFolder().toPath();
         this.config = new UpdaterConfig(logger, dataDirectory);
         // secrets.json -> updater.secrets also while the updater is off (it is read only when it is on)
         SecretsConfig.renameOldFile(logger, dataDirectory);
-        this.state = new UpdaterState(logger, dataDirectory);
+        UpdaterState state = new UpdaterState(logger, dataDirectory);
         Server server = plugin.getServer();
         this.autoRestart = new AutoRestart(
                 logger,
@@ -151,95 +130,27 @@ public final class UpdaterModule {
                 () -> server.getOnlinePlayers().size());
         this.entryKeys = this.config.entryKeys();
         this.installMissingKeys = this.config.installMissingKeys();
-        this.server = serverCommands();
+        this.entryInfos = new EntryInfoReader(plugin, selfJar, this.config, state);
+        this.factory = new UpdaterFactory(
+                plugin,
+                selfJar,
+                scheduler,
+                messages,
+                bedrockPlayers,
+                critical,
+                this.config,
+                state,
+                this.pendingRestart,
+                this.autoRestart);
+        this.server = this.factory.serverCommands(this.output);
         build();
         this.resourcePackSender.warnAboutServerPack(server.getResourcePack(), logger);
     }
 
     /** Builds the updater and the pack sender from {@link #config}. */
     void build() {
-        Logger logger = this.plugin.getLogger();
-        ResourcePackSettings configuredPack = this.config.getResourcePackSettings();
-        // Updater off (default): no pack either
-        ResourcePackSettings packSettings = this.config.isEnabled() ? configuredPack : configuredPack.disabled();
-        ResourcePackSender sender = new ResourcePackSender(packSettings, this.state, this.bedrockPlayers);
-
-        UpdateHttp http = new JavaUpdateHttp();
-        FileInstaller installer = new FileInstaller(
-                logger, http, this.plugin.getDataFolder().toPath().resolve(BACKUP_FOLDER));
-        List<UpdateTarget> targets = new ArrayList<>();
-        // Updater off (default): no targets, nothing is looked up, no secrets file
-        if (this.config.isEnabled()) {
-            targets.addAll(pluginTargets(http, installer));
-        }
-        if (packSettings.enabled()) {
-            Version.parse(this.plugin.getPluginMeta().getVersion())
-                    .map(version ->
-                            new ResourcePackTarget(logger, packSettings, http, installer, this.state, version.major()))
-                    .ifPresent(targets::add);
-        }
-        this.resourcePackSender = sender;
-        this.updater = new Updater(
-                logger,
-                this.scheduler,
-                this.messages,
-                http,
-                installer,
-                this.pendingRestart,
-                this.state,
-                targets,
-                this.config.getSettings(),
-                this.autoRestart,
-                this.critical,
-                this.bedrockPlayers::isBedrock);
-    }
-
-    /** The server software update: platform from the server API, own HTTP client and installer. */
-    ServerCommands serverCommands() {
-        Logger logger = this.plugin.getLogger();
-        Path backupFolder = this.plugin.getDataFolder().toPath().resolve(BACKUP_FOLDER);
-        UpdateHttp http = new JavaUpdateHttp();
-        Optional<ServerPlatform> platform = ServerPlatform.detect();
-        ServerUpdates updates = new ServerUpdates(
-                logger,
-                platform.orElse(null),
-                new FillApi(http, platform.map(ServerPlatform::project).orElse(FillApi.PAPER)),
-                new ServerInstaller(logger, new FileInstaller(logger, http, backupFolder)),
-                this.critical,
-                () -> new ServerUpdates.Settings(this.config.getServerPreReleases()),
-                RunningJar::find);
-        return new ServerCommands(
-                updates,
-                this.scheduler,
-                this.output,
-                new ServerView(this.messages),
-                this.config::isEnabled,
-                ServerPlatform.brand(),
-                () -> new Backups(logger, backupFolder),
-                this.config::getBackupRetention);
-    }
-
-    /** Group {@code cyberente} (own plugins) and group {@code plugins} from {@code updater.json}. */
-    List<UpdateTarget> pluginTargets(UpdateHttp http, FileInstaller installer) {
-        Logger logger = this.plugin.getLogger();
-        Server server = this.plugin.getServer();
-        Credentials credentials =
-                new SecretsConfig(logger, this.plugin.getDataFolder().toPath()).getCredentials();
-        if (!credentials.names().isEmpty()) logger.info("Updater: secrets " + String.join(", ", credentials.names()));
-        UpdateTargets factory = new UpdateTargets(
-                logger,
-                server.getPluginManager(),
-                http,
-                installer,
-                server.getUpdateFolderFile().toPath(),
-                server.getPluginsFolder().toPath(),
-                credentials);
-        String gameVersion = server.getMinecraftVersion();
-        List<UpdateTarget> targets =
-                new ArrayList<>(factory.own(this.config.getOwnEntries(), this.plugin, this.selfJar, gameVersion));
-        Set<String> own = targets.stream().map(UpdateTarget::name).collect(Collectors.toSet());
-        targets.addAll(factory.others(this.config.getPluginEntries(), own, gameVersion));
-        return targets;
+        this.resourcePackSender = this.factory.resourcePackSender();
+        this.updater = this.factory.updater();
     }
 
     // region Lifecycle
@@ -304,68 +215,12 @@ public final class UpdaterModule {
             Optional<EntryInfo> info;
             synchronized (this.changeLock) {
                 if (this.stopped) return;
-                info = this.config.entrySettings(key).map(this::info);
+                info = this.config.entrySettings(key).map(settings -> this.entryInfos.info(settings, this.updater));
             }
             this.output.run(sender, () -> show.accept(info));
         });
     }
 
-    EntryInfo info(EntrySettings settings) {
-        Updater current = this.updater;
-        Optional<UpdateStatus> status = current.status(settings.key());
-        Optional<UpdateTarget> target = current.target(settings.key());
-        Optional<Plugin> loaded = loaded(settings);
-        String installed =
-                status.map(found -> found.installed().text()).orElseGet(() -> installedVersion(settings, loaded));
-        String available = status.map(UpdateStatus::available).orElse(UpdateStatus.NONE);
-        MessageLine state = status.map(found -> MessageLine.of(found.stateKey()))
-                .orElseGet(() -> notChecked(settings, target.isPresent(), loaded.isPresent()));
-        List<String> files = target.map(UpdateTarget::backupFiles).orElseGet(() -> backupFiles(settings, loaded));
-        Backups backups = new Backups(
-                this.plugin.getLogger(), this.plugin.getDataFolder().toPath().resolve(BACKUP_FOLDER));
-        return new EntryInfo(
-                settings,
-                installed,
-                available,
-                state,
-                backups.summary(files),
-                this.config.getBackupRetention(),
-                this.state.lastCheck().orElse(null));
-    }
-
-    /** The plugin of an entry, if it is loaded; none for the resource pack. */
-    Optional<Plugin> loaded(EntrySettings settings) {
-        if (settings.group() == EntrySettings.Group.RESOURCE_PACK) return Optional.empty();
-        if (settings.name().equalsIgnoreCase(this.plugin.getName())) return Optional.of(this.plugin);
-        return Optional.ofNullable(this.plugin.getServer().getPluginManager().getPlugin(settings.name()));
-    }
-
-    /** Without a check: the version of the loaded plugin, the active Java pack or {@code -}. */
-    String installedVersion(EntrySettings settings, Optional<Plugin> loaded) {
-        if (settings.group() == EntrySettings.Group.RESOURCE_PACK) {
-            return this.state.activePack().map(ActivePack::version).orElse(Installed.NOTHING);
-        }
-        return loaded.map(found -> found.getPluginMeta().getVersion()).orElse(Installed.NOTHING);
-    }
-
-    /** Why an entry has no status: updater off, ignored, not checked yet, not installed or skipped (log). */
-    MessageLine notChecked(EntrySettings settings, boolean hasTarget, boolean installed) {
-        if (!this.config.isEnabled()) return MessageLine.of("updater.info.state-off");
-        if (settings.ignored()) return MessageLine.of("updater.info.state-ignored");
-        if (hasTarget) return MessageLine.of(UpdateStatus.State.NOT_CHECKED.key);
-        if (settings.group() != EntrySettings.Group.RESOURCE_PACK && !installed) {
-            return MessageLine.of("updater.info.state-not-installed");
-        }
-        return MessageLine.of("updater.info.state-skipped");
-    }
-
-    /** The backed up files of an entry without a target: the jar of the loaded plugin or the Bedrock files. */
-    List<String> backupFiles(EntrySettings settings, Optional<Plugin> loaded) {
-        if (settings.group() == EntrySettings.Group.RESOURCE_PACK) return ResourcePackTarget.BACKUP_FILES;
-        Optional<Path> jar = loaded.flatMap(
-                found -> found == this.plugin ? Optional.of(this.selfJar) : UpdateTargets.jarPath(found));
-        return jar.map(path -> List.of(path.getFileName().toString())).orElse(List.of());
-    }
     // endregion
 
     // region Changes by command

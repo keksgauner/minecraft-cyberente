@@ -28,19 +28,14 @@ import de.datenente.cyberente.restart.AutoRestart;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -68,7 +63,7 @@ import org.jspecify.annotations.Nullable;
  * </ul>
  *
  * <p>The texts come from {@link UpdateReport}, {@link UpdateOutput} sends them. Threads: HTTP and file I/O only in
- * async tasks; one run at a time ({@link #lock}).
+ * async tasks; one run at a time ({@link UpdateRuns}).
  */
 public final class Updater {
 
@@ -84,14 +79,11 @@ public final class Updater {
     final Logger logger;
     final TaskScheduler scheduler;
     final UpdateOutput output;
-    final UpdateHttp http;
-    final FileInstaller installer;
+    final UpdateRuns runs;
     final PendingRestart pendingRestart;
     final LastCheckStore lastCheck;
     /** Restarts on its own after automatic installations, if switched on. */
     final AutoRestart autoRestart;
-    /** Installations are critical work: no restart while one runs. */
-    final CriticalWork critical;
     /** The whole updater; off = commands only answer that it is off. */
     final boolean enabled;
 
@@ -104,19 +96,6 @@ public final class Updater {
     /** Time between automatic checks; zero = no periodic check. */
     final Duration checkInterval;
 
-    /** How long copies in the backup folder are kept; zero = never deleted ({@link #cleanUpBackups}). */
-    final Duration backupRetention;
-
-    /** Targets by key, in the order of the overview. */
-    final Map<String, UpdateTarget> targets = new LinkedHashMap<>();
-
-    /** Last status per target key; set by the async runs. */
-    final Map<String, UpdateStatus> statuses = new ConcurrentHashMap<>();
-
-    /** Automatic and manual runs never overlap. */
-    final Object lock = new Object();
-
-    volatile boolean stopped;
     /** The periodic check, if {@link #checkInterval} is positive. */
     volatile @Nullable TaskHandle timer;
 
@@ -135,19 +114,16 @@ public final class Updater {
             Predicate<Player> bedrock) {
         this.logger = logger;
         this.scheduler = scheduler;
-        this.output = new UpdateOutput(scheduler, messages, () -> this.stopped, bedrock);
-        this.http = http;
-        this.installer = installer;
+        this.output = new UpdateOutput(scheduler, messages, this::isStopped, bedrock);
         this.pendingRestart = pendingRestart;
-        this.lastCheck = lastCheck;
         this.autoRestart = autoRestart;
-        this.critical = critical;
         this.enabled = settings.enabled();
         this.notifyOps = settings.notifyOps();
         this.checkOnStart = settings.checkOnStart();
         this.checkInterval = settings.checkInterval();
-        this.backupRetention = settings.backupRetention();
-        for (UpdateTarget target : targets) this.targets.putIfAbsent(target.key(), target);
+        this.lastCheck = lastCheck;
+        this.runs = new UpdateRuns(
+                logger, http, installer, pendingRestart, lastCheck, targets, settings.backupRetention(), critical);
     }
 
     // region Lifecycle
@@ -161,7 +137,7 @@ public final class Updater {
             this.logger.info("Updater: disabled (enabled in updater.json)");
             return;
         }
-        if (this.targets.isEmpty()) {
+        if (this.runs.targets.isEmpty()) {
             this.logger.warning("Updater: nothing to check");
             return;
         }
@@ -185,7 +161,7 @@ public final class Updater {
         if (periodic) {
             this.timer = this.scheduler.runAsyncTimer(
                     handle -> {
-                        if (this.stopped) {
+                        if (isStopped()) {
                             handle.cancel();
                             return;
                         }
@@ -209,35 +185,27 @@ public final class Updater {
 
     /** Stops running checks and downloads; afterwards nothing is checked, moved or sent (ADR-007). */
     public void stop() {
-        this.stopped = true;
+        this.runs.stop();
         TaskHandle running = this.timer;
         if (running != null) running.cancel();
-        this.installer.stop();
-        this.http.close();
     }
 
     /**
      * Stops after the run in progress (command changes): waits for it, so no installation is cut off. Async only.
      */
     public void retire() {
-        synchronized (this.lock) {
+        synchronized (this.runs.lock) {
             stop();
         }
     }
 
-    /**
-     * Deletes old copies in the backup folder ({@code backupRetentionDays}); the newest copy of every file stays. On
-     * the plugin start and after every check, never during an installation. Async only.
-     */
+    boolean isStopped() {
+        return this.runs.isStopped();
+    }
+
+    /** Deletes old copies in the backup folder ({@code backupRetentionDays}). Async only. */
     public void cleanUpBackups() {
-        synchronized (this.lock) {
-            if (this.stopped) return;
-            try {
-                this.installer.backups().cleanUp(this.backupRetention, Instant.now());
-            } catch (RuntimeException ex) {
-                this.logger.log(Level.WARNING, "Updater: cleaning up the backup folder failed", ex);
-            }
-        }
+        this.runs.cleanUpBackups();
     }
 
     /**
@@ -245,20 +213,21 @@ public final class Updater {
      * what the last check found ({@code /cyberente update info}, notices on join). Async only (may read files).
      */
     public void keepStatuses(Updater previous) {
-        for (UpdateStatus status : previous.statuses.values()) {
-            UpdateTarget target = this.targets.get(status.target().key());
-            if (target != null) this.statuses.put(target.key(), status.forTarget(target));
-        }
+        this.runs.keepStatuses(previous.runs);
     }
 
     /** The status of the last check of one target, if it was checked since the start. */
     public Optional<UpdateStatus> status(String key) {
-        return Optional.ofNullable(this.statuses.get(key.toLowerCase(Locale.ROOT)));
+        return this.runs.status(key);
+    }
+
+    Optional<UpdateTarget> target(String key) {
+        return this.runs.target(key);
     }
 
     /** The keys for {@code /cyberente update install <key>}. */
     public List<String> targetKeys() {
-        return List.copyOf(this.targets.keySet());
+        return List.copyOf(this.runs.targets.keySet());
     }
     // endregion
 
@@ -277,8 +246,8 @@ public final class Updater {
 
     List<MessageLine> statusLines() {
         List<MessageLine> lines = new ArrayList<>();
-        List<UpdateStatus> current = currentStatuses();
-        if (this.targets.isEmpty()) {
+        List<UpdateStatus> current = this.runs.currentStatuses();
+        if (this.runs.targets.isEmpty()) {
             lines.add(MessageLine.of("updater.status.no-targets"));
         } else if (current.isEmpty()) {
             lines.add(UpdateReport.notChecked());
@@ -296,12 +265,13 @@ public final class Updater {
             return;
         }
         // The resource pack reads files for its extra line: async
-        this.scheduler.runAsync(() -> this.output.reply(sender, UpdateReport.page(currentStatuses(), page, plan())));
+        this.scheduler.runAsync(
+                () -> this.output.reply(sender, UpdateReport.page(this.runs.currentStatuses(), page, plan())));
     }
 
     /** The hover with the plan: what is installed on its own, when the updater checks, the automatic restart. */
     MessageLine.Joined plan() {
-        List<String> automatic = this.targets.values().stream()
+        List<String> automatic = this.runs.targets.values().stream()
                 .filter(UpdateTarget::autoUpdate)
                 .map(UpdateTarget::autoUpdateText)
                 .toList();
@@ -328,11 +298,11 @@ public final class Updater {
 
     /** The work of {@link #check(CommandSender)}: check, automatic installations, restart request. Async only. */
     List<MessageLine> checkAndInstallAutomatically() {
-        checkAll();
-        List<UpdateReport.Installation> installed = installAutomatically();
+        this.runs.checkAll();
+        List<UpdateReport.Installation> installed = this.runs.installAutomatically();
         // Like after an automatic check: autoRestart, if switched on
         if (this.pendingRestart.isPending()) this.autoRestart.restartNeeded();
-        List<MessageLine> lines = new ArrayList<>(UpdateReport.status(currentStatuses(), plan()));
+        List<MessageLine> lines = new ArrayList<>(UpdateReport.status(this.runs.currentStatuses(), plan()));
         lines.addAll(UpdateReport.autoInstalled(installed));
         lines.addAll(UpdateReport.restartNotices(this.pendingRestart.names()));
         return lines;
@@ -345,8 +315,9 @@ public final class Updater {
             return;
         }
         boolean all = ALL.equalsIgnoreCase(key);
-        List<UpdateTarget> chosen =
-                all ? List.copyOf(this.targets.values()) : target(key).stream().toList();
+        List<UpdateTarget> chosen = all
+                ? List.copyOf(this.runs.targets.values())
+                : target(key).stream().toList();
         if (chosen.isEmpty()) {
             this.output.now(sender, "updater.unknown-target", key, String.join(", ", targetKeys()));
             return;
@@ -356,29 +327,11 @@ public final class Updater {
                 all ? "updater.installing-all" : "updater.installing",
                 chosen.getFirst().name());
         this.scheduler.runAsync(() -> {
-            List<MessageLine> results = new ArrayList<>();
-            synchronized (this.lock) {
-                for (UpdateTarget target : chosen) {
-                    if (this.stopped) return;
-                    results.addAll(checkAndInstall(target, all));
-                }
-            }
-            this.output.reply(sender, UpdateReport.installResult(results, this.pendingRestart.names()));
+            Optional<List<MessageLine>> results = this.runs.checkAndInstall(chosen, all);
+            // Empty: plugin disabled meanwhile, nobody to tell
+            if (results.isEmpty()) return;
+            this.output.reply(sender, UpdateReport.installResult(results.get(), this.pendingRestart.names()));
         });
-    }
-
-    Optional<UpdateTarget> target(String key) {
-        return Optional.ofNullable(this.targets.get(key.toLowerCase(Locale.ROOT)));
-    }
-
-    /**
-     * Checks one target and installs its compatible update. With {@code quiet} ({@code install all}), targets
-     * without anything to install give no line.
-     */
-    List<MessageLine> checkAndInstall(UpdateTarget target, boolean quiet) {
-        UpdateStatus status = check(target);
-        if (status.state() != UpdateStatus.State.INSTALLABLE) return UpdateReport.notInstalled(status, quiet);
-        return install(target, status, status.candidates().compatible(), false).lines();
     }
     // endregion
 
@@ -389,32 +342,17 @@ public final class Updater {
      * later only versions that changed since the run before. Async only.
      */
     void runAutomatically(boolean startup) {
-        if (this.stopped) return;
-        Map<String, String> before = availableVersions();
-        checkAll();
-        List<UpdateReport.Installation> installed = installAutomatically();
-        List<UpdateStatus> results = startup ? currentStatuses() : changedSince(currentStatuses(), before);
+        if (isStopped()) return;
+        Map<String, String> before = this.runs.availableVersions();
+        this.runs.checkAll();
+        List<UpdateReport.Installation> installed = this.runs.installAutomatically();
+        List<UpdateStatus> results =
+                startup ? this.runs.currentStatuses() : changedSince(this.runs.currentStatuses(), before);
         log(results);
         // Also asks again after a cancelled automatic restart
         if (this.pendingRestart.isPending()) this.autoRestart.restartNeeded();
         if (!this.notifyOps) return;
         this.output.toOps(UpdateReport.afterAutomaticRun(results, installed, this.pendingRestart.names(), plan()));
-    }
-
-    /** Installs the installable targets with {@code autoUpdate}; what happened, one per target. */
-    List<UpdateReport.Installation> installAutomatically() {
-        List<UpdateReport.Installation> lines = new ArrayList<>();
-        synchronized (this.lock) {
-            for (UpdateTarget target : this.targets.values()) {
-                if (this.stopped) return List.of();
-                UpdateStatus status = this.statuses.get(target.key());
-                boolean installable = status != null && status.state() == UpdateStatus.State.INSTALLABLE;
-                if (!installable || !target.autoUpdate()) continue;
-                Candidate compatible = status.candidates().compatible();
-                if (compatible != null) lines.add(install(target, status, compatible, true));
-            }
-        }
-        return lines;
     }
 
     /** Every target that is not up to date, for the console. */
@@ -430,120 +368,13 @@ public final class Updater {
     /** On join, for OPs: available updates and the restart notice. */
     public void notifyJoin(Player player) {
         // notify false: everything only in the console
-        if (this.stopped || !this.enabled || !this.notifyOps) return;
-        List<MessageLine> lines = UpdateReport.onJoin(currentStatuses(), this.pendingRestart.names(), plan());
+        if (isStopped() || !this.enabled || !this.notifyOps) return;
+        List<MessageLine> lines = UpdateReport.onJoin(this.runs.currentStatuses(), this.pendingRestart.names(), plan());
         this.output.toPlayerLater(player, lines, JOIN_NOTICE_DELAY_TICKS);
     }
     // endregion
 
-    // region Check and install
-    /** One check over all targets; remembers its time ({@link LastCheckStore}). Async only. */
-    List<UpdateStatus> checkAll() {
-        List<UpdateStatus> results = new ArrayList<>();
-        synchronized (this.lock) {
-            for (UpdateTarget target : this.targets.values()) {
-                if (this.stopped) return results;
-                results.add(check(target));
-            }
-        }
-        rememberCheck();
-        cleanUpBackups();
-        return results;
-    }
-
-    /** Asks the source of one target; a failure keeps what was known before. */
-    UpdateStatus check(UpdateTarget target) {
-        Installed installed = target.installed();
-        UpdateStatus previous = this.statuses.getOrDefault(target.key(), UpdateStatus.initial(target, installed));
-        UpdateStatus status;
-        try {
-            status = previous.checked(installed, target.source().check(installed));
-        } catch (IOException | RuntimeException ex) {
-            // After stop() the HTTP client is shut down on purpose
-            if (!this.stopped) this.logger.log(Level.WARNING, "Update check for " + target.name() + " failed", ex);
-            status = previous.failed();
-        }
-        this.statuses.put(target.key(), status);
-        return status;
-    }
-
-    /** Writes the time of the check; a failure only costs an extra check after the next restart. */
-    void rememberCheck() {
-        try {
-            this.lastCheck.checked(Instant.now());
-        } catch (RuntimeException ex) {
-            this.logger.log(Level.WARNING, "Updater: could not save the time of the check", ex);
-        }
-    }
-
-    /** Installs {@code candidate}; {@code automatic} installs only the parts {@code autoUpdate} covers. */
-    UpdateReport.Installation install(
-            UpdateTarget target, UpdateStatus status, @Nullable Candidate candidate, boolean automatic) {
-        if (candidate == null) return new UpdateReport.Installation(null, List.of());
-        String name = target.name();
-        String version = candidate.versionText();
-        InstallOutcome outcome;
-        try (CriticalWork.Ticket ignored = this.critical.begin("updater installation")) {
-            outcome = automatic ? target.installAutomatically(candidate) : target.install(candidate);
-        } catch (IOException | RuntimeException ex) {
-            if (!this.stopped) this.logger.log(Level.WARNING, "Installing " + name + " " + version + " failed", ex);
-            return new UpdateReport.Installation(
-                    null, List.of(MessageLine.of("updater.install.failed", name, version)));
-        }
-        List<MessageLine> lines = new ArrayList<>();
-        String installed = null;
-        switch (outcome.result()) {
-            case INSTALLED, ALREADY_PRESENT -> {
-                this.logger.info(name + " " + version + " installed"
-                        + (outcome.restartNeeded() ? ", active after the next restart" : ""));
-                this.statuses.put(target.key(), status.installed(version));
-                if (outcome.restartNeeded()) this.pendingRestart.add(name);
-                installed = name + " " + version;
-                lines.add(MessageLine.of(
-                        outcome.restartNeeded() ? "updater.install.done-restart" : "updater.install.done",
-                        name,
-                        version));
-            }
-            case NO_CHECKSUM -> lines.add(MessageLine.of("updater.install.no-checksum", name, version));
-            case CHECKSUM_MISMATCH -> lines.add(MessageLine.of("updater.install.checksum-mismatch", name, version));
-            case STOPPED -> {
-                // Plugin disabled meanwhile: nothing was moved, nobody to tell
-            }
-            case SKIPPED -> {
-                // The notes below say why
-            }
-        }
-        lines.addAll(outcome.notes());
-        return new UpdateReport.Installation(installed, lines);
-    }
-    // endregion
-
     // region Statuses
-    /** The last status of every checked target, in the order of the overview. */
-    List<UpdateStatus> currentStatuses() {
-        List<UpdateStatus> results = new ArrayList<>();
-        for (String key : this.targets.keySet()) {
-            UpdateStatus status = this.statuses.get(key);
-            if (status != null) results.add(status);
-        }
-        return results;
-    }
-
-    /** The keys of the targets {@code install} would update now. */
-    List<String> installable() {
-        return currentStatuses().stream()
-                .filter(status -> status.state() == UpdateStatus.State.INSTALLABLE)
-                .map(status -> status.target().key())
-                .toList();
-    }
-
-    Map<String, String> availableVersions() {
-        Map<String, String> versions = new LinkedHashMap<>();
-        for (UpdateStatus status : currentStatuses())
-            versions.put(status.target().key(), status.available());
-        return versions;
-    }
-
     /** The statuses whose available version differs from {@code before}. */
     static List<UpdateStatus> changedSince(List<UpdateStatus> results, Map<String, String> before) {
         return results.stream()
