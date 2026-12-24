@@ -128,7 +128,7 @@ public class VehicleCommand extends Command implements TreeCommand {
     void color(Player player, String[] args) {
         if (args.length == 1) {
             if (this.bedrockPlayers.isBedrock(player)) {
-                this.quickMenu.colorMenu(player);
+                this.quickMenu.car().colorMenu(player);
             } else {
                 listColors(player);
             }
@@ -167,7 +167,7 @@ public class VehicleCommand extends Command implements TreeCommand {
     void model(Player player, String[] args) {
         if (args.length == 1) {
             if (this.bedrockPlayers.isBedrock(player)) {
-                this.quickMenu.modelMenu(player);
+                this.quickMenu.car().modelMenu(player);
             } else {
                 listModels(player);
             }
@@ -213,7 +213,7 @@ public class VehicleCommand extends Command implements TreeCommand {
     void horn(Player player, String[] args) {
         if (args.length == 1) {
             if (this.bedrockPlayers.isBedrock(player)) {
-                this.quickMenu.hornMenu(player);
+                this.quickMenu.car().hornMenu(player);
             } else {
                 listHorns(player);
             }

@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.commands.teleport;
 
-import de.datenente.cyberente.menu.QuickMenu;
+import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -73,7 +73,7 @@ public class TpaService implements Listener {
     final TaskScheduler scheduler;
     final Messages messages;
     final BedrockPlayers bedrockPlayers;
-    final QuickMenu dialogs;
+    final MenuDialogs dialogs;
     final Settings settings;
     final TpaBook book;
     final TeleportWarmup warmup;
@@ -82,7 +82,7 @@ public class TpaService implements Listener {
             TaskScheduler scheduler,
             Messages messages,
             BedrockPlayers bedrockPlayers,
-            QuickMenu dialogs,
+            MenuDialogs dialogs,
             TeleportWarmup warmup,
             Settings settings) {
         this.scheduler = scheduler;

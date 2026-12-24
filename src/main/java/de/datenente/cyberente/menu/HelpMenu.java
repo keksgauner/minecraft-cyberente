@@ -43,7 +43,7 @@ import org.bukkit.entity.Player;
  * events, which Bedrock does not have. Geyser shows the dialogs as forms. The overview has a button
  * for the command list and one per help topic the player may see; every page leads back to it.
  *
- * <p>Call on the player's thread; the buttons hop there themselves ({@link QuickMenu#button}).
+ * <p>Call on the player's thread; the buttons hop there themselves ({@link MenuDialogs#button}).
  */
 public final class HelpMenu {
 
@@ -57,27 +57,27 @@ public final class HelpMenu {
      */
     public record CommandButton(Component label, String command) {}
 
-    final QuickMenu quickMenu;
+    final MenuDialogs dialogs;
     final Messages messages;
 
-    public HelpMenu(QuickMenu quickMenu, Messages messages) {
-        this.quickMenu = quickMenu;
+    public HelpMenu(MenuDialogs dialogs, Messages messages) {
+        this.dialogs = dialogs;
         this.messages = messages;
     }
 
     /** The overview: command list and help topics. */
     public void open(Player player, List<Command> commands) {
         List<ActionButton> buttons = new ArrayList<>();
-        buttons.add(this.quickMenu.button(
+        buttons.add(this.dialogs.button(
                 this.messages.text("help.dialog.commands"), (clicker, view) -> commandPage(clicker, commands)));
         for (HelpTopics.Topic topic : HelpTopics.visible(player::hasPermission)) {
             Component label = Component.text(topic.title());
-            buttons.add(this.quickMenu.button(label, (clicker, view) -> topic(clicker, topic, commands)));
+            buttons.add(this.dialogs.button(label, (clicker, view) -> topic(clicker, topic, commands)));
         }
         ActionButton close =
                 ActionButton.builder(this.messages.text("menu.close")).build();
         Component title = this.messages.text("help.header");
-        this.quickMenu.show(player, title, List.of(), List.of(), buttons, QuickMenu.COLUMNS, close);
+        this.dialogs.show(player, title, List.of(), List.of(), buttons, MenuDialogs.COLUMNS, close);
     }
 
     /** One help topic. Its lines are fixed texts from help.json, no player input. */
@@ -117,25 +117,25 @@ public final class HelpMenu {
                 ActionButton.builder(this.messages.text("menu.close")).build();
         if (commands.isEmpty()) {
             DialogBase base = DialogBase.builder(title).body(body).build();
-            this.quickMenu.showDialog(player, base, DialogType.notice(close));
+            this.dialogs.showDialog(player, base, DialogType.notice(close));
             return;
         }
         List<ActionButton> buttons = new ArrayList<>();
         for (CommandButton command : commands) {
-            buttons.add(this.quickMenu.button(
-                    command.label(), (clicker, view) -> clicker.performCommand(command.command())));
+            buttons.add(
+                    this.dialogs.button(command.label(), (clicker, view) -> clicker.performCommand(command.command())));
         }
-        this.quickMenu.show(player, title, body, List.of(), buttons, 1, close);
+        this.dialogs.show(player, title, body, List.of(), buttons, 1, close);
     }
 
     /** A text page with a single back button (on Bedrock a form with one button). */
     void page(Player player, Component title, List<Component> lines, List<Command> commands) {
         Component text = Component.join(JoinConfiguration.newlines(), lines);
         ActionButton back =
-                this.quickMenu.button(this.messages.text("menu.back"), (clicker, view) -> open(clicker, commands));
+                this.dialogs.button(this.messages.text("menu.back"), (clicker, view) -> open(clicker, commands));
         DialogBase base = DialogBase.builder(title)
                 .body(List.of(DialogBody.plainMessage(text, TEXT_WIDTH)))
                 .build();
-        this.quickMenu.showDialog(player, base, DialogType.notice(back));
+        this.dialogs.showDialog(player, base, DialogType.notice(back));
     }
 }
