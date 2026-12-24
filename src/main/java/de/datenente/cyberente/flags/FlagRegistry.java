@@ -73,6 +73,24 @@ public final class FlagRegistry {
         BLOCKED
     }
 
+    /** What happens when a flag is removed. */
+    public enum Removal {
+        /** Drops the flag item, with sound and particles. */
+        DROP(true, true),
+        /** Sound and particles, but no item (creative mode). */
+        NO_DROP(false, true),
+        /** Only drops the flag item (fire, explosions …). */
+        DROP_SILENTLY(true, false);
+
+        private final boolean dropsItem;
+        private final boolean effects;
+
+        Removal(boolean dropsItem, boolean effects) {
+            this.dropsItem = dropsItem;
+            this.effects = effects;
+        }
+    }
+
     static final Duration LOAD_RETRY = Duration.ofSeconds(30);
     static final long BEDROCK_DELAY_TICKS = 20L;
 
@@ -244,19 +262,19 @@ public final class FlagRegistry {
         this.database.create(data).whenComplete((ignored, error) -> {
             if (error == null) return;
             // Not saved: it would be gone after a restart. Take it down again and give the item back.
-            if (!remove(data.id(), true, false)) return;
+            if (!remove(data.id(), Removal.DROP_SILENTLY)) return;
             this.scheduler.runOn(player, () -> this.messages.send(player, "flag.save-failed"), null);
         });
         return PlaceResult.PLACED;
     }
 
     /**
-     * Removes a flag: entities, database entry and (optionally) drops the flag item. Safe to call
-     * from any thread and more than once; only the first call does anything.
+     * Removes a flag: entities and database entry; {@code removal} decides about item and effects. Safe
+     * to call from any thread and more than once; only the first call does anything.
      *
      * @return false if the flag was already removed
      */
-    public boolean remove(UUID id, boolean dropItem, boolean effects) {
+    public boolean remove(UUID id, Removal removal) {
         FlagData data = forget(id);
         if (data == null) return false;
         this.database.delete(id);
@@ -272,8 +290,8 @@ public final class FlagRegistry {
             despawn(id);
             World world = mast.getWorld();
             Location center = center(world, data);
-            if (dropItem) world.dropItemNaturally(center, item(data));
-            if (effects) {
+            if (removal.dropsItem) world.dropItemNaturally(center, item(data));
+            if (removal.effects) {
                 world.playSound(center, Sound.BLOCK_WOOL_BREAK, 1f, 1f);
                 design(data)
                         .ifPresent(design -> world.spawnParticle(
@@ -361,7 +379,7 @@ public final class FlagRegistry {
         Block mast = world.getBlockAt(data.x(), data.y(), data.z());
         if (!FlagMasts.isValid(mast, data.mount())) {
             this.logger.info("Flag " + id + " at " + data.mast() + " has no mast anymore, removing it.");
-            remove(id, true, false);
+            remove(id, Removal.DROP_SILENTLY);
             return;
         }
         Optional<FlagDesign> design = design(data);

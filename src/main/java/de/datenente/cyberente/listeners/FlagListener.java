@@ -177,7 +177,12 @@ public class FlagListener implements Listener {
 
     void breakByHand(Player player, FlagData flag) {
         // Only the first of several hits (or players) gets the item: remove() is atomic
-        this.registry.remove(flag.id(), player.getGameMode() != GameMode.CREATIVE, true);
+        this.registry.remove(flag.id(), removalBy(player));
+    }
+
+    /** No item for players in creative mode. */
+    static FlagRegistry.Removal removalBy(Player player) {
+        return player.getGameMode() == GameMode.CREATIVE ? FlagRegistry.Removal.NO_DROP : FlagRegistry.Removal.DROP;
     }
 
     /** Right click on the hitbox: who set this flag. */
@@ -209,13 +214,15 @@ public class FlagListener implements Listener {
     /** MONITOR: protection plugins decide first whether the block may be broken. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
-        boolean drop = event.getPlayer().getGameMode() != GameMode.CREATIVE;
-        this.registry.dependingOn(event.getBlock()).forEach(flag -> this.registry.remove(flag.id(), drop, true));
+        FlagRegistry.Removal removal = removalBy(event.getPlayer());
+        this.registry.dependingOn(event.getBlock()).forEach(flag -> this.registry.remove(flag.id(), removal));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBurn(BlockBurnEvent event) {
-        this.registry.dependingOn(event.getBlock()).forEach(flag -> this.registry.remove(flag.id(), true, false));
+        this.registry
+                .dependingOn(event.getBlock())
+                .forEach(flag -> this.registry.remove(flag.id(), FlagRegistry.Removal.DROP_SILENTLY));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -230,7 +237,9 @@ public class FlagListener implements Listener {
 
     void removeExploded(List<Block> blocks) {
         for (Block block : blocks) {
-            this.registry.dependingOn(block).forEach(flag -> this.registry.remove(flag.id(), true, false));
+            this.registry
+                    .dependingOn(block)
+                    .forEach(flag -> this.registry.remove(flag.id(), FlagRegistry.Removal.DROP_SILENTLY));
         }
     }
 
