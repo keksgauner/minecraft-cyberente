@@ -249,45 +249,9 @@ public final class Car implements Consumer<TaskHandle> {
 
         List<BlockDisplay> bodyParts = new ArrayList<>();
         List<BlockDisplay> parts = model.spawn(world, location, bodyMaterial, PASSENGER_HEIGHT, bodyParts);
-        List<Pig> passengerSeats = new ArrayList<>();
-        for (int index = 0; index < model.passengers().size(); index++) {
-            Vector2f offset = model.passengerOffset(index);
-            passengerSeats.add(spawnSeat(world, location.clone().add(offset(yaw, offset.x, offset.y))));
-        }
-
-        ItemDisplay packBody = world.spawn(location, ItemDisplay.class, display -> {
-            display.setItemStack(carItem(model, color));
-            display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-            display.setTransformation(CarModel.packTransformation(PASSENGER_HEIGHT, model.driver(), 0f));
-            display.setInterpolationDuration(CarModel.TURN_INTERPOLATION_TICKS);
-            display.setPersistent(false);
-            display.setRotation(yaw, 0f);
-            // Shown only to Java players with the resource pack (showTo)
-            display.setVisibleByDefault(false);
-        });
-
-        ItemStack bedrockModel = carItem(model, color);
-        ArmorStand bedrockBody = world.spawn(location, ArmorStand.class, stand -> {
-            // Bedrock still draws the equipment of invisible armor stands
-            stand.setInvisible(true);
-            stand.setInvulnerable(true);
-            stand.setSilent(true);
-            stand.setGravity(false);
-            stand.setPersistent(false);
-            stand.setBasePlate(false);
-            // No hitbox: Bedrock players (driver included) would otherwise click the stand instead of
-            // the blocks in front of the car. Geyser seats a marker 0.3375 blocks above the ground,
-            // the resource pack moves the model down by that much (BEDROCK_Y_OFFSET)
-            stand.setMarker(true);
-            stand.setRotation(yaw, 0f);
-            stand.getEquipment().setItem(EquipmentSlot.HEAD, bedrockModel);
-            for (EquipmentSlot slot : EquipmentSlot.values()) {
-                if (stand.canUseEquipmentSlot(slot)) {
-                    stand.addEquipmentLock(slot, ArmorStand.LockType.ADDING_OR_CHANGING);
-                    stand.addEquipmentLock(slot, ArmorStand.LockType.REMOVING_OR_CHANGING);
-                }
-            }
-        });
+        List<Pig> passengerSeats = spawnPassengerSeats(world, location, model);
+        ItemDisplay packBody = spawnPackBody(world, location, model, color);
+        ArmorStand bedrockBody = spawnBedrockBody(world, location, carItem(model, color));
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (!bedrockPlayers.isBedrock(online)) online.hideEntity(plugin, bedrockBody);
         }
@@ -329,6 +293,53 @@ public final class Car implements Consumer<TaskHandle> {
         world.playSound(location, Sound.BLOCK_IRON_DOOR_CLOSE, 1f, 1.2f);
         messages.send(player, "vehicle.controls");
         return car;
+    }
+
+    static List<Pig> spawnPassengerSeats(World world, Location location, CarModel model) {
+        List<Pig> seats = new ArrayList<>();
+        for (int index = 0; index < model.passengers().size(); index++) {
+            Vector2f offset = model.passengerOffset(index);
+            seats.add(spawnSeat(world, location.clone().add(offset(location.getYaw(), offset.x, offset.y))));
+        }
+        return seats;
+    }
+
+    /** The model of the resource pack; shown only to Java players who have the pack ({@link #showTo}). */
+    static ItemDisplay spawnPackBody(World world, Location location, CarModel model, String color) {
+        return world.spawn(location, ItemDisplay.class, display -> {
+            display.setItemStack(carItem(model, color));
+            display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+            display.setTransformation(CarModel.packTransformation(PASSENGER_HEIGHT, model.driver(), 0f));
+            display.setInterpolationDuration(CarModel.TURN_INTERPOLATION_TICKS);
+            display.setPersistent(false);
+            display.setRotation(location.getYaw(), 0f);
+            display.setVisibleByDefault(false);
+        });
+    }
+
+    /** The body for Bedrock players: an invisible armor stand that wears the car model. */
+    static ArmorStand spawnBedrockBody(World world, Location location, ItemStack bedrockModel) {
+        return world.spawn(location, ArmorStand.class, stand -> {
+            // Bedrock still draws the equipment of invisible armor stands
+            stand.setInvisible(true);
+            stand.setInvulnerable(true);
+            stand.setSilent(true);
+            stand.setGravity(false);
+            stand.setPersistent(false);
+            stand.setBasePlate(false);
+            // No hitbox: Bedrock players (driver included) would otherwise click the stand instead of
+            // the blocks in front of the car. Geyser seats a marker 0.3375 blocks above the ground,
+            // the resource pack moves the model down by that much (BEDROCK_Y_OFFSET)
+            stand.setMarker(true);
+            stand.setRotation(location.getYaw(), 0f);
+            stand.getEquipment().setItem(EquipmentSlot.HEAD, bedrockModel);
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                if (stand.canUseEquipmentSlot(slot)) {
+                    stand.addEquipmentLock(slot, ArmorStand.LockType.ADDING_OR_CHANGING);
+                    stand.addEquipmentLock(slot, ArmorStand.LockType.REMOVING_OR_CHANGING);
+                }
+            }
+        });
     }
 
     /**
