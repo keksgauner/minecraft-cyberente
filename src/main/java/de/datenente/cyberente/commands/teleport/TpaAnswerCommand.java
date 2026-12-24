@@ -42,15 +42,20 @@ public class TpaAnswerCommand extends Command implements TreeCommand {
 
     final TpaService service;
     final Messages messages;
-    final boolean accept;
+    final TpaService.Answer answer;
 
     TpaAnswerCommand(
-            String name, String description, String usage, boolean accept, TpaService service, Messages messages) {
+            String name,
+            String description,
+            String usage,
+            TpaService.Answer answer,
+            TpaService service,
+            Messages messages) {
         super(name, description, usage, List.of());
         this.setPermission(TpaService.PERMISSION);
         this.service = service;
         this.messages = messages;
-        this.accept = accept;
+        this.answer = answer;
     }
 
     public static TpaAnswerCommand accept(TpaService service, Messages messages) {
@@ -58,7 +63,7 @@ public class TpaAnswerCommand extends Command implements TreeCommand {
                 "tpaccept",
                 messages.raw("command.tpaccept.description"),
                 messages.raw("command.tpaccept.usage"),
-                true,
+                TpaService.Answer.ACCEPT,
                 service,
                 messages);
     }
@@ -68,7 +73,7 @@ public class TpaAnswerCommand extends Command implements TreeCommand {
                 "tpdeny",
                 messages.raw("command.tpdeny.description"),
                 messages.raw("command.tpdeny.usage"),
-                false,
+                TpaService.Answer.DENY,
                 service,
                 messages);
     }
@@ -87,7 +92,7 @@ public class TpaAnswerCommand extends Command implements TreeCommand {
             return true;
         }
         String requesterName = args.length >= 1 ? args[0] : null;
-        this.service.answer(player, requesterName, number, this.accept);
+        this.service.answer(player, requesterName, number, this.answer);
         return true;
     }
 

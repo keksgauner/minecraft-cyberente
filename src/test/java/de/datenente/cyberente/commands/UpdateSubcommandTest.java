@@ -148,7 +148,7 @@ class UpdateSubcommandTest {
         command.execute(admin, new String[] {"update", "installmissing", "viarewind", "yes"});
         command.execute(sender(false), new String[] {"update", "installmissing", "viarewind", "on"});
         verify(module, times(2)).setInstallMissing(any(), anyString(), anyBoolean());
-        assertEquals(List.of("viaversion", "all"), command.installMissingChoices());
+        assertEquals(List.of("viaversion", "all"), command.nodes.installMissingChoices());
     }
 
     @Test
@@ -233,8 +233,8 @@ class UpdateSubcommandTest {
         command.execute(admin, new String[] {"update", "prereleases", "server", "beta"});
         verify(module).setServerPreReleases(admin, PreReleases.of(PreReleases.Kind.BETA));
         verify(module, never()).setPreReleases(any(), anyString(), any());
-        assertEquals(List.of("26.3", "26.4", "26.4 confirm"), command.serverVersions());
-        assertTrue(command.infoChoices().contains("server"));
+        assertEquals(List.of("26.3", "26.4", "26.4 confirm"), command.nodes.serverVersions());
+        assertTrue(command.nodes.infoChoices().contains("server"));
 
         // without cyberente.update.server: nothing about the server software
         CommandSender op = sender(false);
@@ -247,9 +247,9 @@ class UpdateSubcommandTest {
 
     @Test
     void onOff() {
-        assertEquals(Optional.of(true), UpdateSubcommand.onOff("On"));
-        assertEquals(Optional.of(false), UpdateSubcommand.onOff("off"));
-        assertEquals(Optional.empty(), UpdateSubcommand.onOff("an"));
+        assertEquals(Optional.of(true), UpdateSwitchCommands.onOff("On"));
+        assertEquals(Optional.of(false), UpdateSwitchCommands.onOff("off"));
+        assertEquals(Optional.empty(), UpdateSwitchCommands.onOff("an"));
     }
 
     @Test

@@ -57,6 +57,7 @@ import de.datenente.cyberente.listeners.*;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
 import de.datenente.cyberente.listeners.chicken.RandomChickenReward;
 import de.datenente.cyberente.menu.HelpMenu;
+import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.menu.MenuItem;
 import de.datenente.cyberente.menu.QuickActionsDatapack;
 import de.datenente.cyberente.menu.QuickMenu;
@@ -440,8 +441,9 @@ public final class CyberEnte extends JavaPlugin {
                 this.messages,
                 new FlagItem.Limits(this.pluginConfig.getFlagMaxLength(), this.pluginConfig.getFlagMaxHeight())));
 
+        MenuDialogs dialogs = new MenuDialogs(this.taskScheduler, this.messages);
         this.quickMenu = new QuickMenu(
-                this.taskScheduler,
+                dialogs,
                 this.messages,
                 this.databases.getHomeDatabase(),
                 this.flagDesigns,
@@ -465,7 +467,7 @@ public final class CyberEnte extends JavaPlugin {
                 this.taskScheduler,
                 this.messages,
                 this.bedrockPlayers,
-                this.quickMenu,
+                dialogs,
                 teleportWarmup,
                 new TpaService.Settings(
                         this.pluginConfig.getTpaTimeoutSeconds(),
@@ -482,7 +484,7 @@ public final class CyberEnte extends JavaPlugin {
         commands.add(new VanishCommand(this.vanish, this.taskScheduler, this.messages));
 
         // The help lists all commands above, so it is created last
-        HelpMenu helpMenu = new HelpMenu(this.quickMenu, this.messages);
+        HelpMenu helpMenu = new HelpMenu(dialogs, this.messages);
         commands.add(new CyberEnteCommand(
                 commands, helpMenu, this.bedrockPlayers, this.updaterModule, this.serverRestart, this.messages));
         // Brigadier: the client gets the whole command tree (Bedrock via Geyser as choice lists)

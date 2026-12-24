@@ -30,6 +30,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,6 +44,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Downloads an image asynchronously (see {@link ChatImage#imageFromURL(String)} for the SSRF and
@@ -110,61 +112,83 @@ public class ChatImageCommand extends Command {
             return true;
         }
 
-        int playerWidth = Math.min(DEFAULT_PLAYER_WIDTH, this.maxWidth);
-        int playerHeight = Math.min(DEFAULT_PLAYER_HEIGHT, this.maxHeight);
-        int consoleWidth = Math.min(DEFAULT_CONSOLE_WIDTH, this.maxWidth);
-        int consoleHeight = Math.min(DEFAULT_CONSOLE_HEIGHT, this.maxHeight);
-        if (args.length == 3) {
-            String width = args[1];
-            String height = args[2];
-            try {
-                playerWidth = consoleWidth = Integer.parseInt(width);
-                playerHeight = consoleHeight = Integer.parseInt(height);
-            } catch (NumberFormatException ex) {
-                this.messages.send(sender, "chatimage.size-not-number");
-                return true;
-            }
-            if (playerWidth < 1 || playerWidth > this.maxWidth || playerHeight < 1 || playerHeight > this.maxHeight) {
-                this.messages.send(sender, "chatimage.size-range", this.maxWidth, this.maxHeight);
-                return true;
-            }
-        }
+        Optional<Sizes> sizes = sizes(sender, args);
+        if (sizes.isEmpty()) return true;
 
         UUID playerId = sender instanceof Player player ? player.getUniqueId() : null;
         if (playerId != null && !this.acquire(sender, playerId)) return true;
 
         String url = args[0];
-        boolean toConsole = sender instanceof ConsoleCommandSender;
-        int finalPlayerWidth = playerWidth, finalPlayerHeight = playerHeight;
-        int finalConsoleWidth = consoleWidth, finalConsoleHeight = consoleHeight;
-
-        this.scheduler.runAsync(() -> {
-            List<Component> playerLines;
-            List<Component> consoleLines;
-            try {
-                BufferedImage image = ChatImage.imageFromURL(url);
-                playerLines = ChatImage.componentList(image, finalPlayerWidth, finalPlayerHeight);
-                consoleLines =
-                        toConsole ? ChatImage.componentList(image, finalConsoleWidth, finalConsoleHeight) : List.of();
-            } catch (ChatImage.ImageRejectedException ex) {
-                this.reply(sender, () -> this.messages.send(sender, ex.key(), ex.replacements()));
-                return;
-            } catch (IOException | RuntimeException ex) {
-                this.logger.log(Level.WARNING, "Image cannot be loaded: " + url, ex);
-                this.reply(sender, () -> this.messages.send(sender, "chatimage.load-failed"));
-                return;
-            } finally {
-                if (playerId != null) this.inFlight.remove(playerId);
-            }
-
-            this.scheduler.runGlobal(() -> {
-                if (toConsole) ChatImage.sendComponents(sender, consoleLines);
-                for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-                    this.scheduler.runOn(onlinePlayer, () -> ChatImage.sendComponents(onlinePlayer, playerLines), null);
-                }
-            });
-        });
+        this.scheduler.runAsync(() -> loadAndSend(sender, playerId, url, sizes.get()));
         return true;
+    }
+
+    /** Width and height of an image in characters. */
+    record Size(int width, int height) {}
+
+    /** The console shows the image in another default size than the chat. */
+    record Sizes(Size player, Size console) {}
+
+    /** The typed size or the defaults; empty (with a message) if the typed size is not usable. */
+    Optional<Sizes> sizes(CommandSender sender, String[] args) {
+        if (args.length != 3) {
+            return Optional.of(new Sizes(
+                    new Size(
+                            Math.min(DEFAULT_PLAYER_WIDTH, this.maxWidth),
+                            Math.min(DEFAULT_PLAYER_HEIGHT, this.maxHeight)),
+                    new Size(
+                            Math.min(DEFAULT_CONSOLE_WIDTH, this.maxWidth),
+                            Math.min(DEFAULT_CONSOLE_HEIGHT, this.maxHeight))));
+        }
+        String typedWidth = args[1];
+        String typedHeight = args[2];
+        int width;
+        int height;
+        try {
+            width = Integer.parseInt(typedWidth);
+            height = Integer.parseInt(typedHeight);
+        } catch (NumberFormatException ex) {
+            this.messages.send(sender, "chatimage.size-not-number");
+            return Optional.empty();
+        }
+        if (width < 1 || width > this.maxWidth || height < 1 || height > this.maxHeight) {
+            this.messages.send(sender, "chatimage.size-range", this.maxWidth, this.maxHeight);
+            return Optional.empty();
+        }
+        Size size = new Size(width, height);
+        return Optional.of(new Sizes(size, size));
+    }
+
+    /** Downloads the image and sends it to everyone. Async only. */
+    void loadAndSend(CommandSender sender, @Nullable UUID playerId, String url, Sizes sizes) {
+        boolean toConsole = sender instanceof ConsoleCommandSender;
+        List<Component> playerLines;
+        List<Component> consoleLines;
+        try {
+            BufferedImage image = ChatImage.imageFromURL(url);
+            playerLines = lines(image, sizes.player());
+            consoleLines = toConsole ? lines(image, sizes.console()) : List.of();
+        } catch (ChatImage.ImageRejectedException ex) {
+            this.reply(sender, () -> this.messages.send(sender, ex.key(), ex.replacements()));
+            return;
+        } catch (IOException | RuntimeException ex) {
+            this.logger.log(Level.WARNING, "Image cannot be loaded: " + url, ex);
+            this.reply(sender, () -> this.messages.send(sender, "chatimage.load-failed"));
+            return;
+        } finally {
+            if (playerId != null) this.inFlight.remove(playerId);
+        }
+
+        this.scheduler.runGlobal(() -> {
+            if (toConsole) ChatImage.sendComponents(sender, consoleLines);
+            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                this.scheduler.runOn(onlinePlayer, () -> ChatImage.sendComponents(onlinePlayer, playerLines), null);
+            }
+        });
+    }
+
+    static List<Component> lines(BufferedImage image, Size size) {
+        return ChatImage.componentList(image, size.width(), size.height());
     }
 
     /**

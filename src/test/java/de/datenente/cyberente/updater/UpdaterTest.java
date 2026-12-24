@@ -200,7 +200,7 @@ class UpdaterTest {
         assertTrue(automatic.criticalDuringInstall.get());
         assertFalse(critical.isBusy());
         assertEquals(List.of("Auto"), updater.pendingRestart.names());
-        assertEquals(List.of("manual"), updater.installable());
+        assertEquals(List.of("manual"), updater.runs.installable());
         // autoRestart off: nothing is planned
         verify(scheduler, never()).runGlobal(any());
     }
@@ -245,10 +245,10 @@ class UpdaterTest {
         assertTrue(Files.exists(plugins.resolve("Plan-6.0.jar")));
         assertFalse(Files.exists(plugins.resolve("BlueMap.jar")));
         assertEquals(List.of("Plan"), updater.pendingRestart.names());
-        assertEquals(List.of("bluemap"), updater.installable());
-        assertEquals(UpdateStatus.State.READY, updater.statuses.get("plan").state());
+        assertEquals(List.of("bluemap"), updater.runs.installable());
+        assertEquals(UpdateStatus.State.READY, updater.runs.statuses.get("plan").state());
         // the command installs it
-        updater.checkAndInstall(byCommand, false);
+        updater.runs.checkAndInstall(byCommand, false);
         assertTrue(Files.exists(plugins.resolve("BlueMap.jar")));
         assertEquals(List.of("BlueMap", "Plan"), updater.pendingRestart.names());
     }
@@ -296,7 +296,7 @@ class UpdaterTest {
         assertEquals("Manual", lines.get(1).values().getFirst());
         assertEquals("Auto 3.2.0", lines.get(2).values().getFirst());
         // the overview shows the installed target as ready
-        assertEquals(UpdateStatus.State.READY, updater.statuses.get("auto").state());
+        assertEquals(UpdateStatus.State.READY, updater.runs.statuses.get("auto").state());
         // and the auto restart is asked, like after a timer run
         verify(scheduler, times(1)).runGlobal(any());
     }
@@ -308,7 +308,7 @@ class UpdaterTest {
         Updater updater = updater(folder, mock(TaskScheduler.class), AutoRestartSettings.OFF, critical, manual);
         // before the first check: one line with a click on check
         assertEquals(List.of(UpdateReport.notChecked()), updater.statusLines());
-        updater.checkAll();
+        updater.runs.checkAll();
         assertEquals(
                 List.of("updater.status.header", "updater.status.row"),
                 updater.statusLines().stream().map(MessageLine::key).toList());
@@ -336,7 +336,7 @@ class UpdaterTest {
         TaskScheduler scheduler = mock(TaskScheduler.class);
         Updater before =
                 updater(folder, scheduler, AutoRestartSettings.OFF, critical, new Recording("Auto", false, critical));
-        before.checkAll();
+        before.runs.checkAll();
         Recording rebuilt = new Recording("Auto", true, critical);
         Updater after = updater(folder, scheduler, AutoRestartSettings.OFF, critical, rebuilt);
 
@@ -364,7 +364,7 @@ class UpdaterTest {
                 critical,
                 new Recording("Auto", false, critical));
 
-        updater.checkAll();
+        updater.runs.checkAll();
 
         // older than 7 days: deleted, except the newest copy
         assertFalse(Files.exists(oldest));

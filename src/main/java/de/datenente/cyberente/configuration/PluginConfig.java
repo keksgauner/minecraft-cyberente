@@ -143,7 +143,7 @@ public class PluginConfig extends BoundedConfig<PluginObject> {
             target.accept(value.getAsJsonPrimitive());
             return 1;
         } catch (RuntimeException ex) {
-            this.getPluginLogger().warning("Ignoring " + key + " from " + STORAGE_FILE + ": " + value);
+            this.getPluginLogger().warning("Ignoring " + key + " from " + STORAGE_FILE + ": unusable value");
             return 0;
         }
     }

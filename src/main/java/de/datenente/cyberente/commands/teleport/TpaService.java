@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.commands.teleport;
 
-import de.datenente.cyberente.menu.QuickMenu;
+import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -73,7 +73,7 @@ public class TpaService implements Listener {
     final TaskScheduler scheduler;
     final Messages messages;
     final BedrockPlayers bedrockPlayers;
-    final QuickMenu dialogs;
+    final MenuDialogs dialogs;
     final Settings settings;
     final TpaBook book;
     final TeleportWarmup warmup;
@@ -82,7 +82,7 @@ public class TpaService implements Listener {
             TaskScheduler scheduler,
             Messages messages,
             BedrockPlayers bedrockPlayers,
-            QuickMenu dialogs,
+            MenuDialogs dialogs,
             TeleportWarmup warmup,
             Settings settings) {
         this.scheduler = scheduler;
@@ -96,9 +96,15 @@ public class TpaService implements Listener {
                 TimeUnit.SECONDS.toNanos(settings.cooldownSeconds()));
     }
 
+    /** What the target clicked or typed. */
+    public enum Answer {
+        ACCEPT,
+        DENY
+    }
+
     // region Requests
     /** {@code /tpa <target>} or {@code /tpahere <target>}; on the requester's thread. */
-    public void request(Player requester, Player target, boolean here) {
+    public void request(Player requester, Player target, TpaBook.Direction direction) {
         if (target.equals(requester)) {
             this.messages.send(requester, "tpa.self");
             return;
@@ -111,9 +117,12 @@ public class TpaService implements Listener {
             return;
         }
         TpaBook.Request request =
-                this.book.add(requester.getUniqueId(), requester.getName(), target.getUniqueId(), here, now);
+                this.book.add(requester.getUniqueId(), requester.getName(), target.getUniqueId(), direction, now);
         this.messages.send(
-                requester, here ? "tpa.sent-here" : "tpa.sent", target.getName(), this.settings.timeoutSeconds());
+                requester,
+                direction == TpaBook.Direction.HERE ? "tpa.sent-here" : "tpa.sent",
+                target.getName(),
+                this.settings.timeoutSeconds());
         this.scheduler.runOn(target, () -> ask(target, request), null);
         this.scheduler.runGlobalLater(
                 () -> {
@@ -127,14 +136,14 @@ public class TpaService implements Listener {
     /** Shows the request to the target: buttons in the chat, or a form on Bedrock. On the target's thread. */
     void ask(Player target, TpaBook.Request request) {
         String name = request.requesterName();
-        String key = request.here() ? "tpa.request-here" : "tpa.request";
+        String key = request.direction() == TpaBook.Direction.HERE ? "tpa.request-here" : "tpa.request";
         if (this.bedrockPlayers.isBedrock(target)) {
             ActionButton accept = this.dialogs.button(
                     this.messages.text("tpa.button.accept"),
-                    (clicker, view) -> answer(clicker, name, request.number(), true));
+                    (clicker, view) -> answer(clicker, name, request.number(), Answer.ACCEPT));
             ActionButton deny = this.dialogs.button(
                     this.messages.text("tpa.button.deny"),
-                    (clicker, view) -> answer(clicker, name, request.number(), false));
+                    (clicker, view) -> answer(clicker, name, request.number(), Answer.DENY));
             DialogBase base = DialogBase.builder(this.messages.text("tpa.dialog.title"))
                     .body(List.of(
                             DialogBody.plainMessage(this.messages.text(key, name, this.settings.timeoutSeconds()))))
@@ -159,7 +168,7 @@ public class TpaService implements Listener {
      *
      * @param number the request's {@link TpaBook.Request#number()}, 0 = the current one
      */
-    public void answer(Player target, @Nullable String requesterName, long number, boolean accept) {
+    public void answer(Player target, @Nullable String requesterName, long number, Answer answer) {
         UUID requesterId = null;
         if (requesterName != null) {
             Player requester = Bukkit.getPlayerExact(requesterName);
@@ -189,15 +198,16 @@ public class TpaService implements Listener {
             this.messages.send(target, "common.player-offline", request.requesterName());
             return;
         }
-        if (!accept) {
+        if (answer == Answer.DENY) {
             this.messages.send(target, "tpa.denied-target", request.requesterName());
             tell(request.requester(), "tpa.denied-requester", target.getName());
             return;
         }
         this.messages.send(target, "tpa.accepted-target", request.requesterName());
         tell(request.requester(), "tpa.accepted-requester", target.getName());
-        Player mover = request.here() ? target : requester;
-        Player destination = request.here() ? requester : target;
+        boolean here = request.direction() == TpaBook.Direction.HERE;
+        Player mover = here ? target : requester;
+        Player destination = here ? requester : target;
         this.scheduler.runOn(
                 mover,
                 () -> this.warmup.start(mover, this.settings.warmupSeconds(), destination, moving -> {
@@ -212,7 +222,8 @@ public class TpaService implements Listener {
     }
 
     /** The player picker of {@code /tpa} without a name (Java and Bedrock): one button per visible player. */
-    public void pick(Player requester, boolean here) {
+    public void pick(Player requester, TpaBook.Direction direction) {
+        boolean here = direction == TpaBook.Direction.HERE;
         List<ActionButton> buttons = new ArrayList<>();
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (online.equals(requester) || !requester.canSee(online)) continue;

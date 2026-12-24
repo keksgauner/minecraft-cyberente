@@ -98,65 +98,76 @@ public class WorldsCommand extends Command implements TreeCommand {
     boolean dispatch(CommandSender sender, String[] args) {
         if (args.length == 0) return false;
         String subcommand = args[0].toLowerCase(Locale.ROOT);
-        switch (args.length) {
-            case 1 -> {
-                switch (subcommand) {
-                    case "list" -> this.groups.listWorlds(sender);
-                    case "groups" -> this.groups.listGroups(sender);
-                    default -> {
-                        return false;
-                    }
-                }
-            }
-            case 2 -> {
-                String world = args[1].toLowerCase(Locale.ROOT);
-                switch (subcommand) {
-                    case "tp" -> this.management.teleport(sender, world);
-                    case "remove" -> this.management.remove(sender, world);
-                    case "delete" -> this.management.delete(sender, world);
-                    case "forcedelete" -> this.management.forceDelete(sender, world);
-                    default -> {
-                        return false;
-                    }
-                }
-            }
-            case 3 -> {
-                if (!subcommand.equals("groups")) return false;
-                String action = args[1].toLowerCase(Locale.ROOT);
-                String group = args[2].toLowerCase(Locale.ROOT);
-                switch (action) {
-                    case "add" -> this.groups.addGroup(sender, group);
-                    case "remove" -> this.groups.removeGroup(sender, group);
-                    default -> {
-                        return false;
-                    }
-                }
-            }
-            case 4 -> {
+        return switch (args.length) {
+            case 1 -> list(sender, subcommand);
+            case 2 -> manageWorld(sender, subcommand, args[1].toLowerCase(Locale.ROOT));
+            case 3 ->
+                subcommand.equals("groups")
+                        && manageGroups(sender, args[1].toLowerCase(Locale.ROOT), args[2].toLowerCase(Locale.ROOT));
+            case 4 ->
                 switch (subcommand) {
                     case "generate" -> {
                         String world = args[1].toLowerCase(Locale.ROOT);
                         String environment = args[2];
                         String generator = args[3];
                         this.management.generate(sender, world, environment, generator);
+                        yield true;
                     }
                     case "group" -> {
                         String group = args[1].toLowerCase(Locale.ROOT);
                         String action = args[2].toLowerCase(Locale.ROOT);
                         String world = args[3].toLowerCase(Locale.ROOT);
-                        switch (action) {
-                            case "add" -> this.groups.addWorld(sender, group, world);
-                            case "remove" -> this.groups.removeWorld(sender, group, world);
-                            default -> {
-                                return false;
-                            }
-                        }
+                        yield manageGroupWorlds(sender, group, action, world);
                     }
-                    default -> {
-                        return false;
-                    }
-                }
+                    default -> false;
+                };
+            default -> false;
+        };
+    }
+
+    /** {@code /worlds list} and {@code /worlds groups}. */
+    boolean list(CommandSender sender, String subcommand) {
+        switch (subcommand) {
+            case "list" -> this.groups.listWorlds(sender);
+            case "groups" -> this.groups.listGroups(sender);
+            default -> {
+                return false;
             }
+        }
+        return true;
+    }
+
+    /** {@code /worlds tp|remove|delete|forcedelete <world>}. */
+    boolean manageWorld(CommandSender sender, String subcommand, String world) {
+        switch (subcommand) {
+            case "tp" -> this.management.teleport(sender, world);
+            case "remove" -> this.management.remove(sender, world);
+            case "delete" -> this.management.delete(sender, world);
+            case "forcedelete" -> this.management.forceDelete(sender, world);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** {@code /worlds groups add|remove <group>}. */
+    boolean manageGroups(CommandSender sender, String action, String group) {
+        switch (action) {
+            case "add" -> this.groups.addGroup(sender, group);
+            case "remove" -> this.groups.removeGroup(sender, group);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** {@code /worlds group <group> add|remove <world>}. */
+    boolean manageGroupWorlds(CommandSender sender, String group, String action, String world) {
+        switch (action) {
+            case "add" -> this.groups.addWorld(sender, group, world);
+            case "remove" -> this.groups.removeWorld(sender, group, world);
             default -> {
                 return false;
             }

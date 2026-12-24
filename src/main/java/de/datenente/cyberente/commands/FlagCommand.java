@@ -230,7 +230,7 @@ public class FlagCommand extends Command implements TreeCommand {
             this.messages.send(player, "flag.look-at");
             return;
         }
-        if (this.registry.remove(flag.get().id(), true, true)) {
+        if (this.registry.remove(flag.get().id(), FlagRegistry.Removal.DROP)) {
             this.messages.send(player, "flag.removed");
         }
     }

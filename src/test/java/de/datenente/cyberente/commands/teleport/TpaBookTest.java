@@ -42,8 +42,8 @@ class TpaBookTest {
 
     @Test
     void latestRequestIsTakenWithoutName() {
-        this.book.add(ALICE, "Alice", CAROL, false, 0);
-        this.book.add(BOB, "Bob", CAROL, true, SECOND);
+        this.book.add(ALICE, "Alice", CAROL, TpaBook.Direction.TO_TARGET, 0);
+        this.book.add(BOB, "Bob", CAROL, TpaBook.Direction.HERE, SECOND);
 
         TpaBook.Request latest = this.book.take(CAROL, null, 2 * SECOND).orElseThrow();
         assertEquals(BOB, latest.requester());
@@ -56,8 +56,8 @@ class TpaBookTest {
 
     @Test
     void namedRequestAndTpaDirection() {
-        this.book.add(ALICE, "Alice", CAROL, false, 0);
-        this.book.add(BOB, "Bob", CAROL, false, 0);
+        this.book.add(ALICE, "Alice", CAROL, TpaBook.Direction.TO_TARGET, 0);
+        this.book.add(BOB, "Bob", CAROL, TpaBook.Direction.TO_TARGET, 0);
 
         TpaBook.Request fromAlice = this.book.take(CAROL, ALICE, SECOND).orElseThrow();
         assertEquals(ALICE, fromAlice.mover());
@@ -68,28 +68,30 @@ class TpaBookTest {
     @Test
     void buttonOfAReplacedRequestDoesNotAcceptTheNewOne() {
         // Alice asks /tpa, then replaces it with /tpahere: the old button must not take the new request
-        TpaBook.Request tpa = this.book.add(ALICE, "Alice", CAROL, false, 0);
-        TpaBook.Request tpahere = this.book.add(ALICE, "Alice", CAROL, true, SECOND);
+        TpaBook.Request tpa = this.book.add(ALICE, "Alice", CAROL, TpaBook.Direction.TO_TARGET, 0);
+        TpaBook.Request tpahere = this.book.add(ALICE, "Alice", CAROL, TpaBook.Direction.HERE, SECOND);
 
         assertTrue(this.book.take(CAROL, ALICE, tpa.number(), 2 * SECOND).isEmpty());
         assertTrue(this.book.has(CAROL, ALICE, 2 * SECOND));
         TpaBook.Request taken =
                 this.book.take(CAROL, ALICE, tpahere.number(), 2 * SECOND).orElseThrow();
-        assertTrue(taken.here());
+        assertEquals(TpaBook.Direction.HERE, taken.direction());
         assertFalse(this.book.has(CAROL, ALICE, 2 * SECOND));
     }
 
     @Test
     void typedAnswerWithoutNumberTakesTheCurrentRequest() {
-        this.book.add(ALICE, "Alice", CAROL, false, 0);
-        this.book.add(ALICE, "Alice", CAROL, true, SECOND);
+        this.book.add(ALICE, "Alice", CAROL, TpaBook.Direction.TO_TARGET, 0);
+        this.book.add(ALICE, "Alice", CAROL, TpaBook.Direction.HERE, SECOND);
 
-        assertTrue(this.book.take(CAROL, ALICE, 2 * SECOND).orElseThrow().here());
+        assertEquals(
+                TpaBook.Direction.HERE,
+                this.book.take(CAROL, ALICE, 2 * SECOND).orElseThrow().direction());
     }
 
     @Test
     void numberedTakeIgnoresExpiredRequests() {
-        TpaBook.Request request = this.book.add(ALICE, "Alice", CAROL, false, 0);
+        TpaBook.Request request = this.book.add(ALICE, "Alice", CAROL, TpaBook.Direction.TO_TARGET, 0);
 
         assertFalse(this.book.has(CAROL, ALICE, 60 * SECOND));
         assertTrue(this.book.take(CAROL, ALICE, request.number(), 60 * SECOND).isEmpty());
@@ -97,38 +99,40 @@ class TpaBookTest {
 
     @Test
     void requestsExpire() {
-        TpaBook.Request request = this.book.add(ALICE, "Alice", BOB, false, 0);
+        TpaBook.Request request = this.book.add(ALICE, "Alice", BOB, TpaBook.Direction.TO_TARGET, 0);
 
         assertFalse(this.book.expire(request, 59 * SECOND));
         assertTrue(this.book.expire(request, 60 * SECOND));
         assertFalse(this.book.expire(request, 61 * SECOND));
 
-        this.book.add(ALICE, "Alice", CAROL, false, 0);
+        this.book.add(ALICE, "Alice", CAROL, TpaBook.Direction.TO_TARGET, 0);
         assertTrue(this.book.take(CAROL, null, 60 * SECOND).isEmpty());
     }
 
     @Test
     void aNewRequestReplacesTheOldOne() {
-        TpaBook.Request old = this.book.add(ALICE, "Alice", BOB, false, 0);
-        this.book.add(ALICE, "Alice", BOB, true, 20 * SECOND);
+        TpaBook.Request old = this.book.add(ALICE, "Alice", BOB, TpaBook.Direction.TO_TARGET, 0);
+        this.book.add(ALICE, "Alice", BOB, TpaBook.Direction.HERE, 20 * SECOND);
 
         assertFalse(this.book.expire(old, 60 * SECOND));
-        assertTrue(this.book.take(BOB, ALICE, 60 * SECOND).orElseThrow().here());
+        assertEquals(
+                TpaBook.Direction.HERE,
+                this.book.take(BOB, ALICE, 60 * SECOND).orElseThrow().direction());
     }
 
     @Test
     void cooldown() {
         assertEquals(0, this.book.cooldownLeft(ALICE, 0));
-        this.book.add(ALICE, "Alice", BOB, false, 0);
+        this.book.add(ALICE, "Alice", BOB, TpaBook.Direction.TO_TARGET, 0);
         assertEquals(7 * SECOND, this.book.cooldownLeft(ALICE, 3 * SECOND));
         assertEquals(0, this.book.cooldownLeft(ALICE, 10 * SECOND));
     }
 
     @Test
     void quitRemovesRequestsFromAndToThePlayer() {
-        this.book.add(ALICE, "Alice", BOB, false, 0);
-        this.book.add(BOB, "Bob", CAROL, false, 0);
-        this.book.add(CAROL, "Carol", ALICE, false, 0);
+        this.book.add(ALICE, "Alice", BOB, TpaBook.Direction.TO_TARGET, 0);
+        this.book.add(BOB, "Bob", CAROL, TpaBook.Direction.TO_TARGET, 0);
+        this.book.add(CAROL, "Carol", ALICE, TpaBook.Direction.TO_TARGET, 0);
 
         assertEquals(2, this.book.removeAll(ALICE).size());
         assertTrue(this.book.take(BOB, null, SECOND).isEmpty());

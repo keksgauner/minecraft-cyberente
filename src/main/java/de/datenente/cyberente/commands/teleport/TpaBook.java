@@ -40,25 +40,34 @@ import org.jspecify.annotations.Nullable;
  */
 public final class TpaBook {
 
+    /** Who goes to whom. */
+    public enum Direction {
+        /** {@code /tpa}: the requester goes to the target. */
+        TO_TARGET,
+        /** {@code /tpahere}: the target comes to the requester. */
+        HERE
+    }
+
     /**
      * One request.
      *
      * @param requester who asked
      * @param target who is asked
-     * @param here true for {@code /tpahere}: the target comes to the requester
+     * @param direction who goes to whom
      * @param created time of the request
      * @param number increasing, the latest request has the highest
      */
-    public record Request(UUID requester, String requesterName, UUID target, boolean here, long created, long number) {
+    public record Request(
+            UUID requester, String requesterName, UUID target, Direction direction, long created, long number) {
 
         /** Who is teleported. */
         public UUID mover() {
-            return this.here ? this.target : this.requester;
+            return this.direction == Direction.HERE ? this.target : this.requester;
         }
 
         /** To whom. */
         public UUID destination() {
-            return this.here ? this.requester : this.target;
+            return this.direction == Direction.HERE ? this.requester : this.target;
         }
     }
 
@@ -83,8 +92,8 @@ public final class TpaBook {
     }
 
     /** Adds (or replaces) the request of {@code requester} to {@code target} and starts the cooldown. */
-    public Request add(UUID requester, String requesterName, UUID target, boolean here, long now) {
-        Request request = new Request(requester, requesterName, target, here, now, this.numbers.incrementAndGet());
+    public Request add(UUID requester, String requesterName, UUID target, Direction direction, long now) {
+        Request request = new Request(requester, requesterName, target, direction, now, this.numbers.incrementAndGet());
         this.requests.computeIfAbsent(target, key -> new ConcurrentHashMap<>()).put(requester, request);
         this.lastRequest.put(requester, now);
         return request;

@@ -124,24 +124,9 @@ public class SignCommand extends Command implements Listener, TreeCommand {
         switch (subcommand) {
             case "1", "2", "3", "4" -> {
                 String text = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
-                if (text.length() > MAX_LINE_LENGTH) {
-                    this.messages.send(player, "sign.line-too-long", MAX_LINE_LENGTH);
-                    return true;
-                }
-                lines.set(Integer.parseInt(subcommand) - 1, text);
-                apply(player, sign, side, lines, "sign.line-set", subcommand);
+                setLine(player, sign, side, lines, subcommand, text);
             }
-            case "gradient" -> {
-                String fromColor = args.length == 3 ? args[1] : null;
-                String toColor = args.length == 3 ? args[2] : null;
-                TextColor from = fromColor == null ? null : color(fromColor);
-                TextColor to = toColor == null ? null : color(toColor);
-                if (from == null || to == null) {
-                    this.messages.send(player, "sign.gradient-usage");
-                    return true;
-                }
-                apply(player, sign, side, gradient(plainLines(sign, side), from, to), "sign.gradient-set");
-            }
+            case "gradient" -> setGradient(player, sign, side, args);
             case "clear" -> {
                 List<String> plain = plainLines(sign, side).stream()
                         .map(PlayerFormatting::escape)
@@ -152,17 +137,41 @@ public class SignCommand extends Command implements Listener, TreeCommand {
                 this.clipboard.put(player.getUniqueId(), List.copyOf(lines));
                 this.messages.send(player, "sign.copied");
             }
-            case "paste" -> {
-                List<String> copied = this.clipboard.get(player.getUniqueId());
-                if (copied == null) {
-                    this.messages.send(player, "sign.nothing-copied");
-                    return true;
-                }
-                apply(player, sign, side, new ArrayList<>(copied), "sign.pasted");
-            }
+            case "paste" -> paste(player, sign, side);
             default -> usage(player);
         }
         return true;
+    }
+
+    void setLine(Player player, Sign sign, Side side, List<String> lines, String number, String text) {
+        if (text.length() > MAX_LINE_LENGTH) {
+            this.messages.send(player, "sign.line-too-long", MAX_LINE_LENGTH);
+            return;
+        }
+        lines.set(Integer.parseInt(number) - 1, text);
+        apply(player, sign, side, lines, "sign.line-set", number);
+    }
+
+    /** {@code /sign gradient <from> <to>}. */
+    void setGradient(Player player, Sign sign, Side side, String[] args) {
+        String fromColor = args.length == 3 ? args[1] : null;
+        String toColor = args.length == 3 ? args[2] : null;
+        TextColor from = fromColor == null ? null : color(fromColor);
+        TextColor to = toColor == null ? null : color(toColor);
+        if (from == null || to == null) {
+            this.messages.send(player, "sign.gradient-usage");
+            return;
+        }
+        apply(player, sign, side, gradient(plainLines(sign, side), from, to), "sign.gradient-set");
+    }
+
+    void paste(Player player, Sign sign, Side side) {
+        List<String> copied = this.clipboard.get(player.getUniqueId());
+        if (copied == null) {
+            this.messages.send(player, "sign.nothing-copied");
+            return;
+        }
+        apply(player, sign, side, new ArrayList<>(copied), "sign.pasted");
     }
 
     // region Quick menu

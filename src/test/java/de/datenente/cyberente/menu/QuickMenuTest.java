@@ -65,7 +65,7 @@ class QuickMenuTest {
     @Test
     void longSignLinesAreCut() {
         String line = "x".repeat(SignCommand.MAX_LINE_LENGTH + 5);
-        assertEquals(SignCommand.MAX_LINE_LENGTH, QuickMenu.fit(line).length());
-        assertEquals("kurz", QuickMenu.fit("kurz"));
+        assertEquals(SignCommand.MAX_LINE_LENGTH, SignMenu.fit(line).length());
+        assertEquals("kurz", SignMenu.fit("kurz"));
     }
 }
