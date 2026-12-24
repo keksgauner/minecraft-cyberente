@@ -1,6 +1,6 @@
 # Weitermachen – Stand und nächste Schritte
 
-Stand: 2026-12-22. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
+Stand: 2026-12-24. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
 fortgesetzt werden. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Nächste Punkte
@@ -14,8 +14,8 @@ Punkte entfernen und den Stand anpassen.
 
 ## Stand
 
-Plugin **3.9.6** und Resource Pack **3.0.7** sind auf `master` veröffentlicht und getestet. Was das Plugin
-kann, steht in [features.md](features.md), die Entscheidungen in [decisions.md](decisions.md). Die
+Plugin **3.9.8** und Resource Pack **3.0.8** sind auf `master` veröffentlicht, der Mond ist im Spiel noch nicht
+getestet (siehe unten). Was das Plugin kann, steht in [features.md](features.md), die Entscheidungen in [decisions.md](decisions.md). Die
 Zufallsrezepte-Welt ist noch nicht angefangen.
 
 ## Zu prüfen: Mond (3.9.8)
@@ -83,8 +83,6 @@ Regeln und Konventionen stehen in [agents/rules.md](agents/rules.md) und
   Block-State holen, sonst überschreibt `update()` den PDC.
 - Kaputte JSON-Configs werden als `*.broken-<zeit>` gesichert, bevor Standardwerte gespeichert
   werden (`JsonDocument`).
-- Im selben Arbeitsverzeichnis wurde parallel gearbeitet (Commits, Branch-Wechsel). Vor
-  Commits `git status` und `git log` prüfen.
 - **Dialoge auf Bedrock (Geyser):** Ohne Eingabefelder werden die Knöpfe echte Knöpfe. Mit
   Eingaben **und** mehreren Knöpfen macht Geyser daraus ein Formular mit einem Auswahlfeld
   „Aktion“ – unhandlich. Eingaben daher mit nur einem Knopf (Typ *notice*, Schließen löst den
