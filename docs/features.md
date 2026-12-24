@@ -18,6 +18,7 @@
 | 🪧 Farbige Schilder | Beim Beschriften `&`-Codes (`&c`, `&l`, `&#ff8800` …) und MiniMessage-Style-Tags (`<red>`, `<gradient:…>`), auch gemischt; Farben bleiben beim erneuten Bearbeiten erhalten. `/sign` für ganze Zeilen, Verläufe über alle Zeilen, Formatierung entfernen und Schilder kopieren | Schild beschriften, `/sign` | `cyberente.sign.color` |
 | 🪑 Auf Treppen sitzen | Auf eine Treppe mit einem Schild daneben setzen (nicht auf umgedrehte Treppen) | Rechtsklick auf Treppe | – |
 | 🍞 Rezepte | Eigene Brot- und Trank-Rezepte | Werkbank / Braustand | – |
+| 🎲 Zufallsrezepte-Welt | In einer eigenen Welt ergibt jedes Rezept an Werkbank und Crafter ein anderes Item, fest pro Welt und Seed; Entdeckungen werden gemerkt. Nur einzeln craften (kein Shift-Klick), Endertruhen und Portale sind dort gesperrt; Sonderrezepte (Färben, Reparieren, Karten kopieren, Feuerwerk …) bleiben normal | `/recipes` | `worlds.<welt>.randomRecipes`, `recipeSeed` |
 | 👋 Join-/Leave-Messages | Nachricht beim Betreten und Verlassen des Servers | automatisch | – |
 | 🚫 Cheat-Sperre | Blockiert Spielmodus-Wechsel (außer Survival), Gamerule-Änderungen und Teleports per Befehl für alle; Standard aus, kollidiert mit dem Kreativmodus auf dem Mars und `/gm` | automatisch, wenn eingeschaltet | `features.cheatBlock` |
 | 📦 DropChest | Items in Kisten werfen | Item auf Kiste werfen | – |

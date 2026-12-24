@@ -26,6 +26,7 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  ├─ updater/  Updater, Ziele (PluginTarget, pack/ResourcePackTarget), Quellen (GitHub, Modrinth), FileInstaller (ADR-025/026),
  │            server/ Server-Software Paper/Folia nur per Befehl (ADR-034)
  ├─ restart/  ServerRestart (/cyberente restart, Countdown), RestartMode, AutoRestart, CriticalWork (ADR-030)
+ ├─ recipes/  BreadRecipe, PotionRecipe, RandomRecipes (Zufallsrezepte-Welt)
  └─ listeners/*, commands/* (+ commands/stats, commands/worlds, commands/teleport, commands/staff)   Abhängigkeiten per Konstruktor
 ```
 
@@ -136,6 +137,10 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 - `QuickMenu` baut bei jedem Öffnen Paper-Dialoge (`Dialog.create`, kein Registry-Eintrag) mit Knöpfen, die nur mit der Permission ihres Befehls erscheinen. Knöpfe sind Server-Callbacks (`DialogAction.customClick`, einmal nutzbar, 10 Minuten gültig); sie führen den Befehl per `performCommand` im Thread des Spielers aus, Eingaben laufen so durch dieselben Prüfungen wie im Chat. Ausnahme Schild: `SignCommand#setLines` setzt alle Zeilen auf einmal.
 - `QuickActionsDatapack` schreibt ein Datapack mit einem Dialog im Tag `minecraft:quick_actions`; dessen Knopf sendet die Custom-Click-ID `cyberente:menu`, `listeners/QuickMenuListener` öffnet dann das Menü (ADR-023).
 - Bedrock: Geyser übersetzt Dialoge in Formulare, kein Floodgate-Code nötig.
+
+## Zufallsrezepte (`recipes/`, ADR-045)
+
+- `RandomRecipes` sammelt nach dem Start die Ergebnisse aller Rezepte und hält je Welt und Seed eine `RandomRecipeMapping` (reine Logik: Vertauschung ohne Fixpunkte). `RandomRecipeListener` tauscht Ergebnisse an Werkbank, 2×2-Feld und Crafter und sperrt Endertruhe und Portale. `RecipeDiscoveries` merkt Entdeckungen im PDC des Spielers, `RecipesCommand` zeigt sie.
 
 ## Updater (`updater/`, ADR-025/026)
 
