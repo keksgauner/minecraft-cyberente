@@ -57,8 +57,8 @@ public class PlayTime {
                                 .toList();
                         // One atomic UPDATE for all online players
                         this.databases.getPlayerDatabase().addPlaytime(uuids, 1);
-                    } catch (Throwable t) {
-                        this.logger.log(Level.WARNING, "Error in PlayTime task: " + t.getMessage(), t);
+                    } catch (RuntimeException ex) {
+                        this.logger.log(Level.WARNING, "Error in PlayTime task: " + ex.getMessage(), ex);
                     }
                 },
                 1L,

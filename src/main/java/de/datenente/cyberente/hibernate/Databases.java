@@ -119,8 +119,9 @@ public class Databases {
                             this.logger.warning("Database connection lost! Attempting to reconnect...");
                             this.hibernateConnection.reconnect();
                         }
-                    } catch (Throwable t) {
-                        this.logger.log(Level.WARNING, "Error in database connection check task: " + t.getMessage(), t);
+                    } catch (RuntimeException ex) {
+                        this.logger.log(
+                                Level.WARNING, "Error in database connection check task: " + ex.getMessage(), ex);
                     }
                 },
                 WATCHDOG_DELAY,
