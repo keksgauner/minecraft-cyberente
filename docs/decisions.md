@@ -724,7 +724,8 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     JSON, ein gemeinsames Structure-Set (alle 14 Chunks, Häufigkeit 0,8). Der Populator entfällt.
   - Die Vorlagen (`.nbt`) schreibt der Build aus den Bauplänen in Java (`src/generator`, Task
     `generateMoonTemplates`); sie liegen nicht im Git, und die Baupläne sind nicht mehr Teil der Plugin-Jar.
-  - `MoonGenerator` erlaubt dem Spiel Strukturen und nennt ihm die Geländehöhe. `StructureSites` hält die Station
+  - `MoonGenerator` erlaubt dem Spiel Strukturen samt Dekorationsschritt (dort baut das Spiel sie; ohne ihn findet
+    `/locate` sie, aber es steht nichts) und nennt ihm die Geländehöhe. `StructureSites` hält die Station
     (10 Chunks um 0/0) und steilen Boden frei, weil das Datapack beides nicht kann.
 - **Konsequenzen:** Die Strukturen werden zufällig gedreht und nicht mehr mit Säulen unterfüttert. Ein Fehler im
   Datapack verhindert den Serverstart, deshalb vor einem Release auf dem Testserver starten. In bestehenden Chunks

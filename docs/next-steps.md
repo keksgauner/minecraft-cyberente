@@ -27,8 +27,8 @@ Gelände, Biomen und schwarzem Himmel (Java und Bedrock); Strukturen und Beute; 
 Meteoroiden; Laser setzen, Status und Schuss; Laser der Station; Laser-Kopf mit Pack und auf Bedrock (Höhe im Pack in
 `scripts/generate_laser_head.py`, `BEDROCK_Y_OFFSET`). Vorher den Server ganz neu starten und die Mondwelt neu anlegen.
 
-Strukturen als Datapack (ADR-047, 3.10.1), bisher nur gebaut und mit Unit-Tests geprüft, noch auf keinem Server
-gestartet: Serverstart mit dem Datapack, `/locate structure cyberente:moon_*`, Höhe und Drehung der Strukturen auf
+Strukturen als Datapack (ADR-047, 3.10.1): In 3.10.1 wurden sie gefunden, aber nicht gebaut (Dekorationsschritt
+fehlte, danach behoben); Chunks aus 3.10.1 bleiben leer. Die Korrektur ist nur gebaut und mit Unit-Tests geprüft: Serverstart mit dem Datapack, `/locate structure cyberente:moon_*`, Höhe und Drehung der Strukturen auf
 dem Gelände, Beute in den Truhen, keine Struktur an der Station.
 
 ## Zu prüfen: Zufallsrezepte-Welt (3.9.9)
