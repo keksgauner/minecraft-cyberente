@@ -83,6 +83,20 @@ class StationBlueprintTest {
     }
 
     @Test
+    void theLaserStandsOutsideOnItsBaseUnderTheSky() {
+        BlockPos laser = StationBlueprint.LASER;
+        assertTrue(STATION.get(laser).startsWith("blast_furnace"));
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                assertEquals("iron_block", STATION.get(new BlockPos(laser.x() + dx, laser.y() - 1, laser.z() + dz)));
+                for (int y = laser.y() + 1; y < 40; y++) {
+                    assertFalse(STATION.containsKey(new BlockPos(laser.x() + dx, y, laser.z() + dz)));
+                }
+            }
+        }
+    }
+
+    @Test
     void everyMaterialExists() {
         for (String block : new HashSet<>(STATION.values())) {
             assertNotNull(Material.getMaterial(name(block).toUpperCase(Locale.ROOT)), block);

@@ -227,6 +227,16 @@
   "item.rett-bread": "<gold>rett bread</gold>",
   "joinleave.join": "<dark_gray>[</dark_gray><green>+</green><dark_gray>]</dark_gray> <hover:show_text:'<gold>{0}</gold>'><color:#ADF3FD>{1}</color></hover>",
   "joinleave.leave": "<dark_gray>[</dark_gray><dark_red>-</dark_red><dark_gray>]</dark_gray> <hover:show_text:'<gold>{0}</gold>'><color:#ADF3FD>{1}</color></hover>",
+  "laser.item.lore": [
+    "<gray>Schießt Meteoroiden auf dem Mond ab.</gray>",
+    "<gray>Auf 3\u00D73 Metallblöcke stellen, wie ein Leuchtfeuer,</gray>",
+    "<gray>mit freiem Himmel darüber.</gray>"
+  ],
+  "laser.item.name": "<red>Abwehr-Laser</red>",
+  "laser.no-base": "<red>Der Laser braucht unter sich 3\u00D73 Metallblöcke</red> <gray>(Eisen, Gold, Diamant, Smaragd oder Netherit).</gray>",
+  "laser.no-moon": "<gray>Meteoroiden gibt es nur auf dem Mond, hier ist der Laser nur Deko.</gray>",
+  "laser.no-sky": "<red>Der Laser braucht freien Himmel über sich.</red>",
+  "laser.ready": "<green>Der Laser ist bereit und schützt {0} Blöcke im Umkreis.</green>",
   "menu.afk": "AFK",
   "menu.back": "Zurück",
   "menu.car": "Auto",

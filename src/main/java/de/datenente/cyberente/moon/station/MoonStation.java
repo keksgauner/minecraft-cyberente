@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.moon.station;
 
+import de.datenente.cyberente.moon.laser.MoonLasers;
 import de.datenente.cyberente.moon.station.StationChunks.Placement;
 import de.datenente.cyberente.moon.station.StationMarker.Entry;
 import de.datenente.cyberente.moon.station.StationSite.ChunkPos;
@@ -41,6 +42,7 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.event.EventHandler;
@@ -65,8 +67,10 @@ public final class MoonStation implements Listener {
     private final TaskScheduler scheduler;
     private final StationMarker marker;
     private final StationChunks chunks;
+    private final MoonLasers lasers;
 
-    public MoonStation(Plugin plugin, Logger logger, TaskScheduler scheduler) {
+    public MoonStation(Plugin plugin, Logger logger, TaskScheduler scheduler, MoonLasers lasers) {
+        this.lasers = lasers;
         this.logger = logger;
         this.scheduler = scheduler;
         this.marker = new StationMarker(plugin);
@@ -181,10 +185,13 @@ public final class MoonStation implements Listener {
 
     private void build(World world, Map<ChunkPos, List<Placement>> plan, Entry entry) {
         this.logger.info("Building the moon station in world " + world.getName() + " at " + coordinates(entry));
-        BlockPos chest = chest(entry);
+        BlockPos chest = place(entry, StationBlueprint.STARTER_CHEST);
+        BlockPos laser = place(entry, StationBlueprint.LASER);
         this.chunks
                 .place(world, plan, chunk -> {
-                    if (ChunkPos.of(chest).equals(new ChunkPos(chunk.getX(), chunk.getZ()))) fillChest(chunk, chest);
+                    ChunkPos here = new ChunkPos(chunk.getX(), chunk.getZ());
+                    if (ChunkPos.of(chest).equals(here)) fillChest(chunk, chest);
+                    if (ChunkPos.of(laser).equals(here)) this.lasers.install(block(chunk, laser));
                 })
                 .whenComplete((ignored, error) -> {
                     if (error != null) failed(world, error);
@@ -215,17 +222,21 @@ public final class MoonStation implements Listener {
         return entry.site().x() + " " + (entry.floor() + 1) + " " + entry.site().z();
     }
 
-    private static BlockPos chest(Entry entry) {
-        BlockPos chest = StationBlueprint.STARTER_CHEST;
+    /** A place of the blueprint in the world. */
+    private static BlockPos place(Entry entry, BlockPos pos) {
         return new BlockPos(
-                entry.site().x() + chest.x(),
-                entry.floor() + chest.y(),
-                entry.site().z() + chest.z());
+                entry.site().x() + pos.x(),
+                entry.floor() + pos.y(),
+                entry.site().z() + pos.z());
+    }
+
+    private static Block block(Chunk chunk, BlockPos pos) {
+        return chunk.getBlock(pos.x() & 15, pos.y(), pos.z() & 15);
     }
 
     /** A modest start: there is no wood and no grass on the moon. */
     private static void fillChest(Chunk chunk, BlockPos pos) {
-        if (!(chunk.getBlock(pos.x() & 15, pos.y(), pos.z() & 15).getState(false) instanceof Chest chest)) return;
+        if (!(block(chunk, pos).getState(false) instanceof Chest chest)) return;
         chest.getBlockInventory().clear();
         chest.getBlockInventory()
                 .addItem(
