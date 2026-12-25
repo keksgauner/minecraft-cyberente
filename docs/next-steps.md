@@ -34,9 +34,10 @@ dem Gelände, Beute in den Truhen, keine Struktur an der Station.
 ## Zu prüfen: UFO (ADR-048)
 
 Nur gebaut und mit Unit-Tests geprüft, noch auf keinem Server gestartet: Rezept und Einsteigen, Flug von Hand (Java
-und Bedrock), Drehung der Unterseite und Neigung des Rumpfs (Pack-Modell und Block-Displays; die Neigung könnte beim
-Pack-Modell verkehrt herum sein), Mitflieger, Reise zum Mond und zurück mit Mitfliegern, Landung neben der Station und
-am Startplatz, Item-Rückgabe (Aussteigen, Tod, Quit, Neustart), Welten mit eigenem Inventar, Folia. Im Pack sind Höhe
+und Bedrock), Drehung der Unterseite und Neigung des Rumpfs (Pack-Modell und Block-Displays; ob beide gleich herum
+neigen, ist nur hergeleitet), Mitflieger, Reise zum Mond und zurück mit Mitfliegern, Landung neben der Station und
+am Startplatz, Item-Rückgabe (Aussteigen, Tod, Quit, Neustart), Welten mit eigenem Inventar, Fallschaden beim Aufsetzen und Aussteigen in der Luft, Decken über dem UFO. Folia: Der
+Server meldet dort keinen Weltwechsel, Mond-Schwerkraft und Welt-Inventare greifen nach einer Reise nicht. Im Pack sind Höhe
 auf Bedrock (`BEDROCK_Y_OFFSET` in `scripts/generate_ufo.py`), Glaskuppel und Dreh-Animation ungesehen; das Modell ist
 im Pack auf `master`, aber noch in keiner Pack-Version.
 

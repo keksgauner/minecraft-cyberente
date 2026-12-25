@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -40,6 +41,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.Nullable;
 
@@ -64,6 +66,11 @@ public final class Ufo implements Consumer<TaskHandle> {
 
     /** The light below the UFO during the warm-up reaches this far down. */
     static final int BEAM_LENGTH = 6;
+
+    /** From the feet of the seat to the top of the dome. */
+    static final double HEIGHT = 2.5;
+
+    private static final Vector DOWN = new Vector(0, -1, 0);
 
     private final UfoBody body;
     private final UfoServices services;
@@ -120,8 +127,8 @@ public final class Ufo implements Consumer<TaskHandle> {
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (!services.bedrockPlayers().isBedrock(online)) online.hideEntity(plugin, body.bedrockBody);
         }
-        body.mount(pilot);
-        TaskHandle task = services.scheduler().runOnTimer(body.seat, ufo, ufo::remove, 1L, 1L);
+        TaskHandle task =
+                body.mount(pilot) ? services.scheduler().runOnTimer(body.seat, ufo, ufo::remove, 1L, 1L) : null;
         if (task == null) {
             ufo.remove();
             return null;
@@ -186,8 +193,19 @@ public final class Ufo implements Consumer<TaskHandle> {
     /** Blocks between the UFO and the ground below it. */
     double gap() {
         Location location = this.body.seat.getLocation();
-        int ground = location.getWorld().getHighestBlockYAt(location.getBlockX(), location.getBlockZ()) + 1;
-        return location.getY() - ground;
+        World world = location.getWorld();
+        double open = location.getY() - (world.getHighestBlockYAt(location.getBlockX(), location.getBlockZ()) + 1);
+        if (open >= 0) return open;
+        // Below a roof, in a cave or under a tree: look for the floor
+        double depth = location.getY() - world.getMinHeight();
+        if (depth <= 0) return 0;
+        RayTraceResult floor = world.rayTraceBlocks(location, DOWN, depth, FluidCollisionMode.ALWAYS, true);
+        return floor == null ? depth : location.getY() - floor.getHitPosition().getY();
+    }
+
+    /** Whether there is room for the dome, this far further up. */
+    private boolean freeAbove(double climb) {
+        return this.body.seat.getLocation().add(0, HEIGHT + climb, 0).getBlock().isPassable();
     }
 
     private int leaveHeight() {
@@ -298,6 +316,8 @@ public final class Ufo implements Consumer<TaskHandle> {
     }
 
     private void move() {
+        // Only the small seat collides: without this the riders would be pushed into the ceiling
+        if (this.flight.climb() > 0 && !freeAbove(this.flight.climb())) this.flight.ceiling();
         float yaw = this.flight.yaw();
         double radians = Math.toRadians(yaw);
         Vector velocity = new Vector(

@@ -59,8 +59,11 @@ import org.jspecify.annotations.Nullable;
  */
 public final class UfoFleet {
 
-    /** Getting out or changing the world high in the air: the riders sink slowly for this long. */
-    static final int SAFE_FALL_TICKS = 20 * 20;
+    /**
+     * Getting out or changing the world high in the air: the riders sink slowly for this long. Slow falling covers
+     * about 170 blocks in 20 seconds, a UFO can be more than 400 blocks above the ground.
+     */
+    static final int SAFE_FALL_TICKS = 60 * 20;
 
     /** Higher above the ground than this, getting out would hurt. */
     static final double SAFE_GAP = 3;
@@ -76,6 +79,9 @@ public final class UfoFleet {
 
     /** Players being put on a passenger seat right now, see {@link #isBoarding}. */
     private final Set<UUID> boarding = ConcurrentHashMap.newKeySet();
+
+    /** Pilots between two worlds: their UFO is gone, the next one not there yet. */
+    private final Set<UUID> travelling = ConcurrentHashMap.newKeySet();
 
     /** Set on a pilot while their item is a flying UFO. */
     private final NamespacedKey owedKey;
@@ -116,14 +122,14 @@ public final class UfoFleet {
      */
     public void clean(ServerPlatform platform) {
         if (!platform.supportsWorldEntityIteration()) return;
-        all().forEach(Ufo::remove);
+        all().forEach(this::dissolve);
     }
     // endregion
 
     // region Item
     /** The player used the item in their main hand: it becomes a UFO with them as pilot. On the player's thread. */
     public void launchFromItem(Player player) {
-        if (player.isInsideVehicle()) {
+        if (player.isInsideVehicle() || this.travelling.contains(player.getUniqueId())) {
             this.services.messages().send(player, "ufo.already-riding");
             return;
         }
@@ -177,14 +183,24 @@ public final class UfoFleet {
         return this.boarding.contains(entity.getUniqueId());
     }
 
-    /** The pilot got out: the UFO becomes the item again. On the region of the UFO, after the dismount. */
+    /**
+     * The pilot got out: the UFO becomes the item again. On the region of the UFO, after the dismount; the pilot may be
+     * somewhere else by then (teleport, respawn), so what concerns them runs on their own thread. Offline pilots get
+     * the item when they join again.
+     */
     public void leave(Ufo ufo, Player pilot) {
         if (ufo.isRemoved()) return;
         boolean high = ufo.gap() > SAFE_GAP;
         dissolve(ufo);
-        if (high) fallSafely(pilot);
-        // Offline pilots get it when they join again
-        if (pilot.isOnline()) giveBackOwed(pilot);
+        this.services
+                .scheduler()
+                .runOn(
+                        pilot,
+                        () -> {
+                            if (high) fallSafely(pilot);
+                            giveBackOwed(pilot);
+                        },
+                        null);
     }
 
     /** Removes a UFO; whoever still sits in it high above the ground sinks slowly. On the region of the UFO. */
@@ -196,14 +212,29 @@ public final class UfoFleet {
         if (high) riders.forEach(UfoFleet::fallSafely);
     }
 
-    /** A passenger got out. On the region of the UFO. */
+    /** A passenger got out or quits. On the region of the UFO, which is the passenger's. */
     public void passengerLeft(Ufo ufo, Player passenger) {
         if (!ufo.isRemoved() && ufo.gap() > SAFE_GAP) fallSafely(passenger);
     }
 
+    /**
+     * A player joins: whoever lost a UFO by a crash or a restart gets the item back, and may still be high in the
+     * air. On the player's thread.
+     */
+    public void rejoin(Player player) {
+        if (!player.getPersistentDataContainer().has(this.owedKey)) return;
+        fallSafely(player);
+        giveBackOwed(player);
+    }
+
+    /** A player quits: a trip they were on is over, the item comes back when they join again. */
+    public void quit(Player player) {
+        this.travelling.remove(player.getUniqueId());
+    }
+
+    /** Also on the moon: its own slow falling is missing where the world change is not noticed (Folia). */
     private static void fallSafely(Player player) {
-        // The moon has its own, endless slow falling
-        if (!player.isOnline() || MoonRules.isMoon(player.getWorld())) return;
+        if (!player.isOnline()) return;
         player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, SAFE_FALL_TICKS, 0));
     }
     // endregion
@@ -270,15 +301,20 @@ public final class UfoFleet {
         ufo.remove();
         fallSafely(pilot);
         passengers.forEach(UfoFleet::fallSafely);
+        this.travelling.add(pilot.getUniqueId());
 
         pilot.teleportAsync(target)
                 .thenAccept(arrived -> this.services
                         .scheduler()
-                        .runOn(pilot, () -> arrive(pilot, passengers, Boolean.TRUE.equals(arrived)), null));
+                        .runOn(
+                                pilot,
+                                () -> arrive(pilot, passengers, Boolean.TRUE.equals(arrived)),
+                                () -> this.travelling.remove(pilot.getUniqueId())));
     }
 
     /** On the pilot's thread, in the other world if the teleport worked. */
     private void arrive(Player pilot, List<Player> passengers, boolean arrived) {
+        this.travelling.remove(pilot.getUniqueId());
         fallSafely(pilot);
         Ufo ufo = arrived ? Ufo.spawn(pilot, Phase.DESCENT, this.services, this) : null;
         if (ufo == null) {

@@ -108,7 +108,7 @@ public class UfoListener implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        this.fleet.giveBackOwed(player);
+        this.fleet.rejoin(player);
         if (this.bedrockPlayers.isBedrock(player)) return;
         // Java players must not see the stand-ins for Bedrock; on the region of each UFO, hiding touches its tracker
         for (Ufo ufo : this.fleet.all()) {
@@ -150,9 +150,18 @@ public class UfoListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        Ufo ufo = pilotedBy(event.getPlayer());
-        // The item comes back when the pilot joins again
-        if (ufo != null) this.fleet.dissolve(ufo);
+        Player player = event.getPlayer();
+        this.fleet.quit(player);
+        Entity vehicle = player.getVehicle();
+        Ufo ufo = vehicle == null ? null : this.fleet.of(vehicle);
+        if (ufo == null) return;
+        if (ufo.isPassengerSeat(vehicle)) {
+            // Before the player is saved: they join again in the air
+            this.fleet.passengerLeft(ufo, player);
+        } else {
+            // The item comes back when the pilot joins again
+            this.fleet.dissolve(ufo);
+        }
     }
     // endregion
 

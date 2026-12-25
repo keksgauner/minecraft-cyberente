@@ -748,6 +748,8 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     hinunter. Start mit der Taste für Hände tauschen oder durch Fliegen über den Himmel.
   - Erde ist die Hauptwelt des Servers, Mond die erste Welt mit Mond-Generator (Annahme, vom User nicht bestätigt).
     Von anderen Welten aus gibt es keine Reise.
-- **Konsequenzen:** Wer in der Luft aussteigt oder die Welt wechselt, sinkt 20 Sekunden langsam. Das Modell sehen
+- **Konsequenzen:** Wer in der Luft aussteigt oder die Welt wechselt, sinkt 60 Sekunden langsam. Auf Folia meldet der
+  Server den Weltwechsel nicht (`PlayerChangedWorldEvent`): Mond-Schwerkraft und Welt-Inventare greifen dort nach einer
+  Reise nicht, wie bei jedem anderen Weltwechsel auch. Das Modell sehen
   Spieler erst mit einer neuen Version des Resource Packs.
 - **Status:** akzeptiert

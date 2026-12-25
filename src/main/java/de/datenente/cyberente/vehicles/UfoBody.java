@@ -93,14 +93,18 @@ final class UfoBody {
         this.bedrockBody = CarBody.spawnBedrockBody(world, location, item(UfoModel.HULL_ITEM));
     }
 
-    /** Displays first: the first passenger is never a player, so the client never takes control. */
-    void mount(Player pilot) {
+    /**
+     * Displays first: the first passenger is never a player, so the client never takes control.
+     *
+     * @return whether the pilot sits (another plugin can forbid it)
+     */
+    boolean mount(Player pilot) {
         this.hull.forEach(this.seat::addPassenger);
         this.ring.forEach(this.seat::addPassenger);
         this.seat.addPassenger(this.packHull);
         this.seat.addPassenger(this.packRing);
         this.seat.addPassenger(this.bedrockBody);
-        this.seat.addPassenger(pilot);
+        return this.seat.addPassenger(pilot);
     }
 
     /** A seat like the one of a car, but it hovers. */
@@ -130,7 +134,7 @@ final class UfoBody {
         return world.spawn(location, ItemDisplay.class, display -> {
             display.setItemStack(item(itemModel));
             display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-            display.setTransformation(pack(packHull(0f, 0f), packHull(0f, 0f)));
+            display.setTransformation(pack(UfoModel.hull(0f, 0f), UfoModel.hull(0f, 0f)));
             display.setInterpolationDuration(UfoModel.INTERPOLATION_TICKS);
             display.setPersistent(false);
             display.setRotation(location.getYaw(), 0f);
@@ -150,14 +154,9 @@ final class UfoBody {
     }
 
     /**
-     * The item display renderer turns a model by 180° around Y (see {@link CarModel#packTransformation}), so the
-     * front of the pack models is at -Z and leaning forward turns the other way round.
-     */
-    private static Quaternionf packHull(float turn, float tilt) {
-        return UfoModel.hull(turn, -tilt);
-    }
-
-    /**
+     * The pack models take the same rotation as the boxes: the renderer turns an item model by 180° around Y first
+     * (see {@link CarModel#packTransformation}), which puts its front at +Z as well.
+     *
      * @param hull where the hull is: the model hangs below the seat by it
      * @param rotation the rotation of this display (the hull's, or the underside turned further)
      */
@@ -176,6 +175,8 @@ final class UfoBody {
     // region Moving
     /** Moves the passenger seats along, see {@link CarBody#moveSeats}; here also up and down. */
     void moveSeats(Vector velocity, float yaw) {
+        // Seats add up every block they sink and would hurt their riders with it at the next touch of the ground
+        this.seat.setFallDistance(0f);
         Location base = this.seat.getLocation();
         for (int index = 0; index < this.passengerSeats.size(); index++) {
             Pig passengerSeat = this.passengerSeats.get(index);
@@ -188,6 +189,7 @@ final class UfoBody {
                 passengerSeat.teleportAsync(target);
                 continue;
             }
+            passengerSeat.setFallDistance(0f);
             passengerSeat.setVelocity(way.add(velocity));
             passengerSeat.setRotation(yaw, 0f);
         }
@@ -204,8 +206,7 @@ final class UfoBody {
         for (int index = 0; index < this.hull.size(); index++) {
             show(this.hull.get(index), box(UfoModel.HULL.get(index), rotation));
         }
-        Quaternionf packRotation = packHull(turn, tilt);
-        show(this.packHull, pack(packRotation, packRotation));
+        show(this.packHull, pack(rotation, rotation));
     }
 
     /** Puts the underside at this angle; clients turn it there smoothly. */
@@ -215,8 +216,7 @@ final class UfoBody {
         for (int index = 0; index < this.ring.size(); index++) {
             show(this.ring.get(index), box(UfoModel.RING.get(index), rotation));
         }
-        Quaternionf packRotation = packHull(turn, this.shownTilt);
-        show(this.packRing, pack(packRotation, new Quaternionf(packRotation).rotateY((float) Math.toRadians(spin))));
+        show(this.packRing, pack(UfoModel.hull(turn, this.shownTilt), rotation));
     }
     // endregion
 
