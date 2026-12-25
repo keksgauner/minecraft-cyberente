@@ -116,6 +116,16 @@ public class MoonGenerator extends ChunkGenerator {
         return StructureSites.allows(new MoonTerrain(worldInfo.getSeed()), chunkX, chunkZ);
     }
 
+    /**
+     * The game builds the structures in its decoration step and skips them without it. The biomes of the moon have no
+     * features, so nothing else is decorated.
+     */
+    @Override
+    public boolean shouldGenerateDecorations(
+            @NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ) {
+        return true;
+    }
+
     /** The game asks for the ground before the chunk exists, to put a structure on it. */
     @Override
     public int getBaseHeight(
