@@ -1,0 +1,31 @@
+{
+  "structures": [
+    {
+      "structure": "cyberente:moon_lander",
+      "weight": 1
+    },
+    {
+      "structure": "cyberente:moon_probe",
+      "weight": 1
+    },
+    {
+      "structure": "cyberente:moon_outpost",
+      "weight": 1
+    },
+    {
+      "structure": "cyberente:moon_monolith",
+      "weight": 1
+    },
+    {
+      "structure": "cyberente:moon_grotto",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 14,
+    "separation": 4,
+    "frequency": 0.8,
+    "salt": 20261225
+  }
+}

@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.utils.worlds.generators;
 
-import de.datenente.cyberente.moon.structures.MoonStructurePopulator;
+import de.datenente.cyberente.moon.structures.StructureSites;
 import de.datenente.cyberente.moon.terrain.MoonBiomeProvider;
 import de.datenente.cyberente.moon.terrain.MoonTerrain;
 import de.datenente.cyberente.moon.terrain.MoonTerrain.Column;
@@ -31,6 +31,7 @@ import de.datenente.cyberente.utils.worlds.populator.MoonOrePopulator;
 import de.datenente.cyberente.utils.worlds.populator.MoonRockPopulator;
 import java.util.List;
 import java.util.Random;
+import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -43,7 +44,8 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * The moon: hills, plains and craters ({@link MoonTerrain}) above deepslate with ores ({@link MoonOrePopulator}),
- * tunnels, rocks and structures.
+ * tunnels and rocks. The structures come from the datapack ({@code src/main/resources/moon-datapack}), so
+ * {@code /locate structure} finds them.
  *
  * <p>Another surface height leaves cliffs at the border of explored chunks: existing moon worlds must be created again.
  */
@@ -106,6 +108,22 @@ public class MoonGenerator extends ChunkGenerator {
                 world, 0.5, new MoonTerrain(world.getSeed()).column(0, 0).height(), 0.5);
     }
 
+    // region Structures of the datapack
+    /** The game places the structures of the datapack; only the biomes of the moon have some. */
+    @Override
+    public boolean shouldGenerateStructures(
+            @NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ) {
+        return StructureSites.allows(new MoonTerrain(worldInfo.getSeed()), chunkX, chunkZ);
+    }
+
+    /** The game asks for the ground before the chunk exists, to put a structure on it. */
+    @Override
+    public int getBaseHeight(
+            @NotNull WorldInfo worldInfo, @NotNull Random random, int x, int z, @NotNull HeightMap heightMap) {
+        return new MoonTerrain(worldInfo.getSeed()).column(x, z).height();
+    }
+    // endregion
+
     @Override
     public void generateBedrock(
             @NotNull WorldInfo worldInfo,
@@ -166,6 +184,6 @@ public class MoonGenerator extends ChunkGenerator {
 
     @Override
     public @NotNull List<BlockPopulator> getDefaultPopulators(@NotNull World world) {
-        return List.of(new MoonOrePopulator(), new MoonStructurePopulator(), new MoonRockPopulator());
+        return List.of(new MoonOrePopulator(), new MoonRockPopulator());
     }
 }
