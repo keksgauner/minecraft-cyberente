@@ -2,6 +2,7 @@ name: CyberEnte
 version: '${version}'
 
 main: de.datenente.cyberente.CyberEnte
+bootstrapper: de.datenente.cyberente.CyberEnteBootstrap
 api-version: '26.2'
 folia-supported: true
 

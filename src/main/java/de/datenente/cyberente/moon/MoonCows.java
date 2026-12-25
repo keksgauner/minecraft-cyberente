@@ -23,13 +23,13 @@
  */
 package de.datenente.cyberente.moon;
 
+import de.datenente.cyberente.moon.terrain.MoonGround;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRules;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -125,7 +125,7 @@ public final class MoonCows implements Listener {
     void spawnOnGround(World world, int x, int z) {
         if (!world.isChunkLoaded(x >> 4, z >> 4)) return;
         Block ground = world.getHighestBlockAt(x, z);
-        if (ground.getType() != Material.END_STONE) return;
+        if (!MoonGround.isSurface(ground.getType())) return;
         Cow spawned = world.spawn(ground.getLocation().add(0.5, 1, 0.5), Cow.class, this::mark);
         dress(spawned);
     }

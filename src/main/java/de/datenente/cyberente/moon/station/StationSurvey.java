@@ -24,11 +24,10 @@
 package de.datenente.cyberente.moon.station;
 
 import de.datenente.cyberente.moon.station.StationSite.ChunkPos;
-import java.util.EnumSet;
+import de.datenente.cyberente.moon.terrain.MoonGround;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalInt;
-import java.util.Set;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.Material;
 
@@ -37,24 +36,6 @@ import org.bukkit.Material;
  * asynchronously.
  */
 final class StationSurvey {
-
-    /** Blocks of the moon itself (and snow): only these may be replaced, everything else was built by players. */
-    private static final Set<Material> NATURAL = EnumSet.of(
-            Material.AIR,
-            Material.CAVE_AIR,
-            Material.VOID_AIR,
-            Material.SNOW,
-            Material.END_STONE,
-            Material.DEEPSLATE,
-            Material.DEEPSLATE_COAL_ORE,
-            Material.DEEPSLATE_COPPER_ORE,
-            Material.DEEPSLATE_IRON_ORE,
-            Material.DEEPSLATE_GOLD_ORE,
-            Material.DEEPSLATE_REDSTONE_ORE,
-            Material.DEEPSLATE_LAPIS_ORE,
-            Material.DEEPSLATE_DIAMOND_ORE,
-            Material.DEEPSLATE_EMERALD_ORE,
-            Material.BEDROCK);
 
     /** Up to this far below the new ground there must be no player blocks (cellars). */
     private static final int CHECK_DEPTH = 6;
@@ -106,7 +87,7 @@ final class StationSurvey {
         int ground = ground(dx, dz);
         int lowest = Math.min(ground, StationTerrain.height(dx, dz, ground, floor)) - CHECK_DEPTH;
         for (int y = highest(dx, dz); y >= Math.max(lowest, this.minHeight); y--) {
-            if (!NATURAL.contains(type(dx, y, dz))) return false;
+            if (!MoonGround.isNatural(type(dx, y, dz))) return false;
         }
         return true;
     }

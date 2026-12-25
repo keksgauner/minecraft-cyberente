@@ -23,12 +23,18 @@
  */
 package de.datenente.cyberente.utils.worlds.generators;
 
-import de.datenente.cyberente.utils.worlds.populator.CraterPopulator;
+import de.datenente.cyberente.moon.structures.MoonStructurePopulator;
+import de.datenente.cyberente.moon.terrain.MoonBiomeProvider;
+import de.datenente.cyberente.moon.terrain.MoonTerrain;
+import de.datenente.cyberente.moon.terrain.MoonTerrain.Column;
 import de.datenente.cyberente.utils.worlds.populator.MoonOrePopulator;
+import de.datenente.cyberente.utils.worlds.populator.MoonRockPopulator;
 import java.util.List;
 import java.util.Random;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
@@ -36,24 +42,18 @@ import org.bukkit.util.noise.SimplexOctaveGenerator;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The moon: hills of end stone above deepslate with ores ({@link MoonOrePopulator}), tunnels and craters.
+ * The moon: hills, plains and craters ({@link MoonTerrain}) above deepslate with ores ({@link MoonOrePopulator}),
+ * tunnels, rocks and structures.
  *
- * <p>The surface height must stay as it is: existing moon worlds keep their explored chunks, another height would leave
- * cliffs at the border to new ones.
+ * <p>Another surface height leaves cliffs at the border of explored chunks: existing moon worlds must be created again.
  */
 public class MoonGenerator extends ChunkGenerator {
 
-    // region Surface (do not change, see the class comment)
-    static final int SURFACE_OCTAVES = 6;
-    static final double SURFACE_SCALE = 0.008;
-    static final double SURFACE_FREQUENCY = 1;
-    static final double SURFACE_AMPLITUDE = 1;
-    static final double HEIGHT_DIFFERENCE = 40;
-    static final int BASE_HEIGHT = 84;
-    // endregion
-
-    /** End stone above the deepslate, in blocks. */
+    /** Ground of the biome above the deepslate, in blocks. */
     static final int CRUST_DEPTH = 12;
+
+    /** Layer with the look of the biome on top of the crust, in blocks. */
+    static final int SURFACE_DEPTH = 3;
 
     // region Tunnels: where two noises are both close to zero
     static final int TUNNEL_OCTAVES = 2;
@@ -73,29 +73,45 @@ public class MoonGenerator extends ChunkGenerator {
             int chunkZ,
             @NotNull ChunkData chunkData) {
         int minHeight = chunkData.getMinHeight();
-        SimplexOctaveGenerator noise = surfaceNoise(worldInfo.getSeed());
+        Column[] columns = new MoonTerrain(worldInfo.getSeed()).chunk(chunkX, chunkZ);
 
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                int surface =
-                        Math.min(surfaceHeight(noise, chunkX * 16 + x, chunkZ * 16 + z), chunkData.getMaxHeight());
-                int crust = Math.max(minHeight, surface - CRUST_DEPTH);
+                Column column = columns[x * 16 + z];
+                int height = Math.min(column.height(), chunkData.getMaxHeight());
+                int crust = Math.max(minHeight, height - CRUST_DEPTH);
+                int surface = Math.max(crust, height - SURFACE_DEPTH);
                 chunkData.setRegion(x, minHeight, z, x + 1, crust, z + 1, Material.DEEPSLATE);
-                chunkData.setRegion(x, crust, z, x + 1, surface, z + 1, Material.END_STONE);
+                chunkData.setRegion(x, crust, z, x + 1, surface, z + 1, crust(column));
+                chunkData.setRegion(x, surface, z, x + 1, height, z + 1, surface(column));
             }
         }
     }
 
-    static SimplexOctaveGenerator surfaceNoise(long seed) {
-        SimplexOctaveGenerator noise = new SimplexOctaveGenerator(seed, SURFACE_OCTAVES);
-        noise.setScale(SURFACE_SCALE);
-        return noise;
+    /** The upper blocks; ice gives water when it is mined. */
+    static Material surface(Column column) {
+        return column.iceLake() ? Material.ICE : column.biome().surface();
     }
 
-    /** The first air block above the ground (without craters and tunnels). */
-    static int surfaceHeight(SimplexOctaveGenerator noise, int x, int z) {
-        double terrain = noise.noise(x, z, SURFACE_FREQUENCY, SURFACE_AMPLITUDE, true);
-        return (int) Math.round(terrain * HEIGHT_DIFFERENCE) + BASE_HEIGHT;
+    static Material crust(Column column) {
+        return switch (column.biome()) {
+            case HIGHLANDS -> Material.END_STONE;
+            case MARE -> Material.SMOOTH_BASALT;
+            case ICE -> Material.PACKED_ICE;
+            case CRYSTAL -> Material.TUFF;
+        };
+    }
+
+    @Override
+    public @NotNull BiomeProvider getDefaultBiomeProvider(@NotNull WorldInfo worldInfo) {
+        return new MoonBiomeProvider(worldInfo.getSeed());
+    }
+
+    /** The calm highland around the origin, where the station is built. */
+    @Override
+    public @NotNull Location getFixedSpawnLocation(@NotNull World world, @NotNull Random random) {
+        return new Location(
+                world, 0.5, new MoonTerrain(world.getSeed()).column(0, 0).height(), 0.5);
     }
 
     @Override
@@ -127,7 +143,7 @@ public class MoonGenerator extends ChunkGenerator {
             int chunkX,
             int chunkZ,
             @NotNull ChunkData chunkData) {
-        SimplexOctaveGenerator surface = surfaceNoise(worldInfo.getSeed());
+        Column[] columns = new MoonTerrain(worldInfo.getSeed()).chunk(chunkX, chunkZ);
         SimplexOctaveGenerator first = tunnelNoise(worldInfo.getSeed() + TUNNEL_SEED_OFFSET);
         SimplexOctaveGenerator second = tunnelNoise(worldInfo.getSeed() - TUNNEL_SEED_OFFSET);
 
@@ -135,7 +151,7 @@ public class MoonGenerator extends ChunkGenerator {
             for (int z = 0; z < 16; z++) {
                 int worldX = chunkX * 16 + x;
                 int worldZ = chunkZ * 16 + z;
-                int top = Math.min(surfaceHeight(surface, worldX, worldZ), chunkData.getMaxHeight());
+                int top = Math.min(columns[x * 16 + z].height(), chunkData.getMaxHeight());
                 for (int y = chunkData.getMinHeight() + TUNNEL_FLOOR; y < top; y++) {
                     // The second noise is only needed in the few places where the first one fits
                     if (isTunnel(first, worldX, y, worldZ) && isTunnel(second, worldX, y, worldZ)) {
@@ -158,6 +174,6 @@ public class MoonGenerator extends ChunkGenerator {
 
     @Override
     public @NotNull List<BlockPopulator> getDefaultPopulators(@NotNull World world) {
-        return List.of(new CraterPopulator(), new MoonOrePopulator());
+        return List.of(new MoonOrePopulator(), new MoonStructurePopulator(), new MoonRockPopulator());
     }
 }
