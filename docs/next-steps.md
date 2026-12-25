@@ -13,7 +13,7 @@ Punkte entfernen und den Stand anpassen.
 
 ## Stand
 
-Plugin **3.10.1** und Resource Pack **3.0.9** sind auf `master` veröffentlicht, Mond und
+Plugin **3.10.2** und Resource Pack **3.0.9** sind auf `master` veröffentlicht, Mond und
 Zufallsrezepte-Welt sind im Spiel noch nicht getestet (siehe unten). Was das Plugin kann, steht in [features.md](features.md), die Entscheidungen in
 [decisions.md](decisions.md).
 
@@ -28,7 +28,7 @@ Meteoroiden; Laser setzen, Status und Schuss; Laser der Station; Laser-Kopf mit 
 `scripts/generate_laser_head.py`, `BEDROCK_Y_OFFSET`). Vorher den Server ganz neu starten und die Mondwelt neu anlegen.
 
 Strukturen als Datapack (ADR-047, 3.10.1): In 3.10.1 wurden sie gefunden, aber nicht gebaut (Dekorationsschritt
-fehlte, danach behoben); Chunks aus 3.10.1 bleiben leer. Die Korrektur ist nur gebaut und mit Unit-Tests geprüft: Serverstart mit dem Datapack, `/locate structure cyberente:moon_*`, Höhe und Drehung der Strukturen auf
+fehlte, in 3.10.2 behoben); Chunks aus 3.10.1 bleiben leer. Die Korrektur ist nur gebaut und mit Unit-Tests geprüft: Serverstart mit dem Datapack, `/locate structure cyberente:moon_*`, Höhe und Drehung der Strukturen auf
 dem Gelände, Beute in den Truhen, keine Struktur an der Station.
 
 ## Zu prüfen: Zufallsrezepte-Welt (3.9.9)
