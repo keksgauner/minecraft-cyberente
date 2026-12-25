@@ -48,6 +48,12 @@ final class UfoTrip {
     static final double ASCENT_ACCELERATION = 0.04;
     static final double MAX_ASCENT = 1.6;
 
+    /** Slower than this during the ascent, something is in the way. */
+    static final double BLOCKED_CLIMB = 0.01;
+
+    /** Blocked for this many ticks, the trip is called off. */
+    static final int BLOCKED_TICKS = 20;
+
     /** The UFO leaves the world this far above its highest block; flying there by hand starts the trip too. */
     static final int LEAVE_ABOVE_TOP = 24;
 

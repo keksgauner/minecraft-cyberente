@@ -117,6 +117,11 @@ final class UfoFlight {
         autopilot(0);
     }
 
+    /** The UFO is as high as it may fly by hand: it keeps its speed but climbs no further. */
+    void ceiling() {
+        this.climb = Math.min(0, this.climb);
+    }
+
     /** Degrees the hull leans forward (backwards when negative). */
     float tilt() {
         return (float) (this.speed / MAX_SPEED) * MAX_TILT;

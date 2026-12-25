@@ -84,8 +84,13 @@ public final class Ufo implements Consumer<TaskHandle> {
     /** Where the trip goes, once the fleet has found it. */
     private @Nullable Location destination;
 
-    /** The pilot flew above the sky and there is no way from here: asked once, not every tick. */
-    private boolean refusedUpThere;
+    /** Above the sky a trip was refused or called off: it starts again only after the UFO was below. */
+    private boolean noTripUpThere;
+
+    /** The height in the last tick of the ascent, and for how many ticks the UFO has not risen. */
+    private double lastHeight;
+
+    private int blockedTicks;
 
     private volatile boolean removed;
 
@@ -205,11 +210,7 @@ public final class Ufo implements Consumer<TaskHandle> {
             case MANUAL -> manual(pilot);
             case WARMUP -> warmUp(pilot);
             case ASCENT -> {
-                this.flight.autopilot(UfoTrip.ascent(this.flight.climb()));
-                if (this.body.seat.getLocation().getY() >= leaveHeight()) {
-                    this.fleet.depart(this);
-                    return;
-                }
+                if (ascend(pilot)) return;
             }
             case DESCENT -> descend(pilot);
         }
@@ -235,9 +236,13 @@ public final class Ufo implements Consumer<TaskHandle> {
         if (this.steerByView) this.flight.steerTowards(pilot.getYaw());
 
         boolean aboveSky = this.body.seat.getLocation().getY() >= leaveHeight();
-        if (aboveSky && !this.refusedUpThere) startTrip(pilot);
-        if (!aboveSky) this.refusedUpThere = false;
-        if (aboveSky && this.flight.climb() > 0) this.flight.autopilot(0);
+        if (!aboveSky) {
+            this.noTripUpThere = false;
+        } else if (this.noTripUpThere) {
+            this.flight.ceiling();
+        } else {
+            startTrip(pilot);
+        }
         if (this.ticks % STATUS_INTERVAL_TICKS == 0) status(pilot);
     }
 
@@ -250,10 +255,32 @@ public final class Ufo implements Consumer<TaskHandle> {
         if (this.phaseTicks < UfoTrip.WARMUP_TICKS) return;
         if (this.destination != null) {
             enter(Phase.ASCENT);
+            this.lastHeight = this.body.seat.getLocation().getY();
+            this.blockedTicks = 0;
             sound(Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.5f, 0.6f);
         } else if (this.phaseTicks > ROUTE_TIMEOUT_TICKS) {
-            refused("ufo.trip.no-route");
+            callOff(pilot, "ufo.trip.no-route");
         }
+    }
+
+    /**
+     * @return whether the UFO left this world
+     */
+    private boolean ascend(@Nullable Player pilot) {
+        double height = this.body.seat.getLocation().getY();
+        if (height >= leaveHeight()) {
+            this.fleet.depart(this);
+            return true;
+        }
+        // A roof or a cave ceiling: the UFO would push against it forever
+        this.blockedTicks = height - this.lastHeight < UfoTrip.BLOCKED_CLIMB ? this.blockedTicks + 1 : 0;
+        this.lastHeight = height;
+        if (this.blockedTicks > UfoTrip.BLOCKED_TICKS) {
+            callOff(pilot, "ufo.trip.blocked");
+            return false;
+        }
+        this.flight.autopilot(UfoTrip.ascent(this.flight.climb()));
+        return false;
     }
 
     private void descend(@Nullable Player pilot) {
@@ -298,15 +325,21 @@ public final class Ufo implements Consumer<TaskHandle> {
     // endregion
 
     // region Trip
-    /** The pilot pressed the key for the trip: starts it, or calls it off while the UFO still spins up. */
+    /** The pilot pressed the key for the trip: starts it, or calls it off as long as the UFO is in this world. */
     public void toggleTrip(Player pilot) {
-        if (this.phase == Phase.MANUAL) {
-            startTrip(pilot);
-        } else if (this.phase == Phase.WARMUP) {
-            enter(Phase.MANUAL);
-            this.flight.stop();
-            this.services.messages().send(pilot, "ufo.trip.aborted");
+        switch (this.phase) {
+            case MANUAL -> startTrip(pilot);
+            case WARMUP, ASCENT -> callOff(pilot, "ufo.trip.aborted");
+            case DESCENT -> {}
         }
+    }
+
+    /** Back to flying by hand; the UFO hovers where it is. */
+    private void callOff(@Nullable Player pilot, String messageKey) {
+        enter(Phase.MANUAL);
+        this.flight.stop();
+        this.noTripUpThere = true;
+        if (pilot != null) this.services.messages().send(pilot, messageKey);
     }
 
     private void startTrip(Player pilot) {
@@ -326,12 +359,7 @@ public final class Ufo implements Consumer<TaskHandle> {
 
     /** There is no way from here. On the region of the UFO. */
     void refused(String messageKey) {
-        if (this.phase != Phase.WARMUP) return;
-        enter(Phase.MANUAL);
-        this.flight.stop();
-        this.refusedUpThere = true;
-        Player pilot = pilot();
-        if (pilot != null) this.services.messages().send(pilot, messageKey);
+        if (this.phase == Phase.WARMUP) callOff(pilot(), messageKey);
     }
     // endregion
 

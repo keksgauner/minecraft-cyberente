@@ -42,7 +42,6 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -122,8 +121,8 @@ public final class UfoFleet {
     // endregion
 
     // region Item
-    /** The player used the item in their hand: it becomes a UFO with them as pilot. On the player's thread. */
-    public void launchFromItem(Player player, ItemStack used) {
+    /** The player used the item in their main hand: it becomes a UFO with them as pilot. On the player's thread. */
+    public void launchFromItem(Player player) {
         if (player.isInsideVehicle()) {
             this.services.messages().send(player, "ufo.already-riding");
             return;
@@ -131,7 +130,7 @@ public final class UfoFleet {
         Ufo ufo = Ufo.spawn(player, Phase.MANUAL, this.services, this);
         if (ufo == null) return;
         register(ufo);
-        used.subtract();
+        player.getInventory().getItemInMainHand().subtract();
         player.getPersistentDataContainer().set(this.owedKey, PersistentDataType.BOOLEAN, true);
         Location location = player.getLocation();
         location.getWorld().playSound(location, Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.5f);
@@ -181,13 +180,25 @@ public final class UfoFleet {
     /** The pilot got out: the UFO becomes the item again. On the region of the UFO, after the dismount. */
     public void leave(Ufo ufo, Player pilot) {
         if (ufo.isRemoved()) return;
-        List<Player> riders = ufo.passengers();
-        riders.add(pilot);
+        boolean high = ufo.gap() > SAFE_GAP;
+        dissolve(ufo);
+        if (high) fallSafely(pilot);
+        // Offline pilots get it when they join again
+        if (pilot.isOnline()) giveBackOwed(pilot);
+    }
+
+    /** Removes a UFO; whoever still sits in it high above the ground sinks slowly. On the region of the UFO. */
+    public void dissolve(Ufo ufo) {
+        if (ufo.isRemoved()) return;
+        List<Player> riders = ufo.riders();
         boolean high = ufo.gap() > SAFE_GAP;
         ufo.remove();
         if (high) riders.forEach(UfoFleet::fallSafely);
-        // Offline pilots get it when they join again
-        if (pilot.isOnline()) giveBackOwed(pilot);
+    }
+
+    /** A passenger got out. On the region of the UFO. */
+    public void passengerLeft(Ufo ufo, Player passenger) {
+        if (!ufo.isRemoved() && ufo.gap() > SAFE_GAP) fallSafely(passenger);
     }
 
     private static void fallSafely(Player player) {

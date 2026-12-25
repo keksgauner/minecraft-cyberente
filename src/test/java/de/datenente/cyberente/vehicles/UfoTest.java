@@ -64,6 +64,19 @@ class UfoTest {
     }
 
     @Test
+    void atTheCeilingTheUfoKeepsItsSpeedButClimbsNoFurther() {
+        UfoFlight flight = new UfoFlight(0f);
+        steer(flight, new Controls(true, false, false, false, true, false), 50);
+        double speed = flight.speed();
+        flight.ceiling();
+        assertEquals(0, flight.climb(), 1e-9);
+        assertEquals(speed, flight.speed(), 1e-9);
+        steer(flight, DOWN, 5);
+        flight.ceiling();
+        assertTrue(flight.climb() < 0, "sinking stays possible");
+    }
+
+    @Test
     void theUfoTurnsOnTheSpot() {
         UfoFlight flight = new UfoFlight(170f);
         steer(flight, RIGHT, 5);

@@ -90,7 +90,7 @@ public class UfoListener implements Listener {
         if (!this.item.isUfo(used)) return;
         event.setUseItemInHand(Event.Result.DENY);
         event.setUseInteractedBlock(Event.Result.DENY);
-        this.fleet.launchFromItem(event.getPlayer(), used);
+        this.fleet.launchFromItem(event.getPlayer());
     }
 
     /** The item is a nether star: it must not become a beacon. */
@@ -139,17 +139,20 @@ public class UfoListener implements Listener {
     @EventHandler
     public void onDismount(EntityDismountEvent event) {
         Ufo ufo = this.fleet.of(event.getDismounted());
-        if (ufo == null || ufo.isPassengerSeat(event.getDismounted())) return;
-        if (!(event.getEntity() instanceof Player pilot)) return;
+        if (ufo == null || !(event.getEntity() instanceof Player rider)) return;
+        if (ufo.isPassengerSeat(event.getDismounted())) {
+            this.fleet.passengerLeft(ufo, rider);
+            return;
+        }
         // After the dismount has finished
-        this.scheduler.runOn(ufo.getSeat(), () -> this.fleet.leave(ufo, pilot), null);
+        this.scheduler.runOn(ufo.getSeat(), () -> this.fleet.leave(ufo, rider), null);
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Ufo ufo = pilotedBy(event.getPlayer());
         // The item comes back when the pilot joins again
-        if (ufo != null) ufo.remove();
+        if (ufo != null) this.fleet.dissolve(ufo);
     }
     // endregion
 
