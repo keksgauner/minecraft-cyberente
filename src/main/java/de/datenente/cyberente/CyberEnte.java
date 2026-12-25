@@ -54,6 +54,7 @@ import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.listeners.*;
+import de.datenente.cyberente.listeners.UfoListener;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
 import de.datenente.cyberente.listeners.chicken.RandomChickenReward;
 import de.datenente.cyberente.menu.HelpMenu;
@@ -95,6 +96,9 @@ import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import de.datenente.cyberente.vehicles.CarModels;
 import de.datenente.cyberente.vehicles.CarSettings;
+import de.datenente.cyberente.vehicles.UfoFleet;
+import de.datenente.cyberente.vehicles.UfoItem;
+import de.datenente.cyberente.vehicles.UfoServices;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -152,6 +156,7 @@ public final class CyberEnte extends JavaPlugin {
 
     StairSittingListener stairSittingListener;
     VehicleListener vehicleListener;
+    UfoFleet ufoFleet;
     DeathSkullListener deathSkullListener;
     SignColorListener signColorListener;
     GodMode godMode;
@@ -281,6 +286,7 @@ public final class CyberEnte extends JavaPlugin {
         }
         if (this.stairSittingListener != null) safely("seat cleanup", this.stairSittingListener::clean);
         if (this.vehicleListener != null) safely("car cleanup", this.vehicleListener::clean);
+        if (this.ufoFleet != null) safely("ufo cleanup", () -> this.ufoFleet.clean(this.platform));
         if (this.flagRegistry != null && this.platform.supportsWorldEntityIteration()) {
             // Folia: flags belong to different regions; they are not persistent and vanish with their chunks
             safely("flag cleanup", this.flagRegistry::despawnAll);
@@ -383,7 +389,19 @@ public final class CyberEnte extends JavaPlugin {
         MoonLasers lasers =
                 new MoonLasers(this, this.taskScheduler, laserItem, resourcePackPlayers, this.bedrockPlayers);
         pluginManager.registerEvents(new LaserListener(lasers, laserItem, this.taskScheduler, this.messages), this);
-        pluginManager.registerEvents(new MoonStation(this, getLogger(), this.taskScheduler, lasers), this);
+        MoonStation moonStation = new MoonStation(this, getLogger(), this.taskScheduler, lasers);
+        pluginManager.registerEvents(moonStation, this);
+
+        UfoItem ufoItem = new UfoItem(this, this.messages);
+        ufoItem.registerRecipe(this);
+        this.ufoFleet = new UfoFleet(
+                new UfoServices(
+                        this, this.taskScheduler, this.bedrockPlayers, resourcePackPlayers::hasPack, this.messages),
+                ufoItem,
+                moonStation::landingPlace);
+        pluginManager.registerEvents(
+                new UfoListener(this, this.ufoFleet, ufoItem, this.taskScheduler, this.bedrockPlayers, this.messages),
+                this);
         new Meteoroids(this.taskScheduler, lasers).start();
         this.signColorListener = new SignColorListener(this, this.taskScheduler);
         pluginManager.registerEvents(this.signColorListener, this);

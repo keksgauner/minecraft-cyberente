@@ -31,6 +31,15 @@ Strukturen als Datapack (ADR-047, 3.10.1), bisher nur gebaut und mit Unit-Tests 
 gestartet: Serverstart mit dem Datapack, `/locate structure cyberente:moon_*`, Höhe und Drehung der Strukturen auf
 dem Gelände, Beute in den Truhen, keine Struktur an der Station.
 
+## Zu prüfen: UFO (ADR-048)
+
+Nur gebaut und mit Unit-Tests geprüft, noch auf keinem Server gestartet: Rezept und Einsteigen, Flug von Hand (Java
+und Bedrock), Drehung der Unterseite und Neigung des Rumpfs (Pack-Modell und Block-Displays; die Neigung könnte beim
+Pack-Modell verkehrt herum sein), Mitflieger, Reise zum Mond und zurück mit Mitfliegern, Landung neben der Station und
+am Startplatz, Item-Rückgabe (Aussteigen, Tod, Quit, Neustart), Welten mit eigenem Inventar, Folia. Im Pack sind Höhe
+auf Bedrock (`BEDROCK_Y_OFFSET` in `scripts/generate_ufo.py`), Glaskuppel und Dreh-Animation ungesehen; das Modell ist
+im Pack auf `master`, aber noch in keiner Pack-Version.
+
 ## Zu prüfen: Zufallsrezepte-Welt (3.9.9)
 
 Im Spiel noch nicht getestet: Werkbank, 2×2-Feld und Crafter, Shift-Klick und Strg+Q (abgelehnt), Endertruhe und Portale

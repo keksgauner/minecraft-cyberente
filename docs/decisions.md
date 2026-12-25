@@ -730,3 +730,23 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   Datapack verhindert den Serverstart, deshalb vor einem Release auf dem Testserver starten. In bestehenden Chunks
   ändert sich nichts; Standorte und Beute sind in neuen Chunks anders als mit 3.10.0.
 - **Status:** akzeptiert
+
+## ADR-048: UFO für den Flug zwischen Erde und Mond
+
+- **Kontext (User, 2026-12-25):** Ein UFO soll zwischen Erde und Mond fliegen, mit Animation, wie ein Raumschiff; die
+  Unterseite soll sich drehen. Per Rückfrage: craftbar, selbst steuerbar und mit automatischem Flug, Landung an der
+  Station bzw. am Startplatz, Mehrsitzer mit Modell im Resource Pack.
+- **Entscheidung:**
+  - Das UFO (`vehicles/Ufo*`) ist wie ein Auto gebaut: ein unsichtbarer Sitz ohne Schwerkraft trägt Pilot und Displays,
+    Mitflieger-Sitze folgen per Velocity. Rumpf und Unterseite sind getrennte Displays, die Unterseite dreht sich über
+    interpolierte Transformationen (Pack: `cyberente:ufo`, `cyberente:ufo_ring`; Bedrock: ein Item mit Animation).
+  - Es existiert nur mit Pilot. Das Item (Netherstern mit PDC) wird beim Einsteigen verbraucht und beim Aussteigen
+    zurückgegeben; eine Marke am Spieler sorgt dafür, dass er es nach Quit, Absturz oder Neustart beim Join bekommt.
+  - Reise (`UfoTrip`, `UfoFleet`): Hochdrehen, Aufstieg über die Welt hinaus, dann verschwindet das UFO, die Spieler
+    wechseln per `teleportAsync` die Welt (Entities mit Mitfahrern können das nicht), und ein neues UFO bringt sie
+    hinunter. Start mit der Taste für Hände tauschen oder durch Fliegen über den Himmel.
+  - Erde ist die Hauptwelt des Servers, Mond die erste Welt mit Mond-Generator (Annahme, vom User nicht bestätigt).
+    Von anderen Welten aus gibt es keine Reise.
+- **Konsequenzen:** Wer in der Luft aussteigt oder die Welt wechselt, sinkt 20 Sekunden langsam. Das Modell sehen
+  Spieler erst mit einer neuen Version des Resource Packs.
+- **Status:** akzeptiert
