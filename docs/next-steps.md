@@ -13,11 +13,11 @@ Punkte entfernen und den Stand anpassen.
 
 ## Stand
 
-Plugin **3.9.9** und Resource Pack **3.0.9** sind auf `master` veröffentlicht, Mond und
+Plugin **3.10.0** und Resource Pack **3.0.9** sind auf `master` veröffentlicht, Mond und
 Zufallsrezepte-Welt sind im Spiel noch nicht getestet (siehe unten). Was das Plugin kann, steht in [features.md](features.md), die Entscheidungen in
 [decisions.md](decisions.md).
 
-## Zu prüfen: Mond (3.9.8)
+## Zu prüfen: Mond (3.9.8, 3.10.0)
 
 Im Spiel noch nicht getestet: Aussehen und Zugänge der Raumstation, Sitz des Kuhhelms (Java und Bedrock, Bedrock-Höhe im
 Pack in `scripts/generate_cow_helmet.py`), Raumauto bei 100 km/h auf unebenem Gelände.
