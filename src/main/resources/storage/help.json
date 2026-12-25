@@ -44,7 +44,9 @@
         "Jedes Modell fährt anders schnell: Sportwagen am schnellsten, Bus am langsamsten.",
         "Ohne Wert zeigen <yellow>/car model</yellow>, <yellow>/car color</yellow> und <yellow>/car horn</yellow> die Auswahl zum Anklicken (Hupen: Klassisch, Melodie, Martinshorn, Lkw, Fahrradklingel, Bootshupe) \u2013 auch im <yellow>/menu</yellow> unter Auto.",
         "Das Raumauto (<yellow>/car model rover</yellow>) ist auf Mond und Mars am schnellsten.",
-        "Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar."
+        "Das Auto fährt Stufen von einem Block hoch, der Tacho steht in der Actionbar.",
+        "Das UFO craftest du: oben Glas, mittlere Reihe Eisenblock, Enderperle, Eisenblock, untere Reihe Diamant, Redstoneblock, Diamant. Rechtsklick bzw. Benutzen mit dem Item: Du sitzt drin, bis zu drei Spieler steigen per Rechtsklick zu. <white>Springen</white> steigt, <white>Sprinten</white> sinkt, <white>Schleichen</white> steigt aus und gibt das Item zurück.",
+        "Mit <white>F</white> (Hände tauschen) oder wenn du über den Himmel hinausfliegst, fliegt das UFO von selbst von der Hauptwelt zum Mond und vom Mond zurück an deinen Startplatz."
       ]
     },
     {

@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
 import java.util.logging.Level;
@@ -63,6 +64,9 @@ public final class MoonStation implements Listener {
     /** The world and its spawn are ready by then. */
     private static final long START_DELAY_TICKS = 100L;
 
+    /** UFOs land this far from the hub center: outside of the station and its flattened ground. */
+    private static final int LANDING_DISTANCE = StationTerrain.REACH + 12;
+
     private final Logger logger;
     private final TaskScheduler scheduler;
     private final StationMarker marker;
@@ -75,6 +79,17 @@ public final class MoonStation implements Listener {
         this.scheduler = scheduler;
         this.marker = new StationMarker(plugin);
         this.chunks = new StationChunks(scheduler);
+    }
+
+    /**
+     * A free place next to the station of a world, for UFOs; empty before the station is planned. On the global
+     * region.
+     */
+    public Optional<Location> landingPlace(World world) {
+        return this.marker.read(world).map(entry -> {
+            StationSite site = entry.site();
+            return new Location(world, site.x() + LANDING_DISTANCE + 0.5, entry.floor(), site.z() + 0.5);
+        });
     }
 
     @EventHandler
