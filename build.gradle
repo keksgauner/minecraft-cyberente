@@ -30,6 +30,27 @@ repositories {
     }
 }
 
+sourceSets {
+    // Writes the structure templates of the moon datapack from the blueprints; not part of the plugin jar
+    generator {
+        compileClasspath += sourceSets.main.output.classesDirs + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output.classesDirs + sourceSets.main.compileClasspath
+    }
+}
+
+def moonTemplates = layout.buildDirectory.dir("generated/moon-templates")
+
+def generateMoonTemplates = tasks.register("generateMoonTemplates", JavaExec) {
+    description = "Writes the structure templates (.nbt) of the moon datapack."
+    classpath = sourceSets.generator.runtimeClasspath
+    mainClass = "de.datenente.cyberente.moon.structures.StructureTemplates"
+    args(moonTemplates.get().dir("moon-datapack/data/cyberente/structure/moon").asFile.path)
+    outputs.dir(moonTemplates)
+}
+
+// The templates end up next to the rest of the datapack in the jar
+sourceSets.main.output.dir(moonTemplates, builtBy: generateMoonTemplates)
+
 dependencies {
     // Minecraft API
     //compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
@@ -52,6 +73,7 @@ dependencies {
     testImplementation("dev.folia:folia-api:26.2.build.7-beta")
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testImplementation("org.mockito:mockito-core:5.25.0")
+    testImplementation(sourceSets.generator.output)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
 }
 

@@ -27,6 +27,10 @@ Gelände, Biomen und schwarzem Himmel (Java und Bedrock); Strukturen und Beute; 
 Meteoroiden; Laser setzen, Status und Schuss; Laser der Station; Laser-Kopf mit Pack und auf Bedrock (Höhe im Pack in
 `scripts/generate_laser_head.py`, `BEDROCK_Y_OFFSET`). Vorher den Server ganz neu starten und die Mondwelt neu anlegen.
 
+Strukturen als Datapack (ADR-047, nach 3.10.0), bisher nur gebaut und mit Unit-Tests geprüft, noch auf keinem Server
+gestartet: Serverstart mit dem Datapack, `/locate structure cyberente:moon_*`, Höhe und Drehung der Strukturen auf
+dem Gelände, Beute in den Truhen, keine Struktur an der Station.
+
 ## Zu prüfen: Zufallsrezepte-Welt (3.9.9)
 
 Im Spiel noch nicht getestet: Werkbank, 2×2-Feld und Crafter, Shift-Klick und Strg+Q (abgelehnt), Endertruhe und Portale

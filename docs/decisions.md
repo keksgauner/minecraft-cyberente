@@ -702,7 +702,8 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   - Vier eigene Biome aus einem Datapack im Jar (`moon-datapack/`), geladen vom Paper-Bootstrapper
     (`CyberEnteBootstrap`): Eigene Biome lassen sich nur registrieren, bevor die Registries eingefroren werden. Fehlt
     das Datapack, nimmt der Mond ein Vanilla-Biom (`END_BARRENS`).
-  - Strukturen (`moon/structures`) entstehen mit neuen Chunks, je Biom eine eigene Auswahl.
+  - Strukturen (`moon/structures`) entstehen mit neuen Chunks, je Biom eine eigene Auswahl (seit ADR-047 aus dem
+    Datapack).
   - Meteoroid (`moon/meteor`) als Block-Display, das am Einschlagort steht und sich nur per Transformation bewegt: keine
     Teleports, auf Folia läuft alles in der Region des Einschlags.
   - Einschläge nur auf natürlichem Boden ohne Gebautes in der Nähe. Ausnahme: Ein bereiter Laser deckt den Ort ab,
@@ -712,4 +713,20 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Konsequenzen:** Nach dem Update ist ein kompletter Neustart nötig, die Mondwelt wird vom Betreiber neu angelegt und
   darf danach nicht ohne das Plugin geöffnet werden. Das Laser-Modell kommt mit dem Resource Pack 3.0.9, ohne
   Pack zeigen Block-Displays den Kopf.
+- **Status:** akzeptiert
+
+## ADR-047: Mond-Strukturen als Datapack-Strukturen
+
+- **Kontext (User, 2026-12-25):** Die Strukturen des Mondes sollen sich mit `/locate` finden lassen. Das geht nur mit
+  Strukturen, die das Spiel selbst kennt; bisher setzte sie ein Populator des Plugins.
+- **Entscheidung:**
+  - Die fünf Strukturen stehen im Datapack der Jar (`moon-datapack/`): Struktur, Pool, Biom-Tag und Beutetabelle als
+    JSON, ein gemeinsames Structure-Set (alle 14 Chunks, Häufigkeit 0,8). Der Populator entfällt.
+  - Die Vorlagen (`.nbt`) schreibt der Build aus den Bauplänen in Java (`src/generator`, Task
+    `generateMoonTemplates`); sie liegen nicht im Git, und die Baupläne sind nicht mehr Teil der Plugin-Jar.
+  - `MoonGenerator` erlaubt dem Spiel Strukturen und nennt ihm die Geländehöhe. `StructureSites` hält die Station
+    (10 Chunks um 0/0) und steilen Boden frei, weil das Datapack beides nicht kann.
+- **Konsequenzen:** Die Strukturen werden zufällig gedreht und nicht mehr mit Säulen unterfüttert. Ein Fehler im
+  Datapack verhindert den Serverstart, deshalb vor einem Release auf dem Testserver starten. In bestehenden Chunks
+  ändert sich nichts; Standorte und Beute sind in neuen Chunks anders als mit 3.10.0.
 - **Status:** akzeptiert

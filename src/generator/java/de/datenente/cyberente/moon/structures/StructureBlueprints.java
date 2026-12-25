@@ -33,7 +33,7 @@ import java.util.Map;
  */
 final class StructureBlueprints {
 
-    /** Everything fits into this distance from the center: populators may only reach into the next chunk. */
+    /** Everything fits into this distance from the center, so a template has at most 17 blocks edge. */
     static final int RADIUS = 8;
 
     private static final String AIR = StationCanvas.AIR;
