@@ -13,7 +13,7 @@ Punkte entfernen und den Stand anpassen.
 
 ## Stand
 
-Plugin **3.10.2** und Resource Pack **3.0.9** sind auf `master` veröffentlicht, Mond und
+Plugin **3.10.3** und Resource Pack **3.0.10** sind auf `master` veröffentlicht, Mond und
 Zufallsrezepte-Welt sind im Spiel noch nicht getestet (siehe unten). Was das Plugin kann, steht in [features.md](features.md), die Entscheidungen in
 [decisions.md](decisions.md).
 
@@ -31,15 +31,14 @@ Strukturen als Datapack (ADR-047, 3.10.1): In 3.10.1 wurden sie gefunden, aber n
 fehlte, in 3.10.2 behoben); Chunks aus 3.10.1 bleiben leer. Die Korrektur ist nur gebaut und mit Unit-Tests geprüft: Serverstart mit dem Datapack, `/locate structure cyberente:moon_*`, Höhe und Drehung der Strukturen auf
 dem Gelände, Beute in den Truhen, keine Struktur an der Station.
 
-## Zu prüfen: UFO (ADR-048)
+## Zu prüfen: UFO (ADR-048, 3.10.3)
 
 Nur gebaut und mit Unit-Tests geprüft, noch auf keinem Server gestartet: Rezept und Einsteigen, Flug von Hand (Java
 und Bedrock), Drehung der Unterseite und Neigung des Rumpfs (Pack-Modell und Block-Displays; ob beide gleich herum
 neigen, ist nur hergeleitet), Mitflieger, Reise zum Mond und zurück mit Mitfliegern, Landung neben der Station und
 am Startplatz, Item-Rückgabe (Aussteigen, Tod, Quit, Neustart), Welten mit eigenem Inventar, Fallschaden beim Aufsetzen und Aussteigen in der Luft, Decken über dem UFO. Folia: Der
 Server meldet dort keinen Weltwechsel, Mond-Schwerkraft und Welt-Inventare greifen nach einer Reise nicht. Im Pack sind Höhe
-auf Bedrock (`BEDROCK_Y_OFFSET` in `scripts/generate_ufo.py`), Glaskuppel und Dreh-Animation ungesehen; das Modell ist
-im Pack auf `master`, aber noch in keiner Pack-Version.
+auf Bedrock (`BEDROCK_Y_OFFSET` in `scripts/generate_ufo.py`), Glaskuppel und Dreh-Animation ungesehen (Pack 3.0.10).
 
 ## Zu prüfen: Zufallsrezepte-Welt (3.9.9)
 

@@ -750,6 +750,6 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     Von anderen Welten aus gibt es keine Reise.
 - **Konsequenzen:** Wer in der Luft aussteigt oder die Welt wechselt, sinkt 60 Sekunden langsam. Auf Folia meldet der
   Server den Weltwechsel nicht (`PlayerChangedWorldEvent`): Mond-Schwerkraft und Welt-Inventare greifen dort nach einer
-  Reise nicht, wie bei jedem anderen Weltwechsel auch. Das Modell sehen
-  Spieler erst mit einer neuen Version des Resource Packs.
+  Reise nicht, wie bei jedem anderen Weltwechsel auch. Das Modell kommt mit
+  dem Resource Pack 3.0.10.
 - **Status:** akzeptiert
