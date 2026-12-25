@@ -61,6 +61,9 @@ final class StationBlueprint {
 
     static final BlockPos STARTER_CHEST = new BlockPos(-31, 1, -7);
 
+    /** The defense laser between hub, lab and garage, on its base of metal. */
+    static final BlockPos LASER = new BlockPos(14, 2, 14);
+
     private static final String HUB_FLOOR = "smooth_quartz";
     private static final String PILLAR = "quartz_pillar[axis=y]";
     private static final String DARK_FLOOR = "gray_concrete";
@@ -83,6 +86,7 @@ final class StationBlueprint {
         station.solarPanels(-OUTPOST_DISTANCE, -OUTPOST_DISTANCE);
         station.solarPanels(-OUTPOST_DISTANCE, OUTPOST_DISTANCE);
         station.antenna(OUTPOST_DISTANCE, OUTPOST_DISTANCE);
+        station.laser();
         station.canvas.foundation();
         return station.canvas.blocks();
     }
@@ -197,6 +201,13 @@ final class StationBlueprint {
         this.canvas.fill(new BlockPos(x, 1, z), new BlockPos(x, 3, z), PILLAR);
         this.canvas.fill(
                 new BlockPos(x - 3, 4, z - 2), new BlockPos(x + 3, 4, z + 2), "daylight_detector[inverted=false]");
+    }
+
+    /** The block only; {@link MoonStation} makes it a working laser. */
+    private void laser() {
+        BlockPos base = new BlockPos(LASER.x() - 1, LASER.y() - 1, LASER.z() - 1);
+        this.canvas.fill(base, new BlockPos(LASER.x() + 1, LASER.y() - 1, LASER.z() + 1), "iron_block");
+        this.canvas.set(LASER.x(), LASER.y(), LASER.z(), "blast_furnace[facing=south,lit=false]");
     }
 
     private void antenna(int x, int z) {

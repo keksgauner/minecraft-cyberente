@@ -67,8 +67,12 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 
 - Welten können eine Gruppe mit eigenem Inventar bilden. Wechselst du in eine andere Gruppe,
   bekommst du das Inventar dieser Gruppe.
-- Auf Mond und Mars gilt eine eigene Schwerkraft. Der Mond ist eine Survival-Welt mit Erzen, Höhlen, einer Raumstation
-  und Mondkühen mit Helm; auf dem Mars bist du im Kreativmodus.
+- Auf Mond und Mars gilt eine eigene Schwerkraft. Der Mond ist eine Survival-Welt mit Hügeln, Kratern, eigenen Biomen,
+  Fundorten mit Truhen, Erzen, Höhlen, einer Raumstation und Mondkühen mit Helm; auf dem Mars bist du im Kreativmodus.
+- Auf dem Mond stürzen ab und zu Meteoroiden ein. Ein Abwehr-Laser schießt sie im Umkreis von 64 Blöcken ab. Rezept:
+  oben in der Mitte eine Amethystscherbe, mittlere Reihe Eisenbarren, Diamant, Eisenbarren, untere Reihe Eisenbarren,
+  Redstoneblock, Eisenbarren. Stell ihn auf 3×3 Metallblöcke mit freiem Himmel; Rechtsklick bzw. Benutzen zeigt, ob er
+  bereit ist.
 - In einer Zufallsrezepte-Welt ergibt jedes Rezept etwas anderes (nur Werkbank und Crafter, einzeln craften). `/recipes`
   zeigt, was du dort schon entdeckt hast. Endertruhen und Portale sind dort gesperrt.
 - OPs verwalten Welten mit `/worlds`.

@@ -32,13 +32,13 @@ import java.util.Map;
  * Collects the blocks of the station (block data strings) and knows its basic shapes: domes, rooms and corridors.
  * Later shapes replace earlier ones. y = 0 is the floor; everything indoors is explicit air, so terrain is removed.
  */
-final class StationCanvas {
+public final class StationCanvas {
 
-    static final String AIR = "air";
-    static final String WALL = "white_concrete";
-    static final String GLASS = "glass";
-    static final String LAMP = "sea_lantern";
-    static final String FOUNDATION = "end_stone";
+    public static final String AIR = "air";
+    public static final String WALL = "white_concrete";
+    public static final String GLASS = "glass";
+    public static final String LAMP = "sea_lantern";
+    public static final String FOUNDATION = "end_stone";
 
     /** Every this many blocks (x and z) a floor or roof has a lamp: no dark spots, no monsters indoors. */
     static final int LAMP_SPACING = 4;
@@ -50,16 +50,16 @@ final class StationCanvas {
 
     private final Map<BlockPos, String> blocks = new LinkedHashMap<>();
 
-    Map<BlockPos, String> blocks() {
+    public Map<BlockPos, String> blocks() {
         return Collections.unmodifiableMap(this.blocks);
     }
 
-    void set(int x, int y, int z, String block) {
+    public void set(int x, int y, int z, String block) {
         this.blocks.put(new BlockPos(x, y, z), block);
     }
 
     /** Fills a box, both corners included; the first corner has the smaller coordinates. */
-    void fill(BlockPos from, BlockPos to, String block) {
+    public void fill(BlockPos from, BlockPos to, String block) {
         for (int x = from.x(); x <= to.x(); x++) {
             for (int y = from.y(); y <= to.y(); y++) {
                 for (int z = from.z(); z <= to.z(); z++) {
@@ -76,7 +76,7 @@ final class StationCanvas {
     }
 
     /** A half sphere of glass with a solid base and ribs along both axes. */
-    void dome(int centerX, int centerZ, int radius, String floor) {
+    public void dome(int centerX, int centerZ, int radius, String floor) {
         int outer = radius * radius;
         int inner = (radius - 1) * (radius - 1);
         for (int dx = -radius; dx <= radius; dx++) {
