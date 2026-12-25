@@ -13,7 +13,7 @@ Punkte entfernen und den Stand anpassen.
 
 ## Stand
 
-Plugin **3.9.9** und Resource Pack **3.0.8** sind auf `master` veröffentlicht, Mond und
+Plugin **3.9.9** und Resource Pack **3.0.9** sind auf `master` veröffentlicht, Mond und
 Zufallsrezepte-Welt sind im Spiel noch nicht getestet (siehe unten). Was das Plugin kann, steht in [features.md](features.md), die Entscheidungen in
 [decisions.md](decisions.md).
 
@@ -22,7 +22,7 @@ Zufallsrezepte-Welt sind im Spiel noch nicht getestet (siehe unten). Was das Plu
 Im Spiel noch nicht getestet: Aussehen und Zugänge der Raumstation, Sitz des Kuhhelms (Java und Bedrock, Bedrock-Höhe im
 Pack in `scripts/generate_cow_helmet.py`), Raumauto bei 100 km/h auf unebenem Gelände.
 
-Neues Gelände, Meteoroiden und Laser (ADR-046), ebenfalls ungetestet: Laden des Datapacks beim Serverstart; Aussehen von
+Neues Gelände, Meteoroiden und Laser (ADR-046), im Spiel ungetestet (auf dem Paper-Testserver geprüft: Start mit Datapack, vier Biome, Station, Strukturen mit Beute): Aussehen von
 Gelände, Biomen und schwarzem Himmel (Java und Bedrock); Strukturen und Beute; Flug, Krater und Schaden der
 Meteoroiden; Laser setzen, Status und Schuss; Laser der Station; Laser-Kopf mit Pack und auf Bedrock (Höhe im Pack in
 `scripts/generate_laser_head.py`, `BEDROCK_Y_OFFSET`). Vorher den Server ganz neu starten und die Mondwelt neu anlegen.

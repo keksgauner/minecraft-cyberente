@@ -710,6 +710,6 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   - Abwehr-Laser (`moon/laser`): Schmelzofen als Block, per Block-Entity-PDC markiert. Die Köpfe sind nicht persistent
     und werden beim Chunk-Load neu gespawnt.
 - **Konsequenzen:** Nach dem Update ist ein kompletter Neustart nötig, die Mondwelt wird vom Betreiber neu angelegt und
-  darf danach nicht ohne das Plugin geöffnet werden. Das Laser-Modell braucht ein neues Resource-Pack-Release, ohne
+  darf danach nicht ohne das Plugin geöffnet werden. Das Laser-Modell kommt mit dem Resource Pack 3.0.9, ohne
   Pack zeigen Block-Displays den Kopf.
 - **Status:** akzeptiert
