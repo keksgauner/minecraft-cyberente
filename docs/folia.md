@@ -92,6 +92,8 @@ Im Plugin abstrahiert durch `scheduler/TaskScheduler` (siehe [architecture.md](a
 | `/heal`, `/feed`, `/god`, `/vanish` | Aktion per `runOn(ziel)`, Antwort per `runOn(absender)`; Zustand im PDC des Spielers | `commands/staff/`, `staff/` |
 | Vanish: verstecken/zeigen | `hidePlayer`/`showPlayer` im Thread des **versteckten** Spielers (berührt seinen Tracker), Set der Unsichtbaren als `ConcurrentHashMap` | `staff/Vanish` |
 | Leise Kisten | Kopie im Thread des Spielers, Abgleich jeden Tick per `runOnTimer(spieler)`, Kiste nur, solange `Bukkit.isOwnedByCurrentRegion(kiste)` gilt (sonst schließt die Kopie und die Änderungen des Spielers seit dem letzten Abgleich werden an ihm rückgängig gemacht) | `staff/SilentContainers` |
+| Meteoroiden | `runGlobalTimer` je Minute, pro Spieler `runOn(player)` für Welt, Zufall und Ort; Prüfen und Start per `runAt(einschlag)` (nur, wenn die 3×3 Chunks geladen sind und zur Region gehören); Flug per `runOnTimer(display, …, 1, 1)`, nur Transformation, kein Teleport | `moon/meteor/` |
+| Abwehr-Laser | Liste in einer `ConcurrentHashMap` (aus jedem Thread lesbar); Kopf beim Chunk-Load per `runAtLater(block, …, 1)`, Drehung per `runOnTimer(kopf, …, 5, 5)`; Bereit-Prüfung und Schuss per `runAt(laser)`/`runAtLater`, der Strahl verschwindet per `runOnLater(strahl)`; Platzen des Meteoroiden per `runAt(einschlag)` | `moon/laser/` |
 | Todesnachrichten, `/cyberente help`, Befehle allgemein | im Thread des Spielers (Event bzw. Befehl), kein Scheduler nötig | – |
 
 ## Auf Folia testen

@@ -664,7 +664,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Entscheidung:**
   - Der Mond setzt Survival, der Mars bleibt Creative. Wer sich im Creative auf dem Mond ausgeloggt hat, wird beim
     nächsten Join einmal umgestellt (`moon/MoonRules`).
-  - Die Oberflächenhöhe des `MoonGenerator` bleibt unverändert, damit an alten Chunks keine Kanten entstehen. Neue
+  - Gelände und Oberflächenhöhe: siehe ADR-046 (ersetzt die unveränderte Höhe und die bleibende Mondwelt). Neue
     Chunks bekommen Tiefenschiefer mit Erzen und Tunnel. Kein Sauerstoffsystem.
   - Raumstation (`moon/station`): einmal pro Mondwelt, auch in bestehenden. Steht am Spawn schon etwas, das nicht
     natürlich ist, wird ein freier Platz in der Nähe gesucht; es wird nie etwas überbaut. Merker im PDC der Welt.
@@ -672,8 +672,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     keine. Clients zeichnen auf Kühen keine Ausrüstung: Der Helm ist ein mitreitendes Glas-Display (`CowHelmet`), für
     Bedrock ein Rüstungsständer mit `cyberente:cow_helmet` aus dem Pack (ab 3.0.8).
   - Das Raumauto (`rover`) fährt überall, in Weltraumwelten mit `modelSpaceSpeedKmh` (Standard 100 km/h).
-- **Konsequenzen:** Mond und Mars gehören in getrennte Welt-Gruppen. Die Station ist nicht geschützt. Tiefe Schichten
-  alter Chunks bleiben reiner Endstein ohne Erze.
+- **Konsequenzen:** Mond und Mars gehören in getrennte Welt-Gruppen. Die Station ist nicht geschützt.
 - **Status:** akzeptiert
 
 ## ADR-045: Zufallsrezepte-Welt mit fester Vertauschung
@@ -690,4 +689,27 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
     Welt-Gruppe mitnehmen.
 - **Konsequenzen:** Neue Rezepte (Minecraft-Update, andere Plugins, Datapacks) ändern den Pool und damit die Zuordnung;
   Entdeckungen, die nicht mehr passen, werden nicht mehr angezeigt. Das Rezeptbuch zeigt weiter die normalen Ergebnisse.
+- **Status:** akzeptiert
+
+## ADR-046: Mond mit Kratern, eigenen Biomen, Meteoroiden und Abwehr-Laser
+
+- **Kontext (User, 2026-12-25):** Der Mond soll mehr wie ein Mond aussehen (Hügel, Krater), eigene Biome mit
+  Strukturen und schwarzem Himmel haben und ab und zu Meteoroiden abbekommen, die ein baubarer Laser abwehrt.
+- **Entscheidung:**
+  - Neues Gelände (`moon/terrain`): Hügel und Krater in drei Größen, nur aus dem Seed; um 0/0 ruhiges Hochland für die
+    Station. Weil sich die Oberflächenhöhe ändert, wird eine bestehende Mondwelt neu angelegt (ersetzt diesen Punkt
+    aus ADR-044).
+  - Vier eigene Biome aus einem Datapack im Jar (`moon-datapack/`), geladen vom Paper-Bootstrapper
+    (`CyberEnteBootstrap`): Eigene Biome lassen sich nur registrieren, bevor die Registries eingefroren werden. Fehlt
+    das Datapack, nimmt der Mond ein Vanilla-Biom (`END_BARRENS`).
+  - Strukturen (`moon/structures`) entstehen mit neuen Chunks, je Biom eine eigene Auswahl.
+  - Meteoroid (`moon/meteor`) als Block-Display, das am Einschlagort steht und sich nur per Transformation bewegt: keine
+    Teleports, auf Folia läuft alles in der Region des Einschlags.
+  - Einschläge nur auf natürlichem Boden ohne Gebautes in der Nähe. Ausnahme: Ein bereiter Laser deckt den Ort ab,
+    dann kommt der Meteoroid und wird abgeschossen.
+  - Abwehr-Laser (`moon/laser`): Schmelzofen als Block, per Block-Entity-PDC markiert. Die Köpfe sind nicht persistent
+    und werden beim Chunk-Load neu gespawnt.
+- **Konsequenzen:** Nach dem Update ist ein kompletter Neustart nötig, die Mondwelt wird vom Betreiber neu angelegt und
+  darf danach nicht ohne das Plugin geöffnet werden. Das Laser-Modell braucht ein neues Resource-Pack-Release, ohne
+  Pack zeigen Block-Displays den Kopf.
 - **Status:** akzeptiert
