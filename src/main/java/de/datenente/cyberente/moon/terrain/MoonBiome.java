@@ -32,23 +32,25 @@ import org.bukkit.block.Biome;
 /** The biomes of the moon. Look and mobs come from the datapack in {@code src/main/resources/moon-datapack}. */
 public enum MoonBiome {
     /** Bright hills with many craters. */
-    HIGHLANDS("moon_highlands", Material.END_STONE, 1.0),
+    HIGHLANDS("moon_highlands", Material.END_STONE, Material.END_STONE, 1.0),
     /** Dark, flat plains of basalt with few craters. */
-    MARE("moon_mare", Material.SMOOTH_BASALT, 0.35),
+    MARE("moon_mare", Material.SMOOTH_BASALT, Material.SMOOTH_BASALT, 0.35),
     /** Cold ground with ice at the bottom of the craters. */
-    ICE("moon_ice", Material.SNOW_BLOCK, 1.2),
+    ICE("moon_ice", Material.SNOW_BLOCK, Material.PACKED_ICE, 1.2),
     /** Rocks with amethyst. */
-    CRYSTAL("moon_crystal", Material.CALCITE, 0.6);
+    CRYSTAL("moon_crystal", Material.CALCITE, Material.TUFF, 0.6);
 
     static final String NAMESPACE = "cyberente";
 
     private final NamespacedKey key;
     private final Material surface;
+    private final Material crust;
     private final double craterFactor;
 
-    MoonBiome(String key, Material surface, double craterFactor) {
+    MoonBiome(String key, Material surface, Material crust, double craterFactor) {
         this.key = new NamespacedKey(NAMESPACE, key);
         this.surface = surface;
+        this.crust = crust;
         this.craterFactor = craterFactor;
     }
 
@@ -59,6 +61,11 @@ public enum MoonBiome {
     /** The topmost block of the ground. */
     public Material surface() {
         return this.surface;
+    }
+
+    /** The blocks between the surface and the deepslate. */
+    public Material crust() {
+        return this.crust;
     }
 
     /** How common craters are, compared to the highlands. */

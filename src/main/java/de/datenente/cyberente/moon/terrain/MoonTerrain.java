@@ -67,6 +67,43 @@ public final class MoonTerrain {
 
     private final CraterField craters;
 
+    // region Shapes of the biomes
+    /**
+     * The ground of a biome without craters.
+     *
+     * @param base mean height
+     * @param hills height of the wide hills
+     * @param rough height of the small bumps
+     * @param ridged bumps only upwards: sharp ridges instead of soft waves
+     */
+    private record Relief(double base, double hills, double rough, boolean ridged) {
+
+        double height(double hill, double bump) {
+            return this.base + hill * this.hills + (this.ridged ? Math.abs(bump) : bump) * this.rough;
+        }
+    }
+
+    private static final Relief HIGHLANDS_RELIEF = new Relief(90, 26, 5, false);
+    private static final Relief CRYSTAL_RELIEF = new Relief(90, 18, 16, true);
+    private static final Relief MARE_RELIEF = new Relief(74, 4, 1.5, false);
+    private static final Relief ICE_RELIEF = new Relief(86, 14, 4, false);
+
+    /** A biome starts where its noise reaches {@code from} and is at full strength at {@code to}. */
+    private record Band(double from, double to) {
+
+        double strength(double noise) {
+            return smoothstep(this.from, this.to, noise);
+        }
+    }
+
+    private static final Band CRYSTAL_BAND = new Band(0.22, 0.38);
+    private static final Band MARE_BAND = new Band(0.12, 0.3);
+    private static final Band ICE_BAND = new Band(0.28, 0.44);
+
+    /** A place belongs to the biome that is stronger than this. */
+    private static final double DOMINANT = 0.5;
+    // endregion
+
     public MoonTerrain(long seed) {
         this.hills = noise(seed, 4, HILL_SCALE);
         this.detail = noise(seed + 1, 3, DETAIL_SCALE);
@@ -93,9 +130,9 @@ public final class MoonTerrain {
     private Weights weights(int x, int z) {
         double wild = wildness(x, z);
         return new Weights(
-                wild * smoothstep(0.22, 0.38, sample(this.crystal, x, z)),
-                wild * smoothstep(0.12, 0.3, sample(this.mare, x, z)),
-                wild * smoothstep(0.28, 0.44, sample(this.ice, x, z)));
+                wild * CRYSTAL_BAND.strength(sample(this.crystal, x, z)),
+                wild * MARE_BAND.strength(sample(this.mare, x, z)),
+                wild * ICE_BAND.strength(sample(this.ice, x, z)));
     }
 
     /** 0 around the origin, 1 further out. */
@@ -113,9 +150,9 @@ public final class MoonTerrain {
     }
 
     private static MoonBiome biome(Weights weights) {
-        if (weights.ice() > 0.5) return MoonBiome.ICE;
-        if (weights.mare() > 0.5) return MoonBiome.MARE;
-        if (weights.crystal() > 0.5) return MoonBiome.CRYSTAL;
+        if (weights.ice() > DOMINANT) return MoonBiome.ICE;
+        if (weights.mare() > DOMINANT) return MoonBiome.MARE;
+        if (weights.crystal() > DOMINANT) return MoonBiome.CRYSTAL;
         return MoonBiome.HIGHLANDS;
     }
     // endregion
@@ -152,10 +189,11 @@ public final class MoonTerrain {
         double rough = sample(this.detail, x, z);
         Weights weights = weights(x, z);
 
-        double height = 90 + hill * 26 * (CALM_HILLS + (1 - CALM_HILLS) * wildness(x, z)) + rough * 5;
-        height = lerp(height, 90 + hill * 18 + Math.abs(rough) * 16, weights.crystal());
-        height = lerp(height, 74 + hill * 4 + rough * 1.5, weights.mare());
-        height = lerp(height, 86 + hill * 14 + rough * 4, weights.ice());
+        double calm = CALM_HILLS + (1 - CALM_HILLS) * wildness(x, z);
+        double height = HIGHLANDS_RELIEF.height(hill * calm, rough);
+        height = lerp(height, CRYSTAL_RELIEF.height(hill, rough), weights.crystal());
+        height = lerp(height, MARE_RELIEF.height(hill, rough), weights.mare());
+        height = lerp(height, ICE_RELIEF.height(hill, rough), weights.ice());
 
         double crater = 0;
         for (Crater each : near) crater += each.change(x, z, rough * WOBBLE);

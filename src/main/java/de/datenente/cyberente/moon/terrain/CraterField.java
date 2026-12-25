@@ -26,7 +26,6 @@ package de.datenente.cyberente.moon.terrain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
-import java.util.function.ToDoubleBiFunction;
 
 /** Where the craters are: every size has its own grid, each cell holds at most one crater. Same seed, same craters. */
 final class CraterField {
@@ -50,6 +49,12 @@ final class CraterField {
         }
     }
 
+    /** How common craters are at a block (1 = normal). */
+    @FunctionalInterface
+    interface Density {
+        double at(int x, int z);
+    }
+
     /** No crater touches this area around the origin: the station stands there. */
     static final int CALM_RADIUS = 64;
 
@@ -58,10 +63,9 @@ final class CraterField {
     private static final long SIZE_PRIME = 0x165667B19E3779F9L;
 
     private final long seed;
-    private final ToDoubleBiFunction<Integer, Integer> density;
+    private final Density density;
 
-    /** @param density how common craters are at a block (1 = normal) */
-    CraterField(long seed, ToDoubleBiFunction<Integer, Integer> density) {
+    CraterField(long seed, Density density) {
         this.seed = seed;
         this.density = density;
     }
@@ -89,7 +93,7 @@ final class CraterField {
         double radius = random.nextDouble(size.minRadius, size.maxRadius);
         Crater crater = new Crater(x, z, radius);
         if (Math.hypot(x, z) < crater.reach() + CALM_RADIUS) return null;
-        if (roll >= size.chance * this.density.applyAsDouble((int) x, (int) z)) return null;
+        if (roll >= size.chance * this.density.at((int) x, (int) z)) return null;
         return crater;
     }
 

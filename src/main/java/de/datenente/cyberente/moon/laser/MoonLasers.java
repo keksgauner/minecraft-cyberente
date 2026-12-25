@@ -54,6 +54,7 @@ public final class MoonLasers {
     private static final long AIM_TICKS = LaserHead.TURN_TICKS;
 
     private static final float SHOT_VOLUME = 4f;
+    private static final float SHOT_PITCH = 1.8f;
 
     /** What a laser lacks, or nothing. */
     enum Status {
@@ -176,7 +177,7 @@ public final class MoonLasers {
                                         Sound.ENTITY_WARDEN_SONIC_BOOM,
                                         SoundCategory.BLOCKS,
                                         SHOT_VOLUME,
-                                        1.8f);
+                                        SHOT_PITCH);
                         hit.run();
                     },
                     AIM_TICKS);

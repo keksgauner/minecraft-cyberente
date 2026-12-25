@@ -63,6 +63,14 @@ final class LaserHead {
     private static final float TURN_DEGREES = 12f;
     private static final float BOB_HEIGHT = 0.08f;
 
+    /** How fast the head moves up and down (radians per turn). */
+    private static final double BOB_SPEED = 0.4;
+
+    private static final float FULL_TURN = 360f;
+
+    /** Turns the barrel stays on its target after aiming. */
+    private static final int AIMED_RUNS = 6;
+
     /** Runs between two looks at who sees which model (5 s). */
     private static final int SHOW_EVERY_RUNS = 20;
 
@@ -137,14 +145,16 @@ final class LaserHead {
             this.aimedRuns--;
             return;
         }
-        float yaw = this.runs * TURN_DEGREES % 360;
-        show(new Quaternionf().rotationY((float) Math.toRadians(yaw)), BOB_HEIGHT * (float) Math.sin(this.runs * 0.4));
+        float yaw = this.runs * TURN_DEGREES % FULL_TURN;
+        show(
+                new Quaternionf().rotationY((float) Math.toRadians(yaw)),
+                BOB_HEIGHT * (float) Math.sin(this.runs * BOB_SPEED));
         this.bedrockModel.setRotation(-yaw, 0f);
     }
 
     /** Points the barrel at a place and keeps it there for some turns. */
     void aim(Location target) {
-        this.aimedRuns = 6;
+        this.aimedRuns = AIMED_RUNS;
         show(rotationTo(muzzleDirection(target)), 0f);
     }
 

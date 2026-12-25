@@ -23,9 +23,11 @@
  */
 package de.datenente.cyberente.utils.worlds.populator;
 
+import de.datenente.cyberente.moon.terrain.MoonBiome;
 import de.datenente.cyberente.moon.terrain.MoonGround;
 import de.datenente.cyberente.moon.terrain.MoonTerrain;
 import de.datenente.cyberente.moon.terrain.MoonTerrain.Column;
+import java.util.OptionalInt;
 import java.util.Random;
 import org.bukkit.Material;
 import org.bukkit.generator.BlockPopulator;
@@ -43,6 +45,14 @@ public class MoonRockPopulator extends BlockPopulator {
     static final double CRYSTAL_CHANCE = 0.45;
     static final double ICE_CHANCE = 0.12;
 
+    static final double MIN_BOULDER_RADIUS = 1.2;
+    static final double MAX_BOULDER_RADIUS = 2.6;
+    static final int MIN_NEEDLE_HEIGHT = 4;
+    static final int MAX_NEEDLE_HEIGHT = 10;
+
+    /** Needles start this far below the ground, so they stand on slopes too. */
+    static final int NEEDLE_ROOT = 2;
+
     @Override
     public void populate(
             @NotNull WorldInfo worldInfo,
@@ -54,31 +64,68 @@ public class MoonRockPopulator extends BlockPopulator {
         int z = (chunkZ << 4) + random.nextInt(16);
         if (Math.hypot(x, z) < CLEAR_RADIUS) return;
         Column column = new MoonTerrain(worldInfo.getSeed()).column(x, z);
-        double roll = random.nextDouble();
-        switch (column.biome()) {
-            case CRYSTAL -> {
-                if (roll < CRYSTAL_CHANCE) needle(region, random, x, z, Material.CALCITE, Material.AMETHYST_CLUSTER);
+        OptionalInt ground = above(region, x, z);
+        if (ground.isEmpty()) return;
+        Rock rock = Rock.in(column.biome());
+        if (random.nextDouble() < rock.chance) rock.place(region, random, x, ground.getAsInt(), z);
+    }
+
+    /** The first free block above natural ground; empty if something else is there. */
+    private static OptionalInt above(LimitedRegion region, int x, int z) {
+        int y = region.getHighestBlockYAt(x, z);
+        return MoonGround.isSurface(region.getType(x, y, z)) ? OptionalInt.of(y + 1) : OptionalInt.empty();
+    }
+
+    /** The rocks of the biomes. */
+    private enum Rock {
+        HIGHLAND_BOULDER(BOULDER_CHANCE) {
+            @Override
+            void place(LimitedRegion region, Random random, int x, int y, int z) {
+                boulder(region, random, x, y, z, Material.END_STONE);
             }
-            case ICE -> {
-                if (roll < ICE_CHANCE) needle(region, random, x, z, Material.PACKED_ICE, Material.AIR);
+        },
+        MARE_BOULDER(BOULDER_CHANCE) {
+            @Override
+            void place(LimitedRegion region, Random random, int x, int y, int z) {
+                boulder(region, random, x, y, z, Material.SMOOTH_BASALT);
             }
-            case HIGHLANDS, MARE -> {
-                if (roll < BOULDER_CHANCE)
-                    boulder(region, random, x, z, column.biome().surface());
+        },
+        ICE_NEEDLE(ICE_CHANCE) {
+            @Override
+            void place(LimitedRegion region, Random random, int x, int y, int z) {
+                needle(region, random, x, y, z, Material.PACKED_ICE);
             }
+        },
+        CRYSTAL_NEEDLE(CRYSTAL_CHANCE) {
+            @Override
+            void place(LimitedRegion region, Random random, int x, int y, int z) {
+                int top = needle(region, random, x, y, z, Material.CALCITE);
+                set(region, x, top, z, Material.AMETHYST_BLOCK);
+                // Clusters point up without block data
+                set(region, x, top + 1, z, Material.AMETHYST_CLUSTER);
+            }
+        };
+
+        private final double chance;
+
+        Rock(double chance) {
+            this.chance = chance;
+        }
+
+        abstract void place(LimitedRegion region, Random random, int x, int y, int z);
+
+        static Rock in(MoonBiome biome) {
+            return switch (biome) {
+                case HIGHLANDS -> HIGHLAND_BOULDER;
+                case MARE -> MARE_BOULDER;
+                case ICE -> ICE_NEEDLE;
+                case CRYSTAL -> CRYSTAL_NEEDLE;
+            };
         }
     }
 
-    /** The first free block above natural ground, or the bottom of the world if there is something else. */
-    private static int above(LimitedRegion region, int x, int z) {
-        int y = region.getHighestBlockYAt(x, z);
-        return MoonGround.isSurface(region.getType(x, y, z)) ? y + 1 : Integer.MIN_VALUE;
-    }
-
-    private static void boulder(LimitedRegion region, Random random, int x, int z, Material material) {
-        int y = above(region, x, z);
-        if (y == Integer.MIN_VALUE) return;
-        double radius = random.nextDouble(1.2, 2.6);
+    private static void boulder(LimitedRegion region, Random random, int x, int y, int z, Material material) {
+        double radius = random.nextDouble(MIN_BOULDER_RADIUS, MAX_BOULDER_RADIUS);
         int reach = (int) Math.ceil(radius);
         for (int dx = -reach; dx <= reach; dx++) {
             for (int dy = -reach; dy <= reach; dy++) {
@@ -90,23 +137,25 @@ public class MoonRockPopulator extends BlockPopulator {
         }
     }
 
-    /** Three blocks wide at the bottom, one at the top. */
-    private static void needle(LimitedRegion region, Random random, int x, int z, Material material, Material tip) {
-        int y = above(region, x, z);
-        if (y == Integer.MIN_VALUE) return;
-        int height = random.nextInt(4, 11);
-        for (int dy = -2; dy < height; dy++) {
-            set(region, x, y + dy, z, dy == height - 1 && tip != Material.AIR ? Material.AMETHYST_BLOCK : material);
+    /**
+     * Three blocks wide in its lower half, one above.
+     *
+     * @return the first free block above the needle
+     */
+    private static int needle(LimitedRegion region, Random random, int x, int y, int z, Material material) {
+        int height = random.nextInt(MIN_NEEDLE_HEIGHT, MAX_NEEDLE_HEIGHT + 1);
+        for (int dy = -NEEDLE_ROOT; dy < height; dy++) {
+            set(region, x, y + dy, z, material);
             if (dy > height / 2) continue;
             set(region, x + 1, y + dy, z, material);
             set(region, x - 1, y + dy, z, material);
             set(region, x, y + dy, z + 1, material);
             set(region, x, y + dy, z - 1, material);
         }
-        // Clusters point up without block data
-        if (tip != Material.AIR) set(region, x, y + height, z, tip);
+        return y + height;
     }
 
+    /** Only into air: nothing that is there is replaced. */
     private static void set(LimitedRegion region, int x, int y, int z, Material material) {
         if (region.isInRegion(x, y, z) && region.getType(x, y, z).isAir()) region.setType(x, y, z, material);
     }

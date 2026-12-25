@@ -66,6 +66,17 @@ final class MeteoroidFall implements Consumer<TaskHandle> {
     private static final float SIZE = 1.8f;
     private static final float VIEW_RANGE = 4f;
     private static final float LOUD = 5f;
+    private static final float WARNING_VOLUME = 3f;
+
+    /** The rock turns this far on its way down. */
+    private static final float SPIN_DEGREES = 170f;
+
+    // region Pitches: thunder when it appears, a rising hiss while it falls, a deep or a bright bang at the end
+    private static final float APPEAR_PITCH = 1.6f;
+    private static final float WARNING_PITCH = 0.5f;
+    private static final float IMPACT_PITCH = 0.6f;
+    private static final float BURST_PITCH = 1.3f;
+    // endregion
 
     /** Clients need the display before they can move it. */
     private static final int START_TICK = 2;
@@ -100,7 +111,7 @@ final class MeteoroidFall implements Consumer<TaskHandle> {
     }
 
     void start() {
-        sound(Sound.ENTITY_LIGHTNING_BOLT_THUNDER, LOUD, 1.6f);
+        sound(Sound.ENTITY_LIGHTNING_BOLT_THUNDER, LOUD, APPEAR_PITCH);
         this.scheduler.runOnTimer(this.rock, this, null, 1L, 1L);
     }
 
@@ -123,7 +134,7 @@ final class MeteoroidFall implements Consumer<TaskHandle> {
     private void fall() {
         this.rock.setInterpolationDelay(0);
         this.rock.setInterpolationDuration(FallPath.TICKS);
-        this.rock.setTransformation(transformation(new Vector3f(), 170f));
+        this.rock.setTransformation(transformation(new Vector3f(), SPIN_DEGREES));
     }
 
     /** The rock with its middle at this place. */
@@ -148,7 +159,7 @@ final class MeteoroidFall implements Consumer<TaskHandle> {
     /** Smoke on the ground and a sound that rises: something will hit here. */
     private void warn() {
         this.impact.getWorld().spawnParticle(Particle.SMOKE, this.impact, 20, 1.5, 0.1, 1.5, 0.01, null, true);
-        sound(Sound.ENTITY_BLAZE_SHOOT, 3f, 0.5f + (float) this.tick / FallPath.TICKS);
+        sound(Sound.ENTITY_BLAZE_SHOOT, WARNING_VOLUME, WARNING_PITCH + (float) this.tick / FallPath.TICKS);
     }
 
     private void sound(Sound sound, float volume, float pitch) {
@@ -169,14 +180,14 @@ final class MeteoroidFall implements Consumer<TaskHandle> {
         World world = place.getWorld();
         world.spawnParticle(Particle.EXPLOSION, place, 12, 2, 2, 2, 0, null, true);
         world.spawnParticle(Particle.FIREWORK, place, 60, 0.5, 0.5, 0.5, 0.3, null, true);
-        world.playSound(place, Sound.ENTITY_GENERIC_EXPLODE, SoundCategory.WEATHER, LOUD, 1.3f);
+        world.playSound(place, Sound.ENTITY_GENERIC_EXPLODE, SoundCategory.WEATHER, LOUD, BURST_PITCH);
     }
 
     private void hitGround() {
         World world = this.impact.getWorld();
         world.spawnParticle(Particle.EXPLOSION_EMITTER, this.impact, 2, 1, 0.5, 1, 0, null, true);
         world.spawnParticle(Particle.LAVA, this.impact, 40, 1.5, 0.5, 1.5, 0, null, true);
-        sound(Sound.ENTITY_GENERIC_EXPLODE, LOUD, 0.6f);
+        sound(Sound.ENTITY_GENERIC_EXPLODE, LOUD, IMPACT_PITCH);
         hurt();
         // Checked again: something may have been built since it appeared, or the laser failed over a building
         if (this.site.isLoaded() && this.site.isNatural()) this.site.impact(ThreadLocalRandom.current());

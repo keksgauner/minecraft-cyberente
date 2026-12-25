@@ -82,7 +82,8 @@ public class MoonGenerator extends ChunkGenerator {
                 int crust = Math.max(minHeight, height - CRUST_DEPTH);
                 int surface = Math.max(crust, height - SURFACE_DEPTH);
                 chunkData.setRegion(x, minHeight, z, x + 1, crust, z + 1, Material.DEEPSLATE);
-                chunkData.setRegion(x, crust, z, x + 1, surface, z + 1, crust(column));
+                chunkData.setRegion(
+                        x, crust, z, x + 1, surface, z + 1, column.biome().crust());
                 chunkData.setRegion(x, surface, z, x + 1, height, z + 1, surface(column));
             }
         }
@@ -91,15 +92,6 @@ public class MoonGenerator extends ChunkGenerator {
     /** The upper blocks; ice gives water when it is mined. */
     static Material surface(Column column) {
         return column.iceLake() ? Material.ICE : column.biome().surface();
-    }
-
-    static Material crust(Column column) {
-        return switch (column.biome()) {
-            case HIGHLANDS -> Material.END_STONE;
-            case MARE -> Material.SMOOTH_BASALT;
-            case ICE -> Material.PACKED_ICE;
-            case CRYSTAL -> Material.TUFF;
-        };
     }
 
     @Override
