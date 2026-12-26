@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.inventories;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -39,6 +40,8 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -47,7 +50,10 @@ class PlayerCarrierTest {
 
     final Player player = mock(Player.class);
     final PlayerInventory inventory = mock(PlayerInventory.class);
-    final PlayerCarrier carrier = new PlayerCarrier(this.player, new NamespacedKey("cyberente", "inventory_group"));
+    static final NamespacedKey GROUP = new NamespacedKey("cyberente", "inventory_group");
+    static final NamespacedKey KEPT = new NamespacedKey("cyberente", "kept_inventory_group");
+
+    final PlayerCarrier carrier = new PlayerCarrier(this.player, GROUP, KEPT);
 
     @BeforeEach
     void setUp() {
@@ -75,6 +81,22 @@ class PlayerCarrierTest {
         order.verify(this.inventory).setContents(new ItemStack[0]);
         order.verify(this.inventory).setContents(old);
         order.verify(this.player).setLevel(7);
+    }
+
+    /** 3.10.4 could not save the items and marked where they belong. */
+    @Test
+    void theMarkOfKeptItemsCountsUntilTheNextSwitch() {
+        PersistentDataContainer data = mock(PersistentDataContainer.class);
+        when(this.player.getPersistentDataContainer()).thenReturn(data);
+        when(data.get(KEPT, PersistentDataType.STRING)).thenReturn("default");
+        assertEquals("default", this.carrier.group());
+
+        this.carrier.setGroup("space");
+        verify(data).set(GROUP, PersistentDataType.STRING, "space");
+        verify(data).remove(KEPT);
+
+        when(data.get(GROUP, PersistentDataType.STRING)).thenReturn("space");
+        assertEquals("space", this.carrier.group());
     }
 
     @Test

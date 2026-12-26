@@ -89,12 +89,12 @@ class FileConfigTest {
 
     @Test
     void aBrokenFileIsKeptAsCopy() throws IOException {
-        Path inventories = Files.createDirectories(this.folder.resolve("inventory"));
-        Files.writeString(inventories.resolve("space_" + PLAYER + ".json"), "{broken");
+        Path skulls = Files.createDirectories(this.folder.resolve("deathskulls"));
+        Files.writeString(skulls.resolve(SKULL_FILE), "{broken");
 
-        FileConfig.getWorldInventory(this.plugin, PLAYER, "space");
+        FileConfig.getDeathSkull(this.plugin, this.skull);
 
-        try (Stream<Path> files = Files.list(inventories)) {
+        try (Stream<Path> files = Files.list(skulls)) {
             assertEquals(
                     1,
                     files.filter(file -> file.getFileName().toString().contains(".json.broken-"))

@@ -58,6 +58,7 @@ public final class GroupInventories {
     private final Messages messages;
     private final Logger logger;
     private final NamespacedKey groupKey;
+    private final NamespacedKey keptGroupKey;
 
     private final PlayerQueue queue;
     private final InventoryRepository repository;
@@ -73,6 +74,7 @@ public final class GroupInventories {
         this.messages = messages;
         this.logger = plugin.getLogger();
         this.groupKey = new NamespacedKey(plugin, "inventory_group");
+        this.keptGroupKey = new NamespacedKey(plugin, "kept_inventory_group");
 
         Path folder = plugin.getDataFolder().toPath().resolve(FOLDER);
         InventoryJournal journal = new InventoryJournal(folder, this.logger);
@@ -149,7 +151,7 @@ public final class GroupInventories {
         UUID uuid = player.getUniqueId();
         return new PlayerSession(
                 uuid,
-                new PlayerCarrier(player, this.groupKey),
+                new PlayerCarrier(player, this.groupKey, this.keptGroupKey),
                 this.groupSwitch,
                 System::currentTimeMillis,
                 this.groupOf(player),

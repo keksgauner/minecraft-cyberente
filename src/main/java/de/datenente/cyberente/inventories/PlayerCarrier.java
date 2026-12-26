@@ -29,6 +29,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 
@@ -37,21 +38,30 @@ final class PlayerCarrier implements Carrier {
 
     private final Player player;
     private final NamespacedKey groupKey;
+    private final NamespacedKey keptGroupKey;
 
-    /** @param groupKey key of the group mark in the player's PersistentDataContainer */
-    PlayerCarrier(Player player, NamespacedKey groupKey) {
+    /**
+     * @param groupKey key of the group mark in the player's PersistentDataContainer
+     * @param keptGroupKey the mark of 3.10.4, only set when saving had failed: items kept in the wrong world
+     */
+    PlayerCarrier(Player player, NamespacedKey groupKey, NamespacedKey keptGroupKey) {
         this.player = player;
         this.groupKey = groupKey;
+        this.keptGroupKey = keptGroupKey;
     }
 
     @Override
     public @Nullable String group() {
-        return this.player.getPersistentDataContainer().get(this.groupKey, PersistentDataType.STRING);
+        PersistentDataContainer data = this.player.getPersistentDataContainer();
+        String group = data.get(this.groupKey, PersistentDataType.STRING);
+        return group != null ? group : data.get(this.keptGroupKey, PersistentDataType.STRING);
     }
 
     @Override
     public void setGroup(String group) {
-        this.player.getPersistentDataContainer().set(this.groupKey, PersistentDataType.STRING, group);
+        PersistentDataContainer data = this.player.getPersistentDataContainer();
+        data.set(this.groupKey, PersistentDataType.STRING, group);
+        data.remove(this.keptGroupKey);
     }
 
     @Override
