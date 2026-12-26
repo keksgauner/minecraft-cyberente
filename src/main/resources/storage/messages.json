@@ -99,6 +99,7 @@
   "command.worlds.description": "Welten verwalten",
   "command.worlds.usage": "/worlds",
   "common.database-unavailable": "<red>Die Datenbank ist gerade nicht erreichbar, versuche es später noch einmal.</red>",
+  "common.inventory-save-failed": "<red>Dein Inventar konnte nicht gespeichert werden. Du behältst es, bitte sag einem Admin Bescheid.</red>",
   "common.inventory-load-failed": "<red>Das Inventar konnte nicht geladen werden!</red>",
   "common.no-permission": "<red>Dazu hast du keine Berechtigung.</red>",
   "common.player-left": "<red>Der Spieler {0} ist nicht mehr online.</red>",

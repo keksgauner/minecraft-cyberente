@@ -82,8 +82,16 @@ public class WorldChangeListener implements Listener {
 
         // Inventory speichern
         String base64 = NbtInventory.itemStackArrayToBase64(inventory.getContents());
-        FileConfig.setWorldInventory(
+        boolean saved = FileConfig.setWorldInventory(
                 this.plugin, player.getUniqueId(), saveKey, base64, player.getLevel(), player.getExp());
+        if (!saved) {
+            // Rather items in the wrong world group than lost ones
+            this.plugin
+                    .getLogger()
+                    .severe(player.getName() + " keeps the inventory of world group " + saveKey + " in " + loadKey);
+            this.messages.send(player, "common.inventory-save-failed");
+            return;
+        }
 
         // Inventory leeren
         inventory.clear();
