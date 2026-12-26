@@ -109,6 +109,8 @@ public class DeathSkullListener implements Listener {
 
         if (!FileConfig.setDeathSkull(this.plugin, deathBlock.getLocation(), base64, level, exp)) {
             deathBlock.setType(Material.AIR);
+            // An empty file would make a later head on this block look like a death skull
+            FileConfig.deleteDeathSkull(this.plugin, deathBlock.getLocation());
             return; // Not saved: the items drop normally
         }
 

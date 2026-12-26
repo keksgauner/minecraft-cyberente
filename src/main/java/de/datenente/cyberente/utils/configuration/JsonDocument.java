@@ -164,7 +164,7 @@ public abstract class JsonDocument<T> implements Config {
 
     void backupBrokenFile() {
         final Path source = this.getFile().toPath();
-        final Path backup = source.resolveSibling(this.getName() + ".broken-" + System.currentTimeMillis());
+        final Path backup = source.resolveSibling(source.getFileName() + ".broken-" + System.currentTimeMillis());
         try {
             Files.copy(source, backup);
             this.getPluginLogger().warning("Kept the broken file as " + backup);

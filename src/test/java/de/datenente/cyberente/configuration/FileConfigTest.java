@@ -84,4 +84,19 @@ class FileConfigTest {
 
         assertFalse(FileConfig.setWorldInventory(this.plugin, PLAYER, "space", "items", 7, 0.5f));
     }
+
+    @Test
+    void aBrokenFileIsKeptAsCopy() throws IOException {
+        Path inventories = Files.createDirectories(this.folder.resolve("inventory"));
+        Files.writeString(inventories.resolve("space_" + PLAYER + ".json"), "{broken");
+
+        FileConfig.getWorldInventory(this.plugin, PLAYER, "space");
+
+        try (Stream<Path> files = Files.list(inventories)) {
+            assertEquals(
+                    1,
+                    files.filter(file -> file.getFileName().toString().contains(".json.broken-"))
+                            .count());
+        }
+    }
 }

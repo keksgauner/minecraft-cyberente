@@ -50,19 +50,24 @@ public class FileConfig<T> extends JsonDocument<T> {
     }
 
     /**
-     * Saves items: writes next to the file and swaps it in, so a crash never leaves half a file.
+     * Saves items: writes next to the file and swaps it in, so a crash of the server never leaves half a file.
      *
      * @return false (logged) if it failed; the items must stay where they are then
      */
     boolean saveItems() {
         Path target = getFile().toPath();
-        Path written = target.resolveSibling(getName().substring(getName().lastIndexOf('/') + 1) + ".tmp");
+        Path written = target.resolveSibling(target.getFileName() + ".tmp");
         try {
             Files.writeString(written, getGson().toJson(getStorage()));
             Files.move(written, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             return true;
         } catch (IOException ex) {
             getPluginLogger().log(Level.SEVERE, "Could not save " + target, ex);
+            try {
+                Files.deleteIfExists(written);
+            } catch (IOException cleanup) {
+                getPluginLogger().log(Level.WARNING, "Could not delete " + written, cleanup);
+            }
             return false;
         }
     }
