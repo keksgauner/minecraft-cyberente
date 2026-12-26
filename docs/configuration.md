@@ -141,6 +141,7 @@ Welt-Gruppen (Daten, die das Plugin per Befehl selbst schreibt):
 ```
 
 - `worlds` – per `/worlds generate` angelegte Welten, werden beim Start geladen (nicht auf Folia).
+  Ist der `generator` unbekannt, zum Beispiel weil sein Plugin fehlt, wird die Welt nicht geladen (Fehler im Log).
   - `randomRecipes` (Standard `false`) – Zufallsrezepte in dieser Welt, geschaltet mit `/recipes reshuffle` bzw.
     `disable`. Die Welt braucht eine eigene Gruppe in `worldGroups`, sonst lassen sich Items mitnehmen (Warnung im Log).
   - `recipeSeed` – Seed der Vertauschung; fehlt er, gilt der Seed der Welt.

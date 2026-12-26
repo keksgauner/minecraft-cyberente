@@ -62,6 +62,8 @@ Erkennt Folia einmalig über `io.papermc.paper.threadedregions.RegionizedServer`
 
 ## Dependency Injection
 
+- **Anschlüsse für andere Plugins** (CyberEnte-Space) liegen als Getter an `CyberEnte`, Liste im
+  [Konzept](concepts/space.md).
 - `CyberEnte` ist die einzige Stelle, die Objekte erzeugt, und reicht sie per Konstruktor weiter. `CyberEnte.getInstance()` und die Lazy-Singletons (`Task`, `AFKDetector`, `DayNight`, `Databases`, `MySQLConfig`, `WorldsConfig`) gibt es nicht mehr.
 - `Base64Inventory` ist entfernt; Inventare laufen über `utils/serialization/NbtInventory`.
 - Statische Helfer, die das Plugin brauchen, bekommen es als Parameter (`FileConfig.getDeathSkull(plugin, …)`, `BreadRecipe.register(plugin)` …). Sitz-Schweine und Autos werden über ihre UUID in einem `ConcurrentHashMap`-Set bzw. einer Map erkannt (keine `FixedMetadataValue`s mehr).
@@ -71,7 +73,7 @@ Wichtige Konstruktoren:
 ```
 Databases(Logger, MySQLConfig, TaskScheduler)
 AFKDetector(TaskScheduler, ServerPlatform)      DayNight(TaskScheduler)
-PlayTime(Logger, TaskScheduler, Databases)       WorldLoader(Logger, ServerPlatform, WorldsConfig)
+PlayTime(Logger, TaskScheduler, Databases)       WorldLoader(Logger, ServerPlatform, WorldsConfig, WorldTypes)
 ChatListener(TaskScheduler)                      ChickenPlantListener(TaskScheduler, ChickenReward)
 DeathListener(Databases)                         DeathSkullListener(Plugin)
 JoinLeaveListener()                              PlayerSessionListener(Databases, AFKDetector, DayNight)
@@ -81,7 +83,7 @@ ResourcePackPlayers(BedrockPlayers)              (Listener: wer das Resource Pac
 WorldChangeListener(Plugin, WorldsConfig)       MoveListener(AFKDetector)
 SignColorListener(Plugin, TaskScheduler)         FlagListener(FlagRegistry, FlagDesigns, FlagItem)
 HomeCommand(Databases, TaskScheduler)            ChatImageCommand(Logger, TaskScheduler)
-WorldsCommand(Logger, WorldsConfig, ServerPlatform, TaskScheduler, FlagRegistry)
+WorldsCommand(Logger, WorldsConfig, WorldTypes, ServerPlatform, TaskScheduler, FlagRegistry)
   → WorldManagement (tp, generate, remove, delete, forcedelete) + WorldGroups (list, groups, group)
 VehicleCommand(VehicleListener)                  AFKCommand(AFKDetector)
 SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagDesigns, FlagItem, TaskScheduler)

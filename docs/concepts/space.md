@@ -11,31 +11,20 @@ Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 - Welt-Gruppen mit getrennten Inventaren bleiben, die Items kommen in die Datenbank.
 - Missionen laufen in der offenen Welt.
 
-## Offene Entscheidungen
+## Aufteilung (User, 2026-12-26)
 
-„Space“ heißt: auf dem Survival-Server gibt es die Funktion danach nicht mehr.
+„Zieht um“ heißt: auf dem Survival-Server gibt es die Funktion danach nicht mehr.
 
-| Nr. | Funktion | Vorschlag |
-|---|---|---|
-| 1 | `/gm` | Space |
-| 2 | `/heal`, `/feed` | Space |
-| 3 | `/god` | Space |
-| 4 | `/invsee`: Inventare bearbeiten (Ansehen bleibt) | Space |
-| 5 | `/tp` für Admins | bleibt, sonst gilt das Vanilla-`/tp` |
-| 6 | `/vanish` | bleibt (Moderation) |
-| 7 | Zufallsrezepte | Space, brauchen `/worlds` |
-| 8 | Lucky-Block- und Test-Generator | Space |
-| 9 | Hühnchen anbauen samt Belohnung | Space |
-| 10 | Brot- und Cola-Rezepte | Space |
-| 11 | Flaggen | bleibt, stehen schon auf Survival |
-| 12 | Totenkopf, Drop-Kiste, Treppensitzen | bleibt |
+- **Zieht um:** `/gm`, `/heal`, `/feed`, `/god`, Bearbeiten in `/invsee`, Zufallsrezepte, Lucky-Block- und
+  Test-Generator, Hühnchen anbauen samt Belohnung, Brot- und Cola-Rezepte.
+- **Bleibt:** `/tp`, `/vanish`, Ansehen in `/invsee`, Flaggen, Totenkopf, Drop-Kiste, Treppensitzen.
+- **Items zwischen den Servern:** nein.
 
-Dazu die Fragen:
+Annahmen, vom User nicht beantwortet:
 
-- **A:** Gibt es auf dem Survival-Server eigene Welten, die bleiben? Dann behält CyberEnte Weltlader und Inventar-Wechsel.
-- **B:** Wie wechseln Spieler den Server: Proxy (Velocity) oder `Player#transfer`? Bedrock vorher testen.
-- **C:** Dürfen Items zwischen den Servern mit? Vorschlag: nein.
-- **D:** Endertruhe je Welt-Gruppe trennen? Heute ist sie gemeinsam.
+- CyberEnte behält Weltlader und Inventar-Wechsel, falls auf Survival eigene Welten bleiben.
+- Die Endertruhe bleibt für alle Welt-Gruppen gemeinsam wie heute.
+- Der Weg für den Serverwechsel (Proxy oder `Player#transfer`) ist offen, nötig erst im letzten Schritt.
 
 ## Technik
 
@@ -46,29 +35,31 @@ Dazu die Fragen:
 - **Schlüssel:** Items, Stationsmarke und Spielerwahl hängen am Namensraum `cyberente`. Umgezogener Code muss ihn fest
   behalten, sonst werden bestehende Items nicht erkannt und die Station entsteht ein zweites Mal.
 
-Was CyberEnte dafür öffnen muss:
+Anschlüsse in CyberEnte, zu nutzen im `onEnable` von Space über `JavaPlugin.getPlugin(CyberEnte.class)`:
 
-| Anschluss | Heute |
+| Anschluss | So |
 |---|---|
-| Texte aus der Jar eines anderen Plugins | erledigt (`Messages`, `JsonFiles`) |
-| Knöpfe im Schnellmenü | festes Enum `QuickMenu.Entry`, Konstruktor braucht `VehicleListener` |
-| Hilfe-Themen | nur `help.json` von CyberEnte |
-| Welt-Generatoren und Weltraum-Regeln | Enum `CustomGenerator`, Mond und Mars fest in `WorldChangeListener` |
-| Datenbank-Entities | nur vor dem Verbinden und nur mit dem Classloader von CyberEnte |
+| Eigene Texte | `new Messages(<Klasse aus Space>, …)`, liest `storage/messages.json` aus der Space-Jar |
+| Welttypen | `getWorldTypes().register(…)` |
+| Hilfe-Themen, Befehlsliste | `getHelpTopics().add(…)`, `getCyberEnteCommand().addCommands(…)` |
+| Knöpfe im Schnellmenü | `getQuickMenu().addButton(…)`, eigene Dialoge über `MenuDialogs` |
+
+Noch offen, bis es gebraucht wird: eigene Datenbank-Entities (heute nur vor dem Verbinden und nur mit dem Classloader von
+CyberEnte). Die Regeln für Mond und Mars in `WorldChangeListener` ziehen mit den Welten um.
 
 ## Reihenfolge
 
-1. Entscheidungen oben klären.
-2. Anschlüsse öffnen, CyberEnte veröffentlichen.
-3. Inventare in die Datenbank. Dabei beheben: Scheitert heute das Speichern, wird das Inventar trotzdem geleert.
+1. ~~Entscheidungen klären, Anschlüsse öffnen.~~
+2. CyberEnte veröffentlichen, erst danach baut Space gegen die Anschlüsse.
+3. Inventare in die Datenbank.
 4. Umzug: Auto, Mond, Mars, UFO, zuletzt `/worlds`. In CyberEnte erst entfernen, wenn Space es kann.
 5. Missionen: zuerst Erz sammeln auf dem Mond, dann Tiere retten und Gefangene befreien.
 6. Weitere Schiffe und Planeten, je einer pro Schritt.
 7. Serverwechsel per UFO.
 
 **Vor dem Umzug des Mondes:** Wer sich dort ausgeloggt hat, trägt die Mond-Items bei sich; seine Survival-Items liegen
-nur in `inventory/default_<uuid>.json`. Erst alle zurückholen oder die Dateien übernehmen, vorher sichern. Den
-`MOON`-Eintrag aus `worlds.json` entfernen, sonst lädt die Welt vermutlich mit dem Vanilla-Generator.
+nur in `inventory/default_<uuid>.json`. Erst alle zurückholen oder die Dateien übernehmen, vorher sichern. Welten,
+deren Generator fehlt, lädt CyberEnte nicht (Fehler im Log); bei Welten aus der `bukkit.yml` gilt das nicht.
 
 ## Ideen für Inhalte (nicht bestätigt)
 
