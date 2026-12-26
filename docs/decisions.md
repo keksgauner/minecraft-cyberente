@@ -753,3 +753,17 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   Reise nicht, wie bei jedem anderen Weltwechsel auch. Das Modell kommt mit
   dem Resource Pack 3.0.10.
 - **Status:** akzeptiert
+
+## ADR-049: CyberEnte-Space als eigenes Plugin auf eigenem Server
+
+- **Kontext (User, 2026-12-26):** Planeten, Raumschiffe und Missionen sollen ein eigenes Spiel werden. CyberEnte soll
+  nur die Grundlagen behalten.
+- **Entscheidung:**
+  - Neues Plugin CyberEnte-Space (`other/minecraft-cyberente-space`) mit CyberEnte als Pflicht-Abhängigkeit. Es läuft
+    auf einem eigenen Server.
+  - Mond, Mars, UFO, Auto und `/worlds` ziehen mit gleichem Verhalten um. Inventare der Welt-Gruppen kommen in die
+    Datenbank. Missionen laufen in der offenen Welt.
+  - Was sonst noch umzieht, entscheidet der User anhand der Liste im [Konzept](concepts/space.md).
+- **Konsequenzen:** Öffentliche Klassen von CyberEnte sind jetzt Schnittstelle: Änderungen daran können Space brechen.
+  Space baut gegen ein Release, neue Anschlüsse sind dort erst nach einem CyberEnte-Release nutzbar.
+- **Status:** akzeptiert, Umzug offen
