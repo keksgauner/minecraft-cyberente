@@ -118,7 +118,7 @@ Aktionen statt Java-Tasten (Schleichen statt Shift, „Rechtsklick bzw. Benutzen
 - Der Updater ist standardmäßig aus. Einschalten mit `/cyberente update enable` (gilt sofort und wird in
   `updater.json` gespeichert) oder `enabled` in `updater.json` auf `true` setzen und neu starten.
 - Beim Start und danach alle 8 Stunden (`checkOnStart` und `checkIntervalMinutes` in `updater.json`, 0 = nicht regelmäßig)
-  prüft das Plugin, ob es neue Versionen gibt: CyberEnte und CyberEnte-Extended (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen
+  prüft das Plugin, ob es neue Versionen gibt: CyberEnte, CyberEnte-Extended und CyberEnte-Space (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen
   beim Join einen Hinweis – nur die Einträge mit Update, je eine Zeile.
 - `/cyberente update` zeigt nur die Einträge mit Update aus der letzten Prüfung, je eine Zeile mit **[installieren]**
   zum Anklicken (Hover: Quelle und Zustand; Bedrock: der Befehl zum Abtippen). Ist alles aktuell, kommt nur eine Zeile

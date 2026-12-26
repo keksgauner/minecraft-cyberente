@@ -154,7 +154,7 @@ ignoriert und beim nächsten Speichern entfernt.
 
 ## `updater.json`
 
-Updater für CyberEnte, CyberEnte-Extended, weitere Plugins und das Resource Pack (siehe
+Updater für CyberEnte, CyberEnte-Extended, CyberEnte-Space, weitere Plugins und das Resource Pack (siehe
 `/cyberente update` in [commands.md](commands.md), ADR-025/026/027/030); dazu die Server-Software Paper/Folia, die
 nur per Befehl aktualisiert wird ([Abschnitt unten](#server-software-paperfolia), ADR-034). **Standardmäßig aus** (`enabled: false`): dann
 prüft und installiert er nichts und schickt auch kein Resource Pack. Eingeschaltet prüft er mit `checkOnStart` **beim Plugin-Start
@@ -178,7 +178,7 @@ bleibt erhalten.
 
 ```json
 {
-  "configVersion": 11,
+  "configVersion": 12,
   "enabled": false,
   "notify": true,
   "checkOnStart": true,
@@ -191,6 +191,10 @@ bleibt erhalten.
       "majorUpdates": true, "requireChecksum": true },
     { "plugin": "CyberEnte-Extended", "source": "github", "repo": "keksgauner/minecraft-cyberente-extended",
       "asset": "CyberEnte-Extended-paper.jar",
+      "notify": true, "autoUpdate": true, "preReleases": [],
+      "majorUpdates": true, "requireChecksum": true },
+    { "plugin": "CyberEnte-Space", "source": "github", "repo": "keksgauner/minecraft-cyberente-space",
+      "asset": "CyberEnte-Space-paper.jar",
       "notify": true, "autoUpdate": true, "preReleases": [],
       "majorUpdates": true, "requireChecksum": true }
   ],
@@ -249,7 +253,7 @@ wer das nicht will, schaltet `autoUpdate` oder `majorUpdates` am Eintrag (oder m
 Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
 
 - `configVersion` – Aufbau der Datei, vom Plugin gesetzt, nicht von Hand ändern. Eine ältere Datei wird beim Start
-  auf `11` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
+  auf `12` gebracht. Dabei werden **nur fehlende Schlüssel ergänzt** (mit dem Standard oben) und umbenannte
   Schlüssel übertragen, **gesetzte Werte bleiben unverändert**: aus Version `2` (`autoRestart` mit `enabled` +
   `when`) wird `when: empty` zu `emptyServer: true`, `when: countdown` zu `emptyServer` **und** `countdown: true`,
   ausgeschaltet bleibt aus; aus Version `3` wird `enabled` an den Einträgen und am Resource Pack zu `notify`.
@@ -259,7 +263,8 @@ Vorabversionen gibt es erst mit Arten in `preReleases`, z. B. `["beta", "rc"]`.
   InteractionVisualizer, NBTAPI, Plan und BlueMap `installMissing: false` (3.4.0 hatte sie ungefragt auf `true`
   gesetzt); wer sie fehlend installieren lassen will, schaltet sie mit `/cyberente update installmissing` wieder an.
   Das Log nennt die Umstellung. Von `9` auf `10` kommt nur `backupRetentionDays` mit `7` dazu, von `10` auf `11` nur der Abschnitt `server`
-  mit `preReleases: []` (nur stabile Server-Builds).
+  mit `preReleases: []` (nur stabile Server-Builds), von `11` auf `12` der Eintrag CyberEnte-Space in `cyberente`.
+  Einträge in `cyberente` werden nur aktualisiert, wenn das Plugin da ist, und nie fehlend installiert.
 
 - `enabled` – der ganze Updater (Standard `false`): Prüfungen, Installationen und das Resource Pack (auch das
   Senden des Java-Packs beim Join). Aus = `/cyberente update check` und `install` melden nur, dass er aus ist (mit dem Hinweis auf `/cyberente update enable`).

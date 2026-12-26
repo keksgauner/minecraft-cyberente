@@ -25,6 +25,7 @@ package de.datenente.cyberente.configuration;
 
 import de.datenente.cyberente.configuration.mappings.UpdaterObject;
 import de.datenente.cyberente.restart.AutoRestartSettings;
+import de.datenente.cyberente.updater.UpdateTargets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -51,6 +52,18 @@ final class UpdaterMigration {
         if (from < 7) migrateToVersionSeven(storage);
         if (from < 8) migrateToVersionEight(storage);
         if (from < 9) migrateToVersionNine(storage);
+        if (from < 12) migrateToVersionTwelve(storage);
+    }
+
+    /** To 12: CyberEnte-Space joins {@code cyberente}, unless the file already has an entry for it anywhere. */
+    static void migrateToVersionTwelve(UpdaterObject storage) {
+        if (storage.getCyberente() == null) return;
+        boolean known = UpdaterConfig.allEntries(storage).stream()
+                .anyMatch(options -> UpdateTargets.SPACE_NAME.equalsIgnoreCase(options.getPlugin()));
+        if (known) return;
+        List<UpdaterObject.PluginOptions> own = new ArrayList<>(storage.getCyberente());
+        own.add(UpdaterObject.PluginOptions.space());
+        storage.setCyberente(own);
     }
 
     /**

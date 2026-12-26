@@ -56,7 +56,8 @@ public class UpdaterObject {
     int checkIntervalMinutes = 480;
     // Days copies in plugins/CyberEnte/backup are kept; the newest copy of every file always stays; 0 = never deleted
     int backupRetentionDays = DEFAULT_BACKUP_RETENTION_DAYS;
-    // CyberEnte and CyberEnte-Extended (same fields as plugins, versions compared strictly)
+    // CyberEnte, CyberEnte-Extended and CyberEnte-Space (same fields as plugins, versions compared strictly); never
+    // installed when missing
     List<PluginOptions> cyberente = PluginOptions.own();
     // Other plugins: checked on start and every checkIntervalMinutes, installed automatically (autoUpdate, default
     // true) or on /cyberente update install. Not installed ones are skipped, unless installMissing is true.
@@ -143,13 +144,19 @@ public class UpdaterObject {
             return options;
         }
 
-        /** CyberEnte and CyberEnte-Extended over their GitHub releases. */
+        /** CyberEnte, CyberEnte-Extended and CyberEnte-Space over their GitHub releases. */
         static List<PluginOptions> own() {
             List<PluginOptions> plugins = new ArrayList<>();
             plugins.add(github(UpdateTargets.PLUGIN_NAME, UpdateTargets.PLUGIN_REPOSITORY, UpdateTargets.PLUGIN_ASSET));
             plugins.add(github(
                     UpdateTargets.EXTENDED_NAME, UpdateTargets.EXTENDED_REPOSITORY, UpdateTargets.EXTENDED_ASSET));
+            plugins.add(space());
             return plugins;
+        }
+
+        /** CyberEnte-Space: updated where it is installed. */
+        public static PluginOptions space() {
+            return github(UpdateTargets.SPACE_NAME, UpdateTargets.SPACE_REPOSITORY, UpdateTargets.SPACE_ASSET);
         }
 
         /** Writes {@code installMissing} with its default (false) if missing; only for entries of {@code plugins}. */

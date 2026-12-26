@@ -764,6 +764,7 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   - Mond, Mars, UFO, Auto und `/worlds` ziehen mit gleichem Verhalten um. Inventare der Welt-Gruppen kommen in die
     Datenbank. Missionen laufen in der offenen Welt.
   - Was sonst noch umzieht, steht im [Konzept](concepts/space.md).
+  - Der Updater aktualisiert Space, wo es installiert ist, und installiert es nie von selbst.
 - **Konsequenzen:** Öffentliche Klassen von CyberEnte sind jetzt Schnittstelle: Änderungen daran können Space brechen.
   Space baut gegen ein Release, neue Anschlüsse sind dort erst nach einem CyberEnte-Release nutzbar.
   Welten mit unbekanntem Generator werden nicht mehr geladen, statt Vanilla-Gelände zu bekommen.
