@@ -78,7 +78,8 @@ cd minecraft-cyberente
 ./gradlew build
 ```
 
-📦 Die Submodule `other/minecraft-cyberente-extended` und `other/minecraft-cyberente-resource-pack` werden mit
+📦 Die Submodule `other/minecraft-cyberente-extended`, `other/minecraft-cyberente-resource-pack` und
+`other/minecraft-cyberente-space` werden mit
 `--recurse-submodules` geladen. Wurde ohne geklont oder ist ein Ordner leer: `git submodule update --init`.
 
 ⚠️ `./gradlew build` führt vorher `spotlessApply` aus und **formatiert die Quelldateien um** (Java, Gradle, Markdown, YAML, JSON).
