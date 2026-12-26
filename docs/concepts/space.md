@@ -51,16 +51,18 @@ CyberEnte). Die Regeln für Mond und Mars in `WorldChangeListener` ziehen mit de
 ## Reihenfolge
 
 1. ~~Entscheidungen klären, Anschlüsse öffnen.~~
-2. CyberEnte veröffentlichen, erst danach baut Space gegen die Anschlüsse.
-3. Inventare in die Datenbank.
-4. Umzug: Auto, Mond, Mars, UFO, zuletzt `/worlds`. In CyberEnte erst entfernen, wenn Space es kann.
+2. ~~CyberEnte veröffentlichen, erst danach baut Space gegen die Anschlüsse.~~ (3.10.4)
+3. ~~Inventare in die Datenbank (ADR-050).~~ (3.10.5)
+4. Umzug: Auto (in Space 0.1.0, in CyberEnte noch da), Mond, Mars, UFO, zuletzt `/worlds`. In CyberEnte erst entfernen, wenn Space es kann.
 5. Missionen: zuerst Erz sammeln auf dem Mond, dann Tiere retten und Gefangene befreien.
 6. Weitere Schiffe und Planeten, je einer pro Schritt.
 7. Serverwechsel per UFO.
 
-**Vor dem Umzug des Mondes:** Wer sich dort ausgeloggt hat, trägt die Mond-Items bei sich; seine Survival-Items liegen
-nur in `inventory/default_<uuid>.json`. Erst alle zurückholen oder die Dateien übernehmen, vorher sichern. Welten,
-deren Generator fehlt, lädt CyberEnte nicht (Fehler im Log); bei Welten aus der `bukkit.yml` gilt das nicht.
+**Vor dem Umzug des Mondes:** Zuerst die Version mit ADR-050 laufen lassen. Wer danach einmal da war, bekommt seine
+Survival-Items auch ohne Mondwelt zurück, die Mond-Items bleiben unter ihrer Gruppe in der Datenbank. Wer bis dahin nicht
+da war, dessen Mond-Items landen unter `?unknown` ([Konfiguration](../configuration.md#inventare-der-welt-gruppen)).
+Vorher sichern. Welten, deren Generator fehlt, lädt CyberEnte nicht (Fehler im Log); bei Welten aus der `bukkit.yml` gilt
+das nicht.
 
 ## Ideen für Inhalte (nicht bestätigt)
 

@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.utils.hibernate;
 
+import java.sql.SQLNonTransientConnectionException;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -35,6 +36,7 @@ import lombok.Getter;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
+import org.hibernate.TransactionException;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.BootstrapServiceRegistry;
 import org.hibernate.boot.registry.BootstrapServiceRegistryBuilder;
@@ -221,6 +223,10 @@ public class HibernateConnection {
                 throw throwable;
             }
         } catch (JDBCConnectionException ex) {
+            throw new DatabaseUnavailableException("Database connection failed: " + ex.getMessage(), ex);
+        } catch (TransactionException ex) {
+            // A connection that broke while it was idle already fails on begin
+            if (!(ex.getCause() instanceof SQLNonTransientConnectionException)) throw ex;
             throw new DatabaseUnavailableException("Database connection failed: " + ex.getMessage(), ex);
         }
     }

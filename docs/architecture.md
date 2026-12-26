@@ -18,10 +18,12 @@ CyberEnte (Composition Root, erzeugt alles in onEnable)
  ├─ hibernate/Databases               HibernateConnection + eigener DB-Executor + Watchdog
  │    ├─ PlayerDatabase               async Repository (SQLPlayer) + Bestenlisten
  │    ├─ HomeDatabase                 async Repository (SQLHome) + Home-Namen-Cache
- │    └─ FlagDatabase                 async Repository (SQLFlag)
+ │    ├─ FlagDatabase                 async Repository (SQLFlag)
+ │    └─ GroupInventoryDatabase       Inventare der Welt-Gruppen (SQLGroupInventory), blockierend
  ├─ special/  AFKDetector, DayNight, PlayTime, WorldLoader
  ├─ staff/    GodMode, Vanish, SilentContainers (/god, /vanish)
  ├─ flags/    FlagDesigns, FlagItem, FlagRegistry (+ FlagIndex, FlagSpawner, Modell, Welle, Bedrock-Modell)
+ ├─ inventories/ GroupInventories (eigenes Inventar je Welt-Gruppe, ADR-050)
  ├─ deathmessages/ DeathMessages, DeathCategory
  ├─ menu/     QuickMenu mit CarMenu, HomesMenu, SignMenu (Dialoge für /menu über MenuDialogs), QuickActionsDatapack
  ├─ updater/  Updater, Ziele (PluginTarget, pack/ResourcePackTarget), Quellen (GitHub, Modrinth), FileInstaller (ADR-025/026),
@@ -80,7 +82,7 @@ JoinLeaveListener()                              PlayerSessionListener(Databases
 StairSittingListener(Plugin, ServerPlatform)     VehicleListener(Plugin, ServerPlatform, TaskScheduler, BedrockPlayers,
                                                    CarModels, ResourcePackPlayers)  → HornSpeaker (Pack-Sound oder Noten)
 ResourcePackPlayers(BedrockPlayers)              (Listener: wer das Resource Pack geladen hat)
-WorldChangeListener(Plugin, WorldsConfig)       MoveListener(AFKDetector)
+WorldChangeListener(MoonRules, Messages)         MoveListener(AFKDetector)
 SignColorListener(Plugin, TaskScheduler)         FlagListener(FlagRegistry, FlagDesigns, FlagItem)
 HomeCommand(Databases, TaskScheduler)            ChatImageCommand(Logger, TaskScheduler)
 WorldsCommand(Logger, WorldsConfig, WorldTypes, ServerPlatform, TaskScheduler, FlagRegistry)
@@ -102,6 +104,26 @@ SignCommand(SignColorListener)                   FlagCommand(FlagRegistry, FlagD
 - **`PlayerDatabase`** (alle Methoden `CompletableFuture`): `createOrUpdate(uuid, name)` (ein UPDATE, Insert nur beim ersten Join), `updateLastLeave`, `incrementDeaths`, `addPlaytime(Collection<UUID>, minutes)` – atomare HQL-`UPDATE`s statt Read-Modify-Merge; `getPlayer(UUID|String)` → `Optional`.
 - **`HomeDatabase`**: `getHomes`, `getHome`, `createOrUpdate(…, maxHomes)` → `SetHomeResult {CREATED, UPDATED, LIMIT_REACHED}` (Lookup, Limit und Schreiben in einer Transaktion), `deleteHome` (ein HQL-Delete). **Home-Namen-Cache** (`ConcurrentHashMap`) für Tab-Complete: `getCachedHomeNames` (nie DB), `refreshHomeNames` bei Join und nach set/delete, `evictHomeNames` bei Quit.
 - Aufrufer: Join/Quit/Death/PlayTime schreiben fire-and-forget; `HomeCommand` springt für Nachrichten/Teleport per `runOn(player, …)` zurück. DB weg → Spieler bekommt „Die Datenbank ist gerade nicht erreichbar…“.
+
+## Inventare der Welt-Gruppen (`inventories/`, ADR-050)
+
+Die Spielerdatei besitzt die Items der Gruppe, in der der Spieler gerade ist, die Tabelle `group_inventories` alle
+anderen. Welche Gruppe er trägt, steht im PDC (`cyberente:inventory_group`) und wird so immer zusammen mit den Items
+gespeichert.
+
+- **`GroupInventories`** (Bukkit-Seite) vergleicht Marke und Welt bei Join, Respawn, Weltwechsel und jede Sekunde, lädt
+  beim Join und verschickt Nachrichten. `GroupInventoryListener` ruft es auf, `LockedItemsListener` sperrt Items,
+  solange ein Wechsel wartet. `PlayerCarrier` liest und setzt Items, Level und XP.
+- **`PlayerSession`** und **`PlayerSlots`**: Zustand eines Spielers im Speicher. Ein `Slot` ist `Stored`, `Empty`,
+  `Unknown` (Datenbank schweigt) oder `Unreadable`; nur `Empty` heißt „leer starten“.
+- **`GroupSwitch`**: Ziel dekodieren → Journal schreiben → Items ersetzen → Marke setzen → Spielerdatei speichern; die
+  Datenbank folgt im Hintergrund. Scheitert ein Schritt, behält der Spieler seine Items.
+- **`InventoryRepository`** (DB-Executor): Journal nachholen, Zeilen laden, alte Dateien importieren. `PlayerQueue`
+  hält die Reihenfolge je Spieler ein, `WriteRule` entscheidet über die Version, ob geschrieben wird.
+- **Dateien** im Ordner `inventory/`: `InventoryJournal`, `LegacyInventories`, `DatabaseMarker`, siehe
+  [Konfiguration](configuration.md#inventare-der-welt-gruppen).
+- Alles außer `GroupInventories`, `PlayerCarrier` und den Listenern läuft ohne Bukkit und wird mit einer Datenbank im
+  Speicher getestet.
 
 ## Hühnchen anbauen
 

@@ -14,7 +14,7 @@ Punkte entfernen und den Stand anpassen.
 
 ## Stand
 
-Plugin **3.10.4** und Resource Pack **3.0.10** sind auf `master` veröffentlicht, Mond und
+Plugin **3.10.5** und Resource Pack **3.0.10** sind auf `master` veröffentlicht, Mond und
 Zufallsrezepte-Welt sind im Spiel noch nicht getestet (siehe unten). Was das Plugin kann, steht in [features.md](features.md), die Entscheidungen in
 [decisions.md](decisions.md).
 
@@ -38,8 +38,15 @@ Nur gebaut und mit Unit-Tests geprüft, noch auf keinem Server gestartet: Rezept
 und Bedrock), Drehung der Unterseite und Neigung des Rumpfs (Pack-Modell und Block-Displays; ob beide gleich herum
 neigen, ist nur hergeleitet), Mitflieger, Reise zum Mond und zurück mit Mitfliegern, Landung neben der Station und
 am Startplatz, Item-Rückgabe (Aussteigen, Tod, Quit, Neustart), Welten mit eigenem Inventar, Fallschaden beim Aufsetzen und Aussteigen in der Luft, Decken über dem UFO. Folia: Der
-Server meldet dort keinen Weltwechsel, Mond-Schwerkraft und Welt-Inventare greifen nach einer Reise nicht. Im Pack sind Höhe
+Server meldet dort keinen Weltwechsel, die Mond-Schwerkraft greift nach einer Reise nicht. Im Pack sind Höhe
 auf Bedrock (`BEDROCK_Y_OFFSET` in `scripts/generate_ufo.py`), Glaskuppel und Dreh-Animation ungesehen (Pack 3.0.10).
+
+## Zu prüfen: Inventare in der Datenbank (ADR-050)
+
+Geprüft auf Paper 26.2 mit MariaDB und einem simulierten Spieler: Import der alten Dateien aus 3.10.4, 200 Wechsel
+hintereinander, Items mit Verzauberung, Shulker, Rüstung und Nebenhand, Datenbank-Ausfall mit Sperre und
+Freigabe, harter Absturz. Offen: Item am Cursor, Tod und Respawn in einer anderen Gruppe, Creative auf dem Mars bei
+Ausfall, fehlende Welt beim Join, Folia und echte Clients.
 
 ## Zu prüfen: Zufallsrezepte-Welt (3.9.9)
 

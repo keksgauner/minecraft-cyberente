@@ -29,7 +29,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
@@ -116,35 +115,6 @@ public class FileConfig<T> extends JsonDocument<T> {
 
     public static boolean deleteDeathSkull(Plugin plugin, Location location) {
         return deleteIfExists(plugin, deathSkullName(location));
-    }
-
-    /**
-     * Player Inventory
-     * */
-    static String worldInventoryName(UUID uuid, String world) {
-        return "inventory/" + world + "_" + uuid + ".json";
-    }
-
-    public static FileConfig<PlayerInventoryObject> getWorldInventoryFile(Plugin plugin, UUID uuid, String world) {
-        Logger logger = plugin.getLogger();
-        Path dataDirectory = plugin.getDataFolder().toPath();
-        return new FileConfig<>(logger, dataDirectory, PlayerInventoryObject.class, worldInventoryName(uuid, world));
-    }
-
-    /** @return false if it could not be saved */
-    public static boolean setWorldInventory(
-            Plugin plugin, UUID uuid, String world, String base64Inventory, Integer level, Float xp) {
-        FileConfig<PlayerInventoryObject> worldInventory = getWorldInventoryFile(plugin, uuid, world);
-        worldInventory.getStorage().setBase64(base64Inventory);
-        worldInventory.getStorage().setLevel(level);
-        worldInventory.getStorage().setXp(xp);
-        return worldInventory.saveItems();
-    }
-
-    /** Returns the stored inventory or null if there is none. Never creates a file. */
-    public static @Nullable PlayerInventoryObject getWorldInventory(Plugin plugin, UUID uuid, String world) {
-        if (!Files.isRegularFile(resolve(plugin, worldInventoryName(uuid, world)))) return null;
-        return getWorldInventoryFile(plugin, uuid, world).getStorage();
     }
 
     /**
