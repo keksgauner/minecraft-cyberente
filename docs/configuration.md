@@ -557,7 +557,25 @@ Eigene Flaggen-Entwürfe. Mitgeliefert sind die 27 EU-Staaten (`be`, `bg`, `cy`,
 - `banner` ist Pflicht: so sieht das Flaggen-Item aus, und Bedrock-Spieler sehen dieses Banner statt der Flagge. Muster als `[muster, farbe]`, unterste Ebene zuerst.
 - Fehlerhafte Entwürfe werden mit einer Warnung im Log übersprungen. Wird ein Entwurf entfernt, bleiben gesetzte Flaggen in der Datenbank, werden aber nicht mehr angezeigt.
 
-Zusätzlich legt das Plugin Daten-Dateien an (Death-Skulls unter `deathskulls/`, Inventare der Welt-Gruppen unter `inventory/`). Diese müssen nicht bearbeitet werden.
+Zusätzlich legt das Plugin Daten-Dateien an (Death-Skulls unter `deathskulls/`, Inventare unter `inventory/`). Diese müssen nicht bearbeitet werden.
+
+### Inventare der Welt-Gruppen
+
+Sie liegen in der Tabelle `group_inventories`, je Spieler und Gruppe eine Zeile. Im Ordner `inventory/`:
+
+| Datei | Bedeutung |
+|---|---|
+| `journal/<uuid>.<version>.<gruppe>.json` | noch nicht in der Datenbank; wird beim nächsten Join nachgeholt. **Nie löschen** |
+| `conflicts/…` | Kopien, die durch neuere Items ersetzt wurden; nur zum Nachsehen |
+| `<gruppe>_<uuid>.json.imported` | alte Datei, schon übernommen |
+| `database-used` | die Datenbank wurde benutzt: antwortet sie nicht, wartet der Wechsel. Ohne diese Datei gelten nur die lokalen Dateien, ein Server ohne Datenbank wechselt also weiter |
+
+- **Datenbank weg:** Schon geladene Spieler wechseln normal. Sonst behält der Spieler seine Items, sie sind gesperrt, und
+  der Wechsel folgt, sobald die Daten da sind (neuer Versuch alle 30 s).
+- **Beschädigte Daten** werden nie überschrieben: Datei oder Zeile reparieren, dann muss der Spieler neu beitreten.
+- **Gruppe `?unknown`:** Items eines Spielers, dessen letzte Welt beim ersten Join nach dem Update fehlte (Warnung im
+  Log). Solange er offline ist, kann man `groupName` auf die richtige Gruppe ändern, wenn es dort noch keine Zeile gibt.
+- **Sicherungen:** Datenbank, Spielerdateien der Hauptwelt und `inventory/` immer zusammen sichern und zurückspielen.
 
 ## `death-messages.json`
 

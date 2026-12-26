@@ -38,8 +38,14 @@ Nur gebaut und mit Unit-Tests geprüft, noch auf keinem Server gestartet: Rezept
 und Bedrock), Drehung der Unterseite und Neigung des Rumpfs (Pack-Modell und Block-Displays; ob beide gleich herum
 neigen, ist nur hergeleitet), Mitflieger, Reise zum Mond und zurück mit Mitfliegern, Landung neben der Station und
 am Startplatz, Item-Rückgabe (Aussteigen, Tod, Quit, Neustart), Welten mit eigenem Inventar, Fallschaden beim Aufsetzen und Aussteigen in der Luft, Decken über dem UFO. Folia: Der
-Server meldet dort keinen Weltwechsel, Mond-Schwerkraft und Welt-Inventare greifen nach einer Reise nicht. Im Pack sind Höhe
+Server meldet dort keinen Weltwechsel, die Mond-Schwerkraft greift nach einer Reise nicht. Im Pack sind Höhe
 auf Bedrock (`BEDROCK_Y_OFFSET` in `scripts/generate_ufo.py`), Glaskuppel und Dreh-Animation ungesehen (Pack 3.0.10).
+
+## Zu prüfen: Inventare in der Datenbank (ADR-050)
+
+Nur gebaut und mit Unit-Tests geprüft: Anlegen der Tabelle in MariaDB, Import alter Dateien, Wechsel mit Rüstung,
+Nebenhand und Item am Cursor, Tod und Respawn in einer anderen Gruppe, Datenbank stoppen und wieder starten (Sperre,
+auch Creative auf dem Mars), Server hart beenden direkt nach einem Wechsel, fehlende Welt beim Join, Folia.
 
 ## Zu prüfen: Zufallsrezepte-Welt (3.9.9)
 

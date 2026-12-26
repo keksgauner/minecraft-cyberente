@@ -749,8 +749,8 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   - Erde ist die Hauptwelt des Servers, Mond die erste Welt mit Mond-Generator (Annahme, vom User nicht bestätigt).
     Von anderen Welten aus gibt es keine Reise.
 - **Konsequenzen:** Wer in der Luft aussteigt oder die Welt wechselt, sinkt 60 Sekunden langsam. Auf Folia meldet der
-  Server den Weltwechsel nicht (`PlayerChangedWorldEvent`): Mond-Schwerkraft und Welt-Inventare greifen dort nach einer
-  Reise nicht, wie bei jedem anderen Weltwechsel auch. Das Modell kommt mit
+  Server den Weltwechsel nicht (`PlayerChangedWorldEvent`): Die Mond-Schwerkraft greift dort nach einer
+  Reise nicht, wie bei jedem anderen Weltwechsel auch (Welt-Inventare: ADR-050). Das Modell kommt mit
   dem Resource Pack 3.0.10.
 - **Status:** akzeptiert
 
@@ -769,3 +769,27 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
   Space baut gegen ein Release, neue Anschlüsse sind dort erst nach einem CyberEnte-Release nutzbar.
   Welten mit unbekanntem Generator werden nicht mehr geladen, statt Vanilla-Gelände zu bekommen.
 - **Status:** akzeptiert, Umzug offen
+
+## ADR-050: Inventare der Welt-Gruppen in der Datenbank
+
+- **Kontext (User, 2026-12-26):** Die Items sollen in die Datenbank (ADR-049) und dürfen nie verloren gehen; lieber
+  doppelt als weg. Bisher lagen sie als JSON je Gruppe im Plugin-Ordner, unlesbare Dateien galten als leer, und fehlende
+  oder umgruppierte Welten mischten Inventare.
+- **Entscheidung:**
+  - Die Spielerdatei besitzt die aktuelle Gruppe (Marke im PDC), die Tabelle `group_inventories` die anderen. Verglichen
+    werden Marke und Welt, nicht mehr „von“ und „nach“ des Events, bei Join, Respawn, Weltwechsel und jede Sekunde.
+  - Bevor Items verschwinden, stehen sie in einer Journal-Datei. Sie wird erst nach dem Commit gelöscht und vor dem
+    nächsten Laden nachgeholt. Nach dem Wechsel wird die Spielerdatei gespeichert.
+  - `version` ist die Nummer des Schreibvorgangs (Zeit in ms, immer steigend). Ältere überschreiben neuere nie; hat
+    jemand anders dazwischen geschrieben, kommt dessen Zeile vorher als Kopie nach `conflicts/`.
+  - Unbekannt ist nicht leer: Schweigt die Datenbank, wartet der Wechsel. So lange geht kein Item hinein oder heraus
+    (auch nicht per Creative oder Tod), Laufen und Teleport bleiben erlaubt.
+  - Server ohne Datenbank wechseln weiter über die lokalen Dateien. Erst wenn die Datenbank einmal benutzt wurde
+    (`database-used`), heißt Schweigen „unbekannt“.
+  - Alte Dateien werden beim ersten Laden importiert und umbenannt, nie gelöscht. Ohne Marke gilt die Gruppe der aktuellen
+    Welt. Ausnahme: Die letzte Welt fehlt, und die zuletzt geschriebene Datei gehört zur aktuellen Gruppe. Dann stammen
+    die Items von woanders und kommen unter `?unknown`.
+- **Konsequenzen:** Je Wechsel zwei kurze Schreibvorgänge im Thread des Spielers. Umgruppieren wirkt sofort auf Spieler,
+  die online sind. Welt-Inventare greifen jetzt auch auf Folia. Zwei Server dürfen sich die Tabelle nicht teilen. Nach
+  einem Downgrade kennt die alte Version die Items in der Datenbank nicht. Die Endertruhe bleibt gemeinsam.
+- **Status:** akzeptiert, auf keinem Server getestet
