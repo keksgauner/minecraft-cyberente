@@ -34,7 +34,7 @@ import org.bukkit.command.CommandSender;
 
 /**
  * {@code /worlds list|groups|group}: listing worlds and managing world groups (worlds of a group
- * share one inventory, see {@code WorldChangeListener}).
+ * share one inventory, see {@code GroupInventories}).
  */
 final class WorldGroups {
 

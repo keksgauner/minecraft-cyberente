@@ -54,6 +54,9 @@ import de.datenente.cyberente.flags.FlagItem;
 import de.datenente.cyberente.flags.FlagRegistry;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
+import de.datenente.cyberente.inventories.GroupInventories;
+import de.datenente.cyberente.inventories.GroupInventoryListener;
+import de.datenente.cyberente.inventories.LockedItemsListener;
 import de.datenente.cyberente.listeners.*;
 import de.datenente.cyberente.listeners.UfoListener;
 import de.datenente.cyberente.listeners.chicken.ChickenReward;
@@ -378,6 +381,12 @@ public final class CyberEnte extends JavaPlugin {
         pluginManager.registerEvents(new UpdateNotifyListener(this.updaterModule), this);
         pluginManager.registerEvents(new ResourcePackListener(this.updaterModule), this);
         pluginManager.registerEvents(new PlayerSessionListener(this.databases, this.afkDetector, this.dayNight), this);
+        // Own inventory per world group
+        GroupInventories inventories =
+                new GroupInventories(this, this.databases, this.taskScheduler, this.worldsConfig, this.messages);
+        pluginManager.registerEvents(new GroupInventoryListener(inventories), this);
+        pluginManager.registerEvents(new LockedItemsListener(inventories), this);
+        inventories.start();
         pluginManager.registerEvents(new MoveListener(this.afkDetector), this);
         pluginManager.registerEvents(new ReplantListener(), this);
         pluginManager.registerEvents(this.stairSittingListener, this);
@@ -385,7 +394,7 @@ public final class CyberEnte extends JavaPlugin {
         // The moon: survival with low gravity, cows with helmets, the space station, meteoroids and lasers
         MoonRules moonRules = new MoonRules(this);
         pluginManager.registerEvents(moonRules, this);
-        pluginManager.registerEvents(new WorldChangeListener(this, this.worldsConfig, moonRules, this.messages), this);
+        pluginManager.registerEvents(new WorldChangeListener(moonRules, this.messages), this);
         MoonCows moonCows = new MoonCows(this, this.taskScheduler, this.bedrockPlayers);
         pluginManager.registerEvents(moonCows, this);
         moonCows.start();

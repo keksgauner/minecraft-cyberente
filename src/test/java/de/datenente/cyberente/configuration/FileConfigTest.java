@@ -34,9 +34,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.UUID;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,31 +45,34 @@ import org.junit.jupiter.api.io.TempDir;
 
 class FileConfigTest {
 
-    static final UUID PLAYER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    static final String SKULL_FILE = "world_1_64_-3.json";
 
     @TempDir
     Path folder;
 
     final Plugin plugin = mock(Plugin.class);
+    final World world = mock(World.class);
+    final Location skull = new Location(this.world, 1, 64, -3);
 
     @BeforeEach
     void setUp() {
+        when(this.world.getName()).thenReturn("world");
         when(this.plugin.getLogger()).thenReturn(Logger.getLogger(FileConfigTest.class.getName()));
         when(this.plugin.getDataFolder()).thenReturn(this.folder.toFile());
     }
 
     @Test
     void savedInventoryComesBack() throws IOException {
-        assertTrue(FileConfig.setWorldInventory(this.plugin, PLAYER, "space", "old", 1, 0f));
-        assertTrue(FileConfig.setWorldInventory(this.plugin, PLAYER, "space", "items", 7, 0.5f));
+        assertTrue(FileConfig.setDeathSkull(this.plugin, this.skull, "old", 1, 0f));
+        assertTrue(FileConfig.setDeathSkull(this.plugin, this.skull, "items", 7, 0.5f));
 
-        PlayerInventoryObject stored = FileConfig.getWorldInventory(this.plugin, PLAYER, "space");
+        PlayerInventoryObject stored = FileConfig.getDeathSkull(this.plugin, this.skull);
         assertEquals("items", stored.getBase64());
         assertEquals(7, stored.getLevel());
         assertEquals(0.5f, stored.getXp());
-        try (Stream<Path> files = Files.list(this.folder.resolve("inventory"))) {
+        try (Stream<Path> files = Files.list(this.folder.resolve("deathskulls"))) {
             assertEquals(
-                    List.of("space_" + PLAYER + ".json"),
+                    List.of(SKULL_FILE),
                     files.map(file -> file.getFileName().toString()).toList());
         }
     }
@@ -77,12 +81,10 @@ class FileConfigTest {
     @Test
     void failedSaveIsReported() throws IOException {
         // A folder with content cannot be replaced by the file
-        Files.createDirectories(this.folder
-                .resolve("inventory")
-                .resolve("space_" + PLAYER + ".json")
-                .resolve("blocked"));
+        Files.createDirectories(
+                this.folder.resolve("deathskulls").resolve(SKULL_FILE).resolve("blocked"));
 
-        assertFalse(FileConfig.setWorldInventory(this.plugin, PLAYER, "space", "items", 7, 0.5f));
+        assertFalse(FileConfig.setDeathSkull(this.plugin, this.skull, "items", 7, 0.5f));
     }
 
     @Test
