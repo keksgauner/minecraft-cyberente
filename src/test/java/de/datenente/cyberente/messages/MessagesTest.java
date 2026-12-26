@@ -28,6 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -138,6 +141,32 @@ class MessagesTest {
         assertTrue(written.contains("Gemerkt"));
         assertTrue(!written.contains("gibt.es.nicht"));
     }
+
+    /** Another plugin has its own class loader, like on the server. */
+    @Test
+    void readsTheTextsOfAnotherPlugin(@TempDir Path jar, @TempDir Path folder) throws Exception {
+        String classFile = OtherPlugin.class.getName().replace('.', '/') + ".class";
+        Path copy = jar.resolve(classFile);
+        Files.createDirectories(copy.getParent());
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream(classFile)) {
+            Files.write(copy, in.readAllBytes());
+        }
+        Path texts = jar.resolve("storage/messages.json");
+        Files.createDirectories(texts.getParent());
+        Files.writeString(texts, "{\"greeting\": \"Hallo {0}\"}");
+
+        try (URLClassLoader loader = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null)) {
+            Class<?> owner = loader.loadClass(OtherPlugin.class.getName());
+            Messages messages = new Messages(owner, LOGGER, folder);
+            messages.load();
+
+            assertEquals(List.of("greeting"), messages.keys());
+            assertEquals("Hallo {0}", messages.raw("greeting"));
+            assertTrue(Files.readString(folder.resolve("messages.json")).contains("greeting"));
+        }
+    }
+
+    static final class OtherPlugin {}
 
     @Test
     void missingKeyShowsTheKey() {

@@ -52,12 +52,27 @@ public final class Messages {
 
     static final String FILE_NAME = "messages.json";
 
+    /** A class of the plugin whose jar holds the bundled texts. */
+    private final Class<?> owner;
+
     final Logger logger;
     final @Nullable Path file;
 
     volatile Map<String, List<String>> texts = Map.of();
 
+    /** The texts of CyberEnte. */
     public Messages(Logger logger, @Nullable Path dataDirectory) {
+        this(Messages.class, logger, dataDirectory);
+    }
+
+    /**
+     * The texts of a plugin that builds on CyberEnte.
+     *
+     * @param owner a class of that plugin, its jar holds {@code storage/messages.json}
+     * @param dataDirectory the folder of that plugin
+     */
+    public Messages(Class<?> owner, Logger logger, @Nullable Path dataDirectory) {
+        this.owner = owner;
         this.logger = logger;
         this.file = dataDirectory == null ? null : dataDirectory.resolve(FILE_NAME);
     }
@@ -72,7 +87,7 @@ public final class Messages {
     // region Loading
     public void load() {
         Map<String, List<String>> bundled = new LinkedHashMap<>();
-        JsonFiles.resource(FILE_NAME, this.logger).ifPresent(json -> read(json, bundled));
+        JsonFiles.resource(this.owner, FILE_NAME, this.logger).ifPresent(json -> read(json, bundled));
         Map<String, List<String>> merged = new LinkedHashMap<>(bundled);
         if (this.file != null) {
             boolean exists = Files.exists(this.file);
