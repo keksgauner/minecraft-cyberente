@@ -146,6 +146,7 @@ public final class CyberEnte extends JavaPlugin {
     WorldLoader worldLoader;
 
     BedrockPlayers bedrockPlayers;
+    ResourcePackPlayers resourcePackPlayers;
     FlagDesigns flagDesigns;
     FlagItem flagItem;
     FlagRegistry flagRegistry;
@@ -341,8 +342,8 @@ public final class CyberEnte extends JavaPlugin {
     void registerListeners() {
         PluginManager pluginManager = getServer().getPluginManager();
 
-        ResourcePackPlayers resourcePackPlayers = new ResourcePackPlayers(this.bedrockPlayers);
-        pluginManager.registerEvents(resourcePackPlayers, this);
+        this.resourcePackPlayers = new ResourcePackPlayers(this.bedrockPlayers);
+        pluginManager.registerEvents(this.resourcePackPlayers, this);
         this.stairSittingListener = new StairSittingListener(this, this.platform, this.taskScheduler);
         this.vehicleListener = new VehicleListener(
                 this,
@@ -353,7 +354,7 @@ public final class CyberEnte extends JavaPlugin {
                 CarSettings.of(this.vehicleConfig),
                 CarModels.bundled(getLogger()),
                 this.worldsConfig,
-                resourcePackPlayers);
+                this.resourcePackPlayers);
         this.deathSkullListener = new DeathSkullListener(this, this.messages);
 
         pluginManager.registerEvents(new ChatListener(this.taskScheduler, this.messages), this);
@@ -391,7 +392,7 @@ public final class CyberEnte extends JavaPlugin {
         LaserItem laserItem = new LaserItem(this, this.messages);
         laserItem.registerRecipe(this);
         MoonLasers lasers =
-                new MoonLasers(this, this.taskScheduler, laserItem, resourcePackPlayers, this.bedrockPlayers);
+                new MoonLasers(this, this.taskScheduler, laserItem, this.resourcePackPlayers, this.bedrockPlayers);
         pluginManager.registerEvents(new LaserListener(lasers, laserItem, this.taskScheduler, this.messages), this);
         MoonStation moonStation = new MoonStation(this, getLogger(), this.taskScheduler, lasers);
         pluginManager.registerEvents(moonStation, this);
@@ -400,7 +401,11 @@ public final class CyberEnte extends JavaPlugin {
         ufoItem.registerRecipe(this);
         this.ufoFleet = new UfoFleet(
                 new UfoServices(
-                        this, this.taskScheduler, this.bedrockPlayers, resourcePackPlayers::hasPack, this.messages),
+                        this,
+                        this.taskScheduler,
+                        this.bedrockPlayers,
+                        this.resourcePackPlayers::hasPack,
+                        this.messages),
                 ufoItem,
                 moonStation::landingPlace);
         pluginManager.registerEvents(
