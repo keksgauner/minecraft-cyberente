@@ -57,7 +57,8 @@ public abstract class BoundedConfig<T> extends JsonDocument<T> {
         return clamped;
     }
 
-    void warnOnce(String key, Object value, String problem) {
+    /** Logs a problem with a value, once per key. */
+    protected void warnOnce(String key, Object value, String problem) {
         if (!this.warned.add(key)) return;
         this.getPluginLogger().warning(this.getName() + ": " + key + " = " + value + " " + problem);
     }

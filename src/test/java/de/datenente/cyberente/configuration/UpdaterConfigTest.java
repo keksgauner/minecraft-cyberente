@@ -101,7 +101,7 @@ class UpdaterConfigTest {
         assertFalse(config.getSettings().enabled());
         List<PluginEntry> own = config.getOwnEntries();
         assertEquals(
-                List.of("CyberEnte", "CyberEnte-Extended"),
+                List.of("CyberEnte", "CyberEnte-Extended", "CyberEnte-Space"),
                 own.stream().map(PluginEntry::plugin).toList());
         assertTrue(own.stream().allMatch(entry -> entry.source() == PluginEntry.SourceType.GITHUB));
         // every entry: notify, autoUpdate, majorUpdates and requireChecksum on, no pre-releases; autoRestart off
@@ -304,7 +304,7 @@ class UpdaterConfigTest {
         assertEquals(PreReleases.NONE, old.getServerPreReleases());
         String written = written(folder);
         assertTrue(written.contains("\"server\": {"), written);
-        assertTrue(written.contains("\"configVersion\": 11"), written);
+        assertTrue(written.contains("\"configVersion\": " + UpdaterConfig.CONFIG_VERSION), written);
         assertTrue(written.contains("\"backupRetentionDays\": 3"), written);
 
         // a set channel stays; unknown kinds fall back to stable only
@@ -320,6 +320,32 @@ class UpdaterConfigTest {
         assertFalse(config.setServerPreReleases(PreReleases.of(PreReleases.Kind.ALPHA)));
         config.save();
         assertTrue(written(folder).contains("\"alpha\""), written(folder));
+    }
+
+    @Test
+    void migrationAddsSpaceOnce(@TempDir Path folder) throws IOException {
+        // 11 -> 12: added behind the entries of the file, which stay as they are
+        UpdaterConfig old = config(folder, """
+                {"configVersion": 11, "cyberente": [
+                  {"plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
+                   "asset": "CyberEnte-paper.jar", "autoUpdate": false}]}
+                """);
+        List<UpdaterObject.PluginOptions> own = old.getStorage().getCyberente();
+        assertEquals(
+                List.of("CyberEnte", "CyberEnte-Space"),
+                own.stream().map(UpdaterObject.PluginOptions::getPlugin).toList());
+        assertFalse(own.getFirst().getAutoUpdate());
+        assertTrue(own.getLast().getAutoUpdate());
+
+        // An own entry in the other group stays the only one; a removed one does not come back
+        UpdaterConfig named = config(folder, """
+                {"configVersion": 11, "plugins": [{"plugin": "cyberente-space", "source": "none"}], "cyberente": []}
+                """);
+        assertTrue(named.getStorage().getCyberente().isEmpty());
+        assertTrue(config(folder, "{\"configVersion\": 12, \"cyberente\": []}")
+                .getStorage()
+                .getCyberente()
+                .isEmpty());
     }
 
     @Test
@@ -454,7 +480,7 @@ class UpdaterConfigTest {
         new UpdaterConfig(LOGGER, folder);
         UpdaterObject written = new com.google.gson.Gson().fromJson(written(folder), UpdaterObject.class);
         List<UpdaterObject.PluginOptions> entries = UpdaterConfig.allEntries(written);
-        assertEquals(11, entries.size());
+        assertEquals(12, entries.size());
         for (UpdaterObject.PluginOptions entry : entries) {
             assertEquals(Boolean.TRUE, entry.getNotify(), entry.getPlugin());
             assertEquals(Boolean.TRUE, entry.getAutoUpdate(), entry.getPlugin());
@@ -581,8 +607,10 @@ class UpdaterConfigTest {
         assertEquals(Duration.ofMinutes(90), config.getCheckInterval());
         assertFalse(config.isCheckOnStart());
         assertTrue(config.isEnabled());
-        // Extended removed from the group: not updated
-        assertEquals(1, config.getOwnEntries().size());
+        // Extended removed from the group: not updated; Space is new in version 12
+        assertEquals(
+                List.of("CyberEnte", "CyberEnte-Space"),
+                config.getOwnEntries().stream().map(PluginEntry::plugin).toList());
         assertTrue(config.getOwnEntries().getFirst().autoUpdate());
         List<PluginEntry> entries = config.getPluginEntries();
         // "enabled": false = ignored

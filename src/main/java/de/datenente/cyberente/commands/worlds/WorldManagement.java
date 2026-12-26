@@ -29,8 +29,9 @@ import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
+import de.datenente.cyberente.utils.worlds.WorldType;
+import de.datenente.cyberente.utils.worlds.WorldTypes;
 import de.datenente.cyberente.utils.worlds.WorldUnloader;
 import java.util.Locale;
 import java.util.logging.Level;
@@ -51,6 +52,7 @@ final class WorldManagement {
 
     final Logger logger;
     final WorldsConfig worldsConfig;
+    private final WorldTypes worldTypes;
     final ServerPlatform platform;
     final TaskScheduler scheduler;
     final FlagRegistry flagRegistry;
@@ -62,6 +64,7 @@ final class WorldManagement {
     WorldManagement(
             Logger logger,
             WorldsConfig worldsConfig,
+            WorldTypes worldTypes,
             ServerPlatform platform,
             TaskScheduler scheduler,
             FlagRegistry flagRegistry,
@@ -70,6 +73,7 @@ final class WorldManagement {
         this.critical = critical;
         this.logger = logger;
         this.worldsConfig = worldsConfig;
+        this.worldTypes = worldTypes;
         this.platform = platform;
         this.scheduler = scheduler;
         this.flagRegistry = flagRegistry;
@@ -101,10 +105,8 @@ final class WorldManagement {
             this.messages.send(sender, "worlds.unknown-environment", environmentName);
             return;
         }
-        CustomGenerator generator;
-        try {
-            generator = CustomGenerator.valueOf(generatorName.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
+        WorldType type = this.worldTypes.find(generatorName).orElse(null);
+        if (type == null) {
             this.messages.send(sender, "worlds.unknown-generator", generatorName);
             return;
         }
@@ -116,8 +118,8 @@ final class WorldManagement {
         CriticalWork.Ticket work = this.critical.begin("world creation " + world);
         this.scheduler.runGlobal(() -> {
             try (work) {
-                CustomWorldCreator.createWorld(world, environment, generator);
-                this.worldsConfig.setWorld(world, environment, generator);
+                CustomWorldCreator.createWorld(world, environment, type.generator());
+                this.worldsConfig.setWorld(world, environment, type.id());
                 this.reply(sender, () -> this.messages.send(sender, "worlds.created", world));
             } catch (RuntimeException ex) {
                 this.logger.log(Level.WARNING, "World " + world + " could not be generated", ex);

@@ -107,7 +107,12 @@ public class DeathSkullListener implements Listener {
         int level = storeExp ? player.getLevel() : 0;
         float exp = storeExp ? player.getExp() : 0f;
 
-        FileConfig.setDeathSkull(this.plugin, deathBlock.getLocation(), base64, level, exp);
+        if (!FileConfig.setDeathSkull(this.plugin, deathBlock.getLocation(), base64, level, exp)) {
+            deathBlock.setType(Material.AIR);
+            // An empty file would make a later head on this block look like a death skull
+            FileConfig.deleteDeathSkull(this.plugin, deathBlock.getLocation());
+            return; // Not saved: the items drop normally
+        }
 
         drops.clear();
         if (storeExp) deathEvent.setDroppedExp(0);

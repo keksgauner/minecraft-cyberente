@@ -13,7 +13,7 @@ Gebaut wird die Welt von OPs selbst; das Plugin liefert Welt, Schutz, Tafeln und
 
 ### 1. Welt
 
-- Neuer Generator `VOID` in `CustomGenerator` (leere Welt mit einer Startplattform).
+- Neuer Generator `VOID` in `WorldTypes` (leere Welt mit einer Startplattform).
 - Paper/Canvas: `/worlds generate hub NORMAL VOID` – vorhandener Weg, Eintrag landet in
   `worlds.json`. Folia: Welt muss per `bukkit.yml` existieren (siehe `configuration.md`),
   weil Folia Welten nicht zur Laufzeit erzeugen kann (ADR-002).

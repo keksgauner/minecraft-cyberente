@@ -38,6 +38,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.entity.Player;
+import org.bukkit.generator.ChunkGenerator;
 import org.codehaus.plexus.util.FileUtils;
 import org.jetbrains.annotations.Nullable;
 
@@ -63,12 +64,14 @@ public class CustomWorldCreator {
         return worldName != null && WORLD_NAME.matcher(worldName).matches();
     }
 
-    public static World createWorld(String worldName, World.Environment environment, CustomGenerator generator) {
+    /** Creates or loads a world; without a generator with the vanilla terrain. */
+    public static World createWorld(
+            String worldName, World.Environment environment, @Nullable ChunkGenerator generator) {
         WorldCreator creator = new WorldCreator(worldName);
 
         creator.environment(environment);
         if (generator != null) {
-            creator.generator(generator.getChunkGenerator());
+            creator.generator(generator);
         }
 
         return creator.createWorld();

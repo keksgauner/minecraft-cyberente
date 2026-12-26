@@ -25,6 +25,7 @@ package de.datenente.cyberente;
 
 import de.datenente.cyberente.commands.*;
 import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
+import de.datenente.cyberente.commands.help.HelpTopics;
 import de.datenente.cyberente.commands.staff.FeedCommand;
 import de.datenente.cyberente.commands.staff.GodCommand;
 import de.datenente.cyberente.commands.staff.HealCommand;
@@ -93,7 +94,8 @@ import de.datenente.cyberente.staff.GodMode;
 import de.datenente.cyberente.staff.SilentContainers;
 import de.datenente.cyberente.staff.Vanish;
 import de.datenente.cyberente.updater.UpdaterModule;
-import de.datenente.cyberente.utils.worlds.CustomGenerator;
+import de.datenente.cyberente.utils.worlds.WorldType;
+import de.datenente.cyberente.utils.worlds.WorldTypes;
 import de.datenente.cyberente.vehicles.CarModels;
 import de.datenente.cyberente.vehicles.CarSettings;
 import de.datenente.cyberente.vehicles.UfoFleet;
@@ -104,7 +106,6 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
@@ -125,6 +126,9 @@ public final class CyberEnte extends JavaPlugin {
     /** Own worlds are loaded shortly after startup, once the default worlds are ready. */
     static final long WORLD_LOAD_DELAY_TICKS = 2L;
 
+    /** Kinds of worlds; plugins that build on this one add theirs. Also needed before {@link #onEnable()}. */
+    final WorldTypes worldTypes = WorldTypes.bundled();
+
     Instant startTime;
 
     ServerPlatform platform;
@@ -142,12 +146,15 @@ public final class CyberEnte extends JavaPlugin {
     WorldLoader worldLoader;
 
     BedrockPlayers bedrockPlayers;
+    ResourcePackPlayers resourcePackPlayers;
     FlagDesigns flagDesigns;
     FlagItem flagItem;
     FlagRegistry flagRegistry;
     DeathMessages deathMessages;
     Messages messages;
     QuickMenu quickMenu;
+    HelpTopics helpTopics;
+    CyberEnteCommand cyberEnteCommand;
     RandomRecipes randomRecipes;
     RecipeDiscoveries recipeDiscoveries;
     UpdaterModule updaterModule;
@@ -189,7 +196,7 @@ public final class CyberEnte extends JavaPlugin {
         // it; config.json takes the settings of storage.json (up to 3.7.0) before that becomes worlds.json
         this.vehicleConfig = new VehicleConfig(logger, dataDirectory);
         this.pluginConfig = new PluginConfig(logger, dataDirectory);
-        this.worldsConfig = new WorldsConfig(logger, dataDirectory);
+        this.worldsConfig = new WorldsConfig(logger, dataDirectory, this.worldTypes);
         // All texts players see (messages.json); needed by almost everything below
         this.messages = new Messages(logger, dataDirectory);
         this.messages.load();
@@ -204,7 +211,7 @@ public final class CyberEnte extends JavaPlugin {
                 this.taskScheduler, this.platform, this.messages, this.pluginConfig.getAfkTimeoutSeconds());
         this.dayNight = new DayNight(this.taskScheduler, this.messages);
         this.playTime = new PlayTime(logger, this.taskScheduler, this.databases);
-        this.worldLoader = new WorldLoader(logger, this.platform, this.worldsConfig);
+        this.worldLoader = new WorldLoader(logger, this.platform, this.worldsConfig, this.worldTypes);
         this.bedrockPlayers = new BedrockPlayers(logger);
 
         // Flags
@@ -322,14 +329,12 @@ public final class CyberEnte extends JavaPlugin {
     @Override
     public @Nullable ChunkGenerator getDefaultWorldGenerator(@NotNull String worldName, @Nullable String id) {
         if (id == null) return null;
-        CustomGenerator generator;
-        try {
-            generator = CustomGenerator.valueOf(id.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
+        WorldType type = this.worldTypes.find(id).orElse(null);
+        if (type == null) {
             getLogger().warning("Unknown generator id '" + id + "' for world " + worldName + ", using default.");
             return null;
         }
-        return generator.getChunkGenerator();
+        return type.generator();
     }
     // endregion
 
@@ -337,8 +342,8 @@ public final class CyberEnte extends JavaPlugin {
     void registerListeners() {
         PluginManager pluginManager = getServer().getPluginManager();
 
-        ResourcePackPlayers resourcePackPlayers = new ResourcePackPlayers(this.bedrockPlayers);
-        pluginManager.registerEvents(resourcePackPlayers, this);
+        this.resourcePackPlayers = new ResourcePackPlayers(this.bedrockPlayers);
+        pluginManager.registerEvents(this.resourcePackPlayers, this);
         this.stairSittingListener = new StairSittingListener(this, this.platform, this.taskScheduler);
         this.vehicleListener = new VehicleListener(
                 this,
@@ -349,7 +354,7 @@ public final class CyberEnte extends JavaPlugin {
                 CarSettings.of(this.vehicleConfig),
                 CarModels.bundled(getLogger()),
                 this.worldsConfig,
-                resourcePackPlayers);
+                this.resourcePackPlayers);
         this.deathSkullListener = new DeathSkullListener(this, this.messages);
 
         pluginManager.registerEvents(new ChatListener(this.taskScheduler, this.messages), this);
@@ -387,7 +392,7 @@ public final class CyberEnte extends JavaPlugin {
         LaserItem laserItem = new LaserItem(this, this.messages);
         laserItem.registerRecipe(this);
         MoonLasers lasers =
-                new MoonLasers(this, this.taskScheduler, laserItem, resourcePackPlayers, this.bedrockPlayers);
+                new MoonLasers(this, this.taskScheduler, laserItem, this.resourcePackPlayers, this.bedrockPlayers);
         pluginManager.registerEvents(new LaserListener(lasers, laserItem, this.taskScheduler, this.messages), this);
         MoonStation moonStation = new MoonStation(this, getLogger(), this.taskScheduler, lasers);
         pluginManager.registerEvents(moonStation, this);
@@ -396,7 +401,11 @@ public final class CyberEnte extends JavaPlugin {
         ufoItem.registerRecipe(this);
         this.ufoFleet = new UfoFleet(
                 new UfoServices(
-                        this, this.taskScheduler, this.bedrockPlayers, resourcePackPlayers::hasPack, this.messages),
+                        this,
+                        this.taskScheduler,
+                        this.bedrockPlayers,
+                        this.resourcePackPlayers::hasPack,
+                        this.messages),
                 ufoItem,
                 moonStation::landingPlace);
         pluginManager.registerEvents(
@@ -442,6 +451,7 @@ public final class CyberEnte extends JavaPlugin {
         commands.add(new WorldsCommand(
                 getLogger(),
                 this.worldsConfig,
+                this.worldTypes,
                 this.platform,
                 this.taskScheduler,
                 this.flagRegistry,
@@ -527,9 +537,17 @@ public final class CyberEnte extends JavaPlugin {
         commands.add(new VanishCommand(this.vanish, this.taskScheduler, this.messages));
 
         // The help lists all commands above, so it is created last
-        HelpMenu helpMenu = new HelpMenu(dialogs, this.messages);
-        commands.add(new CyberEnteCommand(
-                commands, helpMenu, this.bedrockPlayers, this.updaterModule, this.serverRestart, this.messages));
+        this.helpTopics = HelpTopics.bundled(getLogger());
+        HelpMenu helpMenu = new HelpMenu(dialogs, this.messages, this.helpTopics);
+        this.cyberEnteCommand = new CyberEnteCommand(
+                commands,
+                this.helpTopics,
+                helpMenu,
+                this.bedrockPlayers,
+                this.updaterModule,
+                this.serverRestart,
+                this.messages);
+        commands.add(this.cyberEnteCommand);
         // Brigadier: the client gets the whole command tree (Bedrock via Geyser as choice lists)
         getLifecycleManager()
                 .registerEventHandler(

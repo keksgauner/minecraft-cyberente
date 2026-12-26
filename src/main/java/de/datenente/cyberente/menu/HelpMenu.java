@@ -59,8 +59,10 @@ public final class HelpMenu {
 
     final MenuDialogs dialogs;
     final Messages messages;
+    private final HelpTopics topics;
 
-    public HelpMenu(MenuDialogs dialogs, Messages messages) {
+    public HelpMenu(MenuDialogs dialogs, Messages messages, HelpTopics topics) {
+        this.topics = topics;
         this.dialogs = dialogs;
         this.messages = messages;
     }
@@ -70,7 +72,7 @@ public final class HelpMenu {
         List<ActionButton> buttons = new ArrayList<>();
         buttons.add(this.dialogs.button(
                 this.messages.text("help.dialog.commands"), (clicker, view) -> commandPage(clicker, commands)));
-        for (HelpTopics.Topic topic : HelpTopics.visible(player::hasPermission)) {
+        for (HelpTopics.Topic topic : this.topics.visible(player::hasPermission)) {
             Component label = Component.text(topic.title());
             buttons.add(this.dialogs.button(label, (clicker, view) -> topic(clicker, topic, commands)));
         }

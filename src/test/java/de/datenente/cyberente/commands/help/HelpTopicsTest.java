@@ -34,25 +34,30 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
+import java.util.logging.Logger;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.junit.jupiter.api.Test;
 
 class HelpTopicsTest {
 
+    static final Logger LOGGER = Logger.getLogger(HelpTopicsTest.class.getName());
+
+    final HelpTopics topics = HelpTopics.bundled(LOGGER);
+
     @Test
     void everyTopicHasNameTitleAndText() {
-        for (HelpTopics.Topic topic : HelpTopics.TOPICS) {
+        for (HelpTopics.Topic topic : this.topics.all()) {
             assertTrue(topic.name().matches("[a-z]+"), topic.name());
             assertFalse(topic.title().isBlank(), topic.name());
             assertFalse(topic.lines().isEmpty(), topic.name());
         }
-        assertEquals(HelpTopics.TOPICS.size(), new HashSet<>(HelpTopics.names()).size(), "Themen doppelt");
+        assertEquals(this.topics.all().size(), new HashSet<>(this.topics.names()).size(), "Themen doppelt");
     }
 
     @Test
     void linesAreValidMiniMessage() {
         MiniMessage strict = MiniMessage.builder().strict(true).build();
-        for (HelpTopics.Topic topic : HelpTopics.TOPICS) {
+        for (HelpTopics.Topic topic : this.topics.all()) {
             for (String line : topic.lines()) {
                 assertDoesNotThrow(() -> strict.deserialize("<gray>" + line + "</gray>"), line);
             }
@@ -61,17 +66,17 @@ class HelpTopicsTest {
 
     @Test
     void findIgnoresCase() {
-        assertEquals("flags", HelpTopics.find("Flags").orElseThrow().name());
-        assertEquals("flags", HelpTopics.find("Flaggen").orElseThrow().name());
+        assertEquals("flags", this.topics.find("Flags").orElseThrow().name());
+        assertEquals("flags", this.topics.find("Flaggen").orElseThrow().name());
         assertEquals(
-                List.of("car", "auto"), HelpTopics.find("auto").orElseThrow().keys());
-        assertTrue(HelpTopics.find("gibtsnicht").isEmpty());
+                List.of("car", "auto"), this.topics.find("auto").orElseThrow().keys());
+        assertTrue(this.topics.find("gibtsnicht").isEmpty());
     }
 
     @Test
     void topicsNeedTheirPermission() {
-        assertTrue(HelpTopics.names().containsAll(List.of("flags", "car", "sit")));
-        List<String> withoutPermissions = HelpTopics.visible(permission -> false).stream()
+        assertTrue(this.topics.names().containsAll(List.of("flags", "car", "sit")));
+        List<String> withoutPermissions = this.topics.visible(permission -> false).stream()
                 .map(HelpTopics.Topic::name)
                 .toList();
         assertFalse(withoutPermissions.contains("flags"));
@@ -79,10 +84,22 @@ class HelpTopicsTest {
         assertTrue(withoutPermissions.contains("sit"));
     }
 
+    /** Another plugin with the same topics as here: every name is taken. */
+    @Test
+    void addedTopicsNeedAFreeName() {
+        int before = this.topics.all().size();
+        this.topics.add(HelpTopics.class, LOGGER);
+        assertEquals(before, this.topics.all().size());
+
+        HelpTopics empty = new HelpTopics(List.of());
+        empty.add(HelpTopics.class, LOGGER);
+        assertEquals(this.topics.names(), empty.names());
+    }
+
     @Test
     void docsDescribeEveryTopic() throws IOException {
         String docs = Files.readString(Path.of("docs/help.md"), StandardCharsets.UTF_8);
-        for (String name : HelpTopics.names()) {
+        for (String name : this.topics.names()) {
             assertTrue(docs.contains("`/cyberente help " + name + "`"), "docs/help.md fehlt: " + name);
         }
     }

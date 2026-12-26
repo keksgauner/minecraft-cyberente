@@ -28,6 +28,7 @@ import de.datenente.cyberente.utils.configuration.JsonDocument;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -46,6 +47,29 @@ public class FileConfig<T> extends JsonDocument<T> {
     @Override
     public void loadContent() {
         // Nothing to do here, the default values are already set in the MySQLObject class
+    }
+
+    /**
+     * Saves items: writes next to the file and swaps it in, so a crash of the server never leaves half a file.
+     *
+     * @return false (logged) if it failed; the items must stay where they are then
+     */
+    boolean saveItems() {
+        Path target = getFile().toPath();
+        Path written = target.resolveSibling(target.getFileName() + ".tmp");
+        try {
+            Files.writeString(written, getGson().toJson(getStorage()));
+            Files.move(written, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            return true;
+        } catch (IOException ex) {
+            getPluginLogger().log(Level.SEVERE, "Could not save " + target, ex);
+            try {
+                Files.deleteIfExists(written);
+            } catch (IOException cleanup) {
+                getPluginLogger().log(Level.WARNING, "Could not delete " + written, cleanup);
+            }
+            return false;
+        }
     }
 
     static String serializeLocation(Location location) {
@@ -71,13 +95,14 @@ public class FileConfig<T> extends JsonDocument<T> {
         return new FileConfig<>(logger, dataDirectory, PlayerInventoryObject.class, deathSkullName(location));
     }
 
-    public static void setDeathSkull(
+    /** @return false if it could not be saved */
+    public static boolean setDeathSkull(
             Plugin plugin, Location location, String base64Inventory, Integer level, Float xp) {
         FileConfig<PlayerInventoryObject> deathSkull = getDeathSkullFile(plugin, location);
         deathSkull.getStorage().setBase64(base64Inventory);
         deathSkull.getStorage().setLevel(level);
         deathSkull.getStorage().setXp(xp);
-        deathSkull.save();
+        return deathSkull.saveItems();
     }
 
     public static boolean hasDeathSkull(Plugin plugin, Location location) {
@@ -106,13 +131,14 @@ public class FileConfig<T> extends JsonDocument<T> {
         return new FileConfig<>(logger, dataDirectory, PlayerInventoryObject.class, worldInventoryName(uuid, world));
     }
 
-    public static void setWorldInventory(
+    /** @return false if it could not be saved */
+    public static boolean setWorldInventory(
             Plugin plugin, UUID uuid, String world, String base64Inventory, Integer level, Float xp) {
         FileConfig<PlayerInventoryObject> worldInventory = getWorldInventoryFile(plugin, uuid, world);
         worldInventory.getStorage().setBase64(base64Inventory);
         worldInventory.getStorage().setLevel(level);
         worldInventory.getStorage().setXp(xp);
-        worldInventory.save();
+        return worldInventory.saveItems();
     }
 
     /** Returns the stored inventory or null if there is none. Never creates a file. */

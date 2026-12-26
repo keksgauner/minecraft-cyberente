@@ -1,6 +1,6 @@
 # Weitermachen – Stand und nächste Schritte
 
-Stand: 2026-12-25. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
+Stand: 2026-12-26. Diese Datei ist die Übergabe: Mit Verweis auf sie kann die Arbeit direkt
 fortgesetzt werden. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 
 ## Nächste Punkte
@@ -8,12 +8,13 @@ fortgesetzt werden. Pfade relativ zu `src/main/java/de/datenente/cyberente/`.
 Auf die Frage „Was sind die nächsten Punkte?“ gilt diese Liste, in dieser Reihenfolge. Erledigte
 Punkte entfernen und den Stand anpassen.
 
-1. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
-2. Zurückgestellt: InfoWorld, New Dimensions, Zufallsrezepte Phase 2 (Shift-Klick).
+1. **CyberEnte-Space** – Aufteilung und Reihenfolge in [concepts/space.md](concepts/space.md).
+2. **Flaggen Phase 3** – Wind-Richtung pro Welt, evtl. Rezept für das Flaggen-Item.
+3. Zurückgestellt: InfoWorld, New Dimensions, Zufallsrezepte Phase 2 (Shift-Klick).
 
 ## Stand
 
-Plugin **3.10.3** und Resource Pack **3.0.10** sind auf `master` veröffentlicht, Mond und
+Plugin **3.10.4** und Resource Pack **3.0.10** sind auf `master` veröffentlicht, Mond und
 Zufallsrezepte-Welt sind im Spiel noch nicht getestet (siehe unten). Was das Plugin kann, steht in [features.md](features.md), die Entscheidungen in
 [decisions.md](decisions.md).
 

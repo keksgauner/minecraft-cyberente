@@ -26,6 +26,8 @@ package de.datenente.cyberente.special;
 import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
+import de.datenente.cyberente.utils.worlds.WorldType;
+import de.datenente.cyberente.utils.worlds.WorldTypes;
 import java.util.logging.Logger;
 
 public class WorldLoader {
@@ -33,11 +35,13 @@ public class WorldLoader {
     final Logger logger;
     final ServerPlatform platform;
     final WorldsConfig worldsConfig;
+    private final WorldTypes worldTypes;
 
-    public WorldLoader(Logger logger, ServerPlatform platform, WorldsConfig worldsConfig) {
+    public WorldLoader(Logger logger, ServerPlatform platform, WorldsConfig worldsConfig, WorldTypes worldTypes) {
         this.logger = logger;
         this.platform = platform;
         this.worldsConfig = worldsConfig;
+        this.worldTypes = worldTypes;
     }
 
     public void load() {
@@ -47,8 +51,15 @@ public class WorldLoader {
             return;
         }
         this.worldsConfig.getWorlds().forEach((worldName, worldData) -> {
+            WorldType type = this.worldTypes.find(worldData.getGenerator()).orElse(null);
+            if (type == null) {
+                // Without its generator new chunks would get vanilla terrain, for good
+                this.logger.severe("World " + worldName + " is not loaded: its generator " + worldData.getGenerator()
+                        + " is unknown. Is the plugin that brings it installed?");
+                return;
+            }
             this.logger.info("Loading world " + worldName + "!");
-            CustomWorldCreator.createWorld(worldName, worldData.getEnvironment(), worldData.getGenerator());
+            CustomWorldCreator.createWorld(worldName, worldData.getEnvironment(), type.generator());
         });
     }
 }

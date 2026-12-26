@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.datenente.cyberente.restart.RestartMode;
+import de.datenente.cyberente.utils.worlds.WorldTypes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -113,7 +114,7 @@ class PluginConfigTest {
         assertEquals(RestartMode.AUTO, config.getRestartMode());
 
         // storage.json becomes worlds.json and drops the keys; config.json keeps them
-        new WorldsConfig(LOGGER, folder);
+        new WorldsConfig(LOGGER, folder, WorldTypes.bundled());
         assertFalse(Files.readString(folder.resolve(WorldsConfig.FILE_NAME)).contains("flagMaxPerChunk"));
         assertEquals(4, new PluginConfig(LOGGER, folder).getFlagMaxPerChunk());
     }

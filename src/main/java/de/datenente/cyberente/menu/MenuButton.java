@@ -21,31 +21,16 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package de.datenente.cyberente.utils.worlds;
+package de.datenente.cyberente.menu;
 
-import de.datenente.cyberente.utils.worlds.generators.LuckyBlockGenerator;
-import de.datenente.cyberente.utils.worlds.generators.MarsGenerator;
-import de.datenente.cyberente.utils.worlds.generators.MoonGenerator;
-import de.datenente.cyberente.utils.worlds.generators.MultiNoiseGenerator;
-import lombok.Getter;
-import org.bukkit.generator.ChunkGenerator;
+import java.util.function.Consumer;
+import net.kyori.adventure.text.Component;
+import org.bukkit.entity.Player;
 
-@Getter
-public enum CustomGenerator {
-    MOON(new MoonGenerator(), true),
-    MARS(new MarsGenerator(), true),
-    LUCKY_BLOCK(new LuckyBlockGenerator(), false),
-    TEST(new MultiNoiseGenerator(), false),
-
-    NONE(null, false);
-
-    final ChunkGenerator chunkGenerator;
-
-    /** A space world (own gravity, creative mode). */
-    final boolean space;
-
-    CustomGenerator(final ChunkGenerator chunkGenerator, final boolean space) {
-        this.chunkGenerator = chunkGenerator;
-        this.space = space;
-    }
-}
+/**
+ * A button another plugin adds to the main menu ({@link QuickMenu#addButton}).
+ *
+ * @param permission only players with it see the button
+ * @param onClick runs on the player's thread
+ */
+public record MenuButton(Component label, String permission, Consumer<Player> onClick) {}

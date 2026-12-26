@@ -32,8 +32,10 @@ import de.datenente.cyberente.utils.serialization.NbtInventory;
 import de.datenente.cyberente.utils.worlds.generators.MarsGenerator;
 import de.datenente.cyberente.utils.worlds.generators.MoonGenerator;
 import java.io.IOException;
+import java.util.function.Function;
 import java.util.logging.Level;
 import org.bukkit.GameMode;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -41,6 +43,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -53,7 +57,24 @@ public class WorldChangeListener implements Listener {
     final MoonRules moonRules;
     final Messages messages;
 
+    /** On a player whose inventory could not be saved: the world group of the items they still carry. */
+    private final NamespacedKey keptGroupKey;
+
+    private final Function<ItemStack[], String> serializer;
+
     public WorldChangeListener(Plugin plugin, WorldsConfig worldsConfig, MoonRules moonRules, Messages messages) {
+        this(plugin, worldsConfig, moonRules, messages, NbtInventory::itemStackArrayToBase64);
+    }
+
+    /** With another serializer (tests: the NBT API only runs on a server). */
+    WorldChangeListener(
+            Plugin plugin,
+            WorldsConfig worldsConfig,
+            MoonRules moonRules,
+            Messages messages,
+            Function<ItemStack[], String> serializer) {
+        this.keptGroupKey = new NamespacedKey(plugin, "kept_inventory_group");
+        this.serializer = serializer;
         this.plugin = plugin;
         this.worldsConfig = worldsConfig;
         this.moonRules = moonRules;
@@ -67,7 +88,9 @@ public class WorldChangeListener implements Listener {
         World fromWorld = changedWorldEvent.getFrom(); // To Save
         World world = player.getWorld(); // To Load
 
-        String saveKey = this.worldsConfig.getWorldGroupKey(fromWorld.getName());
+        PersistentDataContainer data = player.getPersistentDataContainer();
+        String keptGroup = data.get(this.keptGroupKey, PersistentDataType.STRING);
+        String saveKey = keptGroup != null ? keptGroup : this.worldsConfig.getWorldGroupKey(fromWorld.getName());
         if (saveKey == null) {
             saveKey = "default";
         }
@@ -76,14 +99,27 @@ public class WorldChangeListener implements Listener {
             loadKey = "default";
         }
 
-        if (saveKey.equals(loadKey)) return;
+        if (saveKey.equals(loadKey)) {
+            data.remove(this.keptGroupKey);
+            return;
+        }
 
         Inventory inventory = player.getInventory();
 
         // Inventory speichern
-        String base64 = NbtInventory.itemStackArrayToBase64(inventory.getContents());
-        FileConfig.setWorldInventory(
+        String base64 = this.serializer.apply(inventory.getContents());
+        boolean saved = FileConfig.setWorldInventory(
                 this.plugin, player.getUniqueId(), saveKey, base64, player.getLevel(), player.getExp());
+        if (!saved) {
+            // They keep the items; the next world change saves them for their real group
+            data.set(this.keptGroupKey, PersistentDataType.STRING, saveKey);
+            this.plugin
+                    .getLogger()
+                    .severe(player.getName() + " keeps the inventory of world group " + saveKey + " in " + loadKey);
+            this.messages.send(player, "common.inventory-save-failed");
+            return;
+        }
+        data.remove(this.keptGroupKey);
 
         // Inventory leeren
         inventory.clear();

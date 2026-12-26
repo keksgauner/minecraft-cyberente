@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test;
 
 class NodesTest {
 
-    static final Set<String> LABELS = Set.of("vehicle", "av", "cyberente:vehicle");
+    static final Set<String> LABELS = Set.of("vehicle", "av");
 
     String captured;
 
@@ -62,6 +62,10 @@ class NodesTest {
                 .then(say));
         // Alias as redirect and a vanilla-like /execute run
         dispatcher.register(literal("av").redirect(root));
+        // The namespaced form of a plugin that builds on CyberEnte, a copy like Paper registers it
+        LiteralArgumentBuilder<Object> namespaced = literal("cyberente-space:vehicle");
+        root.getChildren().forEach(namespaced::then);
+        dispatcher.register(namespaced);
         dispatcher.register(literal("execute").then(literal("run").redirect(dispatcher.getRoot())));
         this.captured = null;
         dispatcher.execute(input, new Object());
@@ -80,6 +84,11 @@ class NodesTest {
         assertEquals("red", run("av red"));
         assertEquals("red", run("execute run vehicle red"));
         assertEquals("red", run("execute run av red"));
+    }
+
+    @Test
+    void namespacedFormOfAnotherPlugin() throws CommandSyntaxException {
+        assertEquals("red", run("cyberente-space:vehicle red"));
     }
 
     @Test

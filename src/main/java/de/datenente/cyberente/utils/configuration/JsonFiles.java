@@ -53,7 +53,16 @@ public final class JsonFiles {
 
     /** A JSON object bundled in the jar under {@link #RESOURCE_FOLDER}; empty (logged) if missing or broken. */
     public static Optional<JsonObject> resource(String name, Logger logger) {
-        try (InputStream resource = JsonFiles.class.getResourceAsStream(RESOURCE_FOLDER + name)) {
+        return resource(JsonFiles.class, name, logger);
+    }
+
+    /**
+     * Like {@link #resource(String, Logger)}, from the jar of another plugin.
+     *
+     * @param owner a class of the plugin whose jar holds the file
+     */
+    public static Optional<JsonObject> resource(Class<?> owner, String name, Logger logger) {
+        try (InputStream resource = owner.getResourceAsStream(RESOURCE_FOLDER + name)) {
             if (resource == null) {
                 logger.warning("Bundled " + name + " is missing");
                 return Optional.empty();

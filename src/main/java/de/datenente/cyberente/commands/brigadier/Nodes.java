@@ -57,17 +57,15 @@ import org.jspecify.annotations.Nullable;
 public final class Nodes {
 
     static final int SUCCESS = 1;
-    static final String NAMESPACE = "cyberente:";
+    /** Between the plugin and the label in the namespaced form, e.g. {@code cyberente:vehicle}. */
+    static final char NAMESPACE_SEPARATOR = ':';
 
     final Command command;
-    final Set<String> labels = new HashSet<>();
+    final Set<String> labels;
 
     public Nodes(Command command) {
         this.command = command;
-        for (String label : labels(command)) {
-            this.labels.add(label);
-            this.labels.add(NAMESPACE + label);
-        }
+        this.labels = labels(command);
     }
 
     static Set<String> labels(Command command) {
@@ -176,13 +174,18 @@ public final class Nodes {
             deepest = current;
             for (ParsedCommandNode<?> parsed : current.getNodes()) {
                 if (parsed.getNode() instanceof LiteralCommandNode<?> literal
-                        && labels.contains(literal.getLiteral().toLowerCase(Locale.ROOT))) {
+                        && labels.contains(withoutNamespace(literal.getLiteral().toLowerCase(Locale.ROOT)))) {
                     return input.substring(
                             Math.min(input.length(), parsed.getRange().getEnd()));
                 }
             }
         }
         return input.substring(Math.min(input.length(), deepest.getRange().getStart()));
+    }
+
+    /** The label of a namespaced form; the namespace is the plugin that registered the command. */
+    private static String withoutNamespace(String literal) {
+        return literal.substring(literal.indexOf(NAMESPACE_SEPARATOR) + 1);
     }
 
     /** Arguments like Bukkit splits them: at single spaces, without trailing empty words. */

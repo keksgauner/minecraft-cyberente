@@ -58,9 +58,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * {@code PreReleasesAdapter}). 7: {@code autoRestart.emptyDelaySeconds}, countdown 180 s instead of 300 s. 8:
      * {@code installMissing} at the entries of {@code plugins}. 9: {@code installMissing} only at the core of the
      * default list ({@link UpdaterMigration#OPTIONAL_DEFAULT_PLUGINS} set to false). 10: {@code backupRetentionDays} (a missing key
-     * gets its default 7). 11: {@code server} with {@code preReleases} for the server software (ADR-034).
+     * gets its default 7). 11: {@code server} with {@code preReleases} for the server software (ADR-034). 12:
+     * CyberEnte-Space in {@code cyberente}.
      */
-    public static final int CONFIG_VERSION = 11;
+    public static final int CONFIG_VERSION = 12;
 
     /** Key of the resource pack in commands. */
     public static final String RESOURCE_PACK_KEY = "resourcepack";
@@ -378,7 +379,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return this.reader.serverPreReleases(this.getStorage());
     }
 
-    /** The usable entries of {@code cyberente} (CyberEnte, CyberEnte-Extended). */
+    /** The usable entries of {@code cyberente} (CyberEnte, CyberEnte-Extended, CyberEnte-Space). */
     public List<PluginEntry> getOwnEntries() {
         return this.reader.entries(this.getStorage().getCyberente(), "cyberente");
     }

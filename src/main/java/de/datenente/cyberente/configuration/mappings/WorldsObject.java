@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.configuration.mappings;
 
-import de.datenente.cyberente.utils.worlds.CustomGenerator;
 import java.util.HashMap;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -71,7 +70,9 @@ public class WorldsObject {
     @Getter
     @Setter
     public static class Worlds {
-        CustomGenerator generator;
+        /** Id of the {@code WorldType}; null = vanilla terrain. */
+        @Nullable String generator;
+
         World.Environment environment;
 
         /** Crafting gives other items in this world ({@code /recipes}). */
@@ -80,7 +81,7 @@ public class WorldsObject {
         /** Seed of the swapped recipes; null = the seed of the world. */
         @Nullable Long recipeSeed;
 
-        public Worlds(CustomGenerator generator, World.Environment environment) {
+        public Worlds(@Nullable String generator, World.Environment environment) {
             this.generator = generator;
             this.environment = environment;
         }

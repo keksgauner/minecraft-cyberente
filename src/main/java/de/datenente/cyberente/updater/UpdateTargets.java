@@ -50,6 +50,10 @@ public final class UpdateTargets {
     public static final String EXTENDED_REPOSITORY = "keksgauner/minecraft-cyberente-extended";
     public static final String EXTENDED_ASSET = "CyberEnte-Extended-paper.jar";
 
+    public static final String SPACE_NAME = "CyberEnte-Space";
+    public static final String SPACE_REPOSITORY = "keksgauner/minecraft-cyberente-space";
+    public static final String SPACE_ASSET = "CyberEnte-Space-paper.jar";
+
     final Logger logger;
     final PluginManager plugins;
     final UpdateHttp http;
@@ -78,8 +82,8 @@ public final class UpdateTargets {
     }
 
     /**
-     * The group {@code cyberente} (CyberEnte, CyberEnte-Extended; strict versions). An entry whose plugin is not
-     * installed is skipped with a warning.
+     * The group {@code cyberente} (CyberEnte, CyberEnte-Extended, CyberEnte-Space; strict versions). An entry whose
+     * plugin is not installed is skipped, it is never installed from here: CyberEnte-Space only runs on some servers.
      *
      * @param self CyberEnte itself
      * @param selfJar CyberEnte's jar ({@code JavaPlugin#getFile()} is only visible to the plugin itself)
@@ -91,7 +95,7 @@ public final class UpdateTargets {
             boolean isSelf = entry.plugin().equalsIgnoreCase(self.getName());
             Plugin plugin = isSelf ? self : this.plugins.getPlugin(entry.plugin());
             if (plugin == null) {
-                this.logger.warning("Updater: " + entry.plugin() + " not found, it is not updated");
+                this.logger.info("Updater: " + entry.plugin() + " is not installed, it is skipped");
                 continue;
             }
             Optional<Path> jar = isSelf ? Optional.of(selfJar) : jarOf(plugin);
