@@ -14,7 +14,7 @@ Punkte entfernen und den Stand anpassen.
 
 ## Stand
 
-Plugin **3.10.4** und Resource Pack **3.0.10** sind auf `master` veröffentlicht, Mond und
+Plugin **3.10.5** und Resource Pack **3.0.10** sind auf `master` veröffentlicht, Mond und
 Zufallsrezepte-Welt sind im Spiel noch nicht getestet (siehe unten). Was das Plugin kann, steht in [features.md](features.md), die Entscheidungen in
 [decisions.md](decisions.md).
 
@@ -43,9 +43,10 @@ auf Bedrock (`BEDROCK_Y_OFFSET` in `scripts/generate_ufo.py`), Glaskuppel und Dr
 
 ## Zu prüfen: Inventare in der Datenbank (ADR-050)
 
-Nur gebaut und mit Unit-Tests geprüft: Anlegen der Tabelle in MariaDB, Import alter Dateien, Wechsel mit Rüstung,
-Nebenhand und Item am Cursor, Tod und Respawn in einer anderen Gruppe, Datenbank stoppen und wieder starten (Sperre,
-auch Creative auf dem Mars), Server hart beenden direkt nach einem Wechsel, fehlende Welt beim Join, Folia.
+Geprüft auf Paper 26.2 mit MariaDB und einem simulierten Spieler: Import der alten Dateien aus 3.10.4, 200 Wechsel
+hintereinander, Items mit Verzauberung, Shulker, Rüstung und Nebenhand, Datenbank-Ausfall mit Sperre und
+Freigabe, harter Absturz. Offen: Item am Cursor, Tod und Respawn in einer anderen Gruppe, Creative auf dem Mars bei
+Ausfall, fehlende Welt beim Join, Folia und echte Clients.
 
 ## Zu prüfen: Zufallsrezepte-Welt (3.9.9)
 

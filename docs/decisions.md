@@ -792,4 +792,4 @@ Format: Kontext → Entscheidung → Konsequenzen. Datum: 2026-11-29.
 - **Konsequenzen:** Je Wechsel zwei kurze Schreibvorgänge im Thread des Spielers. Umgruppieren wirkt sofort auf Spieler,
   die online sind. Welt-Inventare greifen jetzt auch auf Folia. Zwei Server dürfen sich die Tabelle nicht teilen. Nach
   einem Downgrade kennt die alte Version die Items in der Datenbank nicht. Die Endertruhe bleibt gemeinsam.
-- **Status:** akzeptiert, auf keinem Server getestet
+- **Status:** akzeptiert, auf Paper 26.2 mit MariaDB und einem simulierten Spieler getestet
