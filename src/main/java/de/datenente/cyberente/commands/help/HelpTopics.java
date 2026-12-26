@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -37,8 +38,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Short player guides for features without a command of their own, shown by {@code /cyberente help <topic>}.
- * The topics come from {@code help.json} in the jar (not a config): fixed MiniMessage lines without player
- * input; literal angle brackets are escaped with a backslash. {@code docs/help.md} holds the same topics for
+ * The topics come from {@code help.json} in the jar (not a config), a plugin that builds on CyberEnte can add its own
+ * ({@link #add}): fixed MiniMessage lines without player input; literal angle brackets are escaped with a backslash. {@code docs/help.md} holds the same topics for
  * reading outside the game.
  */
 public final class HelpTopics {
@@ -63,12 +64,35 @@ public final class HelpTopics {
         }
     }
 
-    public static final List<Topic> TOPICS = load();
+    private final List<Topic> topics;
 
-    private HelpTopics() {}
+    HelpTopics(List<Topic> topics) {
+        this.topics = new CopyOnWriteArrayList<>(topics);
+    }
 
-    static List<Topic> load() {
-        JsonObject root = JsonFiles.resource(RESOURCE, Logger.getLogger(HelpTopics.class.getName()))
+    /** The topics of CyberEnte. */
+    public static HelpTopics bundled(Logger logger) {
+        return new HelpTopics(load(HelpTopics.class, logger));
+    }
+
+    /**
+     * Adds the topics of another plugin. Call it in its {@code onEnable}: the names go into the command tree, which is
+     * built after all plugins are enabled. A topic with a name or alias that is taken is left out (logged).
+     *
+     * @param owner a class of that plugin, its jar holds {@code storage/help.json}
+     */
+    public synchronized void add(Class<?> owner, Logger logger) {
+        for (Topic topic : load(owner, logger)) {
+            if (topic.keys().stream().anyMatch(key -> find(key).isPresent())) {
+                logger.warning("Help topic '" + topic.name() + "' is left out, its name or an alias is taken");
+                continue;
+            }
+            this.topics.add(topic);
+        }
+    }
+
+    private static List<Topic> load(Class<?> owner, Logger logger) {
+        JsonObject root = JsonFiles.resource(owner, RESOURCE, logger)
                 .orElseThrow(() -> new IllegalStateException(RESOURCE + " is missing or broken in the jar"));
         List<Topic> topics = new ArrayList<>();
         for (JsonElement element : root.getAsJsonArray("topics")) {
@@ -90,20 +114,27 @@ public final class HelpTopics {
         return List.copyOf(values);
     }
 
+    /** All topics in display order. */
+    public List<Topic> all() {
+        return List.copyOf(this.topics);
+    }
+
     /** All topic names in display order. */
-    public static List<String> names() {
-        return TOPICS.stream().map(Topic::name).toList();
+    public List<String> names() {
+        return this.topics.stream().map(Topic::name).toList();
     }
 
     /** The topics a sender with these permissions may see, in display order. */
-    public static List<Topic> visible(Predicate<String> hasPermission) {
-        return TOPICS.stream().filter(topic -> topic.visibleFor(hasPermission)).toList();
+    public List<Topic> visible(Predicate<String> hasPermission) {
+        return this.topics.stream()
+                .filter(topic -> topic.visibleFor(hasPermission))
+                .toList();
     }
 
     /** The topic with this name or alias, ignoring case. */
-    public static Optional<Topic> find(String name) {
+    public Optional<Topic> find(String name) {
         String key = name.toLowerCase(Locale.ROOT);
-        return TOPICS.stream()
+        return this.topics.stream()
                 .filter(topic -> topic.name().equals(key) || topic.aliases().contains(key))
                 .findFirst();
     }

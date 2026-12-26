@@ -37,6 +37,7 @@ import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -111,6 +112,9 @@ public final class QuickMenu {
     final HomesMenu homes;
     final SignMenu sign;
 
+    /** Buttons of other plugins, below the own ones. */
+    private final List<MenuButton> added = new CopyOnWriteArrayList<>();
+
     public QuickMenu(
             MenuDialogs dialogs,
             Messages messages,
@@ -131,6 +135,11 @@ public final class QuickMenu {
         return this.car;
     }
 
+    /** Adds a button of another plugin to the main menu. */
+    public void addButton(MenuButton button) {
+        this.added.add(button);
+    }
+
     // region Menus
     /** Opens the main menu. Call on the player's thread. */
     public void open(Player player) {
@@ -138,6 +147,11 @@ public final class QuickMenu {
         for (Entry entry : Entry.values()) {
             if (!player.hasPermission(entry.permission)) continue;
             buttons.add(this.dialogs.button(this.messages.text(entry.key), (clicker, view) -> select(clicker, entry)));
+        }
+        for (MenuButton button : this.added) {
+            if (!player.hasPermission(button.permission())) continue;
+            buttons.add(this.dialogs.button(
+                    button.label(), (clicker, view) -> button.onClick().accept(clicker)));
         }
         if (buttons.isEmpty()) {
             this.messages.send(player, "menu.empty");

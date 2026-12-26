@@ -40,6 +40,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -91,7 +92,10 @@ public class CyberEnteCommand extends Command implements TreeCommand {
                     "command.cyberente.restart.description",
                     "command.cyberente.restart.usage"));
 
-    final List<Command> commands;
+    /** All plugin commands by name, replaced as a whole by {@link #addCommands}. */
+    private volatile List<Command> commands;
+
+    private final HelpTopics topics;
 
     final HelpMenu helpMenu;
     final BedrockPlayers bedrockPlayers;
@@ -104,6 +108,7 @@ public class CyberEnteCommand extends Command implements TreeCommand {
      */
     public CyberEnteCommand(
             List<Command> commands,
+            HelpTopics topics,
             HelpMenu helpMenu,
             BedrockPlayers bedrockPlayers,
             UpdaterModule updater,
@@ -115,13 +120,21 @@ public class CyberEnteCommand extends Command implements TreeCommand {
                 messages.raw("command.cyberente.usage"),
                 List.of("ce"));
         this.setPermission("cyberente.help");
-        this.commands =
-                commands.stream().sorted(Comparator.comparing(Command::getName)).toList();
+        this.commands = List.of();
+        addCommands(commands);
+        this.topics = topics;
         this.helpMenu = helpMenu;
         this.bedrockPlayers = bedrockPlayers;
         this.update = new UpdateSubcommand(updater, messages, helpMenu, bedrockPlayers);
         this.restart = new RestartSubcommand(restart, messages);
         this.messages = messages;
+    }
+
+    /** Lists the commands of another plugin in the help; that plugin registers them itself. */
+    public final synchronized void addCommands(List<Command> added) {
+        this.commands = Stream.concat(this.commands.stream(), added.stream())
+                .sorted(Comparator.comparing(Command::getName))
+                .toList();
     }
 
     @Override
@@ -147,7 +160,7 @@ public class CyberEnteCommand extends Command implements TreeCommand {
             }
         } else if (topicName != null && isHelp(subcommand)) {
             Optional<HelpTopics.Topic> topic =
-                    HelpTopics.find(topicName).filter(t -> t.visibleFor(sender::hasPermission));
+                    this.topics.find(topicName).filter(t -> t.visibleFor(sender::hasPermission));
             if (topic.isPresent() && bedrockPlayer != null) {
                 this.helpMenu.topic(bedrockPlayer, topic.get(), this.commands);
             } else if (topic.isPresent()) {
@@ -205,7 +218,7 @@ public class CyberEnteCommand extends Command implements TreeCommand {
     Component topicList(CommandSender sender) {
         Component line = this.messages.text("help.topics");
         String template = this.messages.raw("help.topic-link");
-        for (HelpTopics.Topic topic : HelpTopics.visible(sender::hasPermission)) {
+        for (HelpTopics.Topic topic : this.topics.visible(sender::hasPermission)) {
             // Topic names are fixed lower-case words, so they may go into the raw click argument
             line = line.append(Component.space())
                     .append(Message.text(template.replace(TOPIC_TOKEN, topic.name()), topic.title()));
@@ -221,7 +234,7 @@ public class CyberEnteCommand extends Command implements TreeCommand {
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         for (String help : HELP) {
             LiteralArgumentBuilder<CommandSourceStack> literal = nodes.literal(help);
-            for (HelpTopics.Topic topic : HelpTopics.TOPICS) {
+            for (HelpTopics.Topic topic : this.topics.all()) {
                 for (String key : topic.keys()) {
                     literal.then(
                             nodes.literal(key).requires(source -> topic.visibleFor(source.getSender()::hasPermission)));

@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.datenente.cyberente.utils.worlds.WorldTypes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -42,7 +43,7 @@ class WorldsConfigTest {
 
     static WorldsConfig config(Path folder, String json) throws IOException {
         Files.writeString(folder.resolve(WorldsConfig.FILE_NAME), json, StandardCharsets.UTF_8);
-        return new WorldsConfig(LOGGER, folder);
+        return new WorldsConfig(LOGGER, folder, WorldTypes.bundled());
     }
 
     static String written(Path folder) throws IOException {
@@ -73,7 +74,7 @@ class WorldsConfigTest {
                 "{\"worldGroups\": {\"space\": [\"moon\"]}}",
                 StandardCharsets.UTF_8);
 
-        WorldsConfig config = new WorldsConfig(LOGGER, folder);
+        WorldsConfig config = new WorldsConfig(LOGGER, folder, WorldTypes.bundled());
 
         assertFalse(Files.exists(folder.resolve(WorldsConfig.OLD_FILE_NAME)));
         assertTrue(written(folder).contains("moon"), written(folder));
@@ -88,9 +89,30 @@ class WorldsConfigTest {
         assertTrue(config.setRandomRecipes("chaos", true, 1234L));
         config.setWorld("chaos", World.Environment.NORMAL, null);
 
-        WorldsConfig reloaded = new WorldsConfig(LOGGER, folder);
+        WorldsConfig reloaded = new WorldsConfig(LOGGER, folder, WorldTypes.bundled());
         assertTrue(reloaded.hasRandomRecipes("chaos"));
         assertEquals(1234L, reloaded.getWorld("chaos").getRecipeSeed());
+    }
+
+    @Test
+    void worldTypesKeepTheirNamesInTheFile(@TempDir Path folder) throws IOException {
+        WorldsConfig config = config(
+                folder,
+                "{\"worlds\": {\"luna\": {\"generator\": \"MOON\", \"environment\": \"NORMAL\"},"
+                        + " \"flat\": {\"generator\": \"NONE\", \"environment\": \"NORMAL\"}}}");
+
+        assertTrue(config.isSpaceWorld("luna"));
+        assertFalse(config.isSpaceWorld("flat"));
+        assertTrue(written(folder).contains("\"MOON\""), written(folder));
+    }
+
+    @Test
+    void unknownWorldTypeStaysInTheFile(@TempDir Path folder) throws IOException {
+        WorldsConfig config =
+                config(folder, "{\"worlds\": {\"titan\": {\"generator\": \"TITAN\", \"environment\": \"NORMAL\"}}}");
+
+        assertFalse(config.isSpaceWorld("titan"));
+        assertTrue(written(folder).contains("\"TITAN\""), written(folder));
     }
 
     @Test

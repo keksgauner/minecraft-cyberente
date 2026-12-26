@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.datenente.cyberente.configuration.WorldsConfig;
+import de.datenente.cyberente.utils.worlds.WorldTypes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -45,7 +46,7 @@ class RandomRecipesTest {
                 + " \"free\": {\"randomRecipes\": true}, \"moon\": {}},"
                 + " \"worldGroups\": {\"chaos\": [\"alone\"], \"space\": [\"moon\", \"mixed\"]}}";
         Files.writeString(folder.resolve(WorldsConfig.FILE_NAME), json, StandardCharsets.UTF_8);
-        RandomRecipes recipes = new RandomRecipes(LOGGER, new WorldsConfig(LOGGER, folder));
+        RandomRecipes recipes = new RandomRecipes(LOGGER, new WorldsConfig(LOGGER, folder, WorldTypes.bundled()));
 
         assertTrue(recipes.isIsolated("alone"));
         assertFalse(recipes.isIsolated("mixed"));

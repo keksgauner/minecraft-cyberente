@@ -45,6 +45,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Builds and shows dialogs with buttons, for Java and Bedrock players alike (Geyser shows dialogs as forms). The
  * buttons run server callbacks, which hop to the player's entity scheduler.
+ *
+ * <p>A plugin that builds on CyberEnte creates its own with its texts; they need the keys {@code menu.back} and
+ * {@code menu.empty}.
  */
 public final class MenuDialogs {
 
@@ -52,10 +55,10 @@ public final class MenuDialogs {
     static final Duration CALLBACK_LIFETIME = Duration.ofMinutes(10);
 
     /** Columns of the main menu and of short lists. */
-    static final int COLUMNS = 2;
+    public static final int COLUMNS = 2;
 
     /** Width of text inputs and sliders in pixels. */
-    static final int INPUT_WIDTH = 300;
+    public static final int INPUT_WIDTH = 300;
 
     final TaskScheduler scheduler;
     final Messages messages;
@@ -86,7 +89,7 @@ public final class MenuDialogs {
     }
 
     /** A submenu; its back button runs {@code back}. */
-    void showSubmenu(
+    public void showSubmenu(
             Player player,
             String titleKey,
             List<DialogBody> body,
@@ -98,7 +101,8 @@ public final class MenuDialogs {
         show(player, this.messages.text(titleKey), body, inputs, buttons, columns, exit);
     }
 
-    void show(
+    /** A dialog with buttons; {@code exit} is the one at the bottom. */
+    public void show(
             Player player,
             Component title,
             List<DialogBody> body,

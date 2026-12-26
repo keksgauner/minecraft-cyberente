@@ -33,7 +33,7 @@ import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.Message;
-import de.datenente.cyberente.utils.worlds.CustomGenerator;
+import de.datenente.cyberente.utils.worlds.WorldTypes;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Arrays;
 import java.util.List;
@@ -60,18 +60,17 @@ public class WorldsCommand extends Command implements TreeCommand {
             .map(World.Environment::name)
             .toList();
 
-    static final List<String> GENERATORS =
-            Arrays.stream(CustomGenerator.values()).map(CustomGenerator::name).toList();
-
     final WorldManagement management;
     final WorldGroups groups;
     final WorldsConfig worldsConfig;
+    private final WorldTypes worldTypes;
 
     final Messages messages;
 
     public WorldsCommand(
             Logger logger,
             WorldsConfig worldsConfig,
+            WorldTypes worldTypes,
             ServerPlatform platform,
             TaskScheduler scheduler,
             FlagRegistry flagRegistry,
@@ -80,8 +79,9 @@ public class WorldsCommand extends Command implements TreeCommand {
         super("worlds", messages.raw("command.worlds.description"), messages.raw("command.worlds.usage"), List.of("w"));
         this.setPermission("cyberente.worlds");
         this.worldsConfig = worldsConfig;
-        this.management =
-                new WorldManagement(logger, worldsConfig, platform, scheduler, flagRegistry, critical, messages);
+        this.worldTypes = worldTypes;
+        this.management = new WorldManagement(
+                logger, worldsConfig, worldTypes, platform, scheduler, flagRegistry, critical, messages);
         this.groups = new WorldGroups(worldsConfig, messages);
         this.messages = messages;
     }
@@ -210,7 +210,7 @@ public class WorldsCommand extends Command implements TreeCommand {
             if (subcommand.equals("group")) return Message.filter(ACTIONS, typed);
         }
         if (args.length == 4) {
-            if (subcommand.equals("generate")) return Message.filter(GENERATORS, typed);
+            if (subcommand.equals("generate")) return Message.filter(this.worldTypes.ids(), typed);
             if (subcommand.equals("group")) return Message.filter(worlds, typed);
         }
         return List.of();
