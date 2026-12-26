@@ -34,7 +34,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * All kinds of worlds. A plugin that builds on CyberEnte registers its own in its {@code onEnable}: the worlds of
- * {@code worlds.json} are loaded after all plugins are enabled.
+ * {@code worlds.json} are loaded after all plugins are enabled. For worlds of {@code bukkit.yml} that plugin also needs
+ * {@code load: STARTUP}, the server creates them before it enables the others.
  */
 public final class WorldTypes {
 

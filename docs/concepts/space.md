@@ -40,7 +40,7 @@ Anschlüsse in CyberEnte, zu nutzen im `onEnable` von Space über `JavaPlugin.ge
 | Anschluss | So |
 |---|---|
 | Eigene Texte | `new Messages(<Klasse aus Space>, …)`, liest `storage/messages.json` aus der Space-Jar |
-| Welttypen | `getWorldTypes().register(…)` |
+| Welttypen | `getWorldTypes().register(…)`; für Welten aus der `bukkit.yml` braucht Space `load: STARTUP` |
 | Hilfe-Themen, Befehlsliste | `getHelpTopics().add(…)`, `getCyberEnteCommand().addCommands(…)` |
 | Knöpfe im Schnellmenü | `getQuickMenu().addButton(…)`, eigene Dialoge über `MenuDialogs` |
 

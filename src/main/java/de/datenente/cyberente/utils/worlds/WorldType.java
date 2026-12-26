@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param id the name in commands and in {@code worlds.json}, upper case
  * @param generator makes the terrain; null = the vanilla terrain
- * @param space a space world (own gravity, faster cars, own death messages)
+ * @param space a space world (faster cars, own death messages)
  */
 public record WorldType(String id, @Nullable ChunkGenerator generator, boolean space) {
 

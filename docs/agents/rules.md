@@ -1,6 +1,6 @@
 # Harte Regeln
 
-Gilt für dieses Repo und beide Submodule (`other/*`).
+Gilt für dieses Repo und alle Submodule (`other/*`).
 
 - **Fragen statt raten:** Unklares und eigene Annahmen vor der Umsetzung mit dem User klären, gesammelt fragen.
   Eigene Vorschläge erst nach Bestätigung als Regel oder ADR eintragen.
